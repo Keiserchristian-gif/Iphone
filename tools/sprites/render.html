@@ -84,7 +84,7 @@ window.renderSet = async cfg => {
   // Blickrichtung der Bewegung aus den Schultern bestimmen, damit jede Bewegung gleich ausgerichtet ist
   let off = 0;
   const LS = findBone(m, /^leftarm$/i), RS = findBone(m, /^rightarm$/i);
-  if (LS && RS && cfg.autoFace !== false) { let sx = 0, sz = 0; const a = new THREE.Vector3(), b = new THREE.Vector3(); for (const t of cfg.times) { pose(m, t, 0, null); LS.getWorldPosition(a); RS.getWorldPosition(b); const vx = b.x - a.x, vz = b.z - a.z, l = Math.hypot(vx, vz) || 1; sx += vz / l; sz += -vx / l; } off = Math.atan2(sx, sz); }
+  if (LS && RS && cfg.autoFace !== false) { let sx = 0, sz = 0; const a = new THREE.Vector3(), b = new THREE.Vector3(); for (const t of (cfg.faceTimes || cfg.times)) { pose(m, t, 0, null); LS.getWorldPosition(a); RS.getWorldPosition(b); const vx = b.x - a.x, vz = b.z - a.z, l = Math.hypot(vx, vz) || 1; sx += vz / l; sz += -vx / l; } off = Math.atan2(sx, sz); }
   window.lastOff = off;
   const cv = document.createElement('canvas'); cv.width = cell * cfg.times.length; cv.height = cell * cfg.dirs.length; const c2 = cv.getContext('2d');
   cfg.dirs.forEach((th, r) => cfg.times.forEach((t, c) => { pose(m, t, Math.PI / 2 - th - off, hips); renderer.render(scene, cam); c2.drawImage(renderer.domElement, c * cell, r * cell); }));

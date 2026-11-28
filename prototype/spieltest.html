@@ -54,22 +54,48 @@ button { font: inherit; color: inherit; }
 #banner small { display: block; font-family: var(--font); font-size: 13px; letter-spacing: .1em; color: var(--muted); font-weight: 700; }
 #banner.show { animation: banner 2.4s ease-out; }
 @keyframes banner { 0% { opacity: 0; transform: scale(.8); } 12% { opacity: 1; transform: scale(1.06); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
-#pad { position: absolute; right: 0; bottom: 6px; width: 200px; height: 190px; }
+#pad { position: absolute; right: 0; bottom: 6px; width: 228px; height: 228px; }
 .act { pointer-events: auto; position: absolute; border-radius: 50%; border: 2px solid rgba(217, 164, 65, .55); color: #f0d9a8; background: radial-gradient(circle at 35% 30%, rgba(70, 62, 50, .8), rgba(12, 12, 16, .82)); display: grid; place-items: center; touch-action: none; cursor: pointer; overflow: hidden; }
 .act svg { width: 46%; height: 46%; }
 .act::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(0, 0, 0, .62) calc(var(--cd, 0) * 360deg), transparent 0); }
 .act.on { background: radial-gradient(circle at 35% 30%, rgba(150, 120, 70, .9), rgba(40, 30, 16, .9)); }
 #bAtk { right: 0; bottom: 0; width: 92px; height: 92px; border-color: var(--gold); border-width: 3px; }
-#bSkill { right: 102px; bottom: 6px; width: 60px; height: 60px; }
-#bDash { right: 66px; bottom: 84px; width: 60px; height: 60px; }
-.overlay { position: absolute; inset: 0; background: rgba(8, 11, 18, .9); display: grid; place-items: center; padding-block: 20px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); text-align: center; }
+.sk, #bDash { width: 54px; height: 54px; }
+#bDash { right: 119px; bottom: 26px; }
+#bWirbel { right: 90px; bottom: 90px; }
+#bSturm { right: 26px; bottom: 119px; }
+#bSpalt { right: 166px; bottom: 92px; }
+#bZorn { right: 92px; bottom: 166px; }
+.act .lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #f0d9a8; z-index: 1; }
+.act.locked { border-color: rgba(255, 255, 255, .2); }
+.act.locked svg { opacity: .16; }
+.act:not(.locked) .lk { display: none; }
+.act.new { animation: pulse 1s ease-in-out 6; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 9px rgba(242, 182, 50, .5); } }
+.tabs { display: flex; gap: 8px; }
+.tab { position: relative; flex: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-family: var(--display); font-weight: 900; font-size: 15px; padding: 11px; color: var(--muted); cursor: pointer; touch-action: manipulation; }
+.tab.on { color: var(--gold); border-color: var(--gold); }
+.tab i { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--ok); color: #06210b; font: 800 11px/18px var(--font); }
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; align-items: center; gap: 12px; background: var(--panel); border-radius: 10px; padding: 10px 12px; }
+.row .rt { flex: 1; min-width: 0; }
+.row .rt b { display: block; }
+.row .rt small { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; }
+.row .lvb { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-family: var(--display); font-weight: 900; font-size: 14px; color: var(--muted); }
+.row.on .lvb { border-color: var(--gold); color: var(--gold); }
+.row.off { opacity: .62; }
+.row .pts { min-width: 24px; text-align: center; font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; }
+.plus { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 0; background: var(--ok); color: #06210b; font-size: 22px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+.plus:disabled { background: var(--panel2); color: var(--muted); cursor: default; }
+.xpl { color: var(--muted); font-size: 13px; }
+.overlay { position: absolute; inset: 0; z-index: 6; background: rgba(8, 11, 18, .9); display: grid; place-items: center; padding-block: 20px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); text-align: center; }
 .card { max-width: 340px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
 .card h1 { margin: 0; font-family: var(--display); font-weight: 900; font-size: 38px; letter-spacing: .08em; color: var(--gold); text-shadow: 0 2px 12px rgba(0, 0, 0, .9); }
 .card p { margin: 0; color: #c9c0ab; text-shadow: 0 1px 4px rgba(0, 0, 0, .9); line-height: 1.5; font-size: 15px; }
 .card p b { color: var(--text); }
 .big:disabled { opacity: .6; }
 .big { border: 1px solid #f0d9a8; border-radius: 6px; background: linear-gradient(#e3b257, #a8741f); color: #1d1300; font-family: var(--display); font-weight: 800; font-size: 17px; padding: 14px 26px; touch-action: manipulation; cursor: pointer; }
-#inv { position: absolute; inset: 0; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-block: 12px 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#inv { position: absolute; inset: 0; z-index: 5; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-block: 12px 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 #invin { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .ihead { display: flex; align-items: center; justify-content: space-between; }
 .ihead h2 { margin: 0; font-family: var(--display); font-weight: 900; color: var(--gold); font-size: 22px; letter-spacing: .04em; }
@@ -123,9 +149,12 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     <div id="stack"><div id="bossbar" hidden><div class="bn" id="bossn"></div><div class="bar"><i id="bossf"></i></div></div></div>
     <div id="banner"></div>
     <div id="pad">
-      <button class="act" id="bSkill" type="button" aria-label="Wirbelschlag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4a8 8 0 1 1-8 8"/><path d="M12 8a4 4 0 1 1-4 4"/></svg></button>
-      <button class="act" id="bDash" type="button" aria-label="Ausweichen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6"/><path d="M13 6l6 6-6 6"/></svg></button>
-      <button class="act" id="bAtk" type="button" aria-label="Angreifen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M19 5L9 15M6.5 13.5l4 4M8 16l-3 3"/></svg></button>
+      <button class="act sk" id="bSpalt" type="button" aria-label="Erdspalter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3l-4 6 5 3-4 5 3 4"/></svg><span class="lk"></span></button>
+      <button class="act sk" id="bZorn" type="button" aria-label="Himmelszorn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg><span class="lk"></span></button>
+      <button class="act sk" id="bSturm" type="button" aria-label="Sturmangriff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19c1-8 6-13 15-13"/><path d="M14 4l5 2-2 5"/></svg><span class="lk"></span></button>
+      <button class="act sk" id="bWirbel" type="button" aria-label="Wirbelschlag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a8 8 0 1 1-8 8"/><path d="M12 8a4 4 0 1 1-4 4"/></svg><span class="lk"></span></button>
+      <button class="act" id="bDash" type="button" aria-label="Ausweichen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6"/><path d="M13 6l6 6-6 6"/></svg></button>
+      <button class="act" id="bAtk" type="button" aria-label="Angreifen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5L9 15M6.5 13.5l4 4M8 16l-3 3"/></svg></button>
     </div>
   </div></div>
 
@@ -139,7 +168,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     </div>
   </div>
 
-  <div class="overlay" id="intro" style="background: linear-gradient(rgba(8, 9, 14, .05), rgba(8, 9, 14, .5) 45%, rgba(8, 9, 14, .9)), url(assets/keyart.jpg) center / cover #0a0b10;">
+  <div class="overlay" id="intro" style="background: linear-gradient(rgba(8, 9, 14, 0), rgba(8, 9, 14, .35) 40%, rgba(8, 9, 14, .88)), url(assets/keyart.jpg) center / cover #0a0b10;">
     <div class="card">
       <h1>RUNENMARK</h1>
       <p>Ein Ritter, ein Schwert und ein Land voller Untoter. Kämpfe, finde bessere Ausrüstung und wage dich immer weiter hinaus.</p>
@@ -211,8 +240,9 @@ const levelAt = d => { const i = zoneAt(d), z = ZONES[i], r0 = i ? ZONES[i - 1].
 /* ---------- Zustand ---------- */
 const KEY = 'runenmark-spieltest-v1';
 let uid = 1;
-const H = { x: 0, y: 110, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 20, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
-let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [];
+const H = { x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 20, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
+let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [];
+let zp = 0, slowT = 0, flashA = 0;
 let T = 0, hitStop = 0, shake = 0, paused = true, started = false, muted = false, spawnT = 0, saveT = 0;
 let boss = { alive: true, lv: 6, respawn: 0 };
 let quest = { i: 0, p: 0 };
@@ -252,15 +282,30 @@ function itemStats(it) {
 function recalc() {
   let hp = 0, crit = 0, pct = 0, tempo = 0, leech = 0, luck = 0, score = 0, wd = 5;
   for (const k of SLOTS) { const s = itemStats(H.eq[k]); if (k === 'waffe' && H.eq[k]) wd = s.dmg; hp += s.hp; crit += s.crit; pct += s.pct; tempo += s.tempo; leech += s.leech; luck += s.luck; score += s.score; }
-  H.maxHp = 100 + (H.lv - 1) * 12 + hp;
-  H.dmg = wd * (1 + pct / 100) * (1 + (H.lv - 1) * .04);
-  H.crit = Math.min(60, 5 + crit); H.speed = 235 * (1 + Math.min(40, tempo) / 100); H.leech = leech; H.luck = luck;
-  H.power = score + H.lv * 10;
+  const tl = H.tal;
+  H.maxHp = Math.round((100 + (H.lv - 1) * 12 + hp) * (1 + .06 * tl.vit));
+  H.dmg = wd * (1 + pct / 100) * (1 + (H.lv - 1) * .04) * (1 + .04 * tl.str);
+  H.crit = Math.min(75, 5 + crit + 2 * tl.dex); H.speed = 235 * (1 + Math.min(40, tempo) / 100); H.leech = leech + (has('blut') ? 3 : 0); H.luck = luck + 6 * tl.luck;
+  H.power = score + H.lv * 10 + (tl.str + tl.vit + tl.dex + tl.luck) * 8;
   if (H.hp > H.maxHp) H.hp = H.maxHp;
 }
 const wtype = () => H.eq.waffe ? H.eq.waffe.type : 'sword';
 const xpNeed = lv => Math.round(30 * Math.pow(lv, 1.6) + 20);
 const isUpgrade = it => itemStats(it).score > itemStats(H.eq[it.slot]).score;
+
+/* ---------- Stufenpfad und Talente ---------- */
+const UNLOCKS = [
+  { lv: 2, k: 'wirbel', n: 'Wirbelschlag', d: 'Trifft alle Gegner um dich herum.', btn: 'bWirbel' },
+  { lv: 3, k: 'kombo', n: 'Dreier-Kombo', d: 'Jeder dritte Hieb wird ein wuchtiger Schlusshieb mit Druckwelle.' },
+  { lv: 4, k: 'sturm', n: 'Sturmangriff', d: 'Sprung auf den Gegner, der beim Aufprall alles umwirft.', btn: 'bSturm' },
+  { lv: 5, k: 'luft', n: 'Zweite Luft', d: 'Heilt dich einmal pro Minute, wenn dein Leben knapp wird.' },
+  { lv: 7, k: 'spalt', n: 'Erdspalter', d: 'Reißt den Boden in einer Linie auf und betäubt.', btn: 'bSpalt' },
+  { lv: 9, k: 'blut', n: 'Blutdurst', d: 'Jeder Treffer heilt dich ein wenig.' },
+  { lv: 10, k: 'zorn', n: 'Himmelszorn', d: 'Blitze schlagen rund um dich in die Gegner ein.', btn: 'bZorn' }
+];
+const has = k => { const u = UNLOCKS.find(u => u.k === k); return !!u && H.lv >= u.lv; };
+const TAL = { str: { n: 'Stärke', d: '+4 % Schaden' }, vit: { n: 'Zähigkeit', d: '+6 % Leben' }, dex: { n: 'Geschick', d: '+2 % kritische Treffer' }, luck: { n: 'Glück', d: '+6 % Beuteglück' } };
+const CD = { wirbel: 6, sturm: 8, spalt: 10, zorn: 28 };
 
 /* ---------- Ton ---------- */
 let AC = null, noiseBuf = null;
@@ -298,6 +343,8 @@ const sfx = {
   dash: () => noise(.14, .09, 1800),
   skill: () => { noise(.3, .16, 1400); tone(220, .3, 'sawtooth', .08, 300); },
   dead: () => tone(300, .7, 'sawtooth', .14, -250),
+  heavy: () => { noise(.26, .3, 420); tone(72, .32, 'sine', .26, -30); },
+  bolt: () => { noise(.16, .2, 5200); tone(1500, .12, 'sawtooth', .05, -1300); },
   boss: () => [196, 147, 110].forEach((f, i) => tone(f, .4, 'sawtooth', .12, 0, i * .18))
 };
 
@@ -386,8 +433,13 @@ function questEvent(k, n) {
 function gainXp(n) {
   H.xp += n;
   while (H.xp >= xpNeed(H.lv)) {
-    H.xp -= xpNeed(H.lv); H.lv++; recalc(); H.hp = H.maxHp;
-    banner('Stufe ' + H.lv, 'Leben und Schaden steigen'); sfx.level(); ring(H.x, H.y, '#f2c94c', 160, .7); burst(H.x, H.y, 36, '#f2c94c', undefined, 0, 380); shake = Math.max(shake, 7);
+    H.xp -= xpNeed(H.lv); H.lv++; H.tp++; recalc(); H.hp = H.maxHp;
+    const u = UNLOCKS.find(u => u.lv === H.lv);
+    banner('Stufe ' + H.lv, u ? 'Neu: ' + u.n : '+1 Talentpunkt'); sfx.level();
+    ring(H.x, H.y, '#f2c94c', 160, .7); burst(H.x, H.y, 40, '#f2c94c', undefined, 0, 400); shake = Math.max(shake, 8); flashA = Math.max(flashA, .2); zp = Math.max(zp, .05);
+    fxAdd({ n: 'fx_ring', x: H.x, y: H.y - 14, w: 420, max: .7, s0: .2, s1: 1.1, spin: 4, follow: 1 });
+    fxAdd({ n: 'fx_bolt', x: H.x, y: H.y + 8, w: 190, max: .5, py: .97, pw: .7, follow: 2 });
+    if (u) { toast('<i class="gem"></i><span class="tn">Freigeschaltet: ' + u.n + '<small>' + u.d + '</small></span>', 6500, '#f2b632'); if (u.btn) { const b = $(u.btn); b.classList.add('new'); setTimeout(() => b.classList.remove('new'), 6500); } }
     questEvent('level', H.lv);
   }
   hudDirty = true;
@@ -396,7 +448,7 @@ function gainXp(n) {
 /* ---------- Gegner ---------- */
 function spawnEnemy(kind, x, y, lv, elite) {
   const K = KIND[kind], d = Math.hypot(x, y);
-  const e = { kind, x, y, lv, elite: !!elite, r: K.r * (elite ? 1.3 : 1), sp: K.sp * rnd(.92, 1.08), maxHp: Math.round((20 + 14 * lv + .8 * lv * lv) * K.hp * (elite ? 3.2 : 1)), dmg: (6 + 2.6 * lv) * K.dmg * (elite ? 1.3 : 1), face: rnd(0, TAU), st: 'idle', t: rnd(0, 2), kx: 0, ky: 0, flash: 0, tele: null, aim: 0, hitDone: false, zone: zoneAt(d), wob: rnd(0, 9), aggro: false, hx: x, hy: y, dead: false };
+  const e = { kind, x, y, lv, elite: !!elite, r: K.r * (elite ? 1.3 : 1), sp: K.sp * rnd(.92, 1.08), maxHp: Math.round((20 + 14 * lv + .8 * lv * lv) * K.hp * (elite ? 3.2 : 1)), dmg: (6 + 2.6 * lv) * K.dmg * (elite ? 1.3 : 1), face: rnd(0, TAU), st: 'idle', t: rnd(0, 2), kx: 0, ky: 0, flash: 0, tele: null, aim: 0, hitDone: false, zone: zoneAt(d), wob: rnd(0, 9), aggro: false, hx: x, hy: y, dead: false, stun: 0 };
   e.hp = e.maxHp; enemies.push(e); return e;
 }
 function hurtHero(dmg, ang) {
@@ -404,6 +456,7 @@ function hurtHero(dmg, ang) {
   dmg = Math.max(1, Math.round(dmg * rnd(.9, 1.1)));
   H.hp -= dmg; H.inv = .35; H.lastHurt = T; H.hurtFx = 1; shake = Math.max(shake, 8); hitStop = Math.max(hitStop, .04);
   num(H.x, H.y - 26, '-' + dmg, '#ff7b7b', 17); burst(H.x, H.y, 8, '#ff5a5a', ang, 1.2); sfx.hurt();
+  if (H.hp > 0 && H.hp < H.maxHp * .25 && has('luft') && H.luftCd <= 0) { H.luftCd = 60; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .35); ring(H.x, H.y, '#7dff8f', 140, .6); num(H.x, H.y - 50, 'Zweite Luft', '#7dff8f', 18); tone(520, .3, 'sine', .1, 400); }
   if (H.hp <= 0) { H.hp = 0; H.dead = true; paused = true; sfx.dead(); $('dead').hidden = false; }
   hudDirty = true;
 }
@@ -414,6 +467,7 @@ function hitEnemy(e, dmg, crit, ang, kb) {
   if (e.kind !== 'boss' && !e.elite && e.st === 'wind' && Math.random() < .45) { e.st = 'cd'; e.t = .4; e.tele = null; }
   num(e.x, e.y - e.r - 8, crit ? dmg + '!' : '' + dmg, crit ? '#ffb02e' : '#ffffff', crit ? 24 : 16);
   burst(e.x, e.y, crit ? 14 : 7, crit ? '#ffd166' : '#ffffff', ang, .8, crit ? 380 : 260);
+  fxAdd({ n: 'fx_hit', x: e.x, y: e.y - 26, w: crit ? 180 : 105, max: crit ? .2 : .14, rot: rnd(0, TAU), s0: .5, s1: 1.2 }); if (crit) zp = Math.max(zp, .035);
   hitStop = Math.max(hitStop, crit ? .075 : .03); shake = Math.max(shake, crit ? 9 : 4);
   sfx.hit(); if (crit) sfx.crit();
   if (H.leech) H.hp = Math.min(H.maxHp, H.hp + dmg * H.leech / 100);
@@ -421,6 +475,7 @@ function hitEnemy(e, dmg, crit, ang, kb) {
 }
 function kill(e) {
   e.dead = true; H.kills++;
+  corpses.push({ x: e.x, y: e.y, row: dirIdx(e.face), t: 0, sc: ESC[e.kind] * (e.elite ? 1.25 : 1) });
   const isBoss = e.kind === 'boss', zb = e.zone * .12;
   gainXp(Math.round((6 + e.lv * 3.5) * (e.elite ? 3 : 1) * (isBoss ? 15 : 1)));
   const coins = isBoss ? 14 : e.elite ? 5 : (Math.random() < .7 ? 1 : 0) + (Math.random() < .3 ? 1 : 0);
@@ -443,6 +498,7 @@ function updEnemy(e, dt) {
   const K = KIND[e.kind], dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx);
   e.flash = Math.max(0, e.flash - dt); e.wob += dt;
   e.x += e.kx * dt; e.y += e.ky * dt; const kd = Math.exp(-9 * dt); e.kx *= kd; e.ky *= kd;
+  if (e.stun > 0) { e.stun -= dt; e.tele = null; if (e.st === 'wind' || e.st === 'act') { e.st = 'cd'; e.t = .3; } return; }
   const isBoss = e.kind === 'boss';
   if (!e.aggro) {
     if (d < (isBoss ? 380 : 340) && !H.dead) { e.aggro = true; if (isBoss) { sfx.boss(); $('bossbar').hidden = false; $('bossn').textContent = 'Knochenkönig · Stufe ' + e.lv; } }
@@ -490,11 +546,20 @@ function updEnemy(e, dt) {
 
 /* ---------- Held ---------- */
 function nearest(range) { let b = null, bd = range; for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x - H.x, e.y - H.y) - e.r; if (d < bd) { bd = d; b = e; } } return b; }
+function fxAdd(o) { fx.push(Object.assign({ rot: 0, spin: 0, s0: 1, s1: 1, a: 1, add: true, d: 0, fy: 1, px: .5, py: .5 }, o, { life: o.max })); }
+function decal(n, x, y, w, rot, life) { decals.push({ n, x, y, w, rot, life, max: life }); if (decals.length > 40) decals.shift(); }
+function after(t, f) { timers.push({ t, f }); }
+const wcol = () => H.eq.waffe && H.eq.waffe.r > 0 ? R[H.eq.waffe.r].c : '#ffd98a';
+const busy = () => H.dashT > 0 || !!H.act || !!H.leap || H.dead;
 function tryAttack() {
-  if (H.atkT > 0 || H.dashT > 0) return;
+  if (H.atkT > 0 || busy()) return;
   const wt = wtype(), W = WT[wt], tg = nearest(wt === 'staff' ? 420 : W.range * 1.9);
   if (tg) H.face = Math.atan2(tg.y - H.y, tg.x - H.x);
-  H.atkT = W.cd; H.atkDur = H.atkAnim = Math.max(.3, W.cd * .92); H.swing = W.sw; H.swingDur = W.sw; H.swingDir = -H.swingDir; H.swingHit = false; sfx.swing();
+  H.combo = T - H.lastAtk < W.cd + .5 ? (H.combo + 1) % 3 : 0; H.lastAtk = T;
+  H.atkFin = H.combo === 2 && has('kombo') && wt !== 'staff';
+  H.atkName = H.atkFin ? 'h_slam' : H.combo === 1 ? 'h_atk2' : 'h_atk';
+  const cd = W.cd * (H.atkFin ? 1.45 : 1);
+  H.atkT = cd; H.atkDur = H.atkAnim = Math.max(.3, cd * .92); H.swing = W.sw; H.swingDur = W.sw; H.swingDir = -H.swingDir; H.swingHit = false; sfx.swing();
   if (wt === 'staff') {
     H.swingHit = true; const c = R[H.eq.waffe.r].c;
     shots.push({ x: H.x + Math.cos(H.face) * 24, y: H.y + Math.sin(H.face) * 24, vx: Math.cos(H.face) * 620, vy: Math.sin(H.face) * 620, life: .65, dmg: H.dmg, from: 'h', r: 9, col: c, tg });
@@ -502,24 +567,78 @@ function tryAttack() {
   }
 }
 function meleeHit() {
-  const W = WT[wtype()];
+  const W = WT[wtype()], fin = H.atkFin, range = W.range * (fin ? 1.35 : 1), arc = fin ? 4.4 : W.arc; let n = 0;
   for (const e of enemies) {
     if (e.dead) continue;
-    const dx = e.x - H.x, dy = e.y - H.y, d = Math.hypot(dx, dy); if (d > W.range + e.r) continue;
-    const a = Math.atan2(dy, dx); if (Math.abs(angDiff(a, H.face)) > W.arc / 2 && d > H.r + e.r + 8) continue;
-    const crit = Math.random() * 100 < H.crit; hitEnemy(e, H.dmg * (crit ? 2 : 1) * rnd(.9, 1.1), crit, a, W.kb);
+    const dx = e.x - H.x, dy = e.y - H.y, d = Math.hypot(dx, dy); if (d > range + e.r) continue;
+    const a = Math.atan2(dy, dx); if (Math.abs(angDiff(a, H.face)) > arc / 2 && d > H.r + e.r + 8) continue;
+    const crit = Math.random() * 100 < H.crit; hitEnemy(e, H.dmg * (fin ? 1.9 : 1) * (crit ? 2 : 1) * rnd(.9, 1.1), crit, a, W.kb * (fin ? 1.8 : 1)); n++;
+  }
+  fxAdd({ n: 'fx_slash', x: H.x + Math.cos(H.face) * 30, y: H.y - 22 + Math.sin(H.face) * 30, w: range * (fin ? 2.6 : 2.15), max: fin ? .3 : .2, rot: H.face, fy: H.swingDir, spin: H.swingDir * 1.6, s0: .78, s1: 1.15, tint: wcol() });
+  if (fin) {
+    const ix = H.x + Math.cos(H.face) * 62, iy = H.y + Math.sin(H.face) * 62;
+    decal('fx_crack', ix, iy, 150, rnd(0, TAU), 3); fxAdd({ n: 'fx_ring', x: ix, y: iy, w: 270, max: .35, s0: .3, s1: 1.1, spin: 6 });
+    burst(ix, iy, 22, '#d9c7a0', undefined, 0, 420); shake = Math.max(shake, 13); zp = Math.max(zp, .05); sfx.heavy(); if (n) slowT = .09;
   }
 }
 function doDash() {
-  if (H.dashCd > 0 || H.dead) return;
+  if (H.dashCd > 0 || H.dead || H.act || H.leap) return;
   let a = H.face; if (Math.hypot(inp.mx, inp.my) > .2) a = Math.atan2(inp.my, inp.mx);
   H.dashT = .17; H.dashCd = 1.5; H.inv = Math.max(H.inv, .26); H.dvx = Math.cos(a) * 920; H.dvy = Math.sin(a) * 920; sfx.dash();
 }
-function doSkill() {
-  if (H.skillCd > 0 || H.dead) return;
-  H.skillCd = 6; H.skillFx = .35; sfx.skill(); shake = Math.max(shake, 10); ring(H.x, H.y, '#ffffff', 165, .4); ring(H.x, H.y, H.eq.waffe ? R[H.eq.waffe.r].c : '#ffd166', 150, .55);
-  burst(H.x, H.y, 34, '#ffe6a8', undefined, 0, 520);
-  for (const e of enemies) { if (e.dead) continue; const dx = e.x - H.x, dy = e.y - H.y, d = Math.hypot(dx, dy); if (d < 160 + e.r) { const crit = Math.random() * 100 < H.crit; hitEnemy(e, H.dmg * 2.2 * (crit ? 2 : 1), crit, Math.atan2(dy, dx), 480); } }
+function aoe(x, y, r, mul, kb, stun, seen) {
+  let n = 0;
+  for (const e of enemies) {
+    if (e.dead || (seen && seen.has(e))) continue;
+    if (Math.hypot(e.x - x, e.y - y) < r + e.r) { if (seen) seen.add(e); const crit = Math.random() * 100 < H.crit; hitEnemy(e, H.dmg * mul * (crit ? 2 : 1) * rnd(.9, 1.1), crit, Math.atan2(e.y - H.y, e.x - H.x), kb); if (stun && !e.dead) e.stun = Math.max(e.stun, e.kind === 'boss' ? stun * .3 : stun); n++; }
+  }
+  return n;
+}
+function useSkill(k) {
+  if (!has(k) || H.cd[k] > 0 || busy()) return;
+  H.cd[k] = CD[k]; hudDirty = true;
+  if (k === 'wirbel') skWirbel(); else if (k === 'sturm') skSturm(); else if (k === 'spalt') skSpalt(); else skZorn();
+}
+function skWirbel() {
+  H.act = { n: 'h_spin', t: 0, dur: .55, move: .6 }; H.atkT = .55; sfx.skill();
+  fxAdd({ n: 'fx_ring', x: H.x, y: H.y - 14, w: 390, max: .5, s0: .35, s1: 1.05, spin: 16, tint: wcol(), follow: 1 });
+  fxAdd({ n: 'fx_ring', x: H.x, y: H.y - 14, w: 300, max: .45, s0: .3, s1: 1.1, spin: -20, d: .12, follow: 1 });
+  after(.14, () => { aoe(H.x, H.y, 170, 1.5, 300); shake = Math.max(shake, 9); });
+  after(.34, () => { aoe(H.x, H.y, 175, 1.5, 480); shake = Math.max(shake, 11); zp = Math.max(zp, .04); burst(H.x, H.y, 26, '#ffe6a8', undefined, 0, 520); });
+}
+function skSturm() {
+  const tg = nearest(520); let a = H.face, dist = 300;
+  if (tg) { a = Math.atan2(tg.y - H.y, tg.x - H.x); dist = clamp(Math.hypot(tg.x - H.x, tg.y - H.y) - tg.r - 10, 60, 520); } else if (Math.hypot(inp.mx, inp.my) > .2) a = Math.atan2(inp.my, inp.mx);
+  H.face = a; H.leap = { x0: H.x, y0: H.y, x1: H.x + Math.cos(a) * dist, y1: H.y + Math.sin(a) * dist, t: 0, dur: .42 }; H.inv = Math.max(H.inv, .65); H.atkT = .65; sfx.dash();
+}
+function landLeap() {
+  aoe(H.x, H.y, 150, 2.6, 560, .6);
+  decal('fx_crack', H.x, H.y + 6, 230, rnd(0, TAU), 3.5); fxAdd({ n: 'fx_ring', x: H.x, y: H.y, w: 390, max: .4, s0: .25, s1: 1.1, spin: 5, tint: wcol() });
+  burst(H.x, H.y, 34, '#d9c7a0', undefined, 0, 520); shake = Math.max(shake, 16); zp = Math.max(zp, .07); slowT = .1; sfx.heavy();
+  H.act = { n: 'h_leap', t: 0, dur: .22, hold: 1, move: 0 };
+}
+function skSpalt() {
+  const tg = nearest(460); if (tg) H.face = Math.atan2(tg.y - H.y, tg.x - H.x);
+  H.act = { n: 'h_slam', t: 0, dur: .62, move: 0 }; H.atkT = .62; sfx.swing(); const a = H.face;
+  after(.3, () => {
+    const ox = H.x, oy = H.y, seen = new Set();
+    sfx.heavy(); shake = Math.max(shake, 15); zp = Math.max(zp, .06); slowT = .08;
+    decal('fx_crack', ox + Math.cos(a) * 50, oy + Math.sin(a) * 50, 170, rnd(0, TAU), 3.5);
+    for (let i = 0; i < 7; i++) after(i * .045, () => {
+      const x = ox + Math.cos(a) * (95 + i * 66), y = oy + Math.sin(a) * (95 + i * 66);
+      decal('fx_fissure', x, y, 150, a + rnd(-.12, .12), 3.2); aoe(x, y, 62, 3, 200, 1.4, seen);
+      fxAdd({ n: 'fx_hit', x, y: y - 6, w: 160, max: .25, rot: rnd(0, TAU), s0: .5, s1: 1.2 }); burst(x, y, 8, '#ff9a3c', -Math.PI / 2, .9, 300);
+    });
+  });
+}
+function skZorn() {
+  H.act = { n: 'h_slam', t: 0, dur: .5, move: 0 }; H.atkT = .5; flashA = Math.max(flashA, .25); sfx.skill();
+  for (let i = 0; i < 9; i++) after(.25 + i * .16, () => {
+    const c = enemies.filter(e => !e.dead && Math.hypot(e.x - H.x, e.y - H.y) < 460); let x, y;
+    if (c.length) { const e = pick(c); x = e.x + rnd(-14, 14); y = e.y + rnd(-8, 8); } else { const an = rnd(0, TAU), d = rnd(90, 320); x = H.x + Math.cos(an) * d; y = H.y + Math.sin(an) * d; }
+    fxAdd({ n: 'fx_bolt', x, y: y + 8, w: 150, max: .26, py: .97, s0: 1, s1: 1.06, pw: .6 }); fxAdd({ n: 'fx_hit', x, y: y - 6, w: 230, max: .22, rot: rnd(0, TAU), s0: .5, s1: 1.2 });
+    decal('fx_crack', x, y, 90, rnd(0, TAU), 2.5); aoe(x, y, 80, 2.4, 260, .5); flashA = Math.max(flashA, .16); shake = Math.max(shake, 10); sfx.bolt();
+  });
 }
 
 /* ---------- Welt-Update ---------- */
@@ -529,14 +648,27 @@ function update(dt) {
   if (k.KeyA || k.ArrowLeft) mx -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyW || k.ArrowUp) my -= 1; if (k.KeyS || k.ArrowDown) my += 1;
   const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
   H.moving = Math.min(1, ml);
-  if (H.dashT > 0) {
+  if (H.leap) {
+    const L = H.leap; L.t += dt; const p = Math.min(1, L.t / L.dur), q = p * p * (3 - 2 * p); H.x = lerp(L.x0, L.x1, q); H.y = lerp(L.y0, L.y1, q);
+    if (Math.random() < .6) ghosts.push({ x: H.x, y: H.y, face: H.face, life: .2 });
+    if (p >= 1) { H.leap = null; collide(H, H.r); landLeap(); }
+  } else if (H.dashT > 0) {
     H.dashT -= dt; H.x += H.dvx * dt; H.y += H.dvy * dt;
     ghosts.push({ x: H.x, y: H.y, face: H.face, life: .25 });
-  } else if (ml > .05) {
-    const sp = H.speed * (H.swing > 0 ? .55 : 1); H.x += mx * sp * dt; H.y += my * sp * dt; H.walk += dt * ml * 12;
-    if (H.swing <= 0 && H.atkT <= 0) H.face += angDiff(Math.atan2(my, mx), H.face) * (1 - Math.exp(-16 * dt));
+  } else if (ml > .05 && !(H.act && !H.act.move)) {
+    const sp = H.speed * (H.act ? H.act.move : H.swing > 0 ? .55 : 1); H.x += mx * sp * dt; H.y += my * sp * dt; H.walk += dt * ml * 12;
+    if (!H.act && H.swing <= 0 && H.atkT <= 0) H.face += angDiff(Math.atan2(my, mx), H.face) * (1 - Math.exp(-16 * dt));
   }
-  collide(H, H.r);
+  if (H.act) { H.act.t += dt; if (H.act.t >= H.act.dur) H.act = null; }
+  if (!H.leap) collide(H, H.r);
+  for (const k in H.cd) H.cd[k] -= dt; H.luftCd -= dt;
+  for (const t of timers) { t.t -= dt; if (t.t <= 0 && !t.done) { t.done = true; t.f(); } }
+  timers = timers.filter(t => !t.done);
+  for (const f of fx) { if (f.d > 0) { f.d -= dt; continue; } f.life -= dt; if (f.follow) { f.x = H.x; f.y = H.y + (f.follow === 2 ? 8 : -14); } }
+  fx = fx.filter(f => f.life > 0);
+  for (const d of decals) d.life -= dt; decals = decals.filter(d => d.life > 0);
+  for (const c of corpses) c.t += dt; corpses = corpses.filter(c => c.t < 3.2);
+  zp = Math.max(0, zp - dt * .35); flashA = Math.max(0, flashA - dt * 1.6);
   if (ml > .3 && H.dashT <= 0) { H.dustT -= dt; if (H.dustT <= 0 && parts.length < 400) { H.dustT = .12; parts.push({ x: H.x - mx * 10 + rnd(-6, 6), y: H.y - my * 10 + rnd(-6, 6), vx: -mx * 30, vy: -my * 30, life: .5, max: .5, size: rnd(4, 7), col: DUST[H.zone], soft: true, a: .3 }); } }
   const hd = Math.hypot(H.x, H.y); if (hd > WORLD_R - 30) { H.x *= (WORLD_R - 30) / hd; H.y *= (WORLD_R - 30) / hd; }
   H.atkT -= dt; H.atkAnim -= dt; H.dashCd -= dt; H.skillCd -= dt; H.inv -= dt; H.trailT -= dt; H.skillFx -= dt; H.hurtFx = Math.max(0, H.hurtFx - dt * 2.5);
@@ -611,14 +743,14 @@ const AS = 'assets/';
 const SPR = {}, GND = [];
 const SC = 60 / 80;   // 48 Welt-Einheiten pro Meter, Sprites haben 80 Pixel pro Meter
 /* Figuren-Bögen: Spalten = Bilder der Bewegung, Zeilen = 8 Blickrichtungen; [Spalten, Zellgröße, Fußpunkt-Y] */
-const ATL = { h_run: [8, 224, 158], h_idle: [4, 224, 158], h_atk: [8, 256, 174], s_run: [8, 224, 158], s_idle: [4, 224, 158], s_atk: [8, 256, 174] };
+const ATL = { h_run: [8, 224, 158], h_idle: [4, 224, 158], h_atk: [8, 256, 174], h_atk2: [8, 256, 174], h_slam: [8, 256, 174], h_leap: [6, 320, 206], h_spin: [10, 256, 174, 1], s_run: [8, 224, 158], s_idle: [4, 224, 158], s_atk: [8, 256, 174], s_die: [6, 256, 174] };
 const PDEF = {
   a_oak: { w: 300, py: .95, solid: 22, tall: 1, sh: 110 }, a_beech: { w: 210, py: .97, solid: 16, tall: 1, sh: 80 }, a_fir: { w: 190, py: .96, solid: 18, tall: 1, sh: 80 }, a_bush: { w: 120, py: .9, solid: 28, sh: 55 },
   a_boulder: { w: 150, py: .86, solid: 50, sh: 70 }, a_rocks: { w: 130, py: .85, solid: 40, sh: 60 }, a_columns: { w: 130, py: .92, solid: 38, tall: 1, sh: 60 }, a_stump: { w: 110, py: .82, solid: 28, sh: 50 },
   a_arch: { w: 230, py: .93, tall: 1, sh: 90, posts: [[-82, -8, 28], [82, -8, 28]] }, a_wall: { w: 230, py: .9, sh: 90, posts: [[-72, -10, 34], [0, -10, 34], [72, -10, 34]] },
   a_tent_red: { w: 230, py: .86, solid: 74, tall: 1, sh: 110 }, a_tent_blue: { w: 220, py: .86, solid: 70, tall: 1, sh: 105 }, a_fire: { w: 100, py: .72, solid: 32, light: 1, sh: 0 }, a_rack: { w: 104, py: .92, solid: 30, sh: 44 }, a_crates: { w: 112, py: .88, solid: 40, sh: 50 }, a_banner: { w: 66, py: .97, solid: 8, tall: 1, sh: 20 }
 };
-const IMGS = Object.keys(ATL).concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_ruestung', 'i_helm', 'i_ring', 'arena']);
+const IMGS = Object.keys(ATL).concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_ruestung', 'i_helm', 'i_ring', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure']);
 let assetsReady = false, dirtDecal = null;
 function loadImg(src) { return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
 function loadAssets() {
@@ -639,7 +771,7 @@ function shadow(x, y, r, a) {
 }
 function vigImg() { if (!vig) { vig = document.createElement('canvas'); vig.width = vig.height = 256; const x = vig.getContext('2d'), g = x.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, 'rgba(8,8,10,0)'); g.addColorStop(.55, 'rgba(8,8,10,.4)'); g.addColorStop(1, 'rgba(8,8,10,1)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); } return vig; }
 function spr(name, x, y, w, px, py) { const s = SPR[name]; if (!s) return false; const h = s.h * w / s.w; ctx.drawImage(s.img, x - px * w, y - py * h, w, h); return true; }
-function frame(name, col, row, x, y, sc) { const a = ATL[name], s = SPR[name]; if (!s) return false; const c = a[1], k = SC * sc; ctx.drawImage(s.img, col * c, row * c, c, c, x - c / 2 * k, y - a[2] * k, c * k, c * k); return true; }
+function frame(name, col, row, x, y, sc) { const a = ATL[name], s = SPR[name]; if (!s) return false; const c = a[1], k = SC * sc; if (a[3] === 1) row = 0; ctx.drawImage(s.img, col * c, row * c, c, c, x - c / 2 * k, y - a[2] * k, c * k, c * k); return true; }
 const dirIdx = a => ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
 
 /* ---------- Kulissen ---------- */
@@ -690,17 +822,16 @@ function drawProp(p) {
 }
 function drawHero() {
   if (H.dead) return;
-  const W = WT[wtype()], r = H.eq.waffe ? H.eq.waffe.r : 0, row = dirIdx(H.face);
+  const r = H.eq.waffe ? H.eq.waffe.r : 0, row = dirIdx(H.face);
   if (r > 0) glow(H.x, H.y - 6, 52, R[r].c, .3 + .08 * Math.sin(T * 5));
-  if (W.arc && (H.swing > 0 || H.trailT > 0)) {
-    const a0 = (W.arc / 2 + .25) * H.swingDir, p = H.swing > 0 ? ease(1 - H.swing / H.swingDur) : 1, a1 = lerp(a0, -a0, p), al = H.swing > 0 ? .22 : clamp(H.trailT / .12, 0, 1) * .22;
-    ctx.save(); ctx.translate(H.x, H.y - 14); ctx.rotate(H.face); ctx.globalAlpha = al; ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.arc(0, 0, W.range, a0, a1, H.swingDir > 0); ctx.arc(0, 0, W.range * .86, a1, a0, H.swingDir < 0); ctx.closePath(); ctx.fill(); ctx.restore(); ctx.globalAlpha = 1;
-  }
-  let name, col;
-  if (H.atkAnim > 0) { name = 'h_atk'; col = Math.min(ATL.h_atk[0] - 1, Math.floor((1 - H.atkAnim / H.atkDur) * ATL.h_atk[0])); }
+  let name, col, n;
+  if (H.leap) { name = 'h_leap'; n = ATL.h_leap[0]; col = Math.min(n - 2, Math.floor(H.leap.t / H.leap.dur * (n - 1))); }
+  else if (H.act) { name = H.act.n; n = ATL[name][0]; col = H.act.hold ? n - 1 : Math.min(n - 1, Math.floor(H.act.t / H.act.dur * n)); }
+  else if (H.atkAnim > 0) { name = H.atkName; n = ATL[name][0]; col = Math.min(n - 1, Math.floor((1 - H.atkAnim / H.atkDur) * n)); }
   else if (H.moving > .1 || H.dashT > 0) { name = 'h_run'; col = Math.floor(H.walk * 1.2) % ATL.h_run[0]; }
   else { name = 'h_idle'; col = Math.floor(T * 4) % ATL.h_idle[0]; }
-  ctx.globalAlpha = H.inv > 0 && H.dashT <= 0 && Math.sin(T * 50) > 0 ? .5 : 1;
+  if (!SPR[name]) { name = 'h_atk'; col = Math.min(col, ATL.h_atk[0] - 1); }
+  ctx.globalAlpha = H.inv > 0 && H.dashT <= 0 && !H.leap && Math.sin(T * 50) > 0 ? .5 : 1;
   if (!frame(name, col, row, H.x, H.y, 1)) circ(H.x, H.y - 20, 18, '#b9c2cf');
   ctx.globalAlpha = 1;
 }
@@ -730,7 +861,7 @@ function drawTele(e) {
   else if (tl.type === 'line') { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.aim); ctx.fillRect(0, -e.r, tl.len, e.r * 2); ctx.fillStyle = 'rgba(235,50,40,.3)'; ctx.fillRect(0, -e.r, tl.len * p, e.r * 2); ctx.restore(); }
 }
 function render() {
-  const S = view.s * view.dpr, W = cv.width, Hh = cv.height;
+  const S = view.s * view.dpr * (1 + zp), W = cv.width, Hh = cv.height;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#07090d'; ctx.fillRect(0, 0, W, Hh);
   const sx = (Math.random() - .5) * shake * view.dpr, sy = (Math.random() - .5) * shake * view.dpr;
   ctx.setTransform(S, 0, 0, S, W / 2 - cam.x * S + sx, Hh / 2 - cam.y * S + sy);
@@ -751,6 +882,9 @@ function render() {
     if (Math.abs(cam.x) < hw + 330 && Math.abs(cam.y) < hh + 330) { ctx.drawImage(dirtDecal, -330, -330, 660, 660); ctx.drawImage(dirtDecal, -250, -250, 500, 500); }
   }
   if (Math.abs(cam.x - BOSS.x) < hw + BOSS.r + 60 && Math.abs(cam.y - BOSS.y) < hh + BOSS.r + 60) { if (!spr('arena', BOSS.x, BOSS.y, BOSS.r * 2 + 80, .5, .5)) circ(BOSS.x, BOSS.y, BOSS.r, '#1e1a28'); if (boss.alive) glow(BOSS.x, BOSS.y, 200, '#ff5a2c', .22 + .08 * Math.sin(T * 3)); }
+  /* Bodenrisse und Gefallene */
+  for (const d of decals) { const sp = SPR[d.n]; if (!sp) continue; const h = d.w * sp.h / sp.w; ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot); ctx.globalAlpha = clamp(d.life / (d.max * .35), 0, 1); ctx.drawImage(sp.img, -d.w / 2, -h / 2, d.w, h); ctx.restore(); ctx.globalAlpha = 1; if (d.life > d.max - .5) glow(d.x, d.y, d.w * .7, '#ff8a2c', (d.life - (d.max - .5)) * 1.3); }
+  for (const c of corpses) { ctx.globalAlpha = clamp((3.2 - c.t) / .8, 0, 1); frame('s_die', Math.min(ATL.s_die[0] - 1, Math.floor(c.t / .45 * ATL.s_die[0])), c.row, c.x, c.y, c.sc); ctx.globalAlpha = 1; }
   /* alles, was steht, nach Tiefe sortiert */
   const list = [];
   x0 = Math.floor((cam.x - hw - 160) / PC); x1 = Math.floor((cam.x + hw + 160) / PC); y0 = Math.floor((cam.y - hh - 60) / PC); y1 = Math.floor((cam.y + hh + 300) / PC);
@@ -780,6 +914,12 @@ function render() {
     if (p.ring) { ctx.strokeStyle = p.col; ctx.globalAlpha = t; ctx.lineWidth = 6 * t + 1; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1 - t * t), 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
     else { ctx.globalAlpha = clamp(t * 1.5, 0, 1) * (p.a || 1); ctx.fillStyle = p.col; if (p.soft) { ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.6 - t * .6), 0, TAU); ctx.fill(); } else ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); ctx.globalAlpha = 1; }
   }
+  for (const f of fx) {
+    if (f.d > 0) continue; const sp = SPR[f.n]; if (!sp) continue;
+    const p = 1 - f.life / f.max, k = lerp(f.s0, f.s1, ease(p)), w = f.w * k, h = w * sp.h / sp.w, al = f.a * (p < .12 ? p / .12 : Math.pow(1 - (p - .12) / .88, f.pw || 1));
+    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot + f.spin * (f.max - f.life)); if (f.fy < 0) ctx.scale(1, -1); ctx.globalAlpha = al; if (f.add) ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(sp.img, -w * f.px, -h * f.py, w, h);
+    if (f.tint) { ctx.globalAlpha = al * .45; ctx.drawImage(glowImg(f.tint), -w * .5, -w * .5, w, w); } ctx.restore();
+  }
   ctx.textAlign = 'center';
   for (const n of nums) { ctx.globalAlpha = clamp(n.life * 2.5, 0, 1); ctx.font = '800 ' + n.size + 'px ' + FONT; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8,8,12,.9)'; ctx.strokeText(n.txt, n.x, n.y - 24); ctx.fillStyle = n.col; ctx.fillText(n.txt, n.x, n.y - 24); }
   ctx.globalAlpha = 1;
@@ -790,6 +930,7 @@ function render() {
   const hx = view.w / 2 + (H.x - cam.x) * view.s, hy = view.h / 2 + (H.y - cam.y) * view.s, big = Math.max(view.w, view.h);
   if (warmNow > .01) glow(0, 0, big * 1.25, '#ffb060', warmNow);
   ctx.globalAlpha = Math.min(.95, darkNow * 1.3); ctx.drawImage(vigImg(), hx - big * .8, hy - big * .8, big * 1.6, big * 1.6); ctx.globalAlpha = 1;
+  if (flashA > .005) { ctx.fillStyle = 'rgba(255,248,230,' + flashA + ')'; ctx.fillRect(0, 0, view.w, view.h); }
   if (H.hurtFx > 0 || H.hp < H.maxHp * .3) { const a = Math.max(H.hurtFx * .5, H.hp < H.maxHp * .3 && !H.dead ? .2 + .1 * Math.sin(T * 6) : 0); const g = ctx.createRadialGradient(view.w / 2, view.h / 2, Math.min(view.w, view.h) * .35, view.w / 2, view.h / 2, big * .7); g.addColorStop(0, 'rgba(180,10,10,0)'); g.addColorStop(1, 'rgba(180,10,10,' + a + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, view.w, view.h); }
   if (boss.alive && started) { const dx = BOSS.x - H.x, dy = BOSS.y - H.y, d = Math.hypot(dx, dy); if (d > Math.min(view.w, view.h) * .5 / view.s) { const a = Math.atan2(dy, dx), rr = Math.min(view.w, view.h) * .5 - 34, x = view.w / 2 + Math.cos(a) * rr, y = view.h / 2 + Math.sin(a) * rr; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = 'rgba(224,60,50,.9)'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-7, -8); ctx.lineTo(-3, 0); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fill(); ctx.restore(); ctx.textAlign = 'center'; ctx.font = '800 10px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText('Boss ' + Math.round(d / 10) + ' m', x - Math.cos(a) * 26, y - Math.sin(a) * 26 + 4); } }
   if (inp.joy) { const j = inp.joy; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(j.ox, j.oy, 52, 0, TAU); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(j.ox + inp.mx * 52, j.oy + inp.my * 52, 24, 0, TAU); ctx.fill(); }
@@ -807,20 +948,24 @@ function drawMini() {
 /* ---------- Anzeige ---------- */
 let hudDirty = true;
 function hud() {
-  $('bSkill').style.setProperty('--cd', clamp(H.skillCd / 6, 0, 1)); $('bDash').style.setProperty('--cd', clamp(H.dashCd / 1.5, 0, 1));
+  $('bDash').style.setProperty('--cd', clamp(H.dashCd / 1.5, 0, 1));
+  for (const u of UNLOCKS) if (u.btn) $(u.btn).style.setProperty('--cd', clamp(H.cd[u.k] / CD[u.k], 0, 1));
   if (!hudDirty) return; hudDirty = false;
+  for (const u of UNLOCKS) if (u.btn) { const b = $(u.btn); b.classList.toggle('locked', H.lv < u.lv); b.querySelector('.lk').textContent = 'Lv ' + u.lv; }
   $('lv').textContent = H.lv; $('hpf').style.width = clamp(H.hp / H.maxHp * 100, 0, 100) + '%'; $('hpt').textContent = Math.ceil(H.hp) + ' / ' + H.maxHp;
   $('xpf').style.width = clamp(H.xp / xpNeed(H.lv) * 100, 0, 100) + '%'; $('pow').textContent = H.power; $('gold').textContent = H.gold;
   const q = curQuest(); $('quest').innerHTML = q.t + ' <b>' + Math.min(quest.p, q.n) + '/' + q.n + '</b>';
-  const ups = H.bag.filter(isUpgrade).length, b = $('bagn'); b.hidden = !ups; b.textContent = ups;
+  const ups = H.bag.filter(isUpgrade).length, b = $('bagn'); b.hidden = !(ups || H.tp); b.textContent = ups || '+';
 }
 const icon = it => '<img src="assets/i_' + (it.type || it.slot) + '.webp" alt="">';
-let sel = null, confirmReset = false;
-function openInv() { if (!started || H.dead) return; paused = true; sel = null; confirmReset = false; $('inv').hidden = false; drawInv(); }
+let sel = null, confirmReset = false, invTab = 'eq';
+function openInv() { if (!started || H.dead) return; paused = true; sel = null; confirmReset = false; invTab = H.tp > 0 && !H.bag.some(isUpgrade) ? 'held' : 'eq'; $('inv').hidden = false; drawInv(); }
 function closeInv() { $('inv').hidden = true; paused = false; hudDirty = true; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; }
 function drawInv() {
-  const W = $('invin'); let h = '<div class="ihead"><h2>Ausrüstung</h2><button class="x" type="button" data-a="close" aria-label="Schließen">✕</button></div>';
+  const W = $('invin'), ups = H.bag.filter(isUpgrade).length; let h = '<div class="ihead"><h2>' + (invTab === 'eq' ? 'Ausrüstung' : 'Held') + '</h2><button class="x" type="button" data-a="close" aria-label="Schließen">✕</button></div>';
+  h += '<div class="tabs"><button class="tab' + (invTab === 'eq' ? ' on' : '') + '" type="button" data-a="tab-eq">Ausrüstung' + (ups ? '<i>' + ups + '</i>' : '') + '</button><button class="tab' + (invTab === 'held' ? ' on' : '') + '" type="button" data-a="tab-held">Held' + (H.tp ? '<i>' + H.tp + '</i>' : '') + '</button></div>';
   h += '<div class="stats"><div class="stat"><small>Kampfkraft</small><b>' + H.power + '</b></div><div class="stat"><small>Stufe</small><b>' + H.lv + '</b></div><div class="stat"><small>Leben</small><b>' + H.maxHp + '</b></div><div class="stat"><small>Schaden</small><b>' + Math.round(H.dmg) + '</b></div><div class="stat"><small>Krit</small><b>' + H.crit + ' %</b></div><div class="stat"><small>Gold</small><b>' + H.gold + '</b></div></div>';
+  if (invTab === 'held') { W.innerHTML = h + heldHtml(); return; }
   h += '<span class="lbl">Angelegt</span><div class="grid">';
   for (const k of SLOTS) { const it = H.eq[k]; h += it ? '<button type="button" class="slot' + (sel === it ? ' sel' : '') + '" style="--rc:' + R[it.r].c + '" data-id="' + it.id + '">' + icon(it) + (it.plus ? '<span class="pl">+' + it.plus + '</span>' : '') + '</button>' : '<div class="slot empty"><span class="sn">' + SLOTN[k] + '</span></div>'; }
   h += '</div>';
@@ -842,11 +987,21 @@ function drawInv() {
   h += '<p class="hint">Stufen der Beute, aufsteigend: ' + R.map(r => '<b style="color:' + r.c + '">' + r.n + '</b>').join(' · ') + '</p>';
   W.innerHTML = h;
 }
+function heldHtml() {
+  let h = '<span class="lbl">Talente · ' + H.tp + (H.tp === 1 ? ' Punkt' : ' Punkte') + ' frei</span><div class="rows">';
+  for (const k in TAL) h += '<div class="row"><div class="rt"><b>' + TAL[k].n + '</b><small>' + TAL[k].d + ' je Punkt</small></div><span class="pts">' + H.tal[k] + '</span><button class="plus" type="button" data-a="tal" data-k="' + k + '"' + (H.tp > 0 && H.tal[k] < 25 ? '' : ' disabled') + ' aria-label="' + TAL[k].n + ' erhöhen">+</button></div>';
+  h += '</div><p class="xpl">Jede neue Stufe bringt einen Talentpunkt. Noch ' + Math.max(1, xpNeed(H.lv) - Math.floor(H.xp)) + ' Erfahrung bis Stufe ' + (H.lv + 1) + '.</p><span class="lbl">Stufenpfad</span><div class="rows">';
+  for (const u of UNLOCKS) { const on = H.lv >= u.lv; h += '<div class="row ' + (on ? 'on' : 'off') + '"><span class="lvb">' + u.lv + '</span><div class="rt"><b>' + u.n + '</b><small>' + u.d + '</small></div><span class="xpl">' + (on ? 'frei' : 'ab Stufe ' + u.lv) + '</span></div>'; }
+  return h + '</div>';
+}
 $('inv').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.id) { const id = +b.dataset.id; sel = H.bag.find(i => i.id === id) || SLOTS.map(k => H.eq[k]).find(i => i && i.id === id) || null; confirmReset = false; drawInv(); const dt = $('detail'); if (dt) dt.scrollIntoView({ block: 'nearest' }); return; }
   const a = b.dataset.a;
   if (a === 'close') return closeInv();
+  if (a === 'tab-eq') invTab = 'eq';
+  if (a === 'tab-held') { invTab = 'held'; sel = null; }
+  if (a === 'tal' && H.tp > 0) { const k = b.dataset.k, pct = H.hp / H.maxHp; H.tp--; H.tal[k]++; recalc(); H.hp = Math.max(1, Math.round(H.maxHp * pct)); sfx.equip(); }
   if (a === 'eq' && sel) { const it = sel; equip(it); sel = it; }
   if (a === 'sell' && sel) { const i = H.bag.indexOf(sel); if (i >= 0) { H.gold += sellValue(sel); H.bag.splice(i, 1); sel = null; sfx.coin(); } }
   if (a === 'up' && sel) { const c = upCost(sel); if (H.gold >= c) { H.gold -= c; sel.plus++; recalc(); sfx.equip(); } }
@@ -859,16 +1014,16 @@ $('inv').addEventListener('click', ev => {
 });
 
 /* ---------- Speichern ---------- */
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, quest, boss: { lv: boss.lv }, muted, uid })); } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, quest, boss: { lv: boss.lv }, muted, uid, tal: H.tal, tp: H.tp })); } catch (e) {} }
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d || d.v !== 1) return false;
-    H.lv = d.lv; H.xp = d.xp; H.gold = d.gold; H.eq = d.eq; H.bag = d.bag || []; H.kills = d.kills || 0; quest = d.quest || quest; boss.lv = (d.boss && d.boss.lv) || 6; muted = !!d.muted; uid = d.uid || 1000;
+    H.lv = d.lv; H.xp = d.xp; H.gold = d.gold; H.eq = d.eq; H.bag = d.bag || []; H.kills = d.kills || 0; quest = d.quest || quest; boss.lv = (d.boss && d.boss.lv) || 6; muted = !!d.muted; uid = d.uid || 1000; H.tal = Object.assign({ str: 0, vit: 0, dex: 0, luck: 0 }, d.tal); H.tp = d.tp === undefined ? Math.max(0, d.lv - 1) : d.tp;
     return true;
   } catch (e) { return false; }
 }
 function fresh() {
-  H.lv = 1; H.xp = 0; H.gold = 0; H.bag = []; H.kills = 0; H.eq = { waffe: null, ruestung: null, helm: null, ring: null };
+  H.lv = 1; H.xp = 0; H.gold = 0; H.bag = []; H.kills = 0; H.tal = { str: 0, vit: 0, dex: 0, luck: 0 }; H.tp = 0; H.act = null; H.leap = null; timers = []; fx = []; decals = []; corpses = []; for (const k in H.cd) H.cd[k] = 0; H.eq = { waffe: null, ruestung: null, helm: null, ring: null };
   const w = makeItem(1, 0, 0, 'waffe'); w.r = 0; w.type = 'sword'; w.aff = []; w.name = 'Kurzschwert'; H.eq.waffe = w;
   quest = { i: 0, p: 0 }; boss = { alive: true, lv: 6, respawn: 0 }; enemies = []; loot = []; shots = [];
   H.x = 0; H.y = 110; H.face = Math.PI / 2; H.dead = false; recalc(); H.hp = H.maxHp; hudDirty = true; save();
@@ -877,7 +1032,7 @@ function fresh() {
 /* ---------- Eingabe ---------- */
 function resize() {
   const r = cv.getBoundingClientRect(); view.w = r.width; view.h = r.height; view.dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = Math.round(r.width * view.dpr); cv.height = Math.round(r.height * view.dpr); view.s = clamp(Math.sqrt(r.width * r.height) / 500, .7, 1.8);
+  cv.width = Math.round(r.width * view.dpr); cv.height = Math.round(r.height * view.dpr); view.s = clamp(Math.sqrt(r.width * r.height) / 455, .75, 2);
 }
 window.addEventListener('resize', resize);
 cv.addEventListener('pointerdown', ev => {
@@ -900,11 +1055,11 @@ function hold(el, down, upf) {
 }
 hold($('bAtk'), () => { inp.btnAtk = true; }, () => { inp.btnAtk = false; });
 hold($('bDash'), () => { if (!paused) doDash(); });
-hold($('bSkill'), () => { if (!paused) doSkill(); });
+for (const u of UNLOCKS) if (u.btn) hold($(u.btn), () => { if (!paused) useSkill(u.k); });
 $('bag').addEventListener('click', () => { initAudio(); openInv(); });
 $('start').addEventListener('click', () => { initAudio(); $('intro').hidden = true; started = true; paused = false; banner(ZONES[H.zone].n, 'Gegner Stufe ' + ZONES[H.zone].lv[0] + ' bis ' + ZONES[H.zone].lv[1]); });
-$('respawn').addEventListener('click', () => { H.gold = Math.floor(H.gold * .9); H.x = 0; H.y = 110; H.face = Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.inv = 1.5; enemies = []; shots = []; $('dead').hidden = true; $('bossbar').hidden = true; cam.x = H.x; cam.y = H.y; paused = false; hudDirty = true; save(); });
-window.addEventListener('keydown', ev => { inp.keys[ev.code] = true; if (ev.code === 'ShiftLeft' || ev.code === 'KeyK') { if (!paused) doDash(); } if (ev.code === 'KeyE' || ev.code === 'KeyL') { if (!paused) doSkill(); } if (ev.code === 'KeyI') { if ($('inv').hidden) openInv(); else closeInv(); } if (ev.code === 'Space') ev.preventDefault(); });
+$('respawn').addEventListener('click', () => { H.gold = Math.floor(H.gold * .9); H.x = 0; H.y = 110; H.face = Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.inv = 1.5; H.act = null; H.leap = null; timers = []; enemies = []; shots = []; $('dead').hidden = true; $('bossbar').hidden = true; cam.x = H.x; cam.y = H.y; paused = false; hudDirty = true; save(); });
+window.addEventListener('keydown', ev => { inp.keys[ev.code] = true; if (ev.code === 'ShiftLeft' || ev.code === 'KeyK') { if (!paused) doDash(); } if (!paused) { if (ev.code === 'KeyE') useSkill('wirbel'); if (ev.code === 'KeyQ') useSkill('sturm'); if (ev.code === 'KeyR') useSkill('spalt'); if (ev.code === 'KeyF') useSkill('zorn'); } if (ev.code === 'KeyI') { if ($('inv').hidden) openInv(); else closeInv(); } if (ev.code === 'Space') ev.preventDefault(); });
 window.addEventListener('keyup', ev => { inp.keys[ev.code] = false; });
 window.addEventListener('blur', () => { inp.keys = {}; inp.joy = null; inp.mx = inp.my = 0; inp.atk = inp.btnAtk = false; inp.atkPtr = null; });
 document.addEventListener('contextmenu', ev => ev.preventDefault());
@@ -919,10 +1074,10 @@ let last = 0;
 function tick(ts) {
   const real = Math.min(.05, (ts - last) / 1000 || 0); last = ts;
   if (!view.w) resize();
-  if (!paused) { if (hitStop > 0) hitStop -= real; else update(real); }
+  if (!paused) { if (hitStop > 0) hitStop -= real; else update(real * (slowT > 0 ? .3 : 1)); slowT -= real; }
   render(); hud(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; } };
+window.__rm = { useSkill, gainXp, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; } };
 })();
 </script>
