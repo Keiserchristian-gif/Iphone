@@ -104,7 +104,13 @@ button { font: inherit; color: inherit; }
 .sk, #bDash { width: 54px; height: 54px; }
 #bDash { right: 119px; bottom: 26px; }
 #bPot { right: 178px; bottom: 16px; width: 50px; height: 50px; border-color: rgba(255, 130, 130, .7); color: #ffb0b0; }
-#potn { position: absolute; right: 7px; bottom: 3px; font-size: 11px; font-weight: 800; color: #fff; z-index: 1; }
+#bBlock { right: 12px; bottom: 182px; width: 56px; height: 56px; border-color: rgba(140, 190, 255, .75); }
+.act.ico { background: var(--ic) center / cover; border-color: rgba(240, 217, 168, .85); box-shadow: 0 2px 8px rgba(0, 0, 0, .55); }
+.act.ico svg { display: none; }
+.act.ico.on { background: var(--ic) center / cover; filter: brightness(1.4); }
+.act.ico.locked { filter: grayscale(1) brightness(.45); }
+.uic { flex: none; width: 42px; height: 42px; border-radius: 9px; border: 1px solid var(--line); }
+#potn { position: absolute; right: 5px; bottom: 2px; font-size: 12px; font-weight: 800; color: #fff; z-index: 1; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 #bWirbel { right: 90px; bottom: 90px; }
 #bSturm { right: 26px; bottom: 119px; }
 #bSpalt { right: 166px; bottom: 92px; }
@@ -224,6 +230,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       <button class="act sk" id="bZorn" type="button" aria-label="Himmelszorn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg><span class="lk"></span></button>
       <button class="act sk" id="bSturm" type="button" aria-label="Sturmangriff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19c1-8 6-13 15-13"/><path d="M14 4l5 2-2 5"/></svg><span class="lk"></span></button>
       <button class="act sk" id="bWirbel" type="button" aria-label="Wirbelschlag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a8 8 0 1 1-8 8"/><path d="M12 8a4 4 0 1 1-4 4"/></svg><span class="lk"></span></button>
+      <button class="act" id="bBlock" type="button" aria-label="Blocken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg></button>
       <button class="act" id="bPot" type="button" aria-label="Heiltrank trinken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5l-4.5 8.5A3 3 0 0 0 8.2 21h7.6a3 3 0 0 0 2.7-4.5L14 8V3"/><path d="M7.5 14h9"/></svg><b id="potn">3</b></button>
       <button class="act" id="bDash" type="button" aria-label="Ausweichen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6"/><path d="M13 6l6 6-6 6"/></svg></button>
       <button class="act" id="bAtk" type="button" aria-label="Angreifen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5L9 15M6.5 13.5l4 4M8 16l-3 3"/></svg></button>
@@ -254,7 +261,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     <div class="card">
       <h1>RUNENMARK</h1>
       <p>Ein Ritter, ein Schwert und acht Dungeons voller Untoter. Kämpfe dich Raum für Raum zum Boss vor, finde bessere Ausrüstung und werde stärker.</p>
-      <p><b>Links ziehen</b> zum Laufen. <b>Rechts halten</b> zum Angreifen. Weiche roten Warnflächen aus und nutze die Heiltränke. Karte und goldene Pfeile zeigen den Weg, der Knopf oben rechts pausiert und öffnet das Menü.</p>
+      <p><b>Links ziehen</b> zum Laufen. <b>Rechts halten</b> zum Angreifen. Weiche roten Warnflächen aus, blocke mit dem Schild und nutze Säulen als Deckung. Karte und goldene Pfeile zeigen den Weg, der Knopf oben rechts pausiert und öffnet das Menü.</p>
       <button class="big" id="start" type="button" disabled>Lädt …</button>
     </div>
   </div>
@@ -344,9 +351,9 @@ const levelAt = () => LV ? LV.def.lv : 1;
 const KEY = 'runenmark-spieltest-v1';
 let uid = 1;
 const DASH_T = .3;
-const H = { kvx: 0, kvy: 0, slowT: 0, hitT: 0, dots: [], pots: 3, potT: 0, deadT: 0, x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
+const H = { blocking: false, blockT0: -9, blockFx: 0, kvx: 0, kvy: 0, slowT: 0, hitT: 0, dots: [], pots: 3, potT: 0, deadT: 0, x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [];
-let zp = 0, slowT = 0, flashA = 0, running = false;
+let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
 const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, left: false };
 const PMAX = [150, 280, 420, 520];
 let T = 0, hitStop = 0, shake = 0, paused = true, started = false, muted = false, spawnT = 0, saveT = 0;
@@ -608,6 +615,16 @@ function spawnEnemy(kind, x, y, lv, elite) {
 function hurtHero(dmg, ang, o) {
   if (H.dead) return; o = o || {};
   if (!o.dot && H.inv > 0) return;
+  if (H.blocking && !o.dot && !o.unblock && Math.abs(angDiff(ang + Math.PI, H.face)) < 1.35) {
+    const perfect = T - H.blockT0 < .3, src = o.src || curFoe; H.blockFx = .25; sfx.block();
+    fxAdd({ n: 'fx_hit', x: H.x + Math.cos(H.face) * 26, y: H.y - 30, w: perfect ? 160 : 90, max: .16, rot: rnd(0, TAU), s0: .5, s1: 1.2, tint: '#9fc4ff' }); burst(H.x + Math.cos(H.face) * 24, H.y - 20, 8, '#cfe2ff', H.face, 1, 300);
+    if (perfect) {
+      num(H.x, H.y - 46, 'Perfekt geblockt', '#9fd8ff', 16); H.inv = .25; hitStop = Math.max(hitStop, .06); zp = Math.max(zp, .03);
+      if (src && !src.dead && Math.hypot(src.x - H.x, src.y - H.y) < 260) { src.stun = Math.max(src.stun, src.kind === 'boss' ? .9 : 1.8); num(src.x, src.y - 70, 'Betäubt', '#ffe27a', 14); }
+      return;
+    }
+    dmg *= .2; o = Object.assign({}, o, { kb: (o.kb || 0) * .3, slow: 0, dotN: null }); num(H.x, H.y - 46, 'Geblockt', '#c9d6e6', 13);
+  }
   dmg = Math.max(1, Math.round(dmg * rnd(.9, 1.1)));
   H.hp -= dmg; H.lastHurt = T; hudDirty = true;
   if (o.dot) { num(H.x, H.y - 26, '-' + dmg, o.col || '#ff7b7b', 13); H.hurtFx = Math.max(H.hurtFx, .35); }
@@ -640,13 +657,13 @@ function hitEnemy(e, dmg, crit, ang, kb) {
 /* verzögerte Flächenwirkung mit Warnkreis: Einschläge, Explosionen, Feuerstellen */
 function zone(x, y, r, T0, dmg, o) { zones.push(Object.assign({ x, y, r, t: T0, T: T0, dmg, col: '#ff7043' }, o)); }
 function zoneHit(z) {
-  if (Math.hypot(H.x - z.x, H.y - z.y) < z.r + H.r * .5) hurtHero(z.dmg, Math.atan2(H.y - z.y, H.x - z.x), { kb: z.kb || 0, slow: z.slow || 0 });
+  if (Math.hypot(H.x - z.x, H.y - z.y) < z.r + H.r * .5) hurtHero(z.dmg, Math.atan2(H.y - z.y, H.x - z.x), { kb: z.kb || 0, slow: z.slow || 0, unblock: 1 });
   ring(z.x, z.y, z.col, z.r, .45); burst(z.x, z.y, 26, z.col, undefined, 0, 420); shake = Math.max(shake, z.r > 120 ? 13 : 8); fxAdd({ n: 'fx_hit', x: z.x, y: z.y - 6, w: z.r * 2.2, max: .26, rot: rnd(0, TAU), s0: .5, s1: 1.2 });
   if (z.snd === 'frost') sfx.frost(); else sfx.boom();
   if (z.haz) hazard(z.x, z.y, z.r * .8, z.hazT || 4, z.haz, z.dmg * .35); else decal('fx_crack', z.x, z.y, z.r * 1.3, rnd(0, TAU), 3);
 }
 function hazard(x, y, r, life, type, dps) { hazards.push({ x, y, r, life, max: life, type, dps, tick: .3 }); if (hazards.length > 26) hazards.shift(); }
-function eShot(e, a, sp, o) { shots.push(Object.assign({ x: e.x + Math.cos(a) * 22, y: e.y + Math.sin(a) * 22, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 2.4, dmg: e.dmg, from: 'e', r: 9, col: '#c77dff' }, o)); }
+function eShot(e, a, sp, o) { shots.push(Object.assign({ x: e.x + Math.cos(a) * 22, y: e.y + Math.sin(a) * 22, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 2.4, dmg: e.dmg, from: 'e', r: 9, col: '#c77dff', src: e }, o)); }
 function minionsOf(e) { let n = 0; for (const m of enemies) if (!m.dead && m.minion === e) n++; return n; }
 function summon(e, kind, n, lv) {
   for (let k = 0; k < n; k++) {
@@ -745,13 +762,13 @@ const FIRE = {
   },
   ogre(e, tl, d) {
     if (tl.type === 'line') { dash(e, 560, tl.len / 560, 1.3, { kb: 520 }); e.hitMul = 1.3; sfx.ogre(); }
-    else { e.st = 'cd'; e.t = 1.1; if (d < tl.r + H.r * .5) hurtHero(e.dmg * 1.25, Math.atan2(H.y - e.y, H.x - e.x), { kb: 420 }); ring(e.x, e.y, '#d9c7a0', tl.r, .45); burst(e.x, e.y, 30, '#d9c7a0', undefined, 0, 440); decal('fx_crack', e.x, e.y, 210, rnd(0, TAU), 3.5); shake = Math.max(shake, 14); sfx.heavy(); }
+    else { e.st = 'cd'; e.t = 1.1; if (d < tl.r + H.r * .5) hurtHero(e.dmg * 1.25, Math.atan2(H.y - e.y, H.x - e.x), { kb: 420, unblock: 1 }); ring(e.x, e.y, '#d9c7a0', tl.r, .45); burst(e.x, e.y, 30, '#d9c7a0', undefined, 0, 440); decal('fx_crack', e.x, e.y, 210, rnd(0, TAU), 3.5); shake = Math.max(shake, 14); sfx.heavy(); }
   },
   shield(e, tl, d, a) {
     if (tl.type === 'line') dash(e, 620, tl.len / 620, 1.1, { kb: 380, slow: 1.5 });
     else { e.st = 'act'; e.t = e.T = .22; e.cdT = 1.25; if (d < tl.r + 4 + H.r && Math.abs(angDiff(a, e.aim)) < tl.arc / 2) hurtHero(e.dmg, a, frostO(e)); burst(e.x + Math.cos(e.aim) * 55, e.y + Math.sin(e.aim) * 55, 7, '#ffffff', e.aim, 1); sfx.swing(); }
   },
-  slime(e, tl, d) { e.st = 'cd'; e.t = .9; if (d < tl.r + H.r * .5) hurtHero(e.dmg, Math.atan2(H.y - e.y, H.x - e.x), { dotN: 'Gift', dotD: e.dmg * .16, dotT: 4, dotC: '#8be04a' }); ring(e.x, e.y, '#8be04a', tl.r, .35); burst(e.x, e.y, 10, '#8be04a', undefined, 0, 260); sfx.slime(); },
+  slime(e, tl, d) { e.st = 'cd'; e.t = .9; if (d < tl.r + H.r * .5) hurtHero(e.dmg, Math.atan2(H.y - e.y, H.x - e.x), { dotN: 'Gift', dotD: e.dmg * .16, dotT: 4, dotC: '#8be04a', unblock: 1 }); ring(e.x, e.y, '#8be04a', tl.r, .35); burst(e.x, e.y, 10, '#8be04a', undefined, 0, 260); sfx.slime(); },
   skull(e, tl, d, a) { e.st = 'cd'; e.t = .3; e.t2 = rnd(1.7, 2.5); eShot(e, a, 340, { col: '#ff8a3c', fire: 1, r: 10, life: 1.6 }); sfx.fire(); }
 };
 /* Fähigkeiten der Bosse; jeder Boss hat eine eigene Auswahl davon */
@@ -791,10 +808,14 @@ function bossAI(e, dt, d, a, move) {
 }
 function actStep(e, dt, d, a) {
   e.t -= dt;
+  if ((e.vx || e.vy) && !e.K.fly && propAt(e.x + Math.cos(e.aim) * e.r * .7, e.y + Math.sin(e.aim) * e.r * .7, e.r * .35)) {
+    e.vx = e.vy = 0; e.hitMul = 1; e.st = 'cd'; e.t = .3; e.stun = e.K.heavy ? 2 : 1.3; num(e.x, e.y - 70, 'Betäubt', '#ffe27a', 14); burst(e.x, e.y - 20, 14, '#d8d2c4', undefined, 0, 320); shake = Math.max(shake, e.K.heavy ? 12 : 6); sfx.heavy(); return;
+  }
   if (e.vx || e.vy) { e.x += e.vx * dt; e.y += e.vy * dt; if (!e.hitDone && d < e.r + H.r + 6) { e.hitDone = true; hurtHero(e.dmg * (e.hitMul || 1), a, e.hitO); } }
   if (e.t <= 0) { e.vx = e.vy = 0; e.hitMul = 1; e.st = 'cd'; e.t = e.cdT || 1; }
 }
 function updEnemy(e, dt) {
+  curFoe = e;
   const K = e.K, dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx), isBoss = e.kind === 'boss';
   e.flash = Math.max(0, e.flash - dt); e.wob += dt; e.t2 -= dt; e.t3 -= dt;
   e.x += e.kx * dt; e.y += e.ky * dt; const kd = Math.exp(-9 * dt); e.kx *= kd; e.ky *= kd;
@@ -823,7 +844,7 @@ function after(t, f) { timers.push({ t, f }); }
 const wcol = () => H.eq.waffe && H.eq.waffe.r > 0 ? R[H.eq.waffe.r].c : '#ffd98a';
 const busy = () => H.dashT > 0 || !!H.act || !!H.leap || H.dead;
 function tryAttack() {
-  if (H.atkT > 0 || busy()) return;
+  if (H.atkT > 0 || busy() || H.blocking) return;
   const wt = wtype(), W = WT[wt], tg = nearest(wt === 'staff' ? 420 : W.range * 1.9);
   if (tg) H.face = Math.atan2(tg.y - H.y, tg.x - H.x);
   H.combo = T - H.lastAtk < W.cd + .5 ? (H.combo + 1) % 3 : 0; H.lastAtk = T;
@@ -931,6 +952,15 @@ function wclamp(o, r) {
   }
   o.x = bx; o.y = by;
 }
+/* steht an dieser Stelle etwas Festes (Säule, Fels, Truhe)? Solche Kulissen halten Geschosse auf und stoppen Ansturm-Angriffe. */
+function propAt(x, y, r) {
+  for (const p of LV.props) {
+    if (p.deco || p.x - x > 130 || x - p.x > 130 || p.y - y > 150 || y - p.y > 150) continue; const d = PDEF[p.n], k = p.k || 1;
+    if (d.posts) { for (const q of d.posts) if (Math.hypot(x - p.x - q[0] * k, y - p.y - q[1] * k) < q[2] * k + r) return p; }
+    else if (d.solid && Math.hypot(x - p.x, y - p.y + d.solid * k * .35) < d.solid * k + r) return p;
+  }
+  return null;
+}
 function inWalk(x, y) { for (const R of LV.rects) if (x >= R.x && x <= R.x + R.w && y >= R.y && y <= R.y + R.h) return true; return false; }
 const seesHero = e => { const R = e.room; return !R || (H.x > R.x - 50 && H.x < R.x + R.w + 50 && H.y > R.y - 50 && H.y < R.y + R.h + 50); };
 function startLevel(i) {
@@ -984,6 +1014,7 @@ function startLevel(i) {
     if (R.type === 'side') { const c = { x: cx, y: cy - 55, open: false, G: null }; c.p = P('d_chest', c.x, c.y); P('fd_coins', cx - 46, cy - 20, 1); P('fd_coins', cx + 52, cy - 34, .8); LV.chests.push(c); R.chest = c; P(deco(), cx - hw + 62, cy - hh + 84, .85); if (!th.out) P('d_brazier', cx + hw - 44, cy + hh - 28); continue; }
     if (R.w >= 500 && r() < .75) { for (const sx of [-1, 1]) for (const sy of [-1, 1]) P(th.pil, cx + sx * Math.max(135, R.w * .28), cy + sy * Math.max(105, R.h * .25) + 20); }
     else for (const sx of [-1, 1]) P(deco(), cx + sx * (hw - 72), cy - hh + 88);
+    if (r() < .85) { const n2 = 1 + (r() < .5 ? 1 : 0); for (let c2 = 0; c2 < n2; c2++) P(r() < .45 ? th.pil : th.out ? 'a_boulder' : 'd_rubble', cx + (r() < .5 ? -1 : 1) * (115 + r() * Math.max(0, hw - 250)), cy + (r() < .5 ? -1 : 1) * (115 + r() * Math.max(0, hh - 230)) + 20, .9); }
     if (!th.out && r() < .7) for (const sx of [-1, 1]) P('d_brazier', cx + sx * (hw - 44), cy + hh - 28);
     if (th.out) P(r() < .5 ? 'a_oak' : 'a_beech', cx + (r() < .5 ? -1 : 1) * (hw - 46), cy - hh + 64, .8);
     const FL = th.out ? ['d_bones', 'fd_debris', 'd_bones'] : ['d_bones', 'fd_blood', 'fd_crack', 'fd_puddle', 'fd_debris', 'fd_blood'], nb = 2 + ((r() * 3) | 0); for (let b = 0; b < nb; b++) P(FL[(r() * FL.length) | 0], cx + (r() - .5) * (R.w - 150), cy + (r() - .5) * (R.h - 150), .75 + r() * .4);
@@ -1066,7 +1097,7 @@ function levelTick(dt) {
   if (!LV.lock && !b.dead && b.aggro && !H.dead) { const q = b.room; if (H.x > q.x + 40 && H.x < q.x + q.w - 40 && H.y > q.y + 40 && H.y < q.y + q.h - 40) { LV.lock = q; sfx.gate(); toast('Das Tor fällt zu', 2000, '#ff7043', true); shake = Math.max(shake, 8); } }
   for (const tp of LV.traps) {
     const ph = (T + tp.o) % 3.2;
-    if (ph > 2.5) { if (!tp.snd) { tp.snd = true; if (Math.hypot(H.x - tp.x, H.y - tp.y) < 420) sfx.spikes(); } if (!tp.hit && !H.dead && H.dashT <= 0 && !H.leap && Math.abs(H.x - tp.x) < 40 && Math.abs(H.y - tp.y) < 34) { tp.hit = true; hurtHero(H.maxHp * .1 + LV.def.lv * 2, -Math.PI / 2); } }
+    if (ph > 2.5) { if (!tp.snd) { tp.snd = true; if (Math.hypot(H.x - tp.x, H.y - tp.y) < 420) sfx.spikes(); } if (!tp.hit && !H.dead && H.dashT <= 0 && !H.leap && Math.abs(H.x - tp.x) < 40 && Math.abs(H.y - tp.y) < 34) { tp.hit = true; hurtHero(H.maxHp * .1 + LV.def.lv * 2, -Math.PI / 2, { unblock: 1 }); } }
     else tp.hit = tp.snd = false;
   }
   if (!LV.done && b.dead) { LV.done = true; finishLevel(); }
@@ -1111,6 +1142,8 @@ function update(dt) {
   if (!H.dead) { if (k.KeyA || k.ArrowLeft) mx -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyW || k.ArrowUp) my -= 1; if (k.KeyS || k.ArrowDown) my += 1; }
   const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
   H.moving = Math.min(1, ml);
+  { const wantB = (inp.block || k.KeyC) && !H.dead && !H.leap && !H.act && H.dashT <= 0; if (wantB && !H.blocking) H.blockT0 = T; H.blocking = wantB; H.blockFx = Math.max(0, H.blockFx - dt);
+    if (H.blocking) { const tg = nearest(320); if (tg) H.face += angDiff(Math.atan2(tg.y - H.y, tg.x - H.x), H.face) * (1 - Math.exp(-14 * dt)); } }
   if (H.leap) {
     const L = H.leap; L.t += dt; const p = Math.min(1, L.t / L.dur), q = p * p * (3 - 2 * p); H.x = lerp(L.x0, L.x1, q); H.y = lerp(L.y0, L.y1, q);
     if (Math.random() < .6) ghosts.push({ x: H.x, y: H.y, face: H.face, life: .2 });
@@ -1119,8 +1152,8 @@ function update(dt) {
     H.dashT -= dt; H.x += H.dvx * dt; H.y += H.dvy * dt;
     ghosts.push({ x: H.x, y: H.y, face: H.face, life: .25 });
   } else if (ml > .05 && !(H.act && !H.act.move)) {
-    const sp = H.speed * (H.act ? H.act.move : H.swing > 0 ? .55 : 1) * (H.slowT > 0 ? .6 : 1); H.x += mx * sp * dt; H.y += my * sp * dt; H.walk += dt * ml * 12;
-    if (!H.act && H.swing <= 0 && H.atkT <= 0) H.face += angDiff(Math.atan2(my, mx), H.face) * (1 - Math.exp(-16 * dt));
+    const sp = H.speed * (H.act ? H.act.move : H.swing > 0 ? .55 : 1) * (H.slowT > 0 ? .6 : 1) * (H.blocking ? .45 : 1); H.x += mx * sp * dt; H.y += my * sp * dt; H.walk += dt * ml * 12;
+    if (!H.act && H.swing <= 0 && H.atkT <= 0 && !H.blocking) H.face += angDiff(Math.atan2(my, mx), H.face) * (1 - Math.exp(-16 * dt));
   }
   if (H.kvx || H.kvy) { H.x += H.kvx * dt; H.y += H.kvy * dt; const f = Math.exp(-8 * dt); H.kvx *= f; H.kvy *= f; if (Math.abs(H.kvx) + Math.abs(H.kvy) < 4) H.kvx = H.kvy = 0; }
   if (H.act) { H.act.t += dt; if (H.act.t >= H.act.dur) H.act = null; }
@@ -1146,6 +1179,7 @@ function update(dt) {
 
 
   for (const e of enemies) if (!e.dead) updEnemy(e, dt);
+  curFoe = null;
   for (let i = 0; i < enemies.length; i++) {
     const a = enemies[i]; if (a.dead) continue;
     for (let j = i + 1; j < enemies.length; j++) { const b = enemies[j]; if (b.dead) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = a.r + b.r; if (d < m) { const p = (m - d) / 2 / d; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p; } }
@@ -1167,9 +1201,10 @@ function update(dt) {
     if (s.home && !H.dead) { const a = Math.atan2(H.y - s.y, H.x - s.x), ca = Math.atan2(s.vy, s.vx), na = ca + angDiff(a, ca) * Math.min(1, s.home * dt), v = Math.hypot(s.vx, s.vy); s.vx = Math.cos(na) * v; s.vy = Math.sin(na) * v; }
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     if (LV && !inWalk(s.x, s.y)) { s.life = 0; ring(s.x, s.y, s.col, 26, .2); }
+    else if (LV && propAt(s.x, s.y, 3)) { s.life = 0; ring(s.x, s.y - 16, s.col, 24, .2); burst(s.x, s.y - 16, 6, '#d8d2c4', undefined, 0, 200); if (s.from === 'e' && !tipCover) { tipCover = true; toast('Deckung: Säulen und Felsen halten Geschosse auf', 3600, '#9fd8ff', true); } }
     if (!s.arrow && parts.length < 400) parts.push({ x: s.x, y: s.y, vx: rnd(-20, 20), vy: rnd(-20, 20), life: .22, max: .22, size: 4, col: s.col });
     if (s.from === 'h') { for (const e of enemies) { if (e.dead) continue; if (Math.hypot(e.x - s.x, e.y - s.y) < e.r + s.r) { const crit = Math.random() * 100 < H.crit; hitEnemy(e, s.dmg * (crit ? 2 : 1) * rnd(.9, 1.1), crit, Math.atan2(s.vy, s.vx), 120); s.life = 0; ring(s.x, s.y, s.col, 34, .25); break; } } }
-    else if (!H.dead && Math.hypot(H.x - s.x, H.y - s.y) < H.r + s.r) { hurtHero(s.dmg, Math.atan2(s.vy, s.vx), s.slow ? { slow: s.slow } : null); s.life = 0; if (s.arrow) sfx.arrow && sfx.arrow(); }
+    else if (!H.dead && Math.hypot(H.x - s.x, H.y - s.y) < H.r + s.r) { hurtHero(s.dmg, Math.atan2(s.vy, s.vx), { src: s.src, slow: s.slow || 0 }); s.life = 0; if (s.arrow) sfx.arrow && sfx.arrow(); }
     if (s.fire && s.life <= 0 && !s.done) { s.done = 1; if (inWalk(s.x, s.y)) hazard(s.x, s.y, 46, 3, 'fire', s.dmg * .35); }
   }
   shots = shots.filter(s => s.life > 0);
@@ -1365,6 +1400,7 @@ function drawHero() {
   else if (H.leap) { an = 'leap'; n = HAN.leap[0]; col = Math.min(n - 2, Math.floor(H.leap.t / H.leap.dur * (n - 1))); }
   else if (H.act) { an = H.act.n.slice(2); n = HAN[an][0]; col = H.act.hold ? n - 1 : Math.min(n - 1, Math.floor(H.act.t / H.act.dur * n)); }
   else if (H.dashT > 0 && HAN.roll) { an = 'roll'; n = HAN.roll[0]; col = Math.min(n - 1, Math.floor((1 - H.dashT / DASH_T) * n)); }
+  else if (H.blocking && HAN.block) { an = 'block'; col = H.blockFx > 0 ? 1 + Math.min(2, Math.floor((1 - H.blockFx / .25) * 3)) : 0; }
   else if (H.atkAnim > 0) { an = H.atkName.slice(2); if (!HAN[an]) an = 'atk'; n = HAN[an][0]; col = Math.min(n - 1, Math.floor((1 - H.atkAnim / H.atkDur) * n)); }
   else if (H.hitT > 0 && HAN.hit) { an = 'hit'; n = HAN.hit[0]; col = Math.min(n - 1, Math.floor((1 - H.hitT / .28) * n)); }
   else if (H.moving > .1 || H.dashT > 0) { an = 'run'; col = Math.floor(H.walk * 1.2 * HAN.run[0] / 10) % HAN.run[0]; }
@@ -1374,6 +1410,7 @@ function drawHero() {
   ctx.globalAlpha = 1;
   if (H.dead) return;
   if (H.eq.ring) { const a = T * 3.2; glow(H.x + Math.cos(a) * 22, H.y - 30 + Math.sin(a) * 8, 9 + H.eq.ring.r * 1.6, R[H.eq.ring.r].c, .9); }
+  if (H.blocking) { ctx.strokeStyle = 'rgba(160,205,255,' + (H.blockFx > 0 ? 1 : .8) + ')'; ctx.lineWidth = H.blockFx > 0 ? 6 : 4; ctx.beginPath(); ctx.ellipse(H.x, H.y - 30, 36, 28, 0, H.face - 1.1, H.face + 1.1); ctx.stroke(); }
   if (H.slowT > 0) glow(H.x, H.y - 6, 34, '#7fd0ff', .5);
   if (H.dots.length) glow(H.x, H.y - 30, 30, H.dots[0].col, .35 + .15 * Math.sin(T * 9));
   if (H.potT > 0) glow(H.x, H.y - 30, 44, '#7dff8f', .5);
@@ -1631,7 +1668,7 @@ function heldHtml() {
   let h = '<span class="lbl">Talente · ' + H.tp + (H.tp === 1 ? ' Punkt' : ' Punkte') + ' frei</span><div class="rows">';
   for (const k in TAL) h += '<div class="row"><div class="rt"><b>' + TAL[k].n + '</b><small>' + TAL[k].d + ' je Punkt</small></div><span class="pts">' + H.tal[k] + '</span><button class="plus" type="button" data-a="tal" data-k="' + k + '"' + (H.tp > 0 && H.tal[k] < 25 ? '' : ' disabled') + ' aria-label="' + TAL[k].n + ' erhöhen">+</button></div>';
   h += '</div><p class="xpl">Jede neue Stufe bringt einen Talentpunkt. Noch ' + Math.max(1, xpNeed(H.lv) - Math.floor(H.xp)) + ' Erfahrung bis Stufe ' + (H.lv + 1) + '.</p><span class="lbl">Stufenpfad</span><div class="rows">';
-  for (const u of UNLOCKS) { const on = H.lv >= u.lv; h += '<div class="row ' + (on ? 'on' : 'off') + '"><span class="lvb">' + u.lv + '</span><div class="rt"><b>' + u.n + '</b><small>' + u.d + '</small></div><span class="xpl">' + (on ? 'frei' : 'ab Stufe ' + u.lv) + '</span></div>'; }
+  for (const u of UNLOCKS) { const on = H.lv >= u.lv; h += '<div class="row ' + (on ? 'on' : 'off') + '"><span class="lvb">' + u.lv + '</span>' + (u.btn ? '<img class="uic" src="assets/i_' + u.btn.slice(1).toLowerCase() + '.webp" alt="">' : '') + '<div class="rt"><b>' + u.n + '</b><small>' + u.d + '</small></div><span class="xpl">' + (on ? 'frei' : 'ab Stufe ' + u.lv) + '</span></div>'; }
   return h + '</div>';
 }
 $('inv').addEventListener('click', ev => {
@@ -1699,6 +1736,8 @@ function hold(el, down, upf) {
 hold($('bAtk'), () => { inp.btnAtk = true; }, () => { inp.btnAtk = false; });
 hold($('bDash'), () => { if (!paused) doDash(); });
 hold($('bPot'), () => { if (!paused) usePotion(); });
+hold($('bBlock'), () => { inp.block = true; }, () => { inp.block = false; });
+for (const [id, ic] of [['bAtk', 'atk'], ['bDash', 'dash'], ['bWirbel', 'wirbel'], ['bSturm', 'sturm'], ['bSpalt', 'spalt'], ['bZorn', 'zorn'], ['bPot', 'pot'], ['bBlock', 'block']]) { $(id).style.setProperty('--ic', 'url(assets/i_' + ic + '.webp)'); $(id).classList.add('ico'); }
 for (const u of UNLOCKS) if (u.btn) hold($(u.btn), () => { if (!paused) useSkill(u.k); });
 $('bag').addEventListener('click', () => { initAudio(); openInv(); });
 $('pause').addEventListener('click', () => { initAudio(); openMenu('dng'); });
@@ -1716,7 +1755,7 @@ $('resNext').addEventListener('click', () => enterLevel(Math.min(LV.i + 1, LEVEL
 $('resMap').addEventListener('click', showLevels);
 window.addEventListener('keydown', ev => { inp.keys[ev.code] = true; if (ev.code === 'ShiftLeft' || ev.code === 'KeyK') { if (!paused) doDash(); } if (!paused) { if (ev.code === 'KeyE') useSkill('wirbel'); if (ev.code === 'KeyQ') useSkill('sturm'); if (ev.code === 'KeyR') useSkill('spalt'); if (ev.code === 'KeyF') useSkill('zorn'); if (ev.code === 'KeyG') usePotion(); } if (ev.code === 'KeyI') { if ($('inv').hidden) openInv(); else closeInv(); } if (ev.code === 'Escape' || ev.code === 'KeyP') { if ($('inv').hidden) openMenu('dng'); else closeInv(); } if (ev.code === 'Space') ev.preventDefault(); });
 window.addEventListener('keyup', ev => { inp.keys[ev.code] = false; });
-window.addEventListener('blur', () => { inp.keys = {}; inp.joy = null; inp.mx = inp.my = 0; inp.atk = inp.btnAtk = false; inp.atkPtr = null; });
+window.addEventListener('blur', () => { inp.keys = {}; inp.joy = null; inp.mx = inp.my = 0; inp.atk = inp.btnAtk = inp.block = false; inp.atkPtr = null; });
 document.addEventListener('contextmenu', ev => ev.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (running && !paused) openMenu('dng'); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 
@@ -1737,7 +1776,7 @@ function tick(ts) {
   render(); hud(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; } };
+window.__rm = { get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; } };
 })();
 </script>
 
@@ -1749,6 +1788,6 @@ window.__rm = { SND, loopCh, KIND, usePotion, get zones() { return zones; }, get
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); return navigator.serviceWorker.ready; }).then(function (r) { setTimeout(function () { if (r.active) r.active.postMessage('precache'); }, 9000); }).catch(function () {});
 })();
 </script>
-<!-- Stand 0265bb9bf1 -->
+<!-- Stand 36f4f016ec -->
 </body>
 </html>
