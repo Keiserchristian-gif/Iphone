@@ -183,15 +183,17 @@ if 'hero' in what:
     print('Held', round(mp, 1), 'MP je Satz, Helmfeld', HC)
 for kind in what:
     if kind == 'hero' or kind not in FOES: continue
-    F = FOES[kind]; ppm = F.get('ppm', FPPM); cell = F.get('cell', 448); fm = {'ppm': ppm, 'ay': round(0.9 * math.cos(math.radians(50)) * ppm, 1), 'an': {}, 'off': {}, 'trk': {}}; mp = 0
+    F = FOES[kind]; ppm = F.get('ppm', FPPM); cell = F.get('cell', 448); pk = ppm * F.get('shrink', 1); fm = {'ppm': pk, 'ay': round(0.9 * math.cos(math.radians(50)) * pk, 1), 'an': {}, 'off': {}, 'trk': {}}; mp = 0
     for an in F['anims']:
         name = 'F_%s_%s' % (kind, an)
         if not os.path.exists(os.path.join(LAY, name, 'r0_c0.png')): continue
         B = load(name); rows, cols, bx = boxes(B[..., 3], cell, 4); bc = small_for(bx, cell)
-        fm['an'][an] = [cols, rows, cell, bc]
-        sh, offs = pack(B, cell, bc, bx, rows, cols); fm['off'][an] = offs
-        total += save(finish(sh), 'f_%s_%s' % (kind, an)); mp += sh.shape[0] * sh.shape[1] / 1e6
-        fm['trk'][an] = track(name)
+        sh, offs = pack(B, cell, bc, bx, rows, cols); im = finish(sh); k = F.get('shrink', 1)
+        if k != 1:   # große Figuren kleiner ablegen, damit sie auf dem Gerät weniger Speicher brauchen
+            im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        fm['an'][an] = [cols, rows, round(cell * k), round(bc * k)]; fm['off'][an] = [[round(o[0] * k, 1), round(o[1] * k, 1)] for o in offs]
+        total += save(im, 'f_%s_%s' % (kind, an)); mp += im.width * im.height / 1e6
+        fm['trk'][an] = [[round(t[0] * k, 1), round(t[1] * k, 1), round(t[2] * k, 1), round(t[3] * k, 1), t[4], t[5]] for t in track(name)]
     meta['foe'][kind] = fm
     print('gegner', kind, list(fm['an']), round(mp, 1), 'MP', flush=True)
 json.dump(meta, open(MP, 'w'), separators=(',', ':'))
