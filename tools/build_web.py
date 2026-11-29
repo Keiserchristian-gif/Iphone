@@ -52,7 +52,7 @@ body .sheet, body #inv, body .overlay { padding-top: max(16px, env(safe-area-ins
 (function () {
   var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   if (!standalone) { var c = document.querySelector('#intro .card'); if (c) { var p = document.createElement('p'); p.id = 'a2hs'; p.textContent = 'Als App: unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.'; c.appendChild(p); } }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); return navigator.serviceWorker.ready; }).then(function (r) { setTimeout(function () { if (r.active) r.active.postMessage('precache'); }, 9000); }).catch(function () {});
 })();
 </script>
 <!-- Stand %s -->
@@ -72,6 +72,11 @@ sw = '''/* Speichert das Spiel auf dem Gerät: schneller Start und spielbar ohne
 const CACHE = 'runenmark-%s';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'assets/layers.js']).catch(() => {}))); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+/* nach dem Start lädt das Spiel im Hintergrund alle übrigen Bilder und Töne, damit es auch ohne Netz vollständig läuft */
+self.addEventListener('message', e => {
+  if (e.data !== 'precache') return;
+  e.waitUntil(caches.open(CACHE).then(c => fetch('precache.json').then(r => r.json()).then(async list => { for (const f of list) { if (!(await c.match(f))) { try { const r = await fetch(f); if (r.ok) await c.put(f, r); } catch (x) { return; } } } })).catch(() => {}));
+});
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
@@ -79,5 +84,6 @@ self.addEventListener('fetch', e => {
   e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }))));
 });
 ''' % BUILD
+json.dump(files, open(os.path.join(ROOT, 'precache.json'), 'w'))
 open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf8').write(sw)
 print('Stand', BUILD, '· index.html', len(index) // 1024, 'KB ·', len(files), 'Dateien in assets')
