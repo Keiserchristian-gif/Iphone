@@ -119,9 +119,20 @@ window.renderSet = async cfg => {
   if (LS && RS && cfg.autoFace === true) { let sx = 0, sz = 0; const a = new THREE.Vector3(), b = new THREE.Vector3(); for (const t of (cfg.faceTimes || cfg.times)) { pose(m, t, 0, null); LS.getWorldPosition(a); RS.getWorldPosition(b); const vx = b.x - a.x, vz = b.z - a.z, l = Math.hypot(vx, vz) || 1; sx += vz / l; sz += -vx / l; } off = Math.atan2(sx, sz); }
   if (cfg.off !== undefined) off = cfg.off;
   const cv = document.createElement('canvas'); cv.width = cell * cfg.times.length; cv.height = cell * cfg.dirs.length; const c2 = cv.getContext('2d');
-  cfg.dirs.forEach((th, r) => cfg.times.forEach((t, c) => { pose(m, t, Math.PI / 2 - th - off, hips); renderer.render(scene, cam); c2.drawImage(renderer.domElement, c * cell, r * cell); }));
+  // Waffenlage je Bild: Griff und Spitze im Bild, ob die Waffe vor dem Körper liegt, und auf welcher Seite die Schneide steht
+  const track = []; let probe = null;
+  if (cfg.track) { const hand = findBone(m, /right.?hand$/i); probe = new THREE.Group(); hand.add(probe); hand.updateWorldMatrix(true, false); const hs = new THREE.Vector3(); hand.getWorldScale(hs); probe.scale.setScalar(1 / hs.x); const r = cfg.rot || [0, 0, 0]; probe.rotation.set(r[0], r[1], r[2]); }
+  const spine = findBone(m, /^spine01$/i) || findBone(m, /hips$/i);
+  const px = v => { v.project(cam); return [(v.x * .5 + .5) * cell, (1 - (v.y * .5 + .5)) * cell, v.z]; };
+  cfg.dirs.forEach((th, r) => cfg.times.forEach((t, c) => {
+    pose(m, t, Math.PI / 2 - th - off, hips); renderer.render(scene, cam); c2.drawImage(renderer.domElement, c * cell, r * cell);
+    if (probe) { probe.updateWorldMatrix(true, false); const g = px(probe.localToWorld(new THREE.Vector3(0, 0, 0))), tp = px(probe.localToWorld(new THREE.Vector3(0, 1, 0))), sd = px(probe.localToWorld(new THREE.Vector3(1, 0.5, 0))), mid = px(probe.localToWorld(new THREE.Vector3(0, 0.5, 0))), sp = px(spine.getWorldPosition(new THREE.Vector3()));
+      const cross = (tp[0] - g[0]) * (sd[1] - g[1]) - (tp[1] - g[1]) * (sd[0] - g[0]);
+      track.push([Math.round(g[0] * 10) / 10, Math.round(g[1] * 10) / 10, Math.round(tp[0] * 10) / 10, Math.round(tp[1] * 10) / 10, mid[2] < sp[2] ? 1 : 0, cross > 0 ? 1 : -1]); }
+  }));
+  if (probe) probe.parent.remove(probe);
   scene.remove(m.root); for (const u of m.modes) u.value = 0;
-  return { off, png: cv.toDataURL('image/png'), anchor: [cell / 2, cell / 2 + TARGET_Y * Math.cos(ELEV) * PPM] };
+  return { off, track, png: cv.toDataURL('image/png'), anchor: [cell / 2, cell / 2 + TARGET_Y * Math.cos(ELEV) * (cfg.ppm || PPM)] };
 };
 window.ready = true;
 </script></body></html>

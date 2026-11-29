@@ -16,6 +16,7 @@ const serve = require('./serve.js');
   for (const s of job.sets || []) {
     const r = await p.evaluate(s => window.renderSet(s), s);
     fs.writeFileSync(path.join(__dirname, 'out', s.out), Buffer.from(r.png.split(',')[1], 'base64'));
+    if (r.track && r.track.length) fs.writeFileSync(path.join(__dirname, 'out', s.out.replace('.png', '.track.json')), JSON.stringify(r.track));
     console.log('SET', s.out, 'faceOffset', r.off.toFixed(2), 'anchor', r.anchor.map(v => Math.round(v)), 'frames', s.times.length, 'dirs', s.dirs.length);
   }
   await b.close(); srv.close();

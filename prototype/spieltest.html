@@ -30,12 +30,27 @@ button { font: inherit; color: inherit; }
 .coin { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); margin-right: 4px; }
 #tr { position: absolute; top: 0; right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 #trrow { display: flex; gap: 8px; align-items: flex-start; }
-#mini { width: 72px; height: 72px; border-radius: 50%; border: 2px solid rgba(217, 164, 65, .7); background: rgba(8, 12, 20, .5); }
+#mini { width: 96px; height: 120px; border-radius: 12px; border: 2px solid rgba(217, 164, 65, .7); background: rgba(8, 12, 20, .62); }
 #bag { pointer-events: auto; position: relative; width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--gold); background: rgba(16, 16, 20, .85); color: var(--gold); display: grid; place-items: center; touch-action: manipulation; cursor: pointer; }
 #bag svg { width: 24px; height: 24px; }
 #bagn { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--ok); color: #06210b; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; }
 #quest { max-width: 190px; text-align: right; font-size: 12px; font-weight: 700; line-height: 1.3; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
 #quest b { color: var(--gold); font-variant-numeric: tabular-nums; }
+#quest small { display: block; font-size: 11px; color: #f0d9a8; font-weight: 800; letter-spacing: .04em; }
+.sheet { position: absolute; inset: 0; z-index: 5; background: linear-gradient(rgba(8, 9, 14, .55), rgba(8, 9, 14, .93) 34%), url(assets/keyart.jpg) center top / cover #0a0b10; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-block: 16px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.sheetin { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.lvc { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: rgba(21, 22, 28, .92); border: 1px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; touch-action: manipulation; }
+.lvc .lvb { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-family: var(--display); font-weight: 900; font-size: 15px; color: var(--muted); }
+.lvc .rt { flex: 1; min-width: 0; }
+.lvc .rt b { display: block; font-size: 15px; }
+.lvc .rt small { display: block; color: var(--muted); font-size: 12px; }
+.lvc.done .lvb { border-color: var(--ok); color: var(--ok); }
+.lvc.open { border-color: var(--gold); }
+.lvc.open .lvb { border-color: var(--gold); color: var(--gold); }
+.lvc.open .xpl { color: var(--gold); font-weight: 800; }
+.lvc:disabled { opacity: .45; cursor: default; }
+#resT { line-height: 1.7; }
+#resT b { color: var(--text); }
 #stack { position: absolute; top: 118px; left: 50%; transform: translateX(-50%); width: min(100%, 340px); display: flex; flex-direction: column; gap: 6px; align-items: center; }
 @media (orientation: landscape) and (max-height: 520px) { #stack { top: 0; width: min(46%, 340px); } }
 #bossbar { width: 100%; }
@@ -145,7 +160,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     <div id="tr">
       <div id="trrow">
         <button id="bag" type="button" aria-label="Ausrüstung öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h12l1.5 10a1.5 1.5 0 0 1-1.5 1.7H6A1.5 1.5 0 0 1 4.5 19z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg><b id="bagn" hidden></b></button>
-        <canvas id="mini" width="144" height="144"></canvas>
+        <canvas id="mini" width="192" height="240"></canvas>
       </div>
       <div id="quest"></div>
     </div>
@@ -163,11 +178,20 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
   <div id="inv" hidden><div id="invin"></div></div>
 
+  <div class="sheet" id="levels" hidden><div class="sheetin"><div class="ihead"><h2>Level wählen</h2></div><p class="hint">Folge dem Weg, sichere die Wegpunkte und besiege am Ende den Anführer. Dann öffnet sich das nächste Level.</p><div class="rows" id="lvlist"></div></div></div>
+  <div class="overlay" id="result" hidden>
+    <div class="card">
+      <h1>Geschafft</h1>
+      <p id="resT"></p>
+      <button class="big" id="resNext" type="button">Nächstes Level</button>
+      <button class="btn" id="resMap" type="button" style="flex: none; width: 100%;">Levelauswahl</button>
+    </div>
+  </div>
   <div class="overlay" id="dead" hidden>
     <div class="card">
       <h1>Gefallen</h1>
-      <p>Du wachst am Lager wieder auf. Deine Ausrüstung behältst du, ein Zehntel deines Goldes ist weg.</p>
-      <button class="big" id="respawn" type="button">Am Lager aufwachen</button>
+      <p>Du wachst am letzten gesicherten Wegpunkt wieder auf. Deine Ausrüstung behältst du, ein Zehntel deines Goldes ist weg.</p>
+      <button class="big" id="respawn" type="button">Weiterkämpfen</button>
     </div>
   </div>
 
@@ -175,7 +199,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     <div class="card">
       <h1>RUNENMARK</h1>
       <p>Ein Ritter, ein Schwert und ein Land voller Untoter. Kämpfe, finde bessere Ausrüstung und wage dich immer weiter hinaus.</p>
-      <p><b>Links ziehen</b> zum Laufen. <b>Rechts halten</b> zum Angreifen. Je weiter weg vom Lager, desto stärker die Gegner und desto besser die Beute.</p>
+      <p><b>Links ziehen</b> zum Laufen. <b>Rechts halten</b> zum Angreifen. Die Karte oben rechts und die goldenen Pfeile zeigen dir den Weg.</p>
       <button class="big" id="start" type="button" disabled>Lädt …</button>
     </div>
   </div>
@@ -229,21 +253,34 @@ const ZONES = [
 ];
 const WORLD_R = 12000, CAMP_R = 240;
 const DUST = ['#8a7a58', '#4a4232', '#c08a54', '#e6eef5', '#5a4444'];
-const BOSS = { x: Math.cos(-.62) * 2900, y: Math.sin(-.62) * 2900, r: 430 };
+const BOSS = { x: 0, y: 0, r: 330 };
+const LEVELS = [
+  { n: 'Der alte Weg', b: 0, lv: 1, nodes: 6 },
+  { n: 'Verlassene Ruinen', b: 0, lv: 2, nodes: 6 },
+  { n: 'Am Waldrand', b: 1, lv: 4, nodes: 7 },
+  { n: 'Dunkelforst', b: 1, lv: 6, nodes: 7, boss: 1 },
+  { n: 'Aschenpfad', b: 2, lv: 8, nodes: 8 },
+  { n: 'Knochenfeld', b: 2, lv: 10, nodes: 8, boss: 1 },
+  { n: 'Frostpass', b: 3, lv: 13, nodes: 8 },
+  { n: 'Eisgrat', b: 3, lv: 15, nodes: 9, boss: 1 },
+  { n: 'Glutweg', b: 4, lv: 18, nodes: 9 },
+  { n: 'Glutschlund', b: 4, lv: 21, nodes: 10, boss: 1 }
+];
+let LV = null, prog = { max: 0 };
 const KIND = {
-  slime: { r: 16, sp: 105, hp: .8, dmg: .7 },
+  slime: { r: 13, sp: 105, hp: .8, dmg: .7 },
   wolf: { r: 15, sp: 150, hp: .7, dmg: 1 },
-  bandit: { r: 18, sp: 98, hp: 1.4, dmg: 1.3 },
+  bandit: { r: 15, sp: 98, hp: 1.4, dmg: 1.3 },
   mage: { r: 15, sp: 84, hp: .7, dmg: 1.2 },
-  boss: { r: 46, sp: 86, hp: 14, dmg: 2.1 }
+  boss: { r: 38, sp: 86, hp: 14, dmg: 2.1 }
 };
-const zoneAt = d => { for (let i = 0; i < ZONES.length; i++) if (d < ZONES[i].r) return i; return ZONES.length - 1; };
-const levelAt = d => { const i = zoneAt(d), z = ZONES[i], r0 = i ? ZONES[i - 1].r : 0; return Math.round(lerp(z.lv[0], z.lv[1], clamp((d - r0) / (z.r - r0), 0, 1))); };
+const zoneAt = () => LV ? LV.def.b : 0;
+const levelAt = () => LV ? LV.def.lv : 1;
 
 /* ---------- Zustand ---------- */
 const KEY = 'runenmark-spieltest-v1';
 let uid = 1;
-const H = { x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 20, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
+const H = { x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [];
 let zp = 0, slowT = 0, flashA = 0;
 let T = 0, hitStop = 0, shake = 0, paused = true, started = false, muted = false, spawnT = 0, saveT = 0;
@@ -421,6 +458,7 @@ function curQuest() {
 }
 function questLv() { if (!quest.lvGoal) quest.lvGoal = H.lv + 2; return quest.lvGoal; }
 function questEvent(k, n) {
+  return;   // Aufträge sind durch die Level-Ziele ersetzt
   const q = curQuest(); if (q.k !== k) return;
   if (k === 'level') quest.p = Math.max(quest.p, n); else if (k === 'zone') quest.p = n >= q.n ? q.n : 0; else quest.p += n;
   if (quest.p >= q.n) {
@@ -477,8 +515,8 @@ function hitEnemy(e, dmg, crit, ang, kb) {
   if (e.hp <= 0) kill(e);
 }
 function kill(e) {
-  e.dead = true; H.kills++;
-  corpses.push({ x: e.x, y: e.y, row: dirIdx(e.face), t: 0, sc: ESC[e.kind] * (e.elite ? 1.25 : 1) });
+  e.dead = true; H.kills++; if (LV) { LV.killed++; hudDirty = true; }
+  corpses.push({ x: e.x, y: e.y, row: dirIdx(e.face), t: 0, sc: ESC[e.kind] * (e.elite ? 1.25 : 1), kind: e.kind, elite: e.elite });
   const isBoss = e.kind === 'boss', zb = e.zone * .12;
   gainXp(Math.round((6 + e.lv * 3.5) * (e.elite ? 3 : 1) * (isBoss ? 15 : 1)));
   const coins = isBoss ? 14 : e.elite ? 5 : (Math.random() < .7 ? 1 : 0) + (Math.random() < .3 ? 1 : 0);
@@ -486,7 +524,7 @@ function kill(e) {
   if (isBoss) {
     dropItem(e.x, e.y, makeItem(e.lv + 2, 4, .5)); dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .6)); dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .6));
     boss.alive = false; boss.respawn = 150; boss.lv += 4; $('bossbar').hidden = true;
-    banner('Knochenkönig besiegt', 'Er kehrt stärker zurück'); sfx.level(); shake = 18; questEvent('boss', 1);
+    shake = 18;
     burst(e.x, e.y, 80, '#e8e0c8', undefined, 0, 520); ring(e.x, e.y, '#f2b632', 260, .9);
   } else {
     if (e.elite) dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .9 + zb));
@@ -505,7 +543,7 @@ function updEnemy(e, dt) {
   const isBoss = e.kind === 'boss';
   if (!e.aggro) {
     if (d < (isBoss ? 380 : 340) && !H.dead) { e.aggro = true; if (isBoss) { sfx.boss(); $('bossbar').hidden = false; $('bossn').textContent = 'Knochenkönig · Stufe ' + e.lv; } }
-    else { e.t -= dt; if (e.t <= 0) { e.t = rnd(1.5, 3.5); e.face = rnd(0, TAU); e.wander = Math.random() < .6; } if (e.wander && !isBoss) { e.x += Math.cos(e.face) * e.sp * .3 * dt; e.y += Math.sin(e.face) * e.sp * .3 * dt; } return; }
+    else { e.t -= dt; if (e.t <= 0) { e.t = rnd(1.5, 3.5); e.face = Math.hypot(e.x - e.hx, e.y - e.hy) > 110 ? Math.atan2(e.hy - e.y, e.hx - e.x) : rnd(0, TAU); e.wander = Math.random() < .6; } if (e.wander && !isBoss) { e.x += Math.cos(e.face) * e.sp * .3 * dt; e.y += Math.sin(e.face) * e.sp * .3 * dt; } return; }
     e.st = 'chase';
   }
   if (isBoss && Math.hypot(H.x - BOSS.x, H.y - BOSS.y) > BOSS.r + 260) { e.aggro = false; e.hp = e.maxHp; e.tele = null; e.st = 'idle'; $('bossbar').hidden = true; return; }
@@ -644,6 +682,63 @@ function skZorn() {
   });
 }
 
+/* ---------- Level ---------- */
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function nearPath(x, y) {
+  let b = { d: 1e9, x: 0, y: 0 }; const p = LV.pts;
+  for (let i = 0; i < p.length - 1; i++) { const ax = p[i].x, ay = p[i].y, dx = p[i + 1].x - ax, dy = p[i + 1].y - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1), qx = ax + dx * t, qy = ay + dy * t, d = Math.hypot(x - qx, y - qy); if (d < b.d) b = { d, x: qx, y: qy }; }
+  return b;
+}
+function startLevel(i) {
+  const def = LEVELS[i], r = mulberry(9001 + i * 7919), pts = [{ x: 0, y: 0 }]; let a = -Math.PI / 2 + (r() - .5) * .8;
+  for (let n = 1; n <= def.nodes; n++) { a = clamp(a + (r() - .5) * 1.5, -Math.PI / 2 - 1.05, -Math.PI / 2 + 1.05); const len = 560 + r() * 200, q = pts[n - 1]; pts.push({ x: q.x + Math.cos(a) * len, y: q.y + Math.sin(a) * len }); }
+  LV = { i, def, pts, end: pts[pts.length - 1], W: 300, groups: [], cp: 0, next: 0, t: 0, killed: 0, total: 0, gold: 0, done: false, leader: null };
+  enemies = []; loot = []; shots = []; fx = []; decals = []; corpses = []; timers = []; parts = []; nums = []; ghosts = []; propCache.clear(); ROAD = [];
+  for (let k = 0; k < pts.length - 1; k++) { const p0 = pts[k], p1 = pts[k + 1], L = Math.hypot(p1.x - p0.x, p1.y - p0.y), nx = -(p1.y - p0.y) / L, ny = (p1.x - p0.x) / L; for (let d = 0; d < L; d += 50) { const t = d / L, off = Math.sin(d / 150 + k) * 26 * Math.sin(t * Math.PI); ROAD.push([lerp(p0.x, p1.x, t) + nx * off, lerp(p0.y, p1.y, t) + ny * off, 150 + hash(d | 0, k + i) * 40]); } }
+  for (let n = 1; n < pts.length; n++) {
+    const q = pts[n], last = n === pts.length - 1, G = { list: [], cleared: false }; let cnt = 3 + Math.floor(n * .5) + (def.lv > 5 ? 1 : 0) + (r() < .4 ? 1 : 0);
+    if (last) { LV.leader = def.boss ? spawnEnemy('boss', q.x, q.y, def.lv + 1, false) : spawnEnemy('bandit', q.x, q.y, def.lv + 1, true); G.list.push(LV.leader); cnt = 3; }
+    else if (r() < .18) G.list.push(spawnEnemy('bandit', q.x, q.y, def.lv, true));
+    for (let k = 0; k < cnt; k++) { const an = r() * TAU, dd = 50 + r() * 90; G.list.push(spawnEnemy(r() < .5 ? 'slime' : 'bandit', q.x + Math.cos(an) * dd, q.y + Math.sin(an) * dd, def.lv + (n > def.nodes / 2 ? 1 : 0), false)); }
+    LV.groups.push(G);
+  }
+  LV.total = enemies.length; BOSS.x = LV.end.x; BOSS.y = LV.end.y; boss.alive = !!def.boss;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of pts) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+  const ms = Math.min(150 / Math.max(1, x1 - x0), 200 / Math.max(1, y1 - y0)); LV.mm = { s: ms, ox: 96 - (x0 + x1) / 2 * ms, oy: 120 - (y0 + y1) / 2 * ms };
+  H.x = 0; H.y = 40; H.face = -Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = def.b; H.combo = 0; for (const k in H.cd) H.cd[k] = 0;
+  cam.x = H.x; cam.y = H.y; $('bossbar').hidden = true; hudDirty = true;
+}
+function levelTick(dt) {
+  if (!LV.done) LV.t += dt;
+  let next = -1;
+  LV.groups.forEach((G, g) => {
+    if (!G.cleared && !G.list.some(e => !e.dead)) { G.cleared = true; hudDirty = true; if (g < LV.groups.length - 1) { LV.cp = g + 1; const q = LV.pts[g + 1]; toast('Wegpunkt gesichert', 2200, '#f2b632', true); ring(q.x, q.y, '#f2c94c', 150, .8); tone(660, .18, 'triangle', .1, 200); } }
+    if (!G.cleared && next < 0) next = g;
+  });
+  if (next !== LV.next) { LV.next = next; hudDirty = true; }
+  if (!LV.done && LV.leader.dead) { LV.done = true; finishLevel(); }
+  const q = nearPath(H.x, H.y), lim = LV.W + (Math.hypot(H.x - LV.end.x, H.y - LV.end.y) < 460 ? 110 : 0);
+  if (q.d > lim && !H.leap) { H.x = q.x + (H.x - q.x) / q.d * lim; H.y = q.y + (H.y - q.y) / q.d * lim; }
+}
+function finishLevel() {
+  const def = LV.def, e = LV.leader; LV.gold = 40 + def.lv * 25; H.gold += LV.gold; gainXp(Math.round(xpNeed(H.lv) * .4));
+  dropItem(e.x, e.y, makeItem(def.lv + 2, def.boss ? 3 : 2, .5)); dropItem(e.x, e.y, makeItem(def.lv + 1, 1, .5)); for (let i = 0; i < 8; i++) dropGold(e.x, e.y, 0);
+  if (prog.max < LV.i + 1) prog.max = LV.i + 1; save();
+  banner('Level geschafft', def.n); sfx.level(); slowT = .5; flashA = Math.max(flashA, .3); hudDirty = true;
+  after(4.5, showResult);
+}
+function showResult() {
+  const t = Math.round(LV.t);
+  $('resT').innerHTML = 'Level ' + (LV.i + 1) + ' · ' + LV.def.n + '<br>Gegner besiegt: <b>' + LV.killed + ' von ' + LV.total + '</b><br>Zeit: <b>' + Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2) + '</b><br>Belohnung: <b>' + LV.gold + ' Gold</b> und Beute';
+  $('resNext').hidden = LV.i + 1 >= LEVELS.length; $('result').hidden = false; paused = true; save();
+}
+function showLevels() {
+  let h = '';
+  LEVELS.forEach((L, i) => { const done = i < prog.max, open = i === prog.max; h += '<button type="button" class="lvc' + (done ? ' done' : open ? ' open' : '') + '" data-i="' + i + '"' + (i > prog.max ? ' disabled' : '') + '><span class="lvb">' + (i + 1) + '</span><span class="rt"><b>' + L.n + '</b><small>' + ZONES[L.b].n + ' · Gegner Stufe ' + L.lv + (L.boss ? ' · Boss' : '') + '</small></span><span class="xpl">' + (done ? 'geschafft' : open ? 'neu' : 'gesperrt') + '</span></button>'; });
+  $('lvlist').innerHTML = h; $('levels').hidden = false; $('result').hidden = true; $('dead').hidden = true; paused = true;
+}
+function enterLevel(i) { initAudio(); startLevel(i); $('levels').hidden = true; $('result').hidden = true; paused = false; banner('Level ' + (i + 1), LV.def.n); }
+
 /* ---------- Welt-Update ---------- */
 function update(dt) {
   T += dt;
@@ -678,8 +773,8 @@ function update(dt) {
   if (inp.atk || inp.btnAtk || k.Space || k.KeyJ) tryAttack();
   if (!H.swingHit && H.swing <= 0 && H.atkAnim <= H.atkDur * .45) { H.swingHit = true; meleeHit(); }
   if (H.swing > 0) { H.swing -= dt; if (!H.swingHit && H.atkAnim <= H.atkDur * .45) { H.swingHit = true; meleeHit(); } if (H.swing <= 0) H.trailT = .12; }
-  if (T - H.lastHurt > 4 && H.hp < H.maxHp) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * (hd < CAMP_R ? .3 : .05) * dt); hudDirty = true; }
-  const z = zoneAt(hd); if (z !== H.zone) { H.zone = z; banner(ZONES[z].n, 'Gegner Stufe ' + ZONES[z].lv[0] + ' bis ' + ZONES[z].lv[1]); questEvent('zone', z); }
+  if (T - H.lastHurt > 4 && H.hp < H.maxHp) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * (hd < CAMP_R ? .3 : .04) * dt); hudDirty = true; }
+
 
   for (const e of enemies) if (!e.dead) updEnemy(e, dt);
   for (let i = 0; i < enemies.length; i++) {
@@ -688,23 +783,9 @@ function update(dt) {
     if (a.kind !== 'boss') collide(a, a.r);
     const dx = a.x - H.x, dy = a.y - H.y, d = Math.hypot(dx, dy) || 1, m = a.r + H.r - 4; if (d < m && a.st !== 'act' && H.dashT <= 0) { a.x += dx / d * (m - d); a.y += dy / d * (m - d); }
   }
-  enemies = enemies.filter(e => !e.dead && (e.kind === 'boss' ? Math.hypot(e.x - H.x, e.y - H.y) < 1700 : Math.hypot(e.x - H.x, e.y - H.y) < 1500));
+  enemies = enemies.filter(e => !e.dead);
 
-  spawnT -= dt;
-  if (spawnT <= 0) {
-    spawnT = .45;
-    let near = 0; for (const e of enemies) if (Math.hypot(e.x - H.x, e.y - H.y) < 1100) near++;
-    if (near < 10 + H.zone) {
-      const a = rnd(0, TAU), dd = rnd(560, 880), px = H.x + Math.cos(a) * dd, py = H.y + Math.sin(a) * dd, pd = Math.hypot(px, py);
-      if (pd > CAMP_R + 200 && pd < WORLD_R - 80 && Math.hypot(px - BOSS.x, py - BOSS.y) > BOSS.r + 60) {
-        const zi = zoneAt(pd), kind = pick(ZONES[zi].pool), lv = levelAt(pd), n = kind === 'slime' ? 2 + (Math.random() * 3 | 0) : kind === 'wolf' ? 2 + (Math.random() * 2 | 0) : 1 + (Math.random() * 2 | 0);
-        for (let i = 0; i < n; i++) spawnEnemy(kind, px + rnd(-60, 60), py + rnd(-60, 60), lv, false);
-        if (Math.random() < .09) spawnEnemy(pick(ZONES[zi].pool), px, py, lv + 1, true);
-      }
-    }
-  }
-  if (!boss.alive) { boss.respawn -= dt; if (boss.respawn <= 0) boss.alive = true; }
-  if (boss.alive && !enemies.some(e => e.kind === 'boss') && Math.hypot(H.x - BOSS.x, H.y - BOSS.y) < 1300) spawnEnemy('boss', BOSS.x, BOSS.y, boss.lv, false);
+  if (LV) levelTick(dt);
   const be = enemies.find(e => e.kind === 'boss'); if (be && be.aggro) $('bossf').style.width = clamp(be.hp / be.maxHp * 100, 0, 100) + '%'; else if (!$('bossbar').hidden && !be) $('bossbar').hidden = true;
 
   for (const s of shots) {
@@ -744,54 +825,66 @@ function update(dt) {
 /* ---------- Grafiken ---------- */
 const AS = 'assets/';
 const SPR = {}, GND = [];
-const SC = 60 / 80;   // 48 Welt-Einheiten pro Meter, Sprites haben 80 Pixel pro Meter
-/* Figuren-Bögen: Spalten = Bilder der Bewegung, Zeilen = 8 Blickrichtungen; [Spalten, Zellgröße, Fußpunkt-Y] */
-const ATL = { s_run: [8, 224, 158], s_idle: [4, 224, 158], s_atk: [8, 256, 174], s_die: [6, 256, 174] };
+const SC = .4;   // 48 Welt-Einheiten pro Meter, Sprites haben 80 Pixel pro Meter
 const PDEF = {
   a_oak: { w: 300, py: .95, solid: 22, tall: 1, sh: 110 }, a_beech: { w: 210, py: .97, solid: 16, tall: 1, sh: 80 }, a_fir: { w: 190, py: .96, solid: 18, tall: 1, sh: 80 }, a_bush: { w: 120, py: .9, solid: 28, sh: 55 },
   a_boulder: { w: 150, py: .86, solid: 50, sh: 70 }, a_rocks: { w: 130, py: .85, solid: 40, sh: 60 }, a_columns: { w: 130, py: .92, solid: 38, tall: 1, sh: 60 }, a_stump: { w: 110, py: .82, solid: 28, sh: 50 },
   a_arch: { w: 230, py: .93, tall: 1, sh: 90, posts: [[-82, -8, 28], [82, -8, 28]] }, a_wall: { w: 230, py: .9, sh: 90, posts: [[-72, -10, 34], [0, -10, 34], [72, -10, 34]] },
   a_tent_red: { w: 230, py: .86, solid: 74, tall: 1, sh: 110 }, a_tent_blue: { w: 220, py: .86, solid: 70, tall: 1, sh: 105 }, a_fire: { w: 100, py: .72, solid: 32, light: 1, sh: 0 }, a_rack: { w: 104, py: .92, solid: 30, sh: 44 }, a_crates: { w: 112, py: .88, solid: 40, sh: 50 }, a_banner: { w: 66, py: .97, solid: 8, tall: 1, sh: 20 }
 };
-const IMGS = Object.keys(ATL).concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_ruestung', 'i_helm', 'i_ring', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure']);
+const IMGS = ['sb_run', 'sb_idle', 'sb_atk', 'sb_die', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_ruestung', 'i_helm', 'i_ring', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure']);
 let assetsReady = false, dirtDecal = null;
 function loadImg(src) { return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
-/* ---------- Held in Ebenen: Körper je Rüstungsstufe, Helm je Helmstufe, Waffe je Art ---------- */
-const LAY = {"an":{"run":[8,224,158],"idle":[4,224,158],"atk":[8,256,174],"atk2":[8,256,174],"slam":[8,256,174],"leap":[6,320,206],"spin":[10,256,174,1]},"hc":40,"wc":{"sword":112,"axe":96,"staff":128},"off":{"hh_run":[[106,55],[106,56],[106,56],[107,54],[107,55],[106,59],[106,58],[106,54],[101,60],[102,62],[102,63],[101,61],[100,61],[100,65],[100,64],[101,60],[92,64],[92,66],[93,66],[92,64],[91,64],[90,67],[90,66],[90,63],[83,61],[83,65],[82,64],[81,61],[81,60],[81,63],[81,63],[82,60],[78,56],[78,59],[78,58],[77,55],[77,54],[77,57],[77,56],[77,54],[82,47],[81,50],[82,49],[82,46],[83,45],[83,48],[83,47],[82,45],[91,42],[91,45],[91,44],[91,41],[93,41],[94,45],[94,43],[93,41],[100,46],[100,48],[101,47],[102,45],[102,46],[103,50],[103,49],[102,45]],"hw_sword_run":[[83,40],[90,47],[84,59],[82,67],[82,81],[96,75],[93,40],[79,31],[62,52],[65,62],[58,66],[51,73],[44,87],[57,91],[64,56],[59,38],[36,46],[38,57],[34,61],[25,64],[16,74],[21,80],[33,50],[36,32],[22,27],[17,39],[15,38],[5,36],[2,40],[0,49],[14,30],[23,17],[28,5],[18,13],[27,20],[30,17],[30,20],[1,16],[19,4],[32,0],[52,0],[40,0],[54,9],[61,10],[68,14],[55,8],[48,0],[56,0],[79,1],[77,4],[78,16],[85,22],[95,31],[93,18],[82,0],[76,0],[92,19],[96,23],[93,36],[98,46],[104,60],[111,48],[97,14],[89,14]],"hw_axe_run":[[94,52],[95,58],[87,65],[83,76],[84,88],[97,87],[99,52],[87,43],[69,63],[72,68],[63,74],[56,79],[51,90],[62,96],[74,66],[64,52],[39,55],[41,65],[37,68],[28,70],[20,78],[23,86],[39,59],[43,45],[23,39],[27,48],[25,47],[19,46],[15,51],[13,59],[21,41],[33,30],[33,19],[28,23],[41,29],[44,25],[44,26],[17,25],[29,17],[40,12],[60,0],[52,0],[64,23],[72,23],[77,27],[65,21],[53,0],[65,0],[90,13],[87,18],[91,31],[100,36],[104,43],[104,32],[89,3],[85,6],[104,31],[104,33],[97,49],[100,57],[105,68],[112,59],[107,28],[94,25]],"hw_staff_run":[[79,31],[83,37],[78,47],[76,60],[75,75],[89,71],[87,31],[69,21],[51,41],[59,51],[52,60],[45,67],[39,80],[51,85],[59,46],[48,29],[22,36],[24,46],[20,57],[10,61],[1,70],[8,74],[24,38],[28,23],[9,17],[8,29],[1,35],[4,32],[0,36],[0,46],[3,20],[20,7],[16,0],[6,0],[18,10],[20,7],[20,9],[6,10],[9,0],[27,0],[46,0],[29,0],[43,0],[50,1],[56,5],[44,0],[32,0],[50,0],[73,0],[71,0],[75,6],[83,12],[91,21],[87,9],[72,0],[67,0],[89,9],[88,14],[87,26],[91,36],[96,49],[96,39],[93,5],[75,5]],"hh_idle":[[98,57],[98,57],[97,57],[98,57],[94,59],[94,59],[95,59],[94,59],[92,59],[92,59],[90,59],[92,59],[88,57],[88,57],[88,57],[88,57],[86,56],[86,56],[86,55],[86,56],[89,52],[89,52],[89,53],[89,52],[92,50],[92,50],[93,50],[92,50],[96,53],[96,53],[96,53],[96,53]],"hw_sword_idle":[[52,88],[50,89],[51,90],[50,89],[17,75],[15,76],[17,79],[15,76],[0,41],[1,40],[1,43],[1,40],[10,15],[11,14],[10,18],[11,14],[59,4],[62,4],[60,6],[62,4],[96,17],[98,19],[96,21],[98,19],[111,48],[111,51],[111,52],[111,51],[93,79],[91,79],[92,79],[91,79]],"hw_axe_idle":[[58,94],[56,94],[56,95],[56,94],[19,82],[18,80],[18,84],[18,80],[14,52],[14,50],[15,54],[14,50],[23,21],[23,20],[24,22],[23,20],[70,18],[71,18],[71,20],[71,18],[108,32],[109,34],[108,35],[109,34],[114,60],[113,62],[113,63],[113,62],[95,86],[93,89],[93,90],[93,89]],"hw_staff_idle":[[47,82],[45,82],[45,84],[45,82],[2,72],[0,72],[1,75],[0,72],[0,38],[0,37],[0,41],[0,37],[0,0],[0,0],[0,2],[0,0],[49,0],[51,0],[50,0],[51,0],[91,9],[93,10],[91,12],[93,10],[96,39],[96,41],[96,42],[96,41],[86,68],[85,72],[85,74],[85,72]],"hh_atk":[[122,92],[121,89],[117,82],[109,77],[103,76],[97,77],[93,80],[93,83],[107,95],[110,93],[113,87],[111,80],[106,76],[99,73],[94,71],[90,72],[95,91],[99,90],[106,87],[111,81],[111,74],[109,69],[105,67],[101,66],[88,83],[93,84],[100,85],[108,82],[111,77],[114,72],[116,68],[115,66],[94,72],[95,76],[99,81],[106,83],[113,82],[119,79],[123,77],[123,75],[108,66],[106,69],[103,75],[105,82],[110,85],[116,88],[122,88],[125,87],[121,72],[117,72],[109,72],[104,77],[105,82],[107,89],[110,93],[114,94],[127,82],[123,80],[115,75],[108,75],[103,79],[101,84],[100,89],[101,92]],"hw_sword_atk":[[38,68],[25,37],[5,71],[48,133],[121,120],[144,58],[124,0],[44,0],[19,40],[31,10],[17,31],[11,106],[71,137],[137,105],[144,42],[92,0],[29,13],[62,0],[59,9],[9,64],[27,123],[81,129],[131,84],[137,8],[65,0],[98,2],[111,21],[43,39],[4,86],[22,116],[76,105],[141,53],[106,5],[118,27],[138,50],[95,33],[23,46],[0,74],[19,89],[101,77],[124,33],[112,54],[127,90],[133,63],[72,31],[7,31],[0,45],[51,80],[114,64],[81,67],[85,112],[134,102],[116,46],[63,5],[12,4],[9,52],[78,82],[45,61],[33,103],[101,132],[140,83],[122,17],[68,0],[7,13]],"hw_axe_atk":[[46,77],[33,51],[18,81],[60,136],[126,123],[155,67],[129,11],[54,0],[27,51],[43,23],[25,44],[23,112],[83,138],[139,109],[153,48],[106,0],[42,21],[75,8],[63,22],[19,76],[35,124],[89,130],[134,91],[140,19],[78,9],[110,11],[112,25],[52,47],[16,90],[32,118],[84,108],[142,58],[115,20],[127,37],[141,58],[100,47],[34,60],[4,80],[30,94],[108,88],[132,47],[116,64],[135,93],[137,67],[76,42],[21,37],[7,57],[53,86],[118,76],[84,79],[96,115],[140,104],[125,54],[70,15],[25,15],[23,61],[82,84],[50,74],[48,111],[108,133],[143,88],[127,27],[76,0],[22,24]],"hw_staff_atk":[[33,65],[15,27],[0,61],[39,127],[114,113],[128,52],[118,0],[35,0],[9,36],[27,1],[6,22],[1,99],[68,128],[128,99],[128,31],[86,0],[20,2],[59,0],[53,0],[0,61],[15,116],[76,122],[125,78],[128,0],[56,0],[96,0],[104,8],[38,27],[0,80],[11,110],[70,99],[128,38],[95,0],[113,16],[128,45],[89,30],[13,43],[0,68],[9,83],[97,75],[119,23],[100,44],[122,84],[127,56],[60,27],[0,17],[0,41],[38,74],[108,54],[68,58],[75,105],[128,96],[112,40],[52,0],[2,0],[0,47],[71,69],[33,51],[24,97],[90,125],[128,76],[116,7],[58,0],[0,4]],"hh_atk2":[[112,68],[110,70],[112,72],[114,75],[117,79],[120,83],[121,85],[119,88],[119,73],[118,74],[115,76],[112,78],[109,82],[109,86],[107,88],[104,90],[122,82],[121,83],[116,81],[107,79],[100,80],[98,83],[95,84],[93,85],[116,89],[116,89],[110,83],[102,77],[97,75],[92,76],[90,76],[89,76],[104,89],[105,90],[103,83],[102,74],[98,70],[96,68],[95,67],[97,66],[96,84],[98,86],[100,80],[103,71],[106,64],[107,62],[109,61],[112,62],[94,77],[94,80],[100,77],[109,69],[115,66],[118,65],[120,65],[122,69],[100,71],[99,74],[105,72],[113,71],[118,72],[123,74],[125,77],[127,80]],"hw_sword_atk2":[[46,38],[35,42],[48,32],[90,33],[115,80],[74,101],[49,93],[37,80],[75,30],[60,31],[73,30],[101,49],[70,92],[23,87],[13,66],[15,51],[101,40],[89,34],[95,37],[96,67],[26,77],[0,47],[6,31],[22,26],[109,61],[105,50],[101,54],[76,76],[8,41],[15,14],[45,3],[64,6],[97,82],[104,72],[91,71],[53,70],[23,13],[69,0],[95,1],[107,14],[69,90],[82,86],[70,78],[42,55],[72,0],[120,9],[130,27],[126,42],[42,77],[54,81],[48,66],[47,36],[118,11],[141,46],[132,65],[116,74],[34,55],[39,65],[41,49],[67,29],[134,46],[123,85],[98,94],[79,90]],"hw_axe_atk2":[[59,44],[48,53],[49,42],[101,47],[118,91],[78,108],[55,99],[47,88],[88,42],[72,39],[86,42],[108,63],[74,101],[33,93],[23,75],[26,62],[111,55],[100,48],[103,53],[99,78],[34,85],[11,58],[20,37],[36,28],[116,76],[115,65],[107,69],[78,82],[17,53],[29,17],[59,14],[77,19],[99,93],[107,85],[94,82],[59,76],[37,16],[82,8],[104,16],[112,29],[71,96],[85,95],[73,84],[51,60],[85,8],[128,23],[136,42],[131,56],[49,84],[59,92],[56,78],[61,46],[125,26],[145,60],[134,77],[118,85],[44,64],[45,74],[45,60],[81,39],[139,60],[125,95],[101,100],[83,98]],"hw_staff_atk2":[[33,28],[24,41],[24,21],[80,24],[109,70],[68,95],[43,87],[33,76],[65,21],[47,19],[64,21],[96,39],[64,87],[18,81],[3,62],[3,50],[91,31],[79,25],[84,28],[90,57],[20,73],[0,47],[0,23],[18,13],[103,52],[100,41],[95,45],[69,66],[0,40],[3,0],[35,0],[54,0],[90,72],[97,62],[85,61],[47,64],[12,0],[60,0],[85,0],[95,5],[62,79],[76,75],[63,66],[32,49],[63,0],[110,0],[123,18],[120,33],[37,72],[48,77],[43,63],[38,32],[107,2],[128,37],[126,55],[109,64],[24,51],[27,61],[24,50],[58,20],[128,36],[116,75],[92,82],[73,83]],"hh_slam":[[100,55],[104,53],[112,57],[120,60],[130,64],[136,70],[138,74],[141,79],[116,52],[120,55],[124,62],[130,70],[138,80],[147,91],[149,98],[152,105],[129,65],[130,66],[127,73],[127,84],[129,97],[133,111],[136,119],[135,128],[129,77],[127,79],[120,83],[114,91],[109,104],[106,118],[106,128],[102,136],[115,87],[112,86],[104,85],[96,89],[87,97],[80,108],[79,117],[75,124],[99,86],[96,84],[92,80],[86,79],[78,82],[69,87],[66,94],[62,99],[87,76],[86,73],[88,69],[88,66],[86,65],[81,69],[79,74],[78,78],[87,64],[88,60],[96,58],[101,57],[107,58],[109,59],[109,64],[112,66]],"hw_sword_slam":[[6,84],[9,64],[24,48],[49,41],[79,41],[112,56],[144,73],[144,102],[1,40],[5,21],[17,19],[35,27],[57,43],[83,71],[110,109],[105,141],[39,8],[40,0],[42,0],[44,3],[44,28],[47,65],[49,115],[52,140],[95,5],[89,0],[82,0],[64,0],[46,11],[27,42],[3,86],[6,115],[137,33],[134,17],[120,3],[95,0],[64,1],[31,14],[0,40],[0,71],[142,74],[139,54],[127,33],[109,19],[86,4],[61,0],[33,3],[34,22],[105,109],[103,87],[101,62],[100,38],[99,16],[97,4],[96,0],[101,28],[48,113],[54,91],[62,68],[79,49],[98,33],[117,28],[141,31],[137,62]],"hw_axe_slam":[[17,87],[23,67],[37,53],[62,52],[90,53],[120,63],[154,84],[146,109],[14,46],[19,33],[31,24],[50,32],[71,50],[94,77],[114,118],[115,144],[50,16],[51,2],[54,1],[55,17],[56,42],[58,78],[61,122],[63,146],[101,12],[101,0],[93,0],[75,7],[54,26],[33,56],[16,97],[21,121],[142,39],[137,20],[122,13],[97,11],[68,15],[38,29],[9,54],[13,83],[145,82],[140,62],[128,44],[110,24],[88,14],[65,11],[45,19],[45,36],[110,111],[108,90],[106,66],[105,44],[103,25],[101,13],[102,8],[104,37],[59,114],[58,92],[67,70],[84,57],[106,41],[127,35],[144,37],[139,67]],"hw_staff_slam":[[0,78],[0,57],[14,42],[39,37],[69,39],[101,43],[128,69],[128,96],[0,34],[0,17],[7,6],[26,14],[48,31],[73,59],[98,104],[103,128],[28,0],[30,0],[32,0],[33,0],[34,19],[37,56],[39,105],[41,128],[85,0],[88,0],[79,0],[62,0],[40,2],[16,33],[0,76],[0,104],[128,23],[127,5],[113,0],[88,0],[58,0],[25,5],[0,31],[0,62],[128,70],[128,50],[121,29],[102,8],[80,0],[54,0],[30,0],[25,27],[99,103],[97,81],[95,56],[94,32],[93,11],[91,0],[94,0],[86,22],[43,106],[40,84],[49,61],[64,43],[87,29],[112,16],[128,17],[128,49]],"hh_leap":[[159,130],[149,80],[141,34],[145,42],[160,123],[184,148],[144,136],[144,84],[142,35],[148,46],[151,131],[166,169],[129,134],[137,84],[142,36],[147,51],[137,134],[136,178],[118,126],[131,82],[140,38],[141,55],[124,129],[108,165],[121,114],[130,76],[138,39],[134,55],[120,118],[95,141],[136,104],[135,70],[137,36],[131,49],[128,107],[111,118],[151,106],[143,69],[138,34],[133,43],[142,103],[143,108],[161,118],[149,74],[140,34],[138,40],[156,111],[172,124]],"hw_sword_leap":[[121,156],[90,44],[45,16],[71,16],[160,120],[154,178],[68,152],[67,27],[50,0],[71,0],[113,137],[104,199],[31,113],[69,3],[91,0],[90,0],[57,126],[57,179],[34,75],[86,0],[132,0],[115,0],[31,87],[35,142],[86,46],[117,0],[163,0],[136,0],[48,45],[46,105],[140,53],[140,2],[157,25],[137,14],[94,26],[106,84],[176,88],[139,26],[119,48],[117,30],[150,36],[152,103],[168,133],[122,46],[74,44],[93,31],[178,78],[173,140]],"hw_axe_leap":[[125,163],[101,54],[59,21],[86,23],[169,127],[157,182],[72,158],[78,40],[64,0],[85,5],[115,147],[113,201],[45,124],[70,18],[95,0],[96,0],[67,137],[69,183],[49,77],[93,0],[139,0],[121,0],[40,101],[50,151],[94,55],[122,0],[165,0],[137,0],[56,60],[58,112],[152,67],[145,11],[160,31],[139,19],[107,39],[111,85],[179,101],[152,33],[128,50],[128,32],[159,47],[155,114],[169,139],[131,50],[85,46],[103,33],[184,85],[173,150]],"hw_staff_leap":[[115,150],[80,34],[35,10],[62,11],[154,108],[147,171],[55,147],[57,18],[41,0],[61,0],[101,128],[100,192],[22,109],[55,0],[83,0],[79,0],[47,116],[47,173],[22,60],[79,0],[126,0],[109,0],[20,78],[26,137],[76,37],[111,0],[156,0],[129,0],[37,36],[33,90],[136,43],[134,0],[151,20],[131,8],[91,16],[91,58],[169,78],[136,15],[114,42],[113,23],[148,23],[148,92],[161,121],[111,33],[64,38],[82,24],[171,67],[166,133]],"hh_spin":[[97,92],[97,90],[99,85],[101,85],[103,89],[106,91],[117,93],[128,108],[128,117],[122,109]],"hw_sword_spin":[[21,55],[41,46],[57,38],[66,42],[70,50],[66,49],[93,72],[65,121],[23,99],[4,57]],"hw_axe_spin":[[29,64],[46,51],[65,45],[74,48],[75,55],[80,57],[100,83],[76,129],[32,105],[16,62]],"hw_staff_spin":[[11,52],[29,37],[52,31],[61,37],[58,44],[57,40],[82,62],[62,116],[13,94],[0,45]]}};
-const HAN = LAY.an, HANS = Object.keys(HAN);
-const HB = {}, HW = {}, HH = {};
-let lookB = null, lookW = null;
+/* ---------- Figuren aus Ebenen: Körper je Rüstungsstufe, Helm je Helmstufe, Waffe als eigenes Bild in der Hand ---------- */
+const LAY = {"ppm":120,"ay":69.4,"an":{"run":[10,8,384,216],"idle":[4,8,384,192],"atk":[10,8,384,232],"atk2":[10,8,384,208],"slam":[10,8,384,232],"leap":[7,8,480,248],"spin":[12,1,384,168]},"san":{"run":[10,8,384,216],"idle":[4,8,384,184],"atk":[10,8,384,232],"die":[6,8,448,248]},"hc":56,"off":{"hb_run":[[71,81],[75,82],[72,83],[70,81],[71,82],[70,85],[75,90],[76,90],[75,80],[71,76],[68,92],[72,88],[83,80],[88,89],[86,101],[84,103],[88,98],[82,85],[68,84],[69,92],[87,103],[86,97],[84,82],[85,90],[83,107],[82,108],[82,99],[81,81],[85,93],[87,105],[86,100],[85,97],[90,86],[100,81],[96,92],[96,96],[95,93],[77,81],[78,90],[83,99],[96,88],[93,91],[95,92],[98,82],[96,76],[98,81],[93,84],[92,84],[93,81],[96,82],[99,78],[96,85],[84,95],[79,97],[82,91],[83,85],[80,81],[85,91],[99,90],[98,85],[80,85],[82,80],[83,94],[83,99],[85,95],[86,90],[86,81],[86,94],[82,98],[80,94],[81,81],[83,80],[77,90],[67,90],[72,86],[71,81],[73,83],[91,93],[90,95],[85,90]],"hh_run":[[185,107],[185,110],[185,112],[186,109],[187,108],[186,109],[186,114],[185,116],[186,111],[186,108],[179,116],[179,119],[179,121],[179,119],[178,118],[177,118],[176,122],[176,124],[177,119],[178,116],[165,121],[165,124],[165,126],[164,124],[163,122],[163,122],[161,125],[160,127],[161,123],[162,120],[151,118],[151,121],[151,124],[149,120],[148,118],[148,117],[148,120],[147,122],[148,118],[149,116],[143,110],[142,113],[143,115],[142,111],[141,108],[142,107],[142,111],[142,112],[142,108],[142,107],[149,97],[149,100],[148,102],[149,97],[149,94],[151,94],[152,97],[151,99],[151,95],[150,94],[163,89],[162,92],[162,94],[163,90],[164,87],[165,88],[166,92],[168,94],[167,89],[165,87],[177,95],[177,97],[177,99],[179,96],[179,94],[180,95],[180,100],[180,102],[179,97],[178,94]],"hb_idle":[[100,109],[100,109],[100,108],[100,109],[97,113],[96,113],[95,113],[96,113],[98,118],[97,118],[97,118],[97,118],[95,112],[94,112],[94,112],[94,112],[91,104],[92,104],[92,104],[92,104],[95,105],[95,105],[96,106],[95,105],[94,106],[94,107],[94,108],[94,107],[96,110],[97,110],[98,109],[97,110]],"hh_idle":[[173,112],[173,112],[172,113],[173,112],[168,114],[168,114],[168,115],[168,114],[164,115],[163,115],[162,114],[163,115],[158,113],[158,112],[158,112],[158,112],[155,110],[155,109],[155,108],[155,109],[160,104],[160,104],[159,105],[160,104],[164,102],[164,102],[165,102],[164,102],[170,106],[170,106],[169,106],[170,106]],"hb_atk":[[82,113],[80,110],[80,106],[88,102],[74,98],[78,97],[85,98],[77,89],[69,83],[70,85],[67,89],[70,89],[72,96],[71,95],[82,88],[76,84],[72,82],[78,80],[70,77],[71,72],[64,84],[65,85],[73,90],[65,105],[60,104],[81,98],[89,94],[90,91],[88,90],[85,90],[59,86],[63,87],[64,89],[74,93],[60,107],[60,104],[73,99],[94,96],[105,94],[107,93],[70,90],[71,91],[71,94],[64,89],[78,87],[73,97],[66,97],[74,96],[82,94],[82,93],[85,81],[81,82],[80,85],[80,90],[70,88],[75,81],[79,83],[74,88],[81,91],[81,94],[87,85],[87,87],[78,92],[86,98],[92,103],[70,99],[62,85],[62,87],[63,94],[67,101],[93,102],[89,101],[87,102],[77,102],[91,104],[91,106],[79,99],[58,88],[46,93],[45,98]],"hh_atk":[[184,140],[184,138],[182,131],[175,124],[166,118],[156,116],[149,117],[144,121],[141,124],[141,126],[163,145],[166,143],[169,137],[171,130],[168,121],[161,116],[153,112],[145,110],[140,109],[138,110],[144,139],[148,138],[155,136],[164,130],[169,122],[168,115],[166,108],[162,104],[158,101],[154,101],[135,126],[139,127],[145,129],[154,128],[164,125],[169,118],[173,112],[175,106],[176,103],[174,101],[143,111],[144,114],[146,120],[153,125],[162,127],[171,125],[179,122],[184,119],[186,116],[186,114],[164,102],[162,104],[158,109],[156,117],[160,125],[166,130],[175,133],[183,135],[187,135],[190,133],[183,110],[180,109],[173,108],[164,111],[158,118],[159,125],[161,134],[166,141],[170,144],[173,144],[193,125],[189,124],[183,119],[173,115],[163,115],[158,119],[154,126],[152,133],[152,138],[153,140]],"hb_atk2":[[85,93],[83,93],[81,94],[84,95],[94,98],[88,104],[104,108],[103,112],[96,113],[93,115],[99,99],[95,98],[94,99],[94,101],[96,104],[93,108],[80,111],[73,113],[72,109],[74,106],[118,118],[116,118],[113,118],[111,117],[91,116],[68,116],[53,117],[65,108],[72,106],[74,107],[106,122],[111,121],[111,122],[101,120],[83,114],[62,111],[76,101],[68,96],[64,100],[61,105],[91,115],[93,116],[94,115],[92,109],[82,102],[87,89],[71,84],[72,92],[79,92],[82,92],[77,114],[80,117],[82,118],[81,114],[79,106],[83,91],[96,96],[102,96],[103,96],[101,97],[57,114],[59,116],[63,118],[65,115],[84,109],[108,105],[122,103],[111,101],[104,105],[102,108],[69,105],[64,106],[64,107],[75,107],[93,106],[114,109],[99,108],[107,111],[112,116],[114,119]],"hh_atk2":[[169,104],[168,106],[168,108],[170,110],[172,113],[177,119],[180,124],[183,130],[181,132],[180,135],[181,112],[180,113],[178,114],[175,117],[172,118],[166,123],[166,128],[164,134],[160,136],[158,138],[185,126],[184,127],[182,126],[176,124],[165,120],[154,121],[150,125],[146,129],[144,129],[141,129],[175,135],[176,136],[175,135],[167,127],[157,119],[150,114],[144,115],[139,116],[137,116],[136,115],[158,136],[160,137],[160,136],[157,127],[156,115],[151,108],[147,105],[144,104],[146,102],[148,101],[146,129],[148,131],[149,131],[153,122],[156,112],[161,101],[162,96],[164,94],[168,95],[170,95],[143,118],[144,121],[145,121],[152,117],[163,107],[173,102],[177,100],[181,99],[184,103],[186,105],[152,109],[151,111],[152,113],[160,110],[170,108],[178,110],[184,112],[189,115],[190,119],[192,123]],"hb_slam":[[52,72],[58,70],[68,71],[88,73],[102,75],[112,80],[114,84],[113,89],[110,93],[98,96],[63,67],[66,62],[72,60],[83,64],[88,75],[92,83],[96,91],[96,100],[98,102],[99,104],[85,64],[86,60],[84,61],[81,68],[79,84],[79,99],[81,107],[86,111],[86,114],[87,114],[89,71],[88,67],[77,67],[66,71],[53,83],[45,99],[46,109],[51,114],[55,115],[65,115],[99,69],[94,68],[83,69],[64,73],[49,75],[40,82],[37,92],[39,103],[42,110],[54,111],[89,73],[86,65],[79,58],[69,55],[63,58],[60,64],[56,67],[56,79],[54,92],[53,96],[67,80],[65,75],[67,65],[70,59],[72,57],[73,60],[70,62],[66,72],[65,90],[65,91],[62,83],[64,78],[74,75],[86,71],[99,73],[107,76],[106,76],[101,82],[97,85],[87,86]],"hh_slam":[[152,85],[154,81],[161,83],[169,87],[180,91],[192,96],[201,103],[207,109],[210,116],[213,121],[176,80],[180,79],[183,87],[188,95],[195,105],[205,116],[216,130],[224,143],[227,153],[231,161],[195,98],[198,99],[195,103],[192,112],[192,125],[194,141],[198,159],[204,175],[207,186],[205,193],[195,119],[196,120],[190,121],[182,126],[175,137],[168,151],[163,169],[162,186],[160,198],[156,206],[175,132],[172,133],[167,131],[158,130],[148,134],[136,143],[126,155],[121,171],[120,183],[115,187],[152,131],[147,130],[145,126],[140,122],[132,120],[123,123],[112,128],[103,138],[99,148],[97,151],[132,117],[129,114],[133,109],[135,104],[135,101],[132,99],[128,101],[122,109],[119,116],[119,118],[133,98],[132,94],[137,91],[145,90],[153,88],[159,88],[165,88],[165,92],[166,98],[170,99]],"hb_leap":[[133,156],[130,107],[115,4],[119,0],[141,81],[122,143],[125,156],[117,151],[120,102],[126,0],[130,0],[144,81],[128,165],[129,166],[95,161],[101,112],[113,0],[125,0],[127,88],[122,175],[120,174],[97,152],[98,103],[127,0],[125,2],[88,93],[95,179],[104,177],[98,138],[101,86],[116,15],[112,4],[90,66],[110,158],[106,158],[114,126],[111,75],[105,28],[102,29],[88,51],[103,139],[102,141],[137,137],[131,99],[119,30],[107,19],[104,64],[110,142],[111,148],[135,151],[134,109],[104,20],[106,10],[143,70],[136,139],[127,158]],"hh_leap":[[240,198],[229,139],[215,58],[217,53],[228,114],[269,217],[279,224],[218,207],[218,146],[215,59],[221,57],[229,124],[245,241],[252,255],[195,204],[204,145],[214,61],[220,62],[220,132],[208,251],[206,269],[179,192],[193,139],[210,62],[214,68],[205,134],[171,236],[164,250],[183,174],[194,128],[208,62],[206,69],[195,129],[154,206],[145,214],[206,158],[206,118],[209,58],[203,62],[195,115],[177,177],[170,179],[229,161],[219,118],[210,56],[204,55],[203,105],[216,165],[217,163],[244,179],[230,128],[213,57],[209,52],[218,105],[253,186],[260,187]],"hb_spin":[[84,119],[85,110],[103,104],[113,100],[113,99],[116,100],[125,118],[130,131],[126,134],[99,132],[94,132],[103,131]],"hh_spin":[[147,141],[148,137],[150,132],[152,129],[154,131],[157,137],[161,138],[173,138],[190,156],[197,175],[190,175],[182,162]],"sb_run":[[78,82],[79,82],[76,83],[75,83],[77,84],[76,87],[80,92],[79,92],[80,81],[78,77],[72,96],[73,93],[84,83],[92,91],[90,103],[89,105],[92,100],[85,89],[69,88],[70,97],[90,105],[88,99],[85,85],[81,92],[79,107],[79,109],[79,101],[82,84],[88,94],[90,107],[82,103],[80,100],[87,90],[100,86],[95,97],[96,99],[93,95],[74,83],[73,92],[78,102],[90,90],[88,92],[92,93],[92,84],[90,78],[91,81],[88,85],[89,85],[88,83],[90,84],[96,77],[94,84],[83,94],[76,96],[77,90],[79,85],[75,81],[83,89],[98,89],[98,84],[77,83],[79,79],[83,92],[86,96],[89,93],[89,88],[89,80],[86,92],[80,96],[78,92],[86,80],[88,80],[81,88],[67,89],[72,86],[71,81],[75,83],[93,93],[95,94],[89,90]],"sb_idle":[[104,114],[104,113],[104,113],[104,113],[107,117],[106,117],[105,117],[106,117],[104,122],[102,122],[102,122],[102,122],[97,118],[97,118],[98,117],[97,118],[95,109],[95,109],[96,109],[95,109],[93,107],[94,107],[94,108],[94,107],[96,110],[97,110],[98,110],[97,110],[102,114],[102,114],[102,113],[102,114]],"sb_atk":[[81,115],[81,113],[83,108],[92,103],[78,98],[82,97],[89,97],[78,87],[69,82],[69,84],[60,92],[64,92],[68,99],[72,95],[85,87],[79,83],[73,80],[79,78],[71,74],[70,70],[65,85],[66,85],[69,90],[59,105],[58,102],[83,97],[91,92],[92,89],[91,88],[88,88],[52,86],[57,87],[57,88],[69,92],[54,107],[56,103],[72,98],[99,95],[104,93],[106,92],[70,90],[70,91],[69,94],[59,87],[74,85],[69,96],[63,98],[73,96],[83,94],[82,93],[91,78],[87,80],[84,84],[79,88],[66,85],[72,78],[78,81],[73,90],[80,94],[81,93],[86,86],[86,86],[82,91],[92,96],[93,100],[69,95],[60,83],[59,87],[60,97],[63,103],[99,105],[95,104],[94,103],[82,102],[98,102],[96,105],[79,96],[53,86],[47,93],[46,100]],"sb_die":[[83,123],[81,124],[71,126],[96,133],[101,136],[99,135],[95,110],[88,122],[82,123],[84,150],[89,141],[98,146],[102,98],[99,114],[94,109],[113,141],[128,147],[130,152],[107,105],[112,124],[101,114],[90,138],[104,149],[108,155],[116,117],[118,132],[128,126],[104,152],[98,178],[101,180],[105,130],[112,133],[118,133],[115,137],[111,150],[101,159],[97,130],[100,131],[106,135],[86,144],[71,155],[69,155],[92,127],[88,128],[98,132],[110,147],[95,163],[92,148]]},"trk":{"run":[[231.2,196.4,242.6,137.5,1,1],[221.6,202.6,265.7,141.3,1,1],[196.8,209.2,288,166.8,1,1],[182.9,208.1,289.4,186.8,1,1],[177.8,208.5,290.8,218.8,1,1],[179.3,213.5,289.7,251.4,1,1],[192.7,219.3,306,244.2,1,1],[218.6,211.5,306.5,168.7,1,1],[232.3,194.9,238.1,114.4,1,1],[238.2,189.4,210.8,117,1,1],[202.8,212.3,195.5,154.7,1,-1],[195.2,213,217.3,172.7,1,1],[174.9,205.3,232.6,210.2,1,1],[162,195.7,225.6,228.4,1,1],[156.1,192.6,212.6,256.6,1,1],[155,197.7,199.9,284.9,1,1],[163.5,210.4,216.3,288.1,1,1],[184.5,217.6,238.3,219.7,1,1],[197.6,209.5,205,133.1,1,-1],[203.7,207.8,181.9,119.8,1,-1],[168.1,208.1,146.4,141.3,1,-1],[167,206,154,168.7,1,-1],[163,190.7,153.4,210.8,1,1],[158.7,175.6,142.2,223.2,1,1],[155.4,169.6,122.4,241.1,1,1],[152.4,173.4,105.5,259.9,0,1],[151,188.4,112.3,270.5,1,1],[154.8,203.4,142.9,218.8,1,1],[159.6,201,164.3,128.5,1,-1],[162.5,202.1,158.9,106.1,1,-1],[147.3,186.3,123.9,105.3,1,-1],[153.4,185.8,113,131.5,1,-1],[168.1,173.9,96.9,168.4,1,1],[174.9,159.6,87.9,174.4,0,1],[176.2,153,72.9,181.3,0,1],[173,154.8,61.8,191.2,0,1],[162.6,166,55,201.7,0,1],[146.9,177.3,76.3,166.5,1,1],[140.6,174.4,139.8,103.1,1,-1],[138.5,175.8,155.3,84,1,-1],[152.8,159.7,141.4,67.6,1,-1],[162.4,164.2,118.3,83.1,1,1],[187.2,164.8,96,107.8,0,1],[201.1,157,94.6,110.4,0,1],[206.2,152.4,93.2,112.1,0,1],[204.7,152.8,94.3,118.9,0,1],[191.3,156.5,78,122.1,0,1],[165.4,154.5,77.5,93.5,0,1],[151.7,145.3,145.9,71.9,1,1],[145.8,144.1,173.2,66.4,1,-1],[181.2,143.9,188.5,50.4,0,1],[188.8,153.8,166.7,51.6,0,1],[209.1,168.7,151.4,64.4,0,1],[222,169.4,158.4,68.9,0,1],[227.9,168.3,171.4,74.2,0,1],[229,168.6,184.1,85.3,0,1],[220.5,165.3,167.7,78.2,0,1],[199.5,148.5,145.7,42.5,0,1],[186.4,130.7,179,53.1,1,1],[180.3,125.8,202.1,63.6,1,1],[215.9,148,237.6,63.8,1,1],[217,160.7,230,55.7,0,1],[221,183.4,230.6,63.8,0,1],[225.3,189.5,241.8,74,0,1],[228.6,191.4,261.6,89.8,0,1],[231.6,192.9,278.5,110.3,0,1],[233,187.4,271.7,95.8,0,1],[229.2,162.7,241.1,43.4,0,1],[224.4,139.2,219.7,57.8,1,1],[221.5,131.4,225.1,77.3,1,1],[236.7,169.8,260.1,99.9,1,1],[230.6,180.9,271,92.8,1,1],[215.9,200.2,287.1,106.2,1,1],[209.1,205.6,296.1,122.9,1,1],[207.8,208,311.1,149.6,0,1],[211,211.5,322.2,179.1,0,1],[221.4,209.7,329,164.5,0,1],[237.1,188.8,307.7,95.6,1,1],[243.4,165.8,244.2,83.2,1,1],[245.5,157.8,228.7,99.4,1,1]],"idle":[[162.3,218.5,216.7,266.5,1,1],[160.3,217.8,212,269.4,1,1],[159.3,217.5,216,274.6,1,1],[160.3,217.8,212,269.4,1,1],[144.9,194.2,114,249.6,1,1],[144.3,192.5,109.6,249.6,1,1],[144.2,192,112.9,257.2,1,1],[144.3,192.5,109.6,249.6,1,1],[155.2,167.6,57,182,0,1],[156.2,166,55.5,180.1,0,1],[157,165.7,56,188.9,0,1],[156.2,166,55.5,180.1,0,1],[187,154.3,79.1,103.4,0,1],[189.1,153.8,81.3,101.7,0,1],[190.3,154.1,78.9,109.9,0,1],[189.1,153.8,81.3,101.7,0,1],[221.7,162.1,167.3,59.7,0,1],[223.7,162.9,172,60.2,0,1],[224.7,163.9,168,66.3,0,1],[223.7,162.9,172,60.2,0,1],[239.1,186.5,270,76.6,0,1],[239.7,188.1,274.4,80,0,1],[239.8,189.5,271.1,83.8,0,1],[239.7,188.1,274.4,80,0,1],[228.8,213.1,327,144.2,0,1],[227.8,214.6,328.5,149.4,0,1],[227,215.7,328,152.1,0,1],[227.8,214.6,328.5,149.4,0,1],[197,226.4,304.9,222.9,1,1],[194.9,226.9,302.7,227.9,1,1],[193.7,227.4,305.1,231.1,1,1],[194.9,226.9,302.7,227.9,1,1]],"atk":[[124.7,185.1,161.5,195.4,1,-1],[124.4,184.2,134.7,111.4,1,-1],[127.7,193.5,76.5,85.1,1,1],[147.5,220,37.1,205.9,1,-1],[190.7,239.7,135.1,339.9,1,-1],[234.7,222.6,286.7,322.6,1,-1],[262.5,183.7,366.8,206.9,0,-1],[253.8,136.3,346.3,84.9,0,1],[216.2,108.4,237.3,2.1,0,1],[178,107.9,117.5,6.1,0,1],[126.1,142.8,94.8,154.8,1,1],[127.1,142.2,130.8,73.8,1,1],[124.4,151.7,144.4,33.4,0,1],[121.6,183.6,71.5,118.5,0,1],[140.5,222.9,63.1,280.9,0,-1],[186,234.3,187.3,351.1,1,-1],[233.2,219.1,319.2,302.7,1,-1],[256.8,176.4,375.7,192.2,1,1],[246.7,133.5,342.6,64.3,1,1],[217.8,111.6,239,-2.6,0,1],[166.1,113.7,85.1,90.1,1,1],[167.8,113.9,162.7,45,1,1],[160.8,120.4,240.2,33.6,0,1],[136.8,143.7,176.4,75.3,0,1],[120.4,183.9,66.6,200.2,0,-1],[140.7,216.1,90.7,317.5,1,-1],[179.8,228.3,197.1,344.7,1,-1],[221.8,206.4,297.6,284,1,1],[245.1,167.7,359.7,165.3,1,1],[242.5,135.8,333,57,1,1],[221.2,114.7,138,39,0,1],[222.7,116,211.8,42,1,1],[215.4,117.9,307.7,85.6,1,1],[184.4,123.8,290.5,101.7,0,1],[142.2,145.3,143.5,145.1,0,1],[125.5,178.7,53.5,241.4,0,-1],[133.6,205.9,71.9,308.2,1,-1],[169.4,208.7,157.6,306.5,1,-1],[212.4,191.1,278.5,246,1,1],[237.6,166.3,344.4,150.2,1,1],[259.3,145.4,222.5,31.5,1,-1],[259.6,147.2,249.3,66.5,1,-1],[256.3,145.7,307.5,158.9,1,1],[236.5,135.5,346.9,182.1,0,1],[193.3,130,248.9,147.7,0,1],[149.3,144.1,97.3,167.4,0,-1],[121.5,165,17.2,214.6,0,-1],[130.2,181.9,37.7,246.7,1,-1],[167.8,189.8,146.7,259.1,1,1],[206,185.2,266.5,222.2,1,1],[257.9,187.6,289.2,72.1,1,-1],[256.9,189.2,253.2,104.1,1,-1],[259.6,187.5,239.6,210.7,1,-1],[262.4,172,312.5,269.5,1,1],[243.5,146.7,320.9,206.7,0,1],[198,132.4,196.7,138.9,0,1],[150.8,129.6,64.8,118.8,0,-1],[127.2,141.8,8.3,139.4,0,-1],[137.3,164.8,41.4,196.9,1,-1],[166.2,181.5,145,230.9,1,1],[217.9,216.7,298.9,136.8,1,-1],[216.2,217.5,221.3,132.8,1,-1],[223.2,218.9,143.8,210.5,1,-1],[247.2,211.8,207.6,312.6,1,1],[263.6,185.8,317.4,287.4,0,1],[243.3,150.6,293.3,172.5,0,1],[204.2,120.4,186.9,76.8,0,-1],[162.2,111.8,86.4,47.6,0,-1],[138.9,130.6,24.3,95.9,1,-1],[141.5,157.3,51,171.2,1,1],[162.8,215.7,246,187.9,1,-1],[161.3,215.4,172.2,135.8,1,-1],[168.6,221.4,76.3,158.5,1,-1],[199.6,231.7,93.5,286.3,1,-1],[241.8,224.3,240.5,342.5,1,1],[258.5,188,330.5,248.6,0,1],[250.4,142.8,312.1,113.3,0,-1],[214.6,109.5,226.4,25,0,-1],[171.6,107.2,105.5,15.2,0,-1],[146.4,126.8,39.6,78.1,1,1]],"atk2":[[201.2,142,102.3,138.9,0,1],[186.7,146.2,99.2,148.8,0,1],[182.5,150.6,107.6,162.9,1,1],[206.2,151.4,112.2,124.5,0,1],[242.2,172.9,162.4,84.5,0,1],[226.6,219.1,308.2,131.3,1,-1],[178.1,231.9,271.3,231.4,1,-1],[143.9,212.1,206.2,252,1,-1],[133.8,200.3,166.3,239.8,1,1],[133.5,191.3,153.1,225.9,1,1],[242.7,161,143.6,95.1,0,1],[229.9,156.5,129.3,99.5,0,1],[222.7,157.3,120.8,113.5,0,1],[233.8,169.2,150.2,85.9,0,1],[230.2,201,228.6,86.7,0,1],[172.5,223.9,279.8,196,1,-1],[126.2,206.6,158,245.7,1,1],[119.3,173.8,98.8,226.9,1,1],[126.2,160.9,78.4,195.6,1,1],[136.8,155.3,80.5,178.2,1,1],[254.4,196.9,213.3,86.4,0,1],[250.9,187.3,196.1,80.9,0,1],[245,183.8,175.8,85.7,0,1],[236.9,196.7,212.8,79.3,0,1],[195.9,214.3,273.3,124.1,1,-1],[129.9,198,200,226.4,1,-1],[112.9,160.6,64.7,194.6,1,1],[137.3,133.4,46,151,1,1],[157.1,129,57,116.8,0,1],[172.5,131.5,73.2,105.1,0,1],[229.6,228.7,270.5,118.1,1,1],[237.4,220.4,260.5,103.9,1,1],[236.2,214.6,240.2,95.9,0,1],[213.7,217.8,263.2,108.5,1,-1],[159.3,205.2,270.4,174.7,1,-1],[123.7,156.6,115.5,204.6,1,1],[145.9,120.9,45.9,107.8,0,1],[187.3,114.5,78.8,68.8,0,1],[208.4,123.1,114.7,49.4,0,1],[219.6,134.1,135.5,49.5,0,1],[182.8,237.7,281.7,171.4,1,-1],[197.3,236.5,284.8,155.1,1,-1],[201.5,231.7,276.4,138,1,-1],[177.8,220.2,271.8,156.4,1,-1],[141.8,178.9,221.6,209,1,-1],[157.4,124,75.8,143.5,1,1],[205.9,110.6,112.7,36.3,0,1],[240.1,128.3,177.8,28.3,0,1],[250.2,146.8,217.7,33,0,1],[250.5,161.4,230.9,43.9,0,1],[141.3,218.7,240.4,215.3,1,-1],[154.1,226.1,254.7,204.5,1,-1],[161.3,225,263.2,187.4,1,-1],[150.2,202.5,233.8,195,1,-1],[153.8,150.8,155.4,206.8,1,1],[211.5,119.2,104.2,78.8,0,1],[257.8,135.9,226,21.9,0,1],[264.7,166.7,285.2,53.4,0,1],[257.8,186.1,305.6,77.2,1,1],[247.2,197.5,303.5,91.6,1,1],[129.6,182.8,170.7,223.9,1,-1],[133.1,195.4,187.9,223.1,1,-1],[139,198.4,208.2,215.1,1,-1],[147.1,175,171.2,201.6,1,-1],[188.1,137.5,110.7,169.4,1,1],[254.1,145.1,184,48.4,0,1],[271.1,181.9,319.3,73.1,1,1],[246.7,207.1,338,129.3,1,-1],[226.9,218.1,327,156.1,1,-1],[211.5,221.2,310.8,164.7,1,-1],[154.4,151,113.5,192.2,1,1],[146.6,162.3,123.5,200,1,1],[147.8,167.6,143.8,205,1,1],[170.3,153.8,120.8,172.4,1,1],[224.7,146.6,113.6,118.7,0,1],[260.3,186.5,268.5,70.1,0,-1],[238.1,221.6,338.1,159.8,1,-1],[196.7,225.9,305.2,211.6,1,-1],[175.6,224,269.3,223.5,1,-1],[164.4,218.7,248.5,220.3,1,-1]],"slam":[[122.5,163.5,59.1,264.3,1,-1],[132.6,149.1,51.8,237.7,1,-1],[147.1,137.5,53.7,211.3,1,-1],[166.5,130.5,67,186.6,1,-1],[195.7,132.5,99,169.1,1,-1],[226.5,140.2,144.5,156.8,1,-1],[252.2,155.9,197.4,157.1,1,-1],[270.7,177.8,278.4,168.9,1,1],[273.5,204.2,352.7,227.2,1,1],[256.5,217,347.9,261.5,0,1],[129.4,121.5,36.6,172.8,0,-1],[137.4,113,33.5,143,0,-1],[149,109.6,36,117.9,1,-1],[164.6,113.7,47.1,101,1,-1],[186.1,131.8,70.2,100.9,1,-1],[209.3,156.6,103.2,113.5,1,-1],[228.9,186.7,140.9,142.7,1,-1],[245.2,219.7,201.2,199.2,1,-1],[250.7,248.7,254.6,298,1,1],[240.6,252.9,252.1,330,1,1],[172.9,95.6,105.1,95.9,0,-1],[174.2,90,108.1,66,0,-1],[176.1,91,109.8,42.4,0,-1],[178.7,100.8,112.1,29.7,1,-1],[179.9,126.1,112.7,37.1,1,-1],[182,158.9,114,60.6,1,-1],[184,195.9,114.4,101.8,1,-1],[188.6,235.5,118.7,178.9,1,-1],[193.5,267.7,119.8,295,1,1],[196.2,269.7,121.1,326.6,1,1],[227.7,100.9,224.5,78.6,0,-1],[221.4,93.6,231.8,52,0,-1],[212.6,92.5,231.7,28.8,0,-1],[200.7,99.3,223.9,14.4,0,-1],[180.9,118.7,201.7,15.1,1,-1],[160.5,145.7,170.4,29,1,-1],[143.7,178,133.3,58.6,1,-1],[134,216,79.1,119.8,1,-1],[135.4,250.3,27.3,219.8,1,1],[149.4,257.5,31.7,253.2,0,1],[261.5,134.3,324.9,131.1,0,-1],[251.4,121.8,332.2,109.2,0,-1],[236.9,113.2,330.3,85.3,0,-1],[217.5,110.2,317,64.2,1,-1],[188.3,114,285,47.7,1,-1],[157.5,124.8,239.5,37.2,1,-1],[131.8,143.6,186.6,38.2,1,-1],[113.3,172.6,105.6,56.5,1,1],[110.5,206.4,31.3,116.6,0,1],[127.5,223.5,36.1,152.9,0,1],[254.6,176.2,347.4,222.6,1,-1],[246.6,157.9,350.5,203.9,1,-1],[235,141.1,348,178.7,1,-1],[219.4,127,336.9,149.8,1,-1],[197.9,114.8,313.8,115.8,1,-1],[174.7,108.3,280.8,80.4,1,-1],[155.1,112.7,243.1,52.7,1,1],[138.8,130.7,182.8,26.2,0,1],[133.3,161.9,129.4,45.7,0,1],[143.4,187.6,131.9,84.4,0,1],[211.1,202.1,278.9,299.5,1,-1],[209.8,180.9,275.9,280.9,1,-1],[207.9,159.8,274.2,254.3,1,-1],[205.3,139.9,271.9,221.2,1,-1],[204.1,120.5,271.3,179.6,1,-1],[202,106,270,133.4,1,-1],[200,103.6,269.6,93.5,1,1],[195.4,114.9,265.3,46.6,0,1],[190.5,142.8,264.2,48.8,0,1],[187.8,170.8,262.9,87.8,0,1],[156.3,196.8,159.5,316.8,1,-1],[162.6,177.3,152.2,294.9,1,-1],[171.4,158.3,152.3,267.8,1,-1],[183.3,141.4,160.1,236.4,1,-1],[203.1,127.9,182.3,201.7,1,-1],[223.5,119.2,213.6,165,1,-1],[240.3,121.4,250.7,136.8,1,-1],[250,134.5,304.9,105.7,1,1],[248.6,160.3,356.7,124,0,1],[234.6,183,352.3,161.2,0,1]],"leap":[[232.7,301.9,305.5,339.7,1,1],[260.3,201.4,231.6,149.3,1,-1],[203.6,90.5,89.7,127.2,1,-1],[219.3,80.3,110.9,131.6,1,-1],[295.3,160.8,201,141.5,1,-1],[306.7,313.1,385.9,381.7,1,1],[272.8,318.5,362.1,387.5,0,1],[186.7,282.6,177.9,340.8,1,1],[213,199.3,173.6,125.5,1,-1],[205.7,68.1,101,35.4,1,-1],[224.9,68.9,119.2,52.3,1,1],[257.8,184,169,106.6,1,-1],[261.8,341.2,254.1,432.4,1,1],[239.5,328.7,246.7,428.4,1,1],[172,244.2,86.7,272.5,1,1],[181.5,172.2,154.5,77.3,1,-1],[227.8,53.3,193.7,-23.4,0,-1],[239.3,63.9,198.3,0.8,0,-1],[209.8,180.1,178.5,64.6,1,-1],[204.2,336.8,114,396.9,1,1],[206.4,317.9,127.4,394.8,0,1],[197.1,209,85.3,174.8,0,1],[184.3,136,185.5,32.9,1,-1],[257.1,54.9,313.5,-14.8,0,-1],[254.1,68.1,301.8,7.1,0,-1],[179.6,151.3,224.1,40.1,1,-1],[167.5,302.4,47.8,296,0,1],[193.1,292.4,74,306.4,0,1],[247.3,197.7,174.5,104.9,0,1],[219.7,111.8,248.4,18.3,1,1],[276.4,71.9,390.3,56.2,1,-1],[260.7,79.2,369.1,67.7,1,-1],[184.7,114.6,279,47.4,1,-1],[173.3,258.3,94.1,188.7,0,1],[207.2,267,117.9,214.9,0,1],[293.3,216.9,302.1,103.8,0,1],[267,114,306.4,42,1,1],[274.3,94.3,379,148,1,-1],[255.1,90.5,360.8,147,1,-1],[222.2,91.5,311,82.3,1,-1],[218.2,230.2,225.9,137.9,0,1],[240.5,256.8,233.3,174.1,0,1],[308,255.4,393.3,172.1,0,1],[298.5,141.1,325.5,90.2,1,1],[252.2,109,286.3,206.8,1,-1],[240.7,95.5,281.7,198.5,1,-1],[270.2,95.4,301.5,124.3,1,-1],[275.8,234.6,366,173.4,0,1],[273.6,267.6,352.6,207.7,0,1],[282.9,290.6,394.7,269.9,1,1],[295.7,177.3,294.5,134.6,1,1],[222.9,107.5,166.5,198.2,1,-1],[225.9,91.3,178.2,192.2,1,-1],[300.4,124.1,255.9,148.9,1,-1],[312.5,269,432.2,274.4,0,1],[286.9,293.1,406,296.1,0,1]],"spin":[[139.7,165.6,87.5,175.6,1,1],[143.9,156.1,131.5,156.2,1,1],[152.3,145.6,172.5,141.2,1,-1],[162.9,132.4,198.6,155.5,1,-1],[180.3,125.6,192.3,186.7,1,-1],[203.9,131.6,161.3,196.4,1,-1],[227.6,158.9,134.9,155.9,1,-1],[229.8,209.3,208.9,145.1,1,-1],[193.2,253.8,230.7,236.7,1,-1],[147.2,234.5,140.2,291.1,1,1],[135.2,193,74.4,235.7,1,1],[136.9,167,49.8,150.2,1,1]],"s_run":[[236,199.8,250.5,145.5,1,1],[226.5,205.8,272.4,149.7,1,1],[202.2,212.9,292.8,175.2,1,1],[188.5,212.9,293.5,195.5,1,1],[183.5,213.5,294.5,227.3,1,1],[185.1,218,293.1,259.3,1,1],[198.2,223.1,309.5,252.2,1,1],[223.5,215.1,310.8,177.1,1,1],[236.9,198.6,242.7,122.6,1,1],[242.7,193.2,217.6,124.9,1,1],[206.7,218.4,198.1,166,1,-1],[199.2,219,218.5,183.7,1,1],[178.7,211.9,231.8,219.9,1,1],[165.2,203.2,223.7,237.8,1,1],[159.3,200.4,210.5,265.6,1,1],[158.5,205.2,197.8,293.2,1,1],[167.2,217.2,214.6,296.6,1,1],[188.3,223.9,237.5,229.2,1,1],[201.5,215.9,204.7,142.7,1,-1],[207.5,214.2,183.4,130.4,1,-1],[168.8,215.7,142.2,152.2,1,-1],[167.6,213.6,149.1,178.5,1,-1],[163,198.5,147.5,218.4,1,1],[157.6,183.8,135.4,229.9,1,1],[154.2,178,115.7,247.3,1,1],[151.5,181.7,99.2,265.6,1,1],[150.7,196.3,106.4,276.6,1,1],[155.3,211,137.5,226.3,1,1],[160.5,208.9,159.2,136.3,1,-1],[163.3,210,154.2,115.6,1,-1],[144.5,193.2,115.4,112,1,-1],[150.4,192.6,104.8,137.2,1,-1],[164.3,180.5,89.2,171.7,1,1],[170.2,166,80.2,176.4,0,1],[171.3,159.5,65.6,183,0,1],[168.3,161.3,54.9,192.7,0,1],[158.4,172.5,48.4,203.9,0,1],[143.8,184.1,69.4,170.1,1,1],[138,181.8,133,107.2,1,-1],[135.9,183.1,147.1,89.4,1,-1],[148,164.2,133.5,69.2,1,-1],[157.5,168.5,111.6,84,1,1],[181.8,168.5,91.2,107.1,0,1],[195.5,160.2,90.5,108.8,0,1],[200.5,155.6,89.5,110.3,0,1],[198.9,156,90.9,117.1,0,1],[185.8,159.9,74.5,121.1,0,1],[160.5,158.8,73.2,93.5,0,1],[147.1,150.4,141.3,72.3,1,1],[141.3,149.2,166.4,67.1,1,-1],[177.3,145.6,185.9,48.7,0,1],[184.8,155.2,165.5,50.1,0,1],[205.3,169.5,152.2,62.4,0,1],[218.8,169.9,160.3,66.5,0,1],[224.7,168.7,173.5,72,0,1],[225.5,168.8,186.2,83.2,0,1],[216.8,165.8,169.4,76.6,0,1],[195.7,150,146.5,41.4,0,1],[182.5,133.1,179.3,52.2,1,1],[176.5,128.2,200.6,61.6,1,1],[215.2,148.3,241.8,62.6,1,1],[216.4,160.7,234.9,55.3,0,1],[221,182.9,236.5,63.9,0,1],[226.4,189.3,248.6,74.4,0,1],[229.8,191.1,268.3,90.3,0,1],[232.5,192.3,284.8,110.8,0,1],[233.3,186.7,277.6,96.6,0,1],[228.7,162.8,246.5,44.3,0,1],[223.5,140.1,224.8,58.6,1,1],[220.7,132.4,229.8,76.4,1,1],[239.5,170.7,268.6,102.7,1,1],[233.6,181.7,279.2,96.5,1,1],[219.7,200.9,294.8,110.6,1,1],[213.8,207.1,303.8,127.8,1,1],[212.7,209.6,318.4,154.6,0,1],[215.7,212.7,329.1,183.8,0,1],[225.6,210.5,335.6,169.3,0,1],[240.2,189.8,314.6,100.5,1,1],[246,167.2,251,87.8,1,1],[248.1,159.4,236.9,102.6,1,1]],"s_idle":[[166.9,221,267.1,232.2,1,1],[164.9,220.4,264.6,238.3,1,1],[164.1,220.2,267.6,244.1,1,1],[164.9,220.4,264.6,238.3,1,1],[147.4,198.9,182.7,253.1,1,1],[146.6,197.4,178.1,256.9,1,1],[146.7,196.9,181.5,264.7,1,1],[146.6,197.4,178.1,256.9,1,1],[154.1,172.7,103.7,222.1,1,1],[154.9,171.2,99.8,223.2,1,1],[155.7,171,101.5,232.6,1,1],[154.9,171.2,99.8,223.2,1,1],[182.9,157.8,76.4,157.4,0,1],[184.9,157.2,75.5,157,0,1],[186.1,157.6,74.5,166.7,0,1],[184.9,157.2,75.5,157,0,1],[217.1,162.9,116.9,96.9,0,1],[219.1,163.5,119.4,97,0,1],[219.9,164.6,116.4,105.4,0,1],[219.1,163.5,119.4,97,0,1],[236.6,185,201.3,76,0,1],[237.4,186.5,205.9,78.4,0,1],[237.3,187.8,202.5,84.8,0,1],[237.4,186.5,205.9,78.4,0,1],[229.9,211.2,280.3,107,0,1],[229.1,212.7,284.2,112,0,1],[228.3,213.7,282.5,116.8,0,1],[229.1,212.7,284.2,112,0,1],[201.1,226.1,307.6,171.7,1,1],[199.1,226.7,308.5,178.3,1,1],[197.9,227.1,309.5,182.8,1,1],[199.1,226.7,308.5,178.3,1,1]],"s_atk":[[125.6,191.6,159,236.7,1,-1],[126.1,190.7,135.7,149.1,1,-1],[130.9,199.4,81.2,98,1,1],[152.4,224,35.5,199.2,1,-1],[195.8,240.8,127.5,339.5,1,-1],[238.5,222,287.4,331.4,1,-1],[264,182.1,378.8,210.6,1,-1],[253.3,134.7,353.7,73.3,0,1],[214.9,107.4,223,-10.6,0,1],[176.6,107,98.9,16.1,1,1],[123.5,148.8,74.4,188.9,1,1],[125,148.6,103.4,103.1,1,1],[123.8,158.4,125.1,41.6,1,1],[123.5,189.7,59.4,107.5,0,1],[144.7,227.1,44.1,272.1,1,-1],[190.6,236.3,169.2,354.4,1,-1],[237.1,219.3,312.2,308,1,-1],[259.3,175.5,374.2,182.4,1,1],[248.4,132.5,327.3,42.1,1,1],[219.4,110.8,209.2,-8,0,1],[161.4,117.4,58.7,109.3,1,1],[163.2,118.2,123,53.1,1,1],[156.7,125.5,208.2,25.5,0,1],[134.7,149.8,161,55.6,0,1],[121.4,189.7,47.3,179.3,0,-1],[143.6,220.5,64.4,306.6,1,-1],[183.8,231,175.2,340.8,1,-1],[225.9,207.6,288,270.6,1,1],[248.9,168.5,352.3,135.9,1,1],[246.1,136.7,309.5,34.8,1,1],[217.3,115.7,121.1,44.5,0,1],[218.2,117.3,183,28.4,1,1],[210.2,120.1,281.8,59.2,1,1],[179.5,127.6,280.7,73.9,0,1],[139.4,150.6,135.3,115.4,0,1],[124.9,183.9,34.3,216.1,0,-1],[135.2,210.3,48.1,289.8,1,-1],[172.6,212.2,145.5,286.3,1,-1],[216,194.1,283.5,215.8,1,1],[241.1,169.4,340.9,119.3,1,1],[258.4,144.8,225,32.5,0,-1],[257.9,146.6,248.3,43.4,1,-1],[253.1,145.3,302.8,122.9,1,1],[231.6,136.3,348.5,151.7,0,1],[188.2,132.7,256.5,117.8,0,1],[145.5,147.9,96.6,135.8,0,-1],[120,169.5,5.2,184.9,0,-1],[130.7,186.6,30.3,220.3,1,-1],[169.1,194.5,161,235,1,1],[207.4,189.9,285.1,196.1,1,1],[260.5,187.6,309.6,80.3,1,-1],[259,188.8,280.6,89.3,1,-1],[260.2,186.3,258.9,179.3,1,-1],[260.5,170.6,324.6,243.4,1,1],[239.3,146.5,339.9,185.2,0,1],[193.4,133.6,214.8,112.8,0,1],[146.9,132.3,71.8,87.5,0,-1],[124.7,145.8,9.8,111.2,1,-1],[135.6,169.3,56.7,182.3,1,-1],[164.6,186.1,174.8,220.2,1,1],[222.6,219.1,325.3,159.9,1,-1],[220.8,219.1,261,139.3,1,-1],[227.3,219.2,175.8,195.3,1,-1],[249.3,210.5,223,295.4,1,1],[262.6,183.9,336.7,278.1,0,1],[240.4,149.3,319.6,160.5,0,1],[200.2,120.6,208.8,54.6,0,-1],[158.1,113.8,96,22.9,0,-1],[135.1,133.4,31.7,88.5,1,-1],[137.9,160.2,74.5,177.4,1,1],[166.7,220.7,262.9,224.7,1,-1],[165.8,220,201,164.1,1,-1],[173.8,224.6,102.2,161.7,1,-1],[204.5,232.7,103.3,277,1,-1],[244.6,223,248.7,342,1,1],[259.1,186,349.7,251.1,0,1],[248.8,141.2,335.9,105.6,0,-1],[211.4,109.1,238.5,7.2,0,-1],[168,107.7,100.5,8.6,0,-1],[142.9,127.4,43.1,92.9,1,1]],"s_die":[[217.2,272.2,287.1,292,1,1],[210.7,290.4,307.9,311.9,1,1],[231.2,291.9,340.4,250.9,1,1],[299.8,298.7,340.8,186.3,1,-1],[312.1,298.1,257.6,194.8,0,-1],[314.4,289.5,261.2,187,0,1],[182.8,257,178.1,297.4,1,1],[181,272.6,207.7,333.3,1,1],[184.7,281.7,271.4,302.9,1,1],[241.3,328.3,335.5,258.8,1,-1],[271.5,341.2,301.5,230.1,1,-1],[276.9,334.9,309.7,226,1,-1],[172.5,227.6,96,242.2,1,1],[176.5,243.9,117,294.2,1,1],[161.2,249.3,174.6,302.2,1,1],[172.7,317.5,265,307.2,1,-1],[203.1,349.6,300,278.8,1,-1],[208.4,346.8,308,279.9,1,-1],[192.4,201.2,88.9,158.7,0,1],[199.8,221.2,89,217.4,0,1],[174.5,213.7,106.8,249.4,1,1],[134.2,272.7,170.4,303.2,1,-1],[146.9,318.5,253.9,312.4,1,-1],[149.1,318.1,257.1,317.1,1,-1],[230.8,193.4,160.9,95.9,0,1],[237.3,217.7,140.1,147.9,0,1],[216.8,195.7,107.6,175.2,0,1],[148.2,220.2,107.2,249.1,1,1],[135.9,266.1,190.4,311.2,1,-1],[133.6,265.6,186.8,315.8,1,-1],[265.2,208.6,269.9,90.4,0,1],[267,235.5,240.3,126.5,0,1],[263.3,205.9,176.6,123.3,0,1],[206.7,190.6,112.5,176.6,0,1],[176.5,223.1,146.5,275.9,0,-1],[171.1,220.2,138.3,276.8,1,1],[275.5,238,352,145.6,0,1],[271.5,264.2,331,165.6,0,1],[286.8,238.3,273.4,123.9,0,1],[275.3,201.4,183,128.3,0,1],[244.9,214.6,148,227.2,0,1],[239.6,208.3,140,222.9,0,1],[255.6,264.4,359.1,229.1,1,1],[248.2,287,359,242.4,1,1],[273.5,273.9,341.2,176.7,1,1],[313.8,246.2,277.6,132.3,0,1],[301.1,245.7,194.1,193.7,0,1],[298.9,237,190.9,185.8,0,1]]},"w":{"w_sword0":[300,67,0.493],"w_sword1":[300,74,0.493],"w_sword2":[300,82,0.494],"w_sword3":[300,93,0.5],"w_axe0":[300,67,0.201],"w_axe1":[300,74,0.182],"w_axe2":[300,85,0.229],"w_axe3":[300,111,0.261],"w_staff0":[300,32,0.625],"w_staff1":[300,53,0.519],"w_staff2":[300,63,0.54],"w_staff3":[300,70,0.514]}};
+const HAN = LAY.an, HANS = Object.keys(HAN), SAN = LAY.san;
+const HB = {}, HH = {};
+let lookB = null;
 const tierOf = it => it ? '' + it.r : 'n';
+const WLEN = { sword: 1.2, axe: 1.22, staff: 1.55 }, WGRIP = { sword: .1, axe: .2, staff: .36 };
+const wname = it => 'w_' + it.type + Math.min(3, (it.ilvl / 6) | 0);
 function loadSet(store, key, prefix) {
   if (store[key]) return store[key].p;
   const set = store[key] = { im: {} };
   set.p = Promise.all(HANS.map(a => loadImg(AS + prefix + a + '.webp').then(img => { set.im[a] = img; })));
   return set.p;
 }
-function wantLook() {
-  const b = tierOf(H.eq.ruestung), w = wtype();
-  return Promise.all([
-    loadSet(HB, b, 'hb' + b + '_').then(() => { if (tierOf(H.eq.ruestung) === b) { lookB = b; for (const k in HB) if (k !== b) delete HB[k]; } }),
-    loadSet(HW, w, 'hw_' + w + '_').then(() => { if (wtype() === w) { lookW = w; for (const k in HW) if (k !== w) delete HW[k]; } })
-  ]);
+function wantLook() { const b = tierOf(H.eq.ruestung); return loadSet(HB, b, 'hb' + b + '_').then(() => { if (tierOf(H.eq.ruestung) === b) { lookB = b; for (const k in HB) if (k !== b) delete HB[k]; } }); }
+/* a = [Spalten, Zeilen, volle Zelle, zugeschnittene Zelle]; die Figur steht mit den Füßen auf (x, y) */
+function figFrame(c, img, a, offs, col, row, x, y, k) {
+  const r = a[1] === 1 ? 0 : row, bc = a[3], o = offs[r * a[0] + col];
+  c.drawImage(img, col * bc, r * bc, bc, bc, x - a[2] / 2 * k + o[0] * k, y - (a[2] / 2 + LAY.ay) * k + o[1] * k, bc * k, bc * k);
+}
+function weaponDraw(c, name, type, tr, x0, y0, k, glowCol, size) {
+  const sp = SPR[name]; if (!sp || !tr) return;
+  const w = LAY.w[name], dx = (tr[2] - tr[0]) * k, dy = (tr[3] - tr[1]) * k, full = LAY.ppm * k * WLEN[type] * (size || 1), L = Math.max(full * .3, Math.hypot(dx, dy) * WLEN[type] * (size || 1)), h = full * w[1] / w[0] * 1.2;
+  c.save(); c.translate(x0 + tr[0] * k, y0 + tr[1] * k); c.rotate(Math.atan2(dy, dx)); if (tr[5] < 0) c.scale(1, -1);
+  c.drawImage(sp.img, -WGRIP[type] * L, -w[2] * h, L, h);
+  if (glowCol) { const ga = c.globalAlpha; c.globalCompositeOperation = 'lighter'; c.globalAlpha = ga * .35; c.drawImage(sp.img, -WGRIP[type] * L, -w[2] * h, L, h); c.globalAlpha = ga * .5; c.drawImage(glowImg(glowCol), L * .2, -L * .3, L * .6, L * .6); c.globalAlpha = ga; c.globalCompositeOperation = 'source-over'; }
+  c.restore();
 }
 function heroDraw(c, an, col, row, x, y, k) {
-  const a = HAN[an], cell = a[1], one = a[3] === 1, r = one ? 0 : row, idx = r * a[0] + col, x0 = x - cell / 2 * k, y0 = y - a[2] * k;
-  const b = lookB && HB[lookB] && HB[lookB].im[an]; if (!b) return false;
-  c.drawImage(b, col * cell, r * cell, cell, cell, x0, y0, cell * k, cell * k);
+  const a = HAN[an], b = lookB && HB[lookB] && HB[lookB].im[an]; if (!b) return false;
+  const r = a[1] === 1 ? 0 : row, idx = r * a[0] + col, x0 = x - a[2] / 2 * k, y0 = y - (a[2] / 2 + LAY.ay) * k, tr = LAY.trk[an][idx], w = H.eq.waffe;
+  if (w && !tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, w.r > 0 ? R[w.r].c : null);
+  figFrame(c, b, a, LAY.off['hb_' + an], col, row, x, y, k);
   const hi = HH[an];
-  if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], rr = (H.eq.helm ? H.eq.helm.r + 1 : 0) * (one ? 1 : 8) + r; c.drawImage(hi, col * hc, rr * hc, hc, hc, x0 + o[0] * k, y0 + o[1] * k, hc * k, hc * k); }
-  const w = lookW && HW[lookW] && HW[lookW].im[an];
-  if (w) {
-    const wc = LAY.wc[lookW], o = LAY.off['hw_' + lookW + '_' + an][idx], wx = x0 + o[0] * k, wy = y0 + o[1] * k, wr = H.eq.waffe ? H.eq.waffe.r : 0;
-    c.drawImage(w, col * wc, r * wc, wc, wc, wx, wy, wc * k, wc * k);
-    if (wr > 0) { const ga = c.globalAlpha; c.globalCompositeOperation = 'lighter'; c.globalAlpha = ga * (.2 + wr * .1); c.drawImage(w, col * wc, r * wc, wc, wc, wx, wy, wc * k, wc * k); c.drawImage(glowImg(R[wr].c), wx + wc * .12 * k, wy + wc * .12 * k, wc * .76 * k, wc * .76 * k); c.globalAlpha = ga; c.globalCompositeOperation = 'source-over'; }
-  }
+  if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], rr = (H.eq.helm ? H.eq.helm.r + 1 : 0) * a[1] + r; c.drawImage(hi, col * hc, rr * hc, hc, hc, x0 + o[0] * k, y0 + o[1] * k, hc * k, hc * k); }
+  if (w && tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, w.r > 0 ? R[w.r].c : null);
+  return true;
+}
+const FOEW = { slime: ['w_sword0', 'sword', 1], wolf: ['w_sword0', 'sword', 1], bandit: ['w_axe0', 'axe', 1], mage: ['w_staff0', 'staff', 1], boss: ['w_axe3', 'axe', 1.15] };
+function foeDraw(an, col, row, x, y, sc, kind, elite) {
+  const a = SAN[an], sp = SPR['sb_' + an]; if (!sp) return false;
+  const k = SC * sc, r = a[1] === 1 ? 0 : row, tr = LAY.trk['s_' + an][r * a[0] + col], x0 = x - a[2] / 2 * k, y0 = y - (a[2] / 2 + LAY.ay) * k, w = FOEW[kind], wn = elite && kind === 'bandit' ? 'w_axe2' : w[0];
+  if (!tr[4]) weaponDraw(ctx, wn, w[1], tr, x0, y0, k, null, w[2]);
+  figFrame(ctx, sp.img, a, LAY.off['sb_' + an], col, row, x, y, k);
+  if (tr[4]) weaponDraw(ctx, wn, w[1], tr, x0, y0, k, null, w[2]);
   return true;
 }
 function drawDoll() {
   const cv = $('doll'); if (!cv) return; const c = cv.getContext('2d'), t = performance.now() / 1000;
-  c.clearRect(0, 0, 300, 300); heroDraw(c, 'idle', Math.floor(t * 4) % HAN.idle[0], Math.floor(t / 1.1) % 8, 150, 226, 2.0);
+  c.clearRect(0, 0, 300, 300); heroDraw(c, 'idle', Math.floor(t * 4) % HAN.idle[0], Math.floor(t / 1.1) % 8, 150, 226, 1.5);
 }
 function loadAssets() {
   const jobs = IMGS.map(n => loadImg(AS + n + '.webp').then(img => { if (img) SPR[n] = { img, w: img.naturalWidth, h: img.naturalHeight }; }));
@@ -813,7 +906,7 @@ function shadow(x, y, r, a) {
 }
 function vigImg() { if (!vig) { vig = document.createElement('canvas'); vig.width = vig.height = 256; const x = vig.getContext('2d'), g = x.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, 'rgba(8,8,10,0)'); g.addColorStop(.55, 'rgba(8,8,10,.4)'); g.addColorStop(1, 'rgba(8,8,10,1)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); } return vig; }
 function spr(name, x, y, w, px, py) { const s = SPR[name]; if (!s) return false; const h = s.h * w / s.w; ctx.drawImage(s.img, x - px * w, y - py * h, w, h); return true; }
-function frame(name, col, row, x, y, sc) { const a = ATL[name], s = SPR[name]; if (!s) return false; const c = a[1], k = SC * sc; if (a[3] === 1) row = 0; ctx.drawImage(s.img, col * c, row * c, c, c, x - c / 2 * k, y - a[2] * k, c * k, c * k); return true; }
+
 const dirIdx = a => ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
 
 /* ---------- Kulissen ---------- */
@@ -825,22 +918,22 @@ const ZPROPS = [
   { trees: ['a_fir'], td: .22, props: ['a_boulder', 'a_rocks', 'a_columns'], pd: .1 },
   { trees: ['a_bush'], td: 0, props: ['a_boulder', 'a_rocks', 'a_columns', 'a_wall', 'a_arch'], pd: .16 }
 ];
-const CAMP = [{ n: 'a_tent_red', x: 0, y: -150 }, { n: 'a_tent_blue', x: -205, y: -20 }, { n: 'a_tent_blue', x: 205, y: -20 }, { n: 'a_fire', x: 0, y: 30 }, { n: 'a_rack', x: -135, y: 165 }, { n: 'a_crates', x: 140, y: 170 }, { n: 'a_banner', x: -105, y: -215 }, { n: 'a_banner', x: 105, y: -215 }];
+const CAMP = [{ n: 'a_tent_red', x: -150, y: 240 }, { n: 'a_tent_blue', x: 150, y: 240 }, { n: 'a_fire', x: 0, y: 120 }, { n: 'a_rack', x: -175, y: 70 }, { n: 'a_crates', x: 175, y: 80 }, { n: 'a_banner', x: -100, y: -70 }, { n: 'a_banner', x: 100, y: -70 }];
 /* Wege: weiche Erd-Flecken entlang zweier Linien vom Lager nach außen */
-const ROAD = [];
-(function () {
-  const ba = Math.atan2(BOSS.y, BOSS.x);
-  for (const [ang, ph] of [[ba, 0], [ba + 2.5, 2], [ba - 1.9, 4]]) for (let d = 200; d < WORLD_R - 100; d += 52) { const off = Math.sin(d / 330 + ph) * 110 * Math.min(1, (d - 200) / 500) * (ang === ba && Math.abs(d - 2900) < 500 ? Math.abs(d - 2900) / 500 : 1), nx = -Math.sin(ang), ny = Math.cos(ang); ROAD.push([Math.cos(ang) * d + nx * off, Math.sin(ang) * d + ny * off, 150 + hash(d | 0, ph) * 40]); }
-})();
+let ROAD = [];
 function propsAt(cx, cy) {
-  const k = cx + ',' + cy; let a = propCache.get(k); if (a) return a; a = [];
-  const x0 = cx * PC, y0 = cy * PC, d = Math.hypot(x0 + PC / 2, y0 + PC / 2);
-  if (d < WORLD_R) {
-    const zp = ZPROPS[zoneAt(d)], ok = (x, y) => Math.hypot(x, y) > CAMP_R + 190 && Math.hypot(x - BOSS.x, y - BOSS.y) > BOSS.r + 110;
-    if (hash(cx * 7 + 3, cy * 13 + 5) < zp.td) { const x = x0 + hash(cx + 17, cy + 29) * PC, y = y0 + hash(cx + 41, cy - 13) * PC; if (ok(x, y)) a.push({ x, y, n: zp.trees[(hash(cx - 5, cy + 77) * zp.trees.length) | 0], k: .85 + hash(cx - 9, cy + 9) * .4 }); }
-    if (hash(cx * 11 - 7, cy * 5 + 19) < zp.pd) { const x = x0 + hash(cx - 23, cy + 31) * PC, y = y0 + hash(cx + 53, cy + 67) * PC; if (ok(x, y)) a.push({ x, y, n: zp.props[(hash(cx + 61, cy - 47) * zp.props.length) | 0], k: .85 + hash(cx + 2, cy - 2) * .35 }); }
+  const key = cx + ',' + cy; let a = propCache.get(key); if (a) return a; a = [];
+  if (LV) {
+    const x0 = cx * PC, y0 = cy * PC, zp = ZPROPS[LV.def.b], sd = LV.i * 131, woods = zp.td > .05;
+    for (let j = 0; j < 2; j++) {
+      const x = x0 + hash(cx + 17 + j * 71 + sd, cy + 29) * PC, y = y0 + hash(cx + 41 + sd, cy - 13 + j * 37) * PC, h = hash(cx * 7 + 3 + j * 19 + sd, cy * 13 + 5);
+      if (Math.hypot(x, y) < 330 || Math.hypot(x - LV.end.x, y - LV.end.y) < 420) continue;
+      const d = nearPath(x, y).d;
+      if (d > LV.W + 30 && d < LV.W + 560) { if (h < .82) { const list = woods && h < .58 ? zp.trees : zp.props; a.push({ x, y, n: list[(hash(cx - 5 + j, cy + 77 + sd) * list.length) | 0], k: .95 + hash(cx - 9, cy + 9 + j) * .45 }); } }
+      else if (j === 0 && d > 100 && d < LV.W - 30 && h < .15) { const list = woods && h < .06 ? zp.trees : zp.props; a.push({ x, y, n: list[(hash(cx - 5, cy + 77 + sd) * list.length) | 0], k: .8 + hash(cx + 2, cy - 2) * .3 }); }
+    }
   }
-  if (propCache.size > 900) propCache.clear(); propCache.set(k, a); return a;
+  if (propCache.size > 900) propCache.clear(); propCache.set(key, a); return a;
 }
 function pushOut(o, r, x, y, pr) { const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy) || 1, m = pr + r; if (d < m) { o.x += dx / d * (m - d); o.y += dy / d * (m - d); } }
 function collideProp(o, r, p) { const d = PDEF[p.n], k = p.k || 1; if (d.posts) for (const q of d.posts) pushOut(o, r, p.x + q[0] * k, p.y + q[1] * k, q[2] * k); else if (d.solid) pushOut(o, r, p.x, p.y - d.solid * k * .35, d.solid * k); }
@@ -872,26 +965,26 @@ function drawHero() {
   else if (H.moving > .1 || H.dashT > 0) { an = 'run'; col = Math.floor(H.walk * 1.2) % HAN.run[0]; }
   else { an = 'idle'; col = Math.floor(T * 4) % HAN.idle[0]; }
   ctx.globalAlpha = H.inv > 0 && H.dashT <= 0 && !H.leap && Math.sin(T * 50) > 0 ? .5 : 1;
-  if (!heroDraw(ctx, an, col, row, H.x, H.y, SC)) circ(H.x, H.y - 20, 18, '#b9c2cf');
+  if (!heroDraw(ctx, an, col, row, H.x, H.y, SC)) circ(H.x, H.y - 18, 15, '#b9c2cf');
   ctx.globalAlpha = 1;
-  if (H.eq.ring) { const a = T * 3.2; glow(H.x + Math.cos(a) * 27, H.y - 36 + Math.sin(a) * 9, 9 + H.eq.ring.r * 1.6, R[H.eq.ring.r].c, .9); }
+  if (H.eq.ring) { const a = T * 3.2; glow(H.x + Math.cos(a) * 22, H.y - 30 + Math.sin(a) * 8, 9 + H.eq.ring.r * 1.6, R[H.eq.ring.r].c, .9); }
 }
-const ESC = { slime: .86, bandit: 1, wolf: .86, mage: 1, boss: 2.3 };
+const ESC = { slime: .9, bandit: 1.04, wolf: .9, mage: 1, boss: 2.3 };
 function drawEnemy(e) {
   const wind = e.st === 'wind', act = e.st === 'act', sc = ESC[e.kind] * (e.elite ? 1.25 : 1);
-  const face = wind || act ? e.aim : e.face, row = dirIdx(face), n = ATL.s_atk[0];
+  const face = wind || act ? e.aim : e.face, row = dirIdx(face), n = SAN.atk[0], h = n >> 1;
   if (e.elite) glow(e.x, e.y - 10, e.r + 44, '#f2b632', .4 + .15 * Math.sin(T * 6));
   if (e.kind === 'boss') glow(e.x, e.y - 30, 150, '#ff5a2c', .3 + .12 * Math.sin(T * 5));
-  let name, col;
-  if (wind && e.tele) { name = 's_atk'; col = Math.min(3, Math.floor((1 - e.t / e.tele.T) * 4)); }
-  else if (act) { name = 's_atk'; col = Math.min(n - 1, 4 + Math.floor((1 - e.t / .24) * (n - 4))); }
-  else if (e.st === 'cd' && e.kind !== 'wolf') { name = 's_atk'; col = n - 1; }
-  else if (e.aggro || e.wander) { name = 's_run'; col = Math.floor(e.wob * 11) % ATL.s_run[0]; }
-  else { name = 's_idle'; col = Math.floor(e.wob * 4) % ATL.s_idle[0]; }
-  if (!frame(name, col, row, e.x, e.y, sc)) circ(e.x, e.y - 20, e.r, '#c9c2ae');
-  if (e.flash > 0) { ctx.globalCompositeOperation = 'lighter'; frame(name, col, row, e.x, e.y, sc); frame(name, col, row, e.x, e.y, sc); ctx.globalCompositeOperation = 'source-over'; }
-  const top = e.y - 92 * sc;
-  if (e.hp < e.maxHp && e.kind !== 'boss') { const w = e.r * 2.4; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(e.x - w / 2 - 1, top - 1, w + 2, 6); ctx.fillStyle = e.elite ? '#f2b632' : '#c0392b'; ctx.fillRect(e.x - w / 2, top, w * clamp(e.hp / e.maxHp, 0, 1), 4); }
+  let an, col;
+  if (wind && e.tele) { an = 'atk'; col = Math.min(h - 1, Math.floor((1 - e.t / e.tele.T) * h)); }
+  else if (act) { an = 'atk'; col = Math.min(n - 1, h + Math.floor((1 - e.t / .24) * (n - h))); }
+  else if (e.st === 'cd' && e.kind !== 'wolf') { an = 'atk'; col = n - 1; }
+  else if (e.aggro || e.wander) { an = 'run'; col = Math.floor(e.wob * 13) % SAN.run[0]; }
+  else { an = 'idle'; col = Math.floor(e.wob * 4) % SAN.idle[0]; }
+  if (!foeDraw(an, col, row, e.x, e.y, sc, e.kind, e.elite)) circ(e.x, e.y - 20, e.r, '#c9c2ae');
+  if (e.flash > 0) { ctx.globalCompositeOperation = 'lighter'; foeDraw(an, col, row, e.x, e.y, sc, e.kind, e.elite); foeDraw(an, col, row, e.x, e.y, sc, e.kind, e.elite); ctx.globalCompositeOperation = 'source-over'; }
+  const top = e.y - 72 * sc;
+  if (e.hp < e.maxHp && e.kind !== 'boss') { const w = e.r * 2.6; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(e.x - w / 2 - 1, top - 1, w + 2, 6); ctx.fillStyle = e.elite ? '#f2b632' : '#c0392b'; ctx.fillRect(e.x - w / 2, top, w * clamp(e.hp / e.maxHp, 0, 1), 4); }
   if (e.aggro && e.kind !== 'boss' && e.lv > H.lv + 2) { ctx.fillStyle = '#ff6b6b'; ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('Stufe ' + e.lv, e.x, top - 6); }
 }
 function drawTele(e) {
@@ -912,20 +1005,21 @@ function render() {
     const px = cx * C, py = cy * C, d = Math.hypot(px + C / 2, py + C / 2); if (d > WORLD_R + C) continue;
     const zi = zoneAt(d), z = ZONES[zi], u = ((cx % 2) + 2) % 2 * 256, v = ((cy % 2) + 2) % 2 * 256;
     if (GND[zi]) ctx.drawImage(GND[zi], u, v, 256, 256, px, py, C + .6, C + .6); else { ctx.fillStyle = GFALL[zi]; ctx.fillRect(px, py, C + .6, C + .6); }
-    let o = -1, t = 0;
-    if (zi < ZONES.length - 1 && z.r - d < 280) { o = zi + 1; t = .5 * (1 - (z.r - d) / 280); }
-    else if (zi > 0 && d - ZONES[zi - 1].r < 280) { o = zi - 1; t = .5 * (1 - (d - ZONES[zi - 1].r) / 280); }
-    if (o >= 0 && GND[o]) { t = clamp(t + (hash(cx, cy) - .5) * .45, 0, 1); if (t > .03) { ctx.globalAlpha = t; ctx.drawImage(GND[o], u, v, 256, 256, px, py, C + .6, C + .6); ctx.globalAlpha = 1; } }
   }
   /* Wege, Lagerplatz, Arena */
   if (dirtDecal) {
     for (const p of ROAD) if (Math.abs(p[0] - cam.x) < hw + 100 && Math.abs(p[1] - cam.y) < hh + 100) ctx.drawImage(dirtDecal, p[0] - p[2] / 2, p[1] - p[2] / 2, p[2], p[2]);
     if (Math.abs(cam.x) < hw + 330 && Math.abs(cam.y) < hh + 330) { ctx.drawImage(dirtDecal, -330, -330, 660, 660); ctx.drawImage(dirtDecal, -250, -250, 500, 500); }
   }
-  if (Math.abs(cam.x - BOSS.x) < hw + BOSS.r + 60 && Math.abs(cam.y - BOSS.y) < hh + BOSS.r + 60) { if (!spr('arena', BOSS.x, BOSS.y, BOSS.r * 2 + 80, .5, .5)) circ(BOSS.x, BOSS.y, BOSS.r, '#1e1a28'); if (boss.alive) glow(BOSS.x, BOSS.y, 200, '#ff5a2c', .22 + .08 * Math.sin(T * 3)); }
+  if (LV && LV.def.boss && Math.abs(cam.x - BOSS.x) < hw + BOSS.r + 60 && Math.abs(cam.y - BOSS.y) < hh + BOSS.r + 60) { if (!spr('arena', BOSS.x, BOSS.y, BOSS.r * 2 + 80, .5, .5)) circ(BOSS.x, BOSS.y, BOSS.r, '#1e1a28'); if (boss.alive) glow(BOSS.x, BOSS.y, 200, '#ff5a2c', .22 + .08 * Math.sin(T * 3)); }
+  /* goldene Wegpfeile zum nächsten Ziel */
+  if (LV && started && !LV.done) {
+    const tg = LV.pts[(LV.next < 0 ? LV.groups.length - 1 : LV.next) + 1], dx = tg.x - H.x, dy = tg.y - H.y;
+    if (Math.hypot(dx, dy) > 300) { const a = Math.atan2(dy, dx); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (let i = 0; i < 3; i++) { const dd = 78 + i * 42 + (T * 56 % 42), al = .6 * Math.min(1, (dd - 70) / 30) * (1 - (dd - 78) / 126); ctx.save(); ctx.translate(H.x + Math.cos(a) * dd, H.y + Math.sin(a) * dd); ctx.rotate(a); ctx.strokeStyle = 'rgba(255,214,120,' + Math.max(0, al) + ')'; ctx.beginPath(); ctx.moveTo(-9, -13); ctx.lineTo(5, 0); ctx.lineTo(-9, 13); ctx.stroke(); ctx.restore(); } }
+  }
   /* Bodenrisse und Gefallene */
   for (const d of decals) { const sp = SPR[d.n]; if (!sp) continue; const h = d.w * sp.h / sp.w; ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot); ctx.globalAlpha = clamp(d.life / (d.max * .35), 0, 1); ctx.drawImage(sp.img, -d.w / 2, -h / 2, d.w, h); ctx.restore(); ctx.globalAlpha = 1; if (d.life > d.max - .5) glow(d.x, d.y, d.w * .7, '#ff8a2c', (d.life - (d.max - .5)) * 1.3); }
-  for (const c of corpses) { ctx.globalAlpha = clamp((3.2 - c.t) / .8, 0, 1); frame('s_die', Math.min(ATL.s_die[0] - 1, Math.floor(c.t / .45 * ATL.s_die[0])), c.row, c.x, c.y, c.sc); ctx.globalAlpha = 1; }
+  for (const c of corpses) { ctx.globalAlpha = clamp((3.2 - c.t) / .8, 0, 1); foeDraw('die', Math.min(SAN.die[0] - 1, Math.floor(c.t / .45 * SAN.die[0])), c.row, c.x, c.y, c.sc, c.kind, c.elite); ctx.globalAlpha = 1; }
   /* alles, was steht, nach Tiefe sortiert */
   const list = [];
   x0 = Math.floor((cam.x - hw - 160) / PC); x1 = Math.floor((cam.x + hw + 160) / PC); y0 = Math.floor((cam.y - hh - 60) / PC); y1 = Math.floor((cam.y + hh + 300) / PC);
@@ -933,7 +1027,7 @@ function render() {
   if (Math.abs(cam.x) < hw + 400 && Math.abs(cam.y) < hh + 500) for (const p of CAMP) list.push(p);
   for (const p of list) { const d = PDEF[p.n]; if (d.sh) shadow(p.x, p.y - 4, d.sh * (p.k || 1), .8); }
   for (const e of enemies) { shadow(e.x, e.y, e.r * 1.5 * (e.kind === 'boss' ? 1.6 : 1)); list.push(e); }
-  if (!H.dead) { shadow(H.x, H.y, 30); list.push(H); }
+  if (!H.dead) { shadow(H.x, H.y, 22); list.push(H); }
   for (const e of enemies) drawTele(e);
   /* Beute */
   for (const l of loot) {
@@ -943,7 +1037,7 @@ function render() {
     else {
       const c = R[l.it.r].c, hgt = 80 + l.it.r * 32;
       if (l.z <= 0) { const g = ctx.createLinearGradient(0, l.y, 0, l.y - hgt); g.addColorStop(0, c + 'ee'); g.addColorStop(1, c + '00'); ctx.fillStyle = g; const bw = 5 + l.it.r * 1.8; ctx.fillRect(l.x - bw / 2, l.y - hgt, bw, hgt); glow(l.x, l.y, 32 + l.it.r * 6 + Math.sin(T * 5) * 3, c, .6); }
-      const by = y - 4 - Math.sin(T * 4 + l.x) * 2; if (!spr('i_' + (l.it.type || l.it.slot), l.x, by, 30, .5, .5)) circ(l.x, by, 8, c);
+      const by = y - 4 - Math.sin(T * 4 + l.x) * 2; if (!spr('i_' + (l.it.type || l.it.slot), l.x, by, 24, .5, .5)) circ(l.x, by, 8, c);
     }
   }
   for (const g of ghosts) { ctx.globalAlpha = g.life * 1.6; heroDraw(ctx, 'run', 2, dirIdx(g.face), g.x, g.y, SC); ctx.globalAlpha = 1; }
@@ -973,17 +1067,26 @@ function render() {
   ctx.globalAlpha = Math.min(.95, darkNow * 1.3); ctx.drawImage(vigImg(), hx - big * .8, hy - big * .8, big * 1.6, big * 1.6); ctx.globalAlpha = 1;
   if (flashA > .005) { ctx.fillStyle = 'rgba(255,248,230,' + flashA + ')'; ctx.fillRect(0, 0, view.w, view.h); }
   if (H.hurtFx > 0 || H.hp < H.maxHp * .3) { const a = Math.max(H.hurtFx * .5, H.hp < H.maxHp * .3 && !H.dead ? .2 + .1 * Math.sin(T * 6) : 0); const g = ctx.createRadialGradient(view.w / 2, view.h / 2, Math.min(view.w, view.h) * .35, view.w / 2, view.h / 2, big * .7); g.addColorStop(0, 'rgba(180,10,10,0)'); g.addColorStop(1, 'rgba(180,10,10,' + a + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, view.w, view.h); }
-  if (boss.alive && started) { const dx = BOSS.x - H.x, dy = BOSS.y - H.y, d = Math.hypot(dx, dy); if (d > Math.min(view.w, view.h) * .5 / view.s) { const a = Math.atan2(dy, dx), rr = Math.min(view.w, view.h) * .5 - 34, x = view.w / 2 + Math.cos(a) * rr, y = view.h / 2 + Math.sin(a) * rr; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = 'rgba(224,60,50,.9)'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-7, -8); ctx.lineTo(-3, 0); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fill(); ctx.restore(); ctx.textAlign = 'center'; ctx.font = '800 10px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText('Boss ' + Math.round(d / 10) + ' m', x - Math.cos(a) * 26, y - Math.sin(a) * 26 + 4); } }
+  const tgt = LV && started && !LV.done ? LV.pts[(LV.next < 0 ? LV.groups.length - 1 : LV.next) + 1] : null; if (tgt) { const dx = tgt.x - H.x, dy = tgt.y - H.y, d = Math.hypot(dx, dy); if (d > Math.min(view.w, view.h) * .5 / view.s) { const a = Math.atan2(dy, dx), rr = Math.min(view.w, view.h) * .5 - 34, x = view.w / 2 + Math.cos(a) * rr, y = view.h / 2 + Math.sin(a) * rr; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = 'rgba(255,214,120,.95)'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-7, -8); ctx.lineTo(-3, 0); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fill(); ctx.restore(); ctx.textAlign = 'center'; ctx.font = '800 10px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText('Ziel ' + Math.round(d / 10) + ' m', x - Math.cos(a) * 26, y - Math.sin(a) * 26 + 4); } }
   if (inp.joy) { const j = inp.joy; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(j.ox, j.oy, 52, 0, TAU); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(j.ox + inp.mx * 52, j.oy + inp.my * 52, 24, 0, TAU); ctx.fill(); }
   drawMini();
 }
-const MCOL = ['#6a8a3c', '#2c3122', '#9a5a2c', '#9fb2c0', '#4a2c2c'];
 function drawMini() {
-  const m = mctx, s = 72 / (WORLD_R * 1.04), c = 72; m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, 144, 144);
-  for (let i = ZONES.length - 1; i >= 0; i--) { m.fillStyle = MCOL[i]; m.beginPath(); m.arc(c, c, ZONES[i].r * s, 0, TAU); m.fill(); }
-  m.fillStyle = '#ffb347'; m.beginPath(); m.arc(c, c, 4, 0, TAU); m.fill();
-  if (boss.alive) { m.fillStyle = '#e0392b'; m.beginPath(); m.arc(c + BOSS.x * s, c + BOSS.y * s, 5, 0, TAU); m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.5; m.stroke(); }
-  m.save(); m.translate(c + H.x * s, c + H.y * s); m.rotate(H.face); m.fillStyle = '#ffffff'; m.strokeStyle = '#0a0c12'; m.lineWidth = 2; m.beginPath(); m.moveTo(9, 0); m.lineTo(-6, -6); m.lineTo(-3, 0); m.lineTo(-6, 6); m.closePath(); m.stroke(); m.fill(); m.restore();
+  const m = mctx; m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, 192, 240); if (!LV) return;
+  const mm = LV.mm, P = q => [mm.ox + q.x * mm.s, mm.oy + q.y * mm.s], pts = LV.pts, nx = LV.next < 0 ? LV.groups.length - 1 : LV.next;
+  m.lineCap = 'round'; m.lineJoin = 'round';
+  m.beginPath(); pts.forEach((q, i) => { const c = P(q); if (i) m.lineTo(c[0], c[1]); else m.moveTo(c[0], c[1]); });
+  m.strokeStyle = 'rgba(0,0,0,.6)'; m.lineWidth = 16; m.stroke(); m.strokeStyle = '#c9a56a'; m.lineWidth = 9; m.stroke();
+  LV.groups.forEach((G, g) => {
+    const c = P(pts[g + 1]), last = g === LV.groups.length - 1;
+    if (G.cleared) { m.fillStyle = '#5fae4b'; m.beginPath(); m.arc(c[0], c[1], 6, 0, TAU); m.fill(); return; }
+    if (g === nx && !LV.done) { m.strokeStyle = '#ffe2a0'; m.lineWidth = 3; m.beginPath(); m.arc(c[0], c[1], 13 + 4 * Math.sin(performance.now() / 170), 0, TAU); m.stroke(); }
+    m.fillStyle = last ? '#e0392b' : '#b3261e'; m.beginPath();
+    if (last) { m.moveTo(c[0], c[1] - 11); m.lineTo(c[0] + 10, c[1]); m.lineTo(c[0], c[1] + 11); m.lineTo(c[0] - 10, c[1]); m.closePath(); } else m.arc(c[0], c[1], 6.5, 0, TAU);
+    m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.5; m.stroke();
+  });
+  const st = P(pts[0]); m.fillStyle = '#ffb347'; m.beginPath(); m.arc(st[0], st[1], 5, 0, TAU); m.fill();
+  const hp = P(H); m.save(); m.translate(hp[0], hp[1]); m.rotate(H.face); m.fillStyle = '#ffffff'; m.strokeStyle = '#0a0c12'; m.lineWidth = 2.5; m.beginPath(); m.moveTo(12, 0); m.lineTo(-8, -8); m.lineTo(-4, 0); m.lineTo(-8, 8); m.closePath(); m.stroke(); m.fill(); m.restore();
 }
 
 /* ---------- Anzeige ---------- */
@@ -995,7 +1098,7 @@ function hud() {
   for (const u of UNLOCKS) if (u.btn) { const b = $(u.btn); b.classList.toggle('locked', H.lv < u.lv); b.querySelector('.lk').textContent = 'Lv ' + u.lv; }
   $('lv').textContent = H.lv; $('hpf').style.width = clamp(H.hp / H.maxHp * 100, 0, 100) + '%'; $('hpt').textContent = Math.ceil(H.hp) + ' / ' + H.maxHp;
   $('xpf').style.width = clamp(H.xp / xpNeed(H.lv) * 100, 0, 100) + '%'; $('pow').textContent = H.power; $('gold').textContent = H.gold;
-  const q = curQuest(); $('quest').innerHTML = q.t + ' <b>' + Math.min(quest.p, q.n) + '/' + q.n + '</b>';
+  if (LV) $('quest').innerHTML = '<small>LEVEL ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + '</small>' + (LV.done ? 'Geschafft' : LV.next < 0 || LV.next === LV.groups.length - 1 ? 'Besiege den Anführer' : 'Sichere den nächsten Wegpunkt') + ' <b>' + LV.killed + '/' + LV.total + '</b>';
   const ups = H.bag.filter(isUpgrade).length, b = $('bagn'); b.hidden = !(ups || H.tp); b.textContent = ups || '+';
 }
 const icon = it => '<img src="assets/i_' + (it.type || it.slot) + '.webp" alt="">';
@@ -1024,6 +1127,7 @@ function drawInv() {
   else h += '<p class="hint">Noch leer. Besiegte Gegner lassen Beute fallen, grün markierte Teile sind besser als das, was du trägst.</p>';
   const junk = H.bag.filter(it => !isUpgrade(it));
   h += '<div class="btns"><button class="btn" type="button" data-a="junk"' + (junk.length ? '' : ' disabled') + '>Schwächeres verkaufen · ' + junk.reduce((a, it) => a + sellValue(it), 0) + ' Gold</button><button class="btn" type="button" data-a="mute">Ton ' + (muted ? 'an' : 'aus') + 'schalten</button></div>';
+  h += '<div class="btns"><button class="btn" type="button" data-a="leave">Level verlassen</button></div>';
   h += confirmReset ? '<div class="btns"><button class="btn" type="button" data-a="reset2">Wirklich alles löschen</button><button class="btn go" type="button" data-a="reset0">Doch nicht</button></div>' : '<div class="btns"><button class="btn" type="button" data-a="reset">Neu anfangen</button></div>';
   h += '<p class="hint">Stufen der Beute, aufsteigend: ' + R.map(r => '<b style="color:' + r.c + '">' + r.n + '</b>').join(' · ') + '</p>';
   W.innerHTML = h;
@@ -1050,16 +1154,17 @@ $('inv').addEventListener('click', ev => {
   if (a === 'mute') { muted = !muted; }
   if (a === 'reset') confirmReset = true;
   if (a === 'reset0') confirmReset = false;
-  if (a === 'reset2') { try { localStorage.removeItem(KEY); } catch (e) {} fresh(); closeInv(); return; }
+  if (a === 'leave') { closeInv(); showLevels(); return; }
+  if (a === 'reset2') { try { localStorage.removeItem(KEY); } catch (e) {} prog = { max: 0 }; fresh(); closeInv(); startLevel(0); showLevels(); return; }
   hudDirty = true; save(); drawInv();
 });
 
 /* ---------- Speichern ---------- */
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, quest, boss: { lv: boss.lv }, muted, uid, tal: H.tal, tp: H.tp })); } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, quest, boss: { lv: boss.lv }, muted, uid, tal: H.tal, tp: H.tp, prog })); } catch (e) {} }
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d || d.v !== 1) return false;
-    H.lv = d.lv; H.xp = d.xp; H.gold = d.gold; H.eq = d.eq; H.bag = d.bag || []; H.kills = d.kills || 0; quest = d.quest || quest; boss.lv = (d.boss && d.boss.lv) || 6; muted = !!d.muted; uid = d.uid || 1000; H.tal = Object.assign({ str: 0, vit: 0, dex: 0, luck: 0 }, d.tal); H.tp = d.tp === undefined ? Math.max(0, d.lv - 1) : d.tp;
+    H.lv = d.lv; H.xp = d.xp; H.gold = d.gold; H.eq = d.eq; H.bag = d.bag || []; H.kills = d.kills || 0; quest = d.quest || quest; boss.lv = (d.boss && d.boss.lv) || 6; muted = !!d.muted; uid = d.uid || 1000; H.tal = Object.assign({ str: 0, vit: 0, dex: 0, luck: 0 }, d.tal); H.tp = d.tp === undefined ? Math.max(0, d.lv - 1) : d.tp; prog = d.prog && typeof d.prog.max === 'number' ? d.prog : { max: 0 };
     return true;
   } catch (e) { return false; }
 }
@@ -1098,8 +1203,15 @@ hold($('bAtk'), () => { inp.btnAtk = true; }, () => { inp.btnAtk = false; });
 hold($('bDash'), () => { if (!paused) doDash(); });
 for (const u of UNLOCKS) if (u.btn) hold($(u.btn), () => { if (!paused) useSkill(u.k); });
 $('bag').addEventListener('click', () => { initAudio(); openInv(); });
-$('start').addEventListener('click', () => { initAudio(); $('intro').hidden = true; started = true; paused = false; banner(ZONES[H.zone].n, 'Gegner Stufe ' + ZONES[H.zone].lv[0] + ' bis ' + ZONES[H.zone].lv[1]); });
-$('respawn').addEventListener('click', () => { H.gold = Math.floor(H.gold * .9); H.x = 0; H.y = 110; H.face = Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.inv = 1.5; H.act = null; H.leap = null; timers = []; enemies = []; shots = []; $('dead').hidden = true; $('bossbar').hidden = true; cam.x = H.x; cam.y = H.y; paused = false; hudDirty = true; save(); });
+$('start').addEventListener('click', () => { initAudio(); $('intro').hidden = true; started = true; showLevels(); });
+$('respawn').addEventListener('click', () => {
+  const q = LV.pts[LV.cp]; H.gold = Math.floor(H.gold * .9); H.x = q.x; H.y = q.y + (LV.cp ? 0 : 40); H.hp = H.maxHp; H.dead = false; H.inv = 2; H.act = null; H.leap = null; shots = [];
+  for (const e of enemies) { e.aggro = false; e.st = 'idle'; e.tele = null; e.t = rnd(0, 2); if (Math.hypot(e.x - H.x, e.y - H.y) < 380) { e.x = e.hx; e.y = e.hy; } }
+  $('dead').hidden = true; $('bossbar').hidden = true; cam.x = H.x; cam.y = H.y; paused = false; hudDirty = true; save();
+});
+$('lvlist').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && !b.disabled) enterLevel(+b.dataset.i); });
+$('resNext').addEventListener('click', () => enterLevel(Math.min(LV.i + 1, LEVELS.length - 1)));
+$('resMap').addEventListener('click', showLevels);
 window.addEventListener('keydown', ev => { inp.keys[ev.code] = true; if (ev.code === 'ShiftLeft' || ev.code === 'KeyK') { if (!paused) doDash(); } if (!paused) { if (ev.code === 'KeyE') useSkill('wirbel'); if (ev.code === 'KeyQ') useSkill('sturm'); if (ev.code === 'KeyR') useSkill('spalt'); if (ev.code === 'KeyF') useSkill('zorn'); } if (ev.code === 'KeyI') { if ($('inv').hidden) openInv(); else closeInv(); } if (ev.code === 'Space') ev.preventDefault(); });
 window.addEventListener('keyup', ev => { inp.keys[ev.code] = false; });
 window.addEventListener('blur', () => { inp.keys = {}; inp.joy = null; inp.mx = inp.my = 0; inp.atk = inp.btnAtk = false; inp.atkPtr = null; });
@@ -1108,6 +1220,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 
 /* ---------- Start ---------- */
 if (!load()) fresh(); else { recalc(); H.hp = H.maxHp; }
+startLevel(Math.min(prog.max, LEVELS.length - 1));
 { const q = curQuest(); if (q.k === 'level') quest.p = H.lv; }
 resize(); cam.x = H.x; cam.y = H.y;
 loadAssets().then(() => { const b = $('start'); b.disabled = false; b.textContent = 'Losspielen'; });
@@ -1119,6 +1232,6 @@ function tick(ts) {
   render(); hud(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { useSkill, gainXp, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; } };
+window.__rm = { useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; } };
 })();
 </script>
