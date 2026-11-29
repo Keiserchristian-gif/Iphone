@@ -10,7 +10,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   p.on('console', m => m.type() === 'error' && errs.push(m.text())); p.on('pageerror', e => errs.push('PAGEERR ' + e.message + '\n' + e.stack));
   await p.goto('http://127.0.0.1:' + srv.address().port + '/');
   await p.waitForFunction(() => !document.getElementById('start').disabled);
-  await p.click('#start'); await p.waitForTimeout(300);
+  await p.click('#start'); await p.waitForTimeout(300); await p.evaluate(() => window.__rm.chooseCls('ritter'));
   const setup = kinds => p.evaluate(kinds => { const r = window.__rm; r.prog.max = 8; r.enterLevel(1); r.gainXp(3000); r.enemies.forEach(e => { if (e.kind !== 'boss') e.dead = true; }); r.H.x = 0; r.H.y = 40; r.H.hp = r.H.maxHp; kinds.forEach((k, i) => { const e = r.spawnEnemy(k[0], k[1], k[2], 3, false); e.aggro = true; }); return r.H.maxHp; }, kinds);
   // 1) ohne Blocken gegen zwei Krieger
   let max = await setup([['skel', 60, 10], ['skel', -60, 10]]); await p.waitForTimeout(5000);

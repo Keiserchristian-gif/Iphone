@@ -9,7 +9,7 @@ fs.writeFileSync(__dirname + '/t.html', html);
   p.on('console', m => m.type() === 'error' && errs.push(m.text())); p.on('pageerror', e => errs.push('PAGEERR ' + e.message + '\n' + e.stack));
   await p.goto('file://' + __dirname + '/t.html');
   await p.waitForFunction(() => !document.getElementById('start').disabled);
-  await p.click('#start'); await p.waitForTimeout(300);
+  await p.click('#start'); await p.waitForTimeout(300); await p.evaluate(() => window.__rm.chooseCls('ritter'));
   for (let i = 0; i < 8; i++) {
     const info = await p.evaluate(i => { const r = window.__rm; r.prog.max = 8; r.enterLevel(i); const L = r.LV; let bad = 0; for (const q of L.pts) { const o = { x: q.x, y: q.y }; r.wclamp(o, 16); if (o.x !== q.x || o.y !== q.y) bad++; } const out = r.enemies.filter(e => { const o = { x: e.x, y: e.y }; r.wclamp(o, 1); return o.x !== e.x || o.y !== e.y; }).length; const cells = new Set(L.rooms.map(R => R.gx + ',' + R.gy)); return { n: L.def.n, rooms: L.rooms.length, uniq: cells.size, types: L.rooms.map(R => R.type[0]).join(''), foes: L.total, props: L.props.length, bad, out, leader: L.leader.name, hp: L.leader.maxHp }; }, i);
     await p.waitForTimeout(500);

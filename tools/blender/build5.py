@@ -50,6 +50,7 @@ if sys.argv[1] == 'render':
                 glb, times = C['anims'][an][:2]
                 s = {'name': 'C_%s_%s' % (cn, an), 'model': C['model'], 'anim': glb, 'cell': C.get('cell', 480 if an not in ('leap', 'die') else 600), 'ppm': HPPM, 'times': times, 'dirs': [math.pi / 2] if an == 'spin' else D8, 'rot': ROT, 'mode': 0, 'track': True}
                 if 'hand' in C: s['hand'] = C['hand']
+                if 'zone' in C: s['zone'] = C['zone']
                 if os.environ.get('DRY'): s['dry'] = True
                 sets.append(s)
             blender('C_' + cn, sets); continue
@@ -117,6 +118,16 @@ def recolor(img, tier, cloth=True, hue=(338, 18), smin=.42, steel_s=None):
         inh = ((h >= hue[0]) | (h <= hue[1])) if hue[0] > hue[1] else ((h >= hue[0]) & (h <= hue[1]))
         tab = (s > smin) & inh & (v > .06)
         rec = from_hsv(np.full_like(h, th), np.clip(s * ts, 0, 1), np.clip(v * tv, 0, 1)); out[tab] = rec[tab]
+    return np.concatenate([out, img[..., 3:]], -1)
+
+def dye(img, tier, D):
+    """Färbt Stoff ohne eigene Farbe (dunkles Leder) in der Stufenfarbe ein; Haut und Grau bleiben."""
+    name, th, ts, tv, _ = tier
+    rgb = img[..., :3]; h, s, v = hsv(rgb); lo, hi = D.get('hue', (8, 55))
+    tab = (h >= lo) & (h <= hi) & (s >= D.get('smin', .12)) & (v < D.get('vmax', .5)) & (v > .03)
+    hh, ss = (D['n'][0], D['n'][1]) if name == 'n' else (th, min(.8, ts * D.get('sat', .62)))
+    rec = from_hsv(np.full_like(h, hh), np.full_like(s, ss) * np.clip(.6 + s, 0, 1.2), np.clip(v * D.get('gain', 1.8) * (1 if name == 'n' else tv), 0, 1))
+    out = np.clip(rgb * D.get('rest', 1.25), 0, 1); skin = v >= D.get('vmax', .5); out[skin] = rgb[skin]; out[tab] = rec[tab]
     return np.concatenate([out, img[..., 3:]], -1)
 
 def finish(img, outl=True):
@@ -208,7 +219,7 @@ for w in what:
         if an == 'die': B = B[2 * cell:3 * cell]; tk = tk[2 * info['cols']:3 * info['cols']]
         rows, cols, bx = boxes(B[..., 3], cell, 4); bc = small_for(bx, cell)
         cm['an'][an] = [cols, rows, cell, bc]; sh, offs = pack(B, cell, bc, bx, rows, cols); cm['off'][an] = offs; cm['trk'][an] = tk
-        for t in TIERS: total += save(finish(recolor(sh, t, hue=tuple(C.get('hue', (338, 18))), smin=C.get('smin', .42), steel_s=C.get('steel_s'))), 'c_%s%s_%s' % (cn, t[0], an))
+        for t in TIERS: total += save(finish(dye(sh, t, C['dye']) if 'dye' in C else recolor(sh, t, cloth=not (t[0] == 'n' and C.get('keepn')), hue=tuple(C.get('hue', (338, 18))), smin=C.get('smin', .42), steel_s=C.get('steel_s'))), 'c_%s%s_%s' % (cn, t[0], an))
         mp += sh.shape[0] * sh.shape[1] / 1e6
     meta['cls'][cn] = cm; print('klasse', cn, list(cm['an']), round(mp, 1), 'MP je Satz', flush=True)
 for kind in what:

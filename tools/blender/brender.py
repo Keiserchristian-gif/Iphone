@@ -156,11 +156,29 @@ def tint_materials(f, tint, emis):
                 mix.inputs[7].default_value = (*tint, 1); m.node_tree.links.new(mix.outputs[2], b.inputs['Base Color'])
             if emis: b.inputs['Emission Color'].default_value = (*emis[:3], 1); b.inputs['Emission Strength'].default_value = emis[3]
 
-def figure(model, anim, tint, emis):
-    key = (model, anim, json.dumps(tint), json.dumps(emis))
+def zone_materials(f, Z):
+    """Färbt dunklen Stoff oberhalb einer Körperhöhe (Anteil 0..1 der Figur) ein; helle Haut bleibt, wie sie ist."""
+    for o in f.meshes:
+        for m in o.data.materials:
+            if not m or not m.use_nodes: continue
+            nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
+            if not b or not b.inputs['Base Color'].links: continue
+            src = b.inputs['Base Color'].links[0].from_socket; N = nt.nodes.new; L = nt.links.new
+            tc = N('ShaderNodeTexCoord'); sx = N('ShaderNodeSeparateXYZ'); L(tc.outputs['Generated'], sx.inputs[0])
+            mz = N('ShaderNodeMapRange'); L(sx.outputs[Z.get('axis', 'Z')], mz.inputs[0]); mz.inputs[1].default_value = Z['z'] - .015; mz.inputs[2].default_value = Z['z'] + .015
+            hsv = N('ShaderNodeSeparateColor'); hsv.mode = 'HSV'; L(src, hsv.inputs[0])
+            mv = N('ShaderNodeMapRange'); L(hsv.outputs[2], mv.inputs[0]); mv.inputs[1].default_value = Z.get('vmax', .5) + .06; mv.inputs[2].default_value = Z.get('vmax', .5) - .06
+            fac = N('ShaderNodeMath'); fac.operation = 'MULTIPLY'; L(mz.outputs[0], fac.inputs[0]); L(mv.outputs[0], fac.inputs[1])
+            val = N('ShaderNodeMath'); val.operation = 'MULTIPLY'; L(hsv.outputs[2], val.inputs[0]); val.inputs[1].default_value = Z.get('gain', 1.8)
+            cc = N('ShaderNodeCombineColor'); cc.mode = 'HSV'; cc.inputs[0].default_value = Z['h']; cc.inputs[1].default_value = Z['s']; L(val.outputs[0], cc.inputs[2])
+            mix = N('ShaderNodeMix'); mix.data_type = 'RGBA'; L(fac.outputs[0], mix.inputs[0]); L(src, mix.inputs[6]); L(cc.outputs[0], mix.inputs[7]); L(mix.outputs[2], b.inputs['Base Color'])
+
+def figure(model, anim, tint, emis, zone=None):
+    key = (model, anim, json.dumps(tint), json.dumps(emis), json.dumps(zone))
     if key in cache: return cache[key]
     f = load(os.path.join(GLB, model)); split_head(f); make_plume(f)
     if tint or emis: tint_materials(f, tint, emis)
+    if zone: zone_materials(f, zone)
     f.hips = find([b.name for b in f.arm.pose.bones], r'hips$'); f.hand = find(f.rest.keys(), r'right.?hand$')
     f.spine = find(f.rest.keys(), r'^spine01$') or f.hips; f.top = find(f.rest.keys(), r'^head_end$') or find(f.rest.keys(), r'^head$')
     if anim and anim != model:
@@ -188,7 +206,7 @@ def project(p, cell, F):
 
 for s in job['sets']:
     t0 = time.time()
-    f = figure(s['model'], s.get('anim'), s.get('tint'), s.get('emis'))
+    f = figure(s['model'], s.get('anim'), s.get('tint'), s.get('emis'), s.get('zone'))
     for g in cache.values(): show(g, g is f)
     sc.render.fps = 24
     cell = s['cell']; ppm = s.get('ppm', 120); F = cell / ppm

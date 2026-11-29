@@ -10,7 +10,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   p.on('console', m => m.type() === 'error' && errs.push(m.text())); p.on('pageerror', e => errs.push('PAGEERR ' + e.message + '\n' + e.stack));
   await p.goto('http://127.0.0.1:' + srv.address().port + '/');
   await p.waitForFunction(() => !document.getElementById('start').disabled);
-  await p.click('#start'); await p.waitForTimeout(300);
+  await p.click('#start'); await p.waitForTimeout(300); await p.evaluate(() => window.__rm.chooseCls('ritter'));
   const kinds = (process.argv[2] || 'skel,runner').split(',');
   await p.evaluate(kinds => { const r = window.__rm; r.prog.max = 8; r.enterLevel(1); r.enemies.forEach(e => { if (e.kind !== 'boss') e.dead = true; }); for (const sl of ['waffe', 'ruestung', 'helm']) { const it = r.makeItem(8, 3, 0, sl); it.r = sl === 'helm' ? 4 : 3; if (sl === 'waffe') it.type = 'sword'; r.H.bag.push(it); r.equip(it); } r.H.x = 0; r.H.y = 40; kinds.forEach((k, i) => { const e = r.spawnEnemy(k, -150 + i * 100, -60 - (i % 2) * 50, 3, false); e.sp = 0; e.dmg = 0; e.aggro = true; }); }, kinds);
   await p.waitForTimeout(2500);
