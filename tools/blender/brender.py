@@ -221,6 +221,12 @@ for s in job['sets']:
                 sp = project(bone_world(f, f.spine).translation, cell, F)
                 cross = (tp[0] - g[0]) * (sd[1] - g[1]) - (tp[1] - g[1]) * (sd[0] - g[0])
                 track.append([round(g[0], 1), round(g[1], 1), round(tp[0], 1), round(tp[1], 1), 1 if mid[2] > sp[2] else 0, 1 if cross > 0 else -1])
+            if mode in (1, 2) and f.top:   # Kopf und Helmbusch: nur den Bildausschnitt um den Kopf rechnen
+                hp = project(bone_world(f, f.top).translation, cell, F); m = 0.62 * ppm * k / cell
+                sc.render.use_border = True; sc.render.use_crop_to_border = False
+                sc.render.border_min_x = max(0, hp[0] / cell - m); sc.render.border_max_x = min(1, hp[0] / cell + m)
+                sc.render.border_min_y = max(0, 1 - hp[1] / cell - m); sc.render.border_max_y = min(1, 1 - hp[1] / cell + m)
+            else: sc.render.use_border = False
             if not s.get('dry'):
                 sc.render.filepath = os.path.join(odir, 'r%d_c%d.png' % (r, c)); bpy.ops.render.render(write_still=True)
     if track: json.dump(track, open(os.path.join(odir, 'track.json'), 'w'))
