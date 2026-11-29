@@ -208,6 +208,9 @@ for s in job['sets']:
             if s.get('center', True):
                 h = f.arm.matrix_world @ f.arm.pose.bones[f.hips].head
                 f.root.location = (-h.x, -h.y, 0); bpy.context.view_layer.update()
+            if s.get('lift'):   # nur der Kopf: auf Bildmitte heben
+                hb = f.arm.matrix_world @ f.arm.pose.bones[find([b.name for b in f.arm.pose.bones], r'^head$')].head
+                f.root.location = (-hb.x, -hb.y, TARGET_Z - hb.z - 0.05 * k); bpy.context.view_layer.update()
             if f.plume and f.top:
                 B = bone_world(f, f.top)
                 for o in f.plume: o.matrix_world = B @ Matrix.Translation(Vector(o['loc']) * k) @ Matrix.Diagonal((*[v * k for v in o['scl']], 1))

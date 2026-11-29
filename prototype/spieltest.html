@@ -229,7 +229,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     <div class="card">
       <h1>RUNENMARK</h1>
       <p>Ein Ritter, ein Schwert und acht Dungeons voller Untoter. Kämpfe dich Raum für Raum zum Boss vor, finde bessere Ausrüstung und werde stärker.</p>
-      <p><b>Links ziehen</b> zum Laufen. <b>Rechts halten</b> zum Angreifen. Die Karte und die goldenen Pfeile zeigen den Weg, der Knopf oben rechts pausiert und öffnet das Menü.</p>
+      <p><b>Links ziehen</b> zum Laufen. <b>Rechts halten</b> zum Angreifen. Weiche roten Warnflächen aus und nutze die Heiltränke. Karte und goldene Pfeile zeigen den Weg, der Knopf oben rechts pausiert und öffnet das Menü.</p>
       <button class="big" id="start" type="button" disabled>Lädt …</button>
     </div>
   </div>
@@ -1065,7 +1065,7 @@ function dungeonList() {
   let h = '';
   LEVELS.forEach((L, i) => {
     const done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i];
-    h += '<button type="button" class="lvc' + (done ? ' done' : open ? ' open' : '') + '" data-i="' + i + '"' + (i > prog.max ? ' disabled' : '') + '><span class="lvb">' + (i + 1) + '</span><span class="rt"><b>' + L.n + '</b><small>' + THEMES[L.b].n + ' · Gegner Stufe ' + L.lv + ' · Boss: ' + L.boss.n + '</small><small' + (i <= prog.max && H.power < rec * .75 ? ' class="warn"' : '') + '>Empfohlene Kraft ' + rec + (bt ? ' · Bestzeit ' + mmss(bt) : '') + '</small></span><span class="xpl">' + (done ? 'geschafft' : open ? 'neu' : 'gesperrt') + '</span></button>';
+    h += '<button type="button" class="lvc' + (done ? ' done' : open ? ' open' : '') + '" data-i="' + i + '"' + (i > prog.max ? ' disabled' : '') + '><span class="lvb">' + (i + 1) + '</span><span class="rt"><b>' + L.n + '</b><small>' + THEMES[L.b].n + ' · Gegner Stufe ' + L.lv + ' · Boss: ' + L.boss.n + '</small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small><small' + (i <= prog.max && H.power < rec * .75 ? ' class="warn"' : '') + '>Empfohlene Kraft ' + rec + (bt ? ' · Bestzeit ' + mmss(bt) : '') + '</small></span><span class="xpl">' + (done ? 'geschafft' : open ? 'neu' : 'gesperrt') + '</span></button>';
   });
   return h;
 }
@@ -1135,7 +1135,7 @@ function update(dt) {
   if (zones.length) zones = zones.filter(z => z.t > 0);
   if (LV) levelTick(dt);
   const be = enemies.find(e => e.kind === 'boss'), bb = $('bossbar');
-  if (be && be.aggro) { if (bb.hidden) { bb.hidden = false; $('bossn').textContent = (be.name || 'Boss') + ' · Stufe ' + be.lv; sfx.boss(); } $('bossf').style.width = clamp(be.hp / be.maxHp * 100, 0, 100) + '%'; } else if (!bb.hidden) bb.hidden = true;
+  if (be && be.aggro) { if (bb.hidden) { bb.hidden = false; $('bossn').textContent = (be.name || 'Boss') + ' · Stufe ' + be.lv; sfx.boss(); banner(be.name || 'Boss', 'Endboss · Stufe ' + be.lv); zp = Math.max(zp, .09); shake = Math.max(shake, 12); flashA = Math.max(flashA, .12); } $('bossf').style.width = clamp(be.hp / be.maxHp * 100, 0, 100) + '%'; } else if (!bb.hidden) bb.hidden = true;
 
   for (const s of shots) {
     if (s.tg && !s.tg.dead) { const a = Math.atan2(s.tg.y - s.y, s.tg.x - s.x), ca = Math.atan2(s.vy, s.vx), na = ca + angDiff(a, ca) * Math.min(1, 9 * dt), v = Math.hypot(s.vx, s.vy); s.vx = Math.cos(na) * v; s.vy = Math.sin(na) * v; }
@@ -1276,6 +1276,17 @@ function shadow(x, y, r, a) {
   if (!shImg) { shImg = document.createElement('canvas'); shImg.width = shImg.height = 64; const c = shImg.getContext('2d'), g = c.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(10,14,6,.75)'); g.addColorStop(.6, 'rgba(10,14,6,.5)'); g.addColorStop(1, 'rgba(10,14,6,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
   ctx.save(); ctx.translate(x + r * .7, y + r * .2); ctx.rotate(.3); ctx.scale(1.15, .42); ctx.globalAlpha = a === undefined ? .9 : a; ctx.drawImage(shImg, -r * 1.5, -r * 1.5, r * 3, r * 3); ctx.restore(); ctx.globalAlpha = 1;
 }
+/* schwebende Teilchen je Schauplatz: Pollen, Staub, Sporen, Glut, Schnee */
+const MOTE = [['#fff2c0', 0, -6, .55], ['#d8c8a0', 0, -4, .35], ['#6fe8c8', 0, -8, .6], ['#ff9a4c', 0, -38, .85], ['#e8f4ff', 8, 34, .75]];
+let motes = [], moteX = 0, moteY = 0, frameDt = 0;
+function drawMotes() {
+  const n = [0, 18, 34, 48][opt.gfx] || 0, m = MOTE[LV.def.b], dx = (cam.x - moteX) * view.s, dy = (cam.y - moteY) * view.s; moteX = cam.x; moteY = cam.y;
+  while (motes.length < n) motes.push({ x: Math.random(), y: Math.random(), s: rnd(.6, 1.7), p: rnd(0, 9) }); motes.length = n;
+  for (const o of motes) {
+    o.x = (o.x + ((m[1] + Math.sin(T * .7 + o.p) * 9) * o.s * frameDt - dx * (.6 + .3 * o.s)) / view.w + 2) % 1; o.y = (o.y + (m[2] * o.s * frameDt - dy * (.6 + .3 * o.s)) / view.h + 2) % 1;
+    glow(o.x * view.w, o.y * view.h, 3.2 * o.s, m[0], m[3] * (.45 + .55 * Math.sin(T * 1.3 + o.p) ** 2));
+  }
+}
 function vigImg() { if (!vig) { vig = document.createElement('canvas'); vig.width = vig.height = 256; const x = vig.getContext('2d'), g = x.createRadialGradient(128, 128, 20, 128, 128, 128); g.addColorStop(0, 'rgba(8,8,10,0)'); g.addColorStop(.55, 'rgba(8,8,10,.4)'); g.addColorStop(1, 'rgba(8,8,10,1)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); } return vig; }
 function spr(name, x, y, w, px, py) { const s = SPR[name]; if (!s) return false; const h = s.h * w / s.w; ctx.drawImage(s.img, x - px * w, y - py * h, w, h); return true; }
 
@@ -1303,6 +1314,7 @@ function drawProp(p) {
   if (d.tall && s) { const h = s.h * w / s.w; if (H.y < p.y - 6 && H.y > p.y - h * .85 && Math.abs(H.x - p.x) < w * .38) al = .42; }
   ctx.globalAlpha = al; if (!spr(p.n, p.x, p.y, w, .5, d.py)) circ(p.x, p.y - 20, 24, '#666'); ctx.globalAlpha = 1;
   if (d.light) glow(p.x, p.y - (d.ly || 30) * k, (d.lr || 150) + Math.sin(T * 9 + p.x) * 10, d.lc || '#ff9a3c', d.la || .55);
+  if (!paused && (p.n === 'd_brazier' || p.n === 'a_fire') && parts.length < 320 && Math.random() < .14) parts.push({ x: p.x + rnd(-12, 12) * k, y: p.y - (d.ly || 34) * k, vx: rnd(-14, 14), vy: rnd(-90, -40), life: .9, max: .9, size: rnd(1.5, 3.5), col: Math.random() < .5 ? '#ffb04a' : '#ff7a2c', a: .9 });
   if (p.n === 'd_chest') { const c = LV.chests.find(c => c.p === p); if (c && c.G.cleared) glow(p.x, p.y - 30, 74 + Math.sin(T * 4) * 8, '#f2c94c', .55); }
 }
 function drawHero() {
@@ -1407,7 +1419,7 @@ function render() {
   for (const q of LV.walls.bot) { const e0 = q[3] ? CAP : 0, e1 = q[4] ? CAP : 0; if (!far(q[0] - e0, q[2], q[1] - q[0] + e0 + e1, CAP)) capH(q[0] - e0, q[2], q[1] - q[0] + e0 + e1); }
   for (const t of LV.torches) {
     if (Math.abs(t.x - cam.x) > hw + 60 || t.y < cam.y - hh || t.y - WH > cam.y + hh) continue;
-    const n = t.n || th.torch, d = TORCH[n]; spr(n, t.x, t.y - d[1], d[0], .5, 1); if (!t.n) glow(t.x, t.y - d[2], 44 + Math.sin(T * 11 + t.x) * 5, th.lc, .85);
+    const n = t.n || th.torch, d = TORCH[n]; spr(n, t.x, t.y - d[1], d[0], .5, 1); if (!t.n) { glow(t.x, t.y - d[2], 44 + Math.sin(T * 11 + t.x) * 5, th.lc, .85); glow(t.x + Math.sin(T * 17 + t.x) * 2, t.y - d[2] - 6, 16 + Math.sin(T * 23 + t.x) * 4, '#fff2c0', .8); if (!paused && parts.length < 320 && Math.random() < .07) parts.push({ x: t.x + rnd(-3, 3), y: t.y - d[2] - 4, vx: rnd(-10, 10), vy: rnd(-70, -30), life: .8, max: .8, size: rnd(1.5, 3), col: th.lc, a: .9 }); }
   }
   /* goldene Wegpfeile entlang des Wegs zum nächsten Raum */
   let aim = null;
@@ -1476,6 +1488,7 @@ function render() {
     for (const o of LV.props) { const d = PDEF[o.n]; if (!d.light || Math.abs(o.x - cam.x) > hw + 200 || Math.abs(o.y - cam.y) > hh + 200) continue; glow(o.x, o.y - 24, 190 + Math.sin(T * 8 + o.y) * 12, d.lc || '#ff9a3c', .24); }
     ctx.setTransform(D, 0, 0, D, 0, 0);
   }
+  if (running) drawMotes();
   if (flashA > .005) { ctx.fillStyle = 'rgba(255,248,230,' + flashA + ')'; ctx.fillRect(0, 0, view.w, view.h); }
   if (H.hurtFx > 0 || H.hp < H.maxHp * .3) { const a = Math.max(H.hurtFx * .5, H.hp < H.maxHp * .3 && !H.dead ? .2 + .1 * Math.sin(T * 6) : 0); const g = ctx.createRadialGradient(view.w / 2, view.h / 2, Math.min(view.w, view.h) * .35, view.w / 2, view.h / 2, big * .7); g.addColorStop(0, 'rgba(180,10,10,0)'); g.addColorStop(1, 'rgba(180,10,10,' + a + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, view.w, view.h); }
   if (aim && aim.d > Math.min(view.w, view.h) * .5 / view.s) { const a = Math.atan2(aim.y - H.y, aim.x - H.x), rr = Math.min(view.w, view.h) * .5 - 34, x = view.w / 2 + Math.cos(a) * rr, y = view.h / 2 + Math.sin(a) * rr; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = 'rgba(255,214,120,.95)'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-7, -8); ctx.lineTo(-3, 0); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fill(); ctx.restore(); ctx.textAlign = 'center'; ctx.font = '800 10px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText('Ziel ' + Math.round(aim.d / 48) + ' m', x - Math.cos(a) * 26, y - Math.sin(a) * 26 + 4); }
@@ -1673,7 +1686,7 @@ applyOpt(); cam.x = H.x; cam.y = H.y;
 loadAssets().then(() => { const b = $('start'); b.disabled = false; b.textContent = 'Losspielen'; });
 let last = 0, fpsA = 60, fpsT = 0, lowT = 0, audT = 0;
 function tick(ts) {
-  const raw = (ts - last) / 1000 || 0, real = Math.min(.05, raw); last = ts;
+  const raw = (ts - last) / 1000 || 0, real = Math.min(.05, raw); last = ts; frameDt = paused ? 0 : real;
   if (raw > 0 && raw < 1) fpsA += (1 / raw - fpsA) * .06; fpsT += real; if (opt.fps && fpsT > .5) { fpsT = 0; $('fps').textContent = Math.round(fpsA) + ' Bilder/s'; }
   audT += real; if (audT > .4) { audT = 0; sceneAudio(); }
   if (opt.gfx > 1 && running && !paused && fpsA < 36) { lowT += real; if (lowT > 5) { lowT = 0; opt.gfx--; applyOpt(); save(); toast('Grafik eine Stufe zurückgestellt, damit es flüssig läuft', 4000, '#f2b632', true); } } else lowT = 0;

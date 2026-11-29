@@ -55,7 +55,7 @@ if sys.argv[1] == 'render':
             for an in only:
                 glb, times = F['anims'][an][:2]
                 s = {'name': 'F_%s_%s' % (kind, an), 'model': F['model'], 'anim': glb, 'cell': F.get('cell', 448), 'ppm': F.get('ppm', FPPM), 'times': times, 'dirs': D5 if F.get('dirs', 5) == 5 else D8, 'rot': ROT, 'mode': F.get('mode', 0), 'track': True}
-                for k in ('tint', 'emis', 'scale', 'center', 'hand'):
+                for k in ('tint', 'emis', 'scale', 'center', 'hand', 'lift'):
                     if k in F: s[k] = F[k]
                 sets.append(s)
             blender('F_' + kind, sets)
