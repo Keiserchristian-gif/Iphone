@@ -1,5 +1,5 @@
 /* Speichert das Spiel auf dem Gerät: schneller Start und spielbar ohne Netz. Jeder neue Stand bekommt einen eigenen Speicher. */
-const CACHE = 'runenmark-da43f98dd2';
+const CACHE = 'runenmark-29cc4f090d';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'assets/layers.js']).catch(() => {}))); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 /* nach dem Start lädt das Spiel im Hintergrund alle übrigen Bilder und Töne, damit es auch ohne Netz vollständig läuft */
