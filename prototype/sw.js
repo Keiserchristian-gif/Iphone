@@ -1,17 +1,25 @@
 /* Speichert das Spiel auf dem Gerät: schneller Start und spielbar ohne Netz.
-   Die Seite selbst liegt in einem Speicher je Stand; Bilder und Töne bleiben über Updates hinweg erhalten
-   und werden nur neu geladen, wenn sich die einzelne Datei geändert hat. */
-const CACHE = 'runenmark-1c76b21b8f', ASSETS = 'runenmark-assets';
-/* gleicht die gespeicherten Dateien mit der aktuellen Liste ab und wirft Veraltetes weg */
+   Die Seite kommt immer frisch aus dem Netz (ohne Netz aus dem Speicher). Bilder und Töne tragen die Kennung
+   ihres Inhalts in der Adresse (?v=…): eine gespeicherte Datei kann deshalb nie zu einem anderen Stand gehören.
+   Ein neuer Service Worker übernimmt erst beim nächsten Start der App, nie mitten im Laden. */
+const CACHE = 'runenmark-9cf5078029', ASSETS = 'runenmark-assets';
+/* räumt auf: behält nur Dateien des aktuellen Stands; passende Dateien ohne Kennung werden übernommen statt neu geladen */
 async function sync() {
   const c = await caches.open(ASSETS), now = await fetch('precache.json', { cache: 'no-store' }).then(r => r.json());
-  const old = await c.match('versions.json').then(r => r ? r.json() : {}).catch(() => ({}));
-  for (const f in old) if (old[f] !== now.v[f]) await c.delete(f);
+  const old = await c.match('versions.json').then(r => r ? r.json() : {}).catch(() => ({})), base = new URL('./', self.registration.scope).href, plain = new Set(now.plain);
+  for (const q of await c.keys()) {
+    const u = new URL(q.url); if (!u.href.startsWith(base)) continue; const f = u.pathname.slice(new URL(base).pathname.length), v = u.searchParams.get('v'), cur = now.v[f];
+    if (f === 'versions.json') continue;
+    if (v) { if (v !== cur) await c.delete(q); continue; }
+    if (cur && old[f] === cur) { if (plain.has(f)) continue; const key = f + '?v=' + cur; if (!(await c.match(key))) { const r = await c.match(q); if (r) await c.put(key, r); } }
+    await c.delete(q);
+  }
   await c.put('versions.json', new Response(JSON.stringify(now.v), { headers: { 'content-type': 'application/json' } }));
   return { c, now };
 }
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest']).catch(() => {}))); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== ASSETS).map(k => caches.delete(k)))).then(() => sync().catch(() => {})).then(() => self.clients.claim())); });
+let first = false;   // erste Installation: dann darf der Worker die offene Seite sofort übernehmen, es gibt keinen Vorgänger
+self.addEventListener('install', e => { first = !self.registration.active; e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest']).catch(() => {}))); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== ASSETS).map(k => caches.delete(k)))).then(() => sync().catch(() => {})).then(() => first ? self.clients.claim() : 0)); });
 /* nach dem Start lädt das Spiel im Hintergrund die übrigen Bilder und Töne, damit es auch ohne Netz läuft */
 self.addEventListener('message', e => {
   if (e.data !== 'precache') return;
@@ -23,5 +31,5 @@ self.addEventListener('fetch', e => {
   if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put('./', cp)); return r; }).catch(() => caches.match('./'))); return; }
   if (u.pathname.endsWith('/precache.json') || u.pathname.endsWith('/sw.js')) return;
   const asset = u.pathname.indexOf('/assets/') >= 0;
-  e.respondWith(caches.open(asset ? ASSETS : CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }))));
+  e.respondWith(caches.open(asset ? ASSETS : CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(x => c.match(e.request, { ignoreSearch: true }).then(alt => { if (alt) return alt; throw x; })))));
 });

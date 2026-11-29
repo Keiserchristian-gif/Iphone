@@ -19,6 +19,15 @@ for d, _, fs in os.walk(os.path.join(ROOT, 'assets')):
         files.append(rel); h.update(('%s:%d:%d' % (rel, st.st_size, int(st.st_mtime))).encode())
 BUILD = h.hexdigest()[:10]
 
+# Kennung je Datei (aus dem Inhalt): hängt als ?v=… an jeder Adresse, die das Spiel lädt
+ver = {}
+for f in files: ver[f] = hashlib.sha1(open(os.path.join(ROOT, f), 'rb').read()).hexdigest()[:10]
+# die Datenliste der Figuren gehört fest zum Spielstand: sie steht direkt in der Seite statt in einer eigenen Datei
+lay = open(os.path.join(ROOT, 'assets', 'layers.js'), encoding='utf8').read()
+tag = '<script src="assets/layers.js"></script>'
+assert src.count(tag) == 1
+src = src.replace(tag, '<script>window.AV = ' + json.dumps({k: v for k, v in ver.items() if k != 'assets/layers.js'}, separators=(',', ':')) + ';\n' + lay.strip() + '</script>')
+
 index = '''<!doctype html>
 <html lang="de">
 <head>
@@ -69,19 +78,27 @@ manifest = {
 json.dump(manifest, open(os.path.join(ROOT, 'manifest.webmanifest'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
 
 sw = '''/* Speichert das Spiel auf dem Gerät: schneller Start und spielbar ohne Netz.
-   Die Seite selbst liegt in einem Speicher je Stand; Bilder und Töne bleiben über Updates hinweg erhalten
-   und werden nur neu geladen, wenn sich die einzelne Datei geändert hat. */
+   Die Seite kommt immer frisch aus dem Netz (ohne Netz aus dem Speicher). Bilder und Töne tragen die Kennung
+   ihres Inhalts in der Adresse (?v=…): eine gespeicherte Datei kann deshalb nie zu einem anderen Stand gehören.
+   Ein neuer Service Worker übernimmt erst beim nächsten Start der App, nie mitten im Laden. */
 const CACHE = 'runenmark-%s', ASSETS = 'runenmark-assets';
-/* gleicht die gespeicherten Dateien mit der aktuellen Liste ab und wirft Veraltetes weg */
+/* räumt auf: behält nur Dateien des aktuellen Stands; passende Dateien ohne Kennung werden übernommen statt neu geladen */
 async function sync() {
   const c = await caches.open(ASSETS), now = await fetch('precache.json', { cache: 'no-store' }).then(r => r.json());
-  const old = await c.match('versions.json').then(r => r ? r.json() : {}).catch(() => ({}));
-  for (const f in old) if (old[f] !== now.v[f]) await c.delete(f);
+  const old = await c.match('versions.json').then(r => r ? r.json() : {}).catch(() => ({})), base = new URL('./', self.registration.scope).href, plain = new Set(now.plain);
+  for (const q of await c.keys()) {
+    const u = new URL(q.url); if (!u.href.startsWith(base)) continue; const f = u.pathname.slice(new URL(base).pathname.length), v = u.searchParams.get('v'), cur = now.v[f];
+    if (f === 'versions.json') continue;
+    if (v) { if (v !== cur) await c.delete(q); continue; }
+    if (cur && old[f] === cur) { if (plain.has(f)) continue; const key = f + '?v=' + cur; if (!(await c.match(key))) { const r = await c.match(q); if (r) await c.put(key, r); } }
+    await c.delete(q);
+  }
   await c.put('versions.json', new Response(JSON.stringify(now.v), { headers: { 'content-type': 'application/json' } }));
   return { c, now };
 }
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest']).catch(() => {}))); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== ASSETS).map(k => caches.delete(k)))).then(() => sync().catch(() => {})).then(() => self.clients.claim())); });
+let first = false;   // erste Installation: dann darf der Worker die offene Seite sofort übernehmen, es gibt keinen Vorgänger
+self.addEventListener('install', e => { first = !self.registration.active; e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest']).catch(() => {}))); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== ASSETS).map(k => caches.delete(k)))).then(() => sync().catch(() => {})).then(() => first ? self.clients.claim() : 0)); });
 /* nach dem Start lädt das Spiel im Hintergrund die übrigen Bilder und Töne, damit es auch ohne Netz läuft */
 self.addEventListener('message', e => {
   if (e.data !== 'precache') return;
@@ -93,13 +110,13 @@ self.addEventListener('fetch', e => {
   if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put('./', cp)); return r; }).catch(() => caches.match('./'))); return; }
   if (u.pathname.endsWith('/precache.json') || u.pathname.endsWith('/sw.js')) return;
   const asset = u.pathname.indexOf('/assets/') >= 0;
-  e.respondWith(caches.open(asset ? ASSETS : CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }))));
+  e.respondWith(caches.open(asset ? ASSETS : CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(x => c.match(e.request, { ignoreSearch: true }).then(alt => { if (alt) return alt; throw x; })))));
 });
 ''' % BUILD
-ver = {}
-for f in files: ver[f] = hashlib.sha1(open(os.path.join(ROOT, f), 'rb').read()).hexdigest()[:10]
+# ohne Kennung fragt die Seite nur die Symbole und das Titelbild an (aus CSS und HTML heraus)
+plain = [f for f in files if re.match(r'assets/(i_[^/]*\.webp|keyart\.jpg)$', f)]
 # Figuren der drei weiteren Klassen werden erst geladen und gespeichert, wenn man sie spielt
-pre = [f for f in files if not re.match(r'assets/c_(jaeger|magier|schurke)', f)]
-json.dump({'v': ver, 'pre': pre}, open(os.path.join(ROOT, 'precache.json'), 'w'))
+pre = [f + '?v=' + ver[f] for f in files if not re.match(r'assets/(c_(jaeger|magier|schurke)|layers\.js)', f)] + plain
+json.dump({'v': ver, 'pre': pre, 'plain': plain}, open(os.path.join(ROOT, 'precache.json'), 'w'))
 open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf8').write(sw)
 print('Stand', BUILD, '· index.html', len(index) // 1024, 'KB ·', len(files), 'Dateien in assets, davon', len(pre), 'vorab gespeichert')

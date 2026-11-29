@@ -543,7 +543,9 @@ Object.assign(sfx, {
 const SNDN = { swing: 2, swingh: 1, hit: 3, clang: 2, crit: 1, block: 1, hurt: 2, herodie: 1, dash: 1, slam: 1, quake: 1, bolt: 1, mhit: 1, fire: 1, boom: 1, thunder: 1, bow: 1, arrow: 1, spikes: 1, gate: 1, bones: 2, ghoul: 2, ogre: 2, slime: 2, wail: 1, summon: 1, bossroar: 1, bossdie: 1, coin: 2, pickup: 1, rare: 1, legend: 1, equip: 1, chest: 1, levelup: 1, clear: 1, victory: 1, click: 1, open: 1, heal: 1 };
 const SND = {}, LOOPS = {}, lastPlay = {}, loopCh = { amb: null, mus: null }, AMB = ['amb_out', 'amb_dungeon', 'amb_cave', 'amb_fire', 'amb_ice'];
 let sndStarted = false;
-function getBuf(name) { return fetch('assets/snd/' + name + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => AC.decodeAudioData(b, res, rej))); }
+/* In der Web-App trägt jede Datei die Kennung ihres Inhalts in der Adresse: so passen Bilder und Spielstand immer zusammen, auch direkt nach einem Update */
+const AV = window.AV || {}, ver = u => AV[u] ? u + '?v=' + AV[u] : u;
+function getBuf(name) { return fetch(ver('assets/snd/' + name + '.mp3')).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => AC.decodeAudioData(b, res, rej))); }
 function loadSounds() {
   if (sndStarted || !AC) return; sndStarted = true;
   for (const k in SNDN) for (let i = 1; i <= SNDN[k]; i++) getBuf(SNDN[k] > 1 ? k + i : k).then(buf => { (SND[k] = SND[k] || []).push(buf); }).catch(() => {});
@@ -1363,7 +1365,7 @@ function dungeonList() {
 }
 function showLevels() { running = false; $('lvlist').innerHTML = dungeonList(); setTimeout(() => { const o = $('lvlist').querySelector('.open') || $('lvlist').querySelector('.lvc.done:last-of-type'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'center' }); }, 30); $('levels').hidden = false; $('result').hidden = true; $('dead').hidden = true; $('inv').hidden = true; paused = true; }
 function enterLevel(i) {
-  initAudio(); startLevel(i); running = true;
+  initAudio(); startLevel(i); running = true; wantSprites(); if (!(lookB && HB[lookB])) wantLook();
   const need = LV.need = new Set(enemies.map(e => e.spr)); need.add('skel'); if (LV.def.boss.sum) need.add(KIND[LV.def.boss.sum].spr);
   for (const k in FS) if (!need.has(k)) delete FS[k];
   need.forEach(wantFoe);
@@ -1492,7 +1494,8 @@ const TORCH = { t_torch: [20, 8, 80], t_torchb: [30, 14, 74], t_banner: [44, 14,
 const WALL = [];
 const IMGS = ['w_bow0', 'w_bow1', 'w_bow2', 'w_bow3', 'w_dagger0', 'w_dagger1', 'w_dagger2', 'w_dagger3', 'w_club', 'w_nstaff', 'w_cleaver', 'w_bow', 'trap0', 'trap1', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_ruestung', 'i_helm', 'i_ring', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure', 't_torch', 't_torchb', 't_banner']);
 let assetsReady = false, dirtDecal = null;
-function loadImg(src) { return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+/* lädt ein Bild; schlägt das fehl (Funkloch, Speicherwechsel), wird es noch dreimal versucht */
+function loadImg(src) { const u = ver(src); return new Promise(res => { let n = 0; const go = () => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { if (++n > 3) res(null); else setTimeout(go, [0, 500, 1500, 3500][n]); }; i.src = u; }; go(); }); }
 /* ---------- Figuren aus Ebenen: Körper je Rüstungsstufe, Helm je Helmstufe, Waffe als eigenes Bild in der Hand ---------- */
 const LAY = window.LAY;
 /* Bilddaten je Klasse; fehlen die Bilder einer Klasse noch, sieht sie vorerst wie der Ritter aus */
@@ -1522,7 +1525,11 @@ function fit(img, k, sx, sy, sw, sh) {
 function wantBody() {
   const hm = HM, b = tierOf(H.eq.ruestung), staff = wtype() === 'staff', k = figK(), key = hm.pre + b + '|' + k + '|' + (staff ? 1 : 0);
   if (!HB[key]) { const set = HB[key] = { im: {} }; set.p = Promise.all(Object.keys(hm.an).filter(a => a !== 'cast' || staff).map(a => loadImg(AS + hm.pre + b + '_' + a + '.webp').then(img => fit(img, k)).then(im => { set.im[a] = im; }))); }
-  return HB[key].p.then(() => { if (HM === hm && tierOf(H.eq.ruestung) === b && figK() === k && (wtype() === 'staff') === staff) { lookB = key; for (const q in HB) if (q !== key) delete HB[q]; } });
+  return HB[key].p.then(() => {
+    const set = HB[key], miss = set ? Object.keys(hm.an).filter(a => (a !== 'cast' || staff) && !set.im[a]) : [];
+    if (miss.length && !set.again) { set.again = 1; setTimeout(() => miss.forEach(a => loadImg(AS + hm.pre + b + '_' + a + '.webp').then(img => fit(img, k)).then(im => { if (im) set.im[a] = im; })), 6000); }
+    if (HM === hm && tierOf(H.eq.ruestung) === b && figK() === k && (wtype() === 'staff') === staff) { lookB = key; for (const q in HB) if (q !== key) delete HB[q]; }
+  });
 }
 /* Helm: im Bogen liegen alle sieben Stufen untereinander, geladen bleibt nur der Ausschnitt der getragenen Stufe */
 function wantHelm() {
@@ -1541,7 +1548,8 @@ function figFrame(c, img, a, offs, col, row, x, y, k) {
 }
 function weaponDraw(c, name, type, tr, x0, y0, k, glowCol, size, ppm) {
   const sp = SPR[name]; if (!sp || !tr) return;
-  const w = LAY.w[name], dx = (tr[2] - tr[0]) * k, dy = (tr[3] - tr[1]) * k, full = (ppm || LAY.ppm) * k * WLEN[type] * (size || 1), L = Math.max(full * .3, Math.hypot(dx, dy) * WLEN[type] * (size || 1)), h = full * w[1] / w[0] * 1.2;
+  const w = LAY.w[name]; if (!w) return;
+  const dx = (tr[2] - tr[0]) * k, dy = (tr[3] - tr[1]) * k, full = (ppm || LAY.ppm) * k * WLEN[type] * (size || 1), L = Math.max(full * .3, Math.hypot(dx, dy) * WLEN[type] * (size || 1)), h = full * w[1] / w[0] * 1.2;
   c.save(); c.translate(x0 + tr[0] * k, y0 + tr[1] * k); c.rotate(Math.atan2(dy, dx)); if (tr[5] < 0) c.scale(1, -1);
   c.drawImage(sp.img, -WGRIP[type] * L, -w[2] * h, L, h);
   if (glowCol) { const ga = c.globalAlpha; c.globalCompositeOperation = 'lighter'; c.globalAlpha = ga * .35; c.drawImage(sp.img, -WGRIP[type] * L, -w[2] * h, L, h); c.globalAlpha = ga * .5; c.drawImage(glowImg(glowCol), L * .2, -L * .3, L * .6, L * .6); c.globalAlpha = ga; c.globalCompositeOperation = 'source-over'; }
@@ -1577,7 +1585,7 @@ function wantFoe(s) {
   if (!LAY.foe[s]) s = 'skel';
   if (FS[s]) return FS[s].p;
   const set = FS[s] = { ok: false };
-  const k = figK(); set.p = Promise.all(Object.keys(LAY.foe[s].an).map(a => loadImg(AS + 'f_' + (SPRV[s] ? SPRV[s][0] : s) + '_' + a + '.webp').then(img => SPRV[s] && img ? tintSheet(img, k, SPRV[s]) : fit(img, k)).then(im => { set[a] = im; }))).then(() => { set.ok = true; });
+  const k = figK(); set.p = Promise.all(Object.keys(LAY.foe[s].an).map(a => loadImg(AS + 'f_' + (SPRV[s] ? SPRV[s][0] : s) + '_' + a + '.webp').then(img => SPRV[s] && img ? tintSheet(img, k, SPRV[s]) : fit(img, k)).then(im => { set[a] = im; }))).then(() => { set.ok = true; if (Object.keys(LAY.foe[s].an).some(a => !set[a])) setTimeout(() => { if (FS[s] === set) delete FS[s]; }, 8000); });
   return set.p;
 }
 function foeDraw(spr, an, col, row, x, y, sc, w) {
@@ -1600,10 +1608,12 @@ function drawDoll() {
 const GF = ['sg0', 'df0', 'df1', 'df2', 'df3', 'df4', 'df5', 'df6'], WF = ['dw0', 'dw1', 'dw2', 'dw3', 'dw4', 'dw5', 'dw6'], THP = {};
 function wantTheme(b) {
   if (THP[b]) return THP[b]; const w = THEMES[b].wall;
-  return THP[b] = Promise.all([GND[b] ? 0 : loadImg(AS + GF[b] + '.jpg').then(img => { GND[b] = img; }), WALL[w] ? 0 : loadImg(AS + WF[w] + '.jpg').then(img => { WALL[w] = img; })]);
+  return THP[b] = Promise.all([GND[b] ? 0 : loadImg(AS + GF[b] + '.jpg').then(img => { GND[b] = img; }), WALL[w] ? 0 : loadImg(AS + WF[w] + '.jpg').then(img => { WALL[w] = img; })]).then(() => { if (!GND[b] || !WALL[w]) delete THP[b]; });
 }
+const SPRP = {};
+function wantSprites() { return IMGS.filter(n => !SPR[n] && !SPRP[n]).map(n => SPRP[n] = loadImg(AS + n + '.webp').then(img => { delete SPRP[n]; if (img) SPR[n] = { img, w: img.naturalWidth, h: img.naturalHeight }; })); }
 function loadAssets() {
-  const jobs = IMGS.map(n => loadImg(AS + n + '.webp').then(img => { if (img) SPR[n] = { img, w: img.naturalWidth, h: img.naturalHeight }; }));
+  const jobs = wantSprites();
   jobs.push(wantTheme(LV ? LV.def.b : 0));
   figKNow = figK(); jobs.push(wantLook()); jobs.push(wantFoe('skel'));
   return Promise.all(jobs).then(() => { assetsReady = true; });
