@@ -135,11 +135,12 @@ def make_plume(f):
         o['loc'] = (0, y, z); o['scl'] = (sx, sy, sz); f.plume.append(o)
 
 def bone_world(f, name):
-    """Weltmatrix des Knochens in glTF-Achsen (ohne Skalierung), so wie three.js sie liefert"""
+    """Weltmatrix des Knochens in glTF-Achsen (ohne Skalierung), so wie three.js sie liefert.
+    Die Lage kommt direkt aus Blender, nur die Drehung aus der Bindematrix: das ist unabhängig davon, ob die Datei in Metern oder Zentimetern rechnet."""
     pb = f.arm.pose.bones[name]
     skin = f.arm.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted()
-    M = skin @ CONV @ f.rest[name]
-    loc, rot, scl = M.decompose(); return Matrix.Translation(loc) @ rot.to_matrix().to_4x4()
+    rot = skin.to_quaternion().to_matrix() @ CONV.to_3x3() @ f.rest[name].to_3x3()
+    return Matrix.Translation(f.arm.matrix_world @ pb.head) @ rot.to_4x4()
 
 def tint_materials(f, tint, emis):
     for o in f.meshes:

@@ -46,8 +46,11 @@ if sys.argv[1] == 'render':
             for an in only:
                 glb, cell, times, ds = HERO[an]; sets = []
                 for ln, extra in HLAY.items():
+                    if os.environ.get('LAYERS') and ln not in os.environ['LAYERS']: continue
                     s = {'name': 'K_%s_%s' % (ln, an), 'model': 'knight_run.glb', 'anim': glb + '.glb', 'cell': cell, 'ppm': HPPM, 'times': times, 'dirs': ds, 'rot': ROT}
-                    s.update(extra); sets.append(s)
+                    s.update(extra)
+                    if os.environ.get('DRY'): s['dry'] = True
+                    sets.append(s)
                 blender('K_' + an, sets)
         else:
             kind = what.split(':')[0]; F = FOES[kind]; only = what.split(':')[1].split(',') if ':' in what else list(F['anims'])
@@ -57,6 +60,7 @@ if sys.argv[1] == 'render':
                 s = {'name': 'F_%s_%s' % (kind, an), 'model': F['model'], 'anim': glb, 'cell': F.get('cell', 448), 'ppm': F.get('ppm', FPPM), 'times': times, 'dirs': D5 if F.get('dirs', 5) == 5 else D8, 'rot': ROT, 'mode': F.get('mode', 0), 'track': True}
                 for k in ('tint', 'emis', 'scale', 'center', 'hand', 'lift'):
                     if k in F: s[k] = F[k]
+                if os.environ.get('DRY'): s['dry'] = True
                 sets.append(s)
             blender('F_' + kind, sets)
     sys.exit()
@@ -152,7 +156,7 @@ for k in ('san', 'w'): meta.pop(k, None) if k == 'san' else None
 what = sys.argv[2:] or ['hero'] + list(FOES)
 total = 0
 if 'hero' in what:
-    have = [an for an in HERO if os.path.exists(os.path.join(LAY, 'K_B_' + an, 'set.json'))]
+    have = [an for an in HERO if all(os.path.exists(os.path.join(LAY, 'K_%s_%s' % (l, an), 'r0_c0.png')) for l in 'BHP')]
     meta['ppm'] = HPPM; meta['ay'] = round(0.9 * math.cos(math.radians(50)) * HPPM, 1)
     HC = 8; hinfo = {}
     for an in have:
@@ -182,7 +186,7 @@ for kind in what:
     F = FOES[kind]; ppm = F.get('ppm', FPPM); cell = F.get('cell', 448); fm = {'ppm': ppm, 'ay': round(0.9 * math.cos(math.radians(50)) * ppm, 1), 'an': {}, 'off': {}, 'trk': {}}; mp = 0
     for an in F['anims']:
         name = 'F_%s_%s' % (kind, an)
-        if not os.path.exists(os.path.join(LAY, name, 'set.json')): continue
+        if not os.path.exists(os.path.join(LAY, name, 'r0_c0.png')): continue
         B = load(name); rows, cols, bx = boxes(B[..., 3], cell, 4); bc = small_for(bx, cell)
         fm['an'][an] = [cols, rows, cell, bc]
         sh, offs = pack(B, cell, bc, bx, rows, cols); fm['off'][an] = offs
