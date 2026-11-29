@@ -32,17 +32,35 @@ async function load(url) {
   const g = await loader.loadAsync(url);
   const root = new THREE.Group(); root.add(g.scene);
   const mixer = new THREE.AnimationMixer(g.scene);
-  const clip = g.animations[0] || null; let action = null;
-  if (clip) { action = mixer.clipAction(clip); action.play(); }
-  const bones = []; g.scene.traverse(o => { if (o.isBone) bones.push(o); if (o.isMesh) { o.frustumCulled = false; if (o.material) { o.material.envMapIntensity = 1; } } });
-  return cache[url] = { root, scene: g.scene, mixer, clip, bones };
+  const clip = g.animations[0] || null;
+  if (clip) mixer.clipAction(clip).play();
+  const bones = [], modes = [];
+  g.scene.traverse(o => {
+    if (o.isBone) bones.push(o);
+    if (!o.isMesh) return; o.frustumCulled = false;
+    if (!o.isSkinnedMesh) return;
+    // Kopf-Anteil je Eckpunkt aus den Knochengewichten: so lässt sich der Helm als eigene Ebene rendern
+    const geo = o.geometry, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, n = si.count, part = new Float32Array(n);
+    const isHead = o.skeleton.bones.map(b => /^(head|head_end|headfront)$/i.test(b.name));
+    for (let i = 0; i < n; i++) { let w = 0; for (let k = 0; k < 4; k++) if (isHead[si.getComponent(i, k)]) w += sw.getComponent(i, k); part[i] = w > 0.5 ? 1 : 0; }
+    geo.setAttribute('aPart', new THREE.BufferAttribute(part, 1));
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const mat of mats) {
+      const u = { value: 0 }; modes.push(u);
+      mat.onBeforeCompile = sh => {
+        sh.uniforms.uMode = u;
+        sh.vertexShader = 'attribute float aPart;\nvarying float vPart;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = aPart;');
+        sh.fragmentShader = 'uniform float uMode;\nvarying float vPart;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (uMode > 0.5 && uMode < 1.5 && vPart < 0.5) gl_FragColor = vec4(0.0);\nif (uMode > 1.5) gl_FragColor = vec4(0.0);');
+      };
+      mat.needsUpdate = true;
+    }
+  });
+  return cache[url] = { root, scene: g.scene, mixer, clip, bones, modes, extras: [] };
 }
 function findBone(m, re) { return m.bones.find(b => re.test(b.name)); }
+const std = (color, metalness, roughness, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, metalness, roughness }, extra || {}));
 function makeSword() {
-  const g = new THREE.Group();
-  const steel = new THREE.MeshStandardMaterial({ color: 0xdfe4ec, metalness: 1, roughness: 0.28 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xb8893a, metalness: 1, roughness: 0.4 });
-  const leather = new THREE.MeshStandardMaterial({ color: 0x4a2f1c, metalness: 0, roughness: 0.8 });
+  const g = new THREE.Group(), steel = std(0xdfe4ec, 1, 0.28), brass = std(0xb8893a, 1, 0.4), leather = std(0x4a2f1c, 0, 0.8);
   const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.92, 0.012), steel); blade.position.y = 0.55; g.add(blade);
   const tip = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.1, 4), steel); tip.position.y = 1.06; tip.scale.z = 0.3; tip.rotation.y = Math.PI / 4; g.add(tip);
   const guard = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.035, 0.045), brass); guard.position.y = 0.08; g.add(guard);
@@ -50,25 +68,39 @@ function makeSword() {
   const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), brass); pommel.position.y = -0.12; g.add(pommel);
   return g;
 }
-function makeAxe() {
-  const g = new THREE.Group();
-  const iron = new THREE.MeshStandardMaterial({ color: 0x8a7a6a, metalness: 0.9, roughness: 0.55 });
-  const wood = new THREE.MeshStandardMaterial({ color: 0x4a3220, metalness: 0, roughness: 0.85 });
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.95, 8), wood); shaft.position.y = 0.36; g.add(shaft);
-  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.025, 20, 1, false, -0.9, 1.8), iron); head.rotation.x = Math.PI / 2; head.position.set(0.02, 0.72, 0); g.add(head);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, 0.05), iron); back.position.set(-0.03, 0.72, 0); g.add(back);
+function makeAxe(hero) {
+  const g = new THREE.Group(), iron = hero ? std(0xd4d9e0, 1, 0.32) : std(0x8a7a6a, 0.9, 0.55), wood = std(0x4a3220, 0, 0.85), brass = std(0xb8893a, 1, 0.4);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.98, 8), wood); shaft.position.y = 0.36; g.add(shaft);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(hero ? 0.26 : 0.2, hero ? 0.26 : 0.2, 0.028, 22, 1, false, -0.95, 1.9), iron); head.rotation.x = Math.PI / 2; head.position.set(0.02, 0.72, 0); g.add(head);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.05), iron); back.position.set(-0.03, 0.72, 0); g.add(back);
+  if (hero) { const cap = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), brass); cap.position.y = 0.87; g.add(cap); }
   return g;
 }
+function makeStaff() {
+  const g = new THREE.Group(), wood = std(0x5a3a22, 0, 0.8), gold = std(0xc9a040, 1, 0.35), gem = std(0x9fe8ff, 0.1, 0.15, { emissive: 0x4fc8ff, emissiveIntensity: 2.2 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 1.25, 8), wood); shaft.position.y = 0.42; g.add(shaft);
+  const claw = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 8, 16, Math.PI * 1.4), gold); claw.position.y = 1.1; claw.rotation.z = Math.PI * 0.8; g.add(claw);
+  const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 1), gem); orb.position.y = 1.12; g.add(orb);
+  return g;
+}
+function makePlume() {
+  const g = new THREE.Group(), hair = std(0xffffff, 0, 0.75);
+  for (const [y, z, sx, sy, sz] of [[0.035, 0.01, 0.04, 0.05, 0.06], [0.045, -0.06, 0.045, 0.055, 0.07], [0.02, -0.125, 0.04, 0.05, 0.06]]) { const s = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), hair); s.scale.set(sx, sy, sz); s.position.set(0, y, z); g.add(s); }
+  return g;
+}
+function hang(m, bone, obj, rot, pos) {
+  const holder = new THREE.Group(); holder.add(obj); bone.add(holder); bone.updateWorldMatrix(true, false);
+  const s = new THREE.Vector3(); bone.getWorldScale(s); holder.scale.setScalar(1 / s.x);
+  holder.rotation.set(rot[0], rot[1], rot[2]); holder.position.set(pos[0] / s.x, pos[1] / s.x, pos[2] / s.x);
+  m.extras.push(holder);
+}
 function attach(m, cfg) {
-  if (m.weapon) { m.weapon.parent.remove(m.weapon); m.weapon = null; }
-  if (!cfg || !cfg.weapon) return;
-  const hand = findBone(m, new RegExp(cfg.handBone || 'right.?hand$', 'i')); if (!hand) return 'no hand bone';
-  const holder = new THREE.Group(), sword = cfg.weapon === 'axe' ? makeAxe() : makeSword(); holder.add(sword);
-  hand.add(holder); hand.updateWorldMatrix(true, false);
-  const s = new THREE.Vector3(); hand.getWorldScale(s); holder.scale.setScalar(1 / s.x);
-  const r = cfg.rot || [0, 0, 0], p = cfg.pos || [0, 0, 0];
-  holder.rotation.set(r[0], r[1], r[2]); holder.position.set(p[0] / s.x, p[1] / s.x, p[2] / s.x);
-  m.weapon = holder;
+  for (const h of m.extras) h.parent.remove(h); m.extras = [];
+  if (cfg.weapon) {
+    const hand = findBone(m, new RegExp(cfg.handBone || 'right.?hand$', 'i'));
+    if (hand) hang(m, hand, cfg.weapon === 'axe' ? makeAxe(cfg.heroAxe) : cfg.weapon === 'staff' ? makeStaff() : makeSword(), cfg.rot || [0, 0, 0], cfg.pos || [0, 0, 0]);
+  }
+  if (cfg.plume) { const top = findBone(m, /^head_end$/i) || findBone(m, /^head$/i); if (top) hang(m, top, makePlume(), cfg.plumeRot || [0, 0, 0], cfg.plumePos || [0, 0, 0]); }
 }
 function pose(m, t, yaw, hips) {
   if (m.clip) m.mixer.setTime(t % m.clip.duration);
@@ -76,19 +108,19 @@ function pose(m, t, yaw, hips) {
   if (hips) { const v = new THREE.Vector3(); hips.getWorldPosition(v); m.root.position.set(-v.x, 0, -v.z); m.root.updateMatrixWorld(true); }
 }
 window.info = async url => { const m = await load(url); const box = new THREE.Box3().setFromObject(m.scene); return { bones: m.bones.map(b => b.name), clip: m.clip ? { name: m.clip.name, duration: m.clip.duration, tracks: m.clip.tracks.length } : null, box: [box.min.toArray(), box.max.toArray()] }; };
-// cfg: { url, F, cell, times:[...], dirs:[game angles], weapon, rot, pos, center }
+// cfg: { url, cell, times, dirs, weapon, rot, plume, mode } — mode 0: alles, 1: nur Kopf (Rest verdeckt nur), 2: nur Anbauteile (Körper verdeckt nur)
 window.renderSet = async cfg => {
   const m = await load(cfg.url); scene.add(m.root); attach(m, cfg);
+  for (const u of m.modes) u.value = cfg.mode || 0;
   const cell = cfg.cell, F = cell / (cfg.ppm || PPM); setCam(F, cfg.elev); renderer.setPixelRatio(1); renderer.setSize(cell, cell, false);
   const hips = cfg.center === false ? null : findBone(m, /hips$/i);
-  // Blickrichtung der Bewegung aus den Schultern bestimmen, damit jede Bewegung gleich ausgerichtet ist
   let off = 0;
   const LS = findBone(m, /^leftarm$/i), RS = findBone(m, /^rightarm$/i);
-  if (LS && RS && cfg.autoFace !== false) { let sx = 0, sz = 0; const a = new THREE.Vector3(), b = new THREE.Vector3(); for (const t of (cfg.faceTimes || cfg.times)) { pose(m, t, 0, null); LS.getWorldPosition(a); RS.getWorldPosition(b); const vx = b.x - a.x, vz = b.z - a.z, l = Math.hypot(vx, vz) || 1; sx += vz / l; sz += -vx / l; } off = Math.atan2(sx, sz); }
-  window.lastOff = off;
+  if (LS && RS && cfg.autoFace === true) { let sx = 0, sz = 0; const a = new THREE.Vector3(), b = new THREE.Vector3(); for (const t of (cfg.faceTimes || cfg.times)) { pose(m, t, 0, null); LS.getWorldPosition(a); RS.getWorldPosition(b); const vx = b.x - a.x, vz = b.z - a.z, l = Math.hypot(vx, vz) || 1; sx += vz / l; sz += -vx / l; } off = Math.atan2(sx, sz); }
+  if (cfg.off !== undefined) off = cfg.off;
   const cv = document.createElement('canvas'); cv.width = cell * cfg.times.length; cv.height = cell * cfg.dirs.length; const c2 = cv.getContext('2d');
   cfg.dirs.forEach((th, r) => cfg.times.forEach((t, c) => { pose(m, t, Math.PI / 2 - th - off, hips); renderer.render(scene, cam); c2.drawImage(renderer.domElement, c * cell, r * cell); }));
-  scene.remove(m.root);
+  scene.remove(m.root); for (const u of m.modes) u.value = 0;
   return { off, png: cv.toDataURL('image/png'), anchor: [cell / 2, cell / 2 + TARGET_Y * Math.cos(ELEV) * PPM] };
 };
 window.ready = true;
