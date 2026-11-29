@@ -32,6 +32,9 @@ FPPM = 140
 FOES = json.load(open(os.path.join(WORK, 'foes.json'))) if os.path.exists(os.path.join(WORK, 'foes.json')) else {}
 # foes.json: { art: { "model": "x.glb", "cell": 448, "scale": 1, "tint": [..], "emis": [..], "ppm": 140, "anims": { name: ["bewegung.glb", [zeiten]] } } }
 
+CLASSES = json.load(open(os.path.join(WORK, 'classes.json'))) if os.path.exists(os.path.join(WORK, 'classes.json')) else {}
+# classes.json: { name: { "model": "x.glb", "hand": "left", "hue": [von, bis], "anims": { name: ["bewegung.glb", [zeiten]] } } }
+
 def blender(tag, sets, samples=20):
     job = os.path.join(WORK, 'job_%s.json' % tag)
     json.dump({'out': os.path.join(WORK, 'out'), 'glb': os.path.join(WORK, 'glb'), 'samples': samples, 'sets': sets}, open(job, 'w'))
@@ -41,6 +44,15 @@ def blender(tag, sets, samples=20):
 
 if sys.argv[1] == 'render':
     for what in sys.argv[2:]:
+        if what.startswith('cls:'):
+            cn = what.split(':')[1]; C = CLASSES[cn]; only = what.split(':')[2].split(',') if what.count(':') > 1 else list(C['anims']); sets = []
+            for an in only:
+                glb, times = C['anims'][an][:2]
+                s = {'name': 'C_%s_%s' % (cn, an), 'model': C['model'], 'anim': glb, 'cell': C.get('cell', 480 if an not in ('leap', 'die') else 600), 'ppm': HPPM, 'times': times, 'dirs': [math.pi / 2] if an == 'spin' else D8, 'rot': ROT, 'mode': 0, 'track': True}
+                if 'hand' in C: s['hand'] = C['hand']
+                if os.environ.get('DRY'): s['dry'] = True
+                sets.append(s)
+            blender('C_' + cn, sets); continue
         if what == 'hero' or what.startswith('hero:'):
             only = what.split(':')[1].split(',') if ':' in what else list(HERO)
             for an in only:
@@ -97,12 +109,13 @@ TIERS = [('n', 38, .35, 1.15, (.62, .48, .36)), ('0', 0, .06, .85, (.70, .70, .7
 PLUME = {'1': (.30, .80, .35), '2': (.24, .61, 1.0), '3': (.69, .42, .96), '4': (.95, .71, .20), '5': (.94, .27, .25)}
 STEEL_S = float(os.environ.get('STEEL_S', .34))
 
-def recolor(img, tier, cloth=True):
+def recolor(img, tier, cloth=True, hue=(338, 18), smin=.42, steel_s=None):
     _, th, ts, tv, steel = tier
     rgb = img[..., :3]; h, s, v = hsv(rgb); out = rgb.copy()
-    st = s < STEEL_S; out[st] = np.clip(rgb[st] * np.array(steel, np.float32), 0, 1)
+    st = s < (STEEL_S if steel_s is None else steel_s); out[st] = np.clip(rgb[st] * np.array(steel, np.float32), 0, 1)
     if cloth:
-        tab = (s > .42) & ((h < 18) | (h > 338)) & (v > .06)
+        inh = ((h >= hue[0]) | (h <= hue[1])) if hue[0] > hue[1] else ((h >= hue[0]) & (h <= hue[1]))
+        tab = (s > smin) & inh & (v > .06)
         rec = from_hsv(np.full_like(h, th), np.clip(s * ts, 0, 1), np.clip(v * tv, 0, 1)); out[tab] = rec[tab]
     return np.concatenate([out, img[..., 3:]], -1)
 
@@ -151,7 +164,7 @@ def track(name):
 
 MP = os.path.join(WORK, 'layers.json')
 meta = json.load(open(MP)) if os.path.exists(MP) else {}
-meta.setdefault('an', {}); meta.setdefault('off', {}); meta.setdefault('trk', {}); meta.setdefault('foe', {})
+meta.setdefault('an', {}); meta.setdefault('off', {}); meta.setdefault('trk', {}); meta.setdefault('foe', {}); meta.setdefault('cls', {})
 for k in ('san', 'w'): meta.pop(k, None) if k == 'san' else None
 what = sys.argv[2:] or ['hero'] + list(FOES)
 total = 0
@@ -185,6 +198,19 @@ if 'hero' in what:
         tk = track('K_B_' + an); meta['trk'][an] = tk[ONE[an] * cols:(ONE[an] + 1) * cols] if an in ONE else tk
         print('held', an, 'zelle', bc, flush=True)
     print('Held', round(mp, 1), 'MP je Satz, Helmfeld', HC)
+for w in what:
+    if not w.startswith('cls:'): continue
+    cn = w.split(':')[1]; C = CLASSES[cn]; cm = {'ppm': HPPM, 'ay': round(0.9 * math.cos(math.radians(50)) * HPPM, 1), 'an': {}, 'off': {}, 'trk': {}}; mp = 0
+    for an in C['anims']:
+        name = 'C_%s_%s' % (cn, an)
+        if not os.path.exists(os.path.join(LAY, name, 'r0_c0.png')): continue
+        info = json.load(open(os.path.join(LAY, name, 'set.json'))); cell = info['cell']; B = load(name); tk = track(name)
+        if an == 'die': B = B[2 * cell:3 * cell]; tk = tk[2 * info['cols']:3 * info['cols']]
+        rows, cols, bx = boxes(B[..., 3], cell, 4); bc = small_for(bx, cell)
+        cm['an'][an] = [cols, rows, cell, bc]; sh, offs = pack(B, cell, bc, bx, rows, cols); cm['off'][an] = offs; cm['trk'][an] = tk
+        for t in TIERS: total += save(finish(recolor(sh, t, hue=tuple(C.get('hue', (338, 18))), smin=C.get('smin', .42), steel_s=C.get('steel_s'))), 'c_%s%s_%s' % (cn, t[0], an))
+        mp += sh.shape[0] * sh.shape[1] / 1e6
+    meta['cls'][cn] = cm; print('klasse', cn, list(cm['an']), round(mp, 1), 'MP je Satz', flush=True)
 for kind in what:
     if kind == 'hero' or kind not in FOES: continue
     F = FOES[kind]; ppm = F.get('ppm', FPPM); cell = F.get('cell', 448); pk = ppm * F.get('shrink', 1); fm = {'ppm': pk, 'ay': round(0.9 * math.cos(math.radians(50)) * pk, 1), 'an': {}, 'off': {}, 'trk': {}}; mp = 0
