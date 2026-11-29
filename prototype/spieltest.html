@@ -309,7 +309,7 @@ const KIND = {
   ogre: { n: 'Oger', spr: 'ogre', r: 30, sp: 72, hp: 4.4, dmg: 2.1, ai: 'ogre', w: ['w_club', 'axe', 1.45], kb: .25, heavy: 1, cry: 'ogre', die: 'ogre', blood: '#8a6a4a', cost: 2.6, max: 1, xp: 2.4, top: 130, runRate: .9 },
   dknight: { n: 'Todesritter', spr: 'dknight', r: 16, sp: 94, hp: 2.1, dmg: 1.55, ai: 'shield', w: ['w_sword2', 'sword', 1], kb: .6, metal: 1, blood: '#55506a', cost: 1.7, xp: 1.6 },
   slime: { n: 'Giftschleim', spr: 'slime', r: 19, sp: 74, hp: 1.5, dmg: .9, ai: 'slime', corpse: false, die: 'slime', blood: '#8be04a', cost: 1.2, top: 56, glow: '#6fdc3c' },
-  skull: { n: 'Flammenschädel', spr: 'skull', r: 13, sp: 128, hp: .5, dmg: 1.05, ai: 'skull', fly: 1, cry: 'wail', corpse: false, blood: '#ff9a4c', glow: '#ff8a3c', top: 64 },
+  skull: { n: 'Spukhelm', spr: 'skull', r: 13, sp: 128, hp: .5, dmg: 1.05, ai: 'skull', fly: 1, cry: 'wail', corpse: false, blood: '#ff9a4c', glow: '#ff8a3c', top: 64 },
   boss: { n: 'Boss', spr: 'skel', r: 34, sp: 90, hp: 22, dmg: 1.9, ai: 'boss', heavy: 1 }
 };
 const zoneAt = () => LV ? LV.def.b : 0;
@@ -803,7 +803,7 @@ function tryAttack() {
   if (tg) H.face = Math.atan2(tg.y - H.y, tg.x - H.x);
   H.combo = T - H.lastAtk < W.cd + .5 ? (H.combo + 1) % 3 : 0; H.lastAtk = T;
   H.atkFin = H.combo === 2 && has('kombo') && wt !== 'staff';
-  H.atkName = wt === 'staff' && HAN.cast ? 'h_cast' : H.atkFin ? 'h_slam' : H.combo === 1 ? 'h_atk2' : 'h_atk';
+  H.atkName = wt === 'staff' && HAN.cast && HB[lookB] && HB[lookB].im.cast ? 'h_cast' : H.atkFin ? 'h_slam' : H.combo === 1 ? 'h_atk2' : 'h_atk';
   const cd = W.cd * (H.atkFin ? 1.45 : 1);
   H.atkT = cd; H.atkDur = H.atkAnim = Math.max(.3, cd * .92); H.swing = W.sw; H.swingDur = W.sw; H.swingDir = -H.swingDir; H.swingHit = false; sfx.swing();
   if (wt === 'staff') {
@@ -1072,7 +1072,7 @@ function dungeonList() {
 function showLevels() { running = false; $('lvlist').innerHTML = dungeonList(); $('levels').hidden = false; $('result').hidden = true; $('dead').hidden = true; $('inv').hidden = true; paused = true; }
 function enterLevel(i) {
   initAudio(); startLevel(i); running = true;
-  const need = new Set(enemies.map(e => e.spr)); need.add('skel'); if (LV.def.boss.sum) need.add(KIND[LV.def.boss.sum].spr);
+  const need = LV.need = new Set(enemies.map(e => e.spr)); need.add('skel'); if (LV.def.boss.sum) need.add(KIND[LV.def.boss.sum].spr);
   for (const k in FS) if (!need.has(k)) delete FS[k];
   need.forEach(wantFoe);
   $('levels').hidden = true; $('result').hidden = true; $('inv').hidden = true; $('dead').hidden = true; paused = false; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; banner(LV.def.n, 'Dungeon ' + (i + 1) + ' · ' + LV.th.n); }
@@ -1196,22 +1196,38 @@ function loadImg(src) { return new Promise(res => { const i = new Image(); i.onl
 /* ---------- Figuren aus Ebenen: Körper je Rüstungsstufe, Helm je Helmstufe, Waffe als eigenes Bild in der Hand ---------- */
 const LAY = window.LAY;
 const HAN = LAY.an, HANS = Object.keys(HAN);
-const HB = {}, HH = {};
-let lookB = null;
+const HB = {};
+let lookB = null, HHS = null, figKNow = 0;
 const tierOf = it => it ? '' + it.r : 'n';
 const WLEN = { sword: 1.2, axe: 1.22, staff: 1.55, bow: 1.25 }, WGRIP = { sword: .1, axe: .2, staff: .36, bow: .5 };
 const wname = it => 'w_' + it.type + Math.min(3, (it.ilvl / 6) | 0);
-function loadSet(store, key, prefix) {
-  if (store[key]) return store[key].p;
-  const set = store[key] = { im: {} };
-  set.p = Promise.all(HANS.map(a => loadImg(AS + prefix + a + '.webp').then(img => { set.im[a] = img; })));
+/* Unterhalb von „Ultra“ reichen kleinere Figuren: sie werden beim Laden verkleinert und brauchen dann weniger als die Hälfte des Speichers. */
+const figK = () => opt.gfx >= 3 ? 1 : .66;
+function fit(img, k, sx, sy, sw, sh) {
+  if (!img) return Promise.resolve(null); sx = sx || 0; sy = sy || 0; sw = sw || img.naturalWidth; sh = sh || img.naturalHeight;
+  if (k === 1 && sw === img.naturalWidth && sh === img.naturalHeight) { img.k = 1; return Promise.resolve(img); }
+  const w = Math.round(sw * k), h = Math.round(sh * k), viaCanvas = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, w, h); c.k = k; return c; };
+  if (!window.createImageBitmap) return Promise.resolve(viaCanvas());
+  try { return createImageBitmap(img, sx, sy, sw, sh, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }).then(b => { b.k = k; return b; }).catch(viaCanvas); } catch (e) { return Promise.resolve(viaCanvas()); }
+}
+function wantBody() {
+  const b = tierOf(H.eq.ruestung), staff = wtype() === 'staff', k = figK(), key = b + '|' + k + '|' + (staff ? 1 : 0);
+  if (!HB[key]) { const set = HB[key] = { im: {} }; set.p = Promise.all(HANS.filter(a => a !== 'cast' || staff).map(a => loadImg(AS + 'hb' + b + '_' + a + '.webp').then(img => fit(img, k)).then(im => { set.im[a] = im; }))); }
+  return HB[key].p.then(() => { if (tierOf(H.eq.ruestung) === b && figK() === k && (wtype() === 'staff') === staff) { lookB = key; for (const q in HB) if (q !== key) delete HB[q]; } });
+}
+/* Helm: im Bogen liegen alle sieben Stufen untereinander, geladen bleibt nur der Ausschnitt der getragenen Stufe */
+function wantHelm() {
+  const t = H.eq.helm ? H.eq.helm.r + 1 : 0, k = figK(), key = t + '|' + k; if (HHS && HHS.key === key) return HHS.p;
+  const set = { key, im: {} }; HHS = HHS && HHS.im ? Object.assign(set, { old: HHS.im }) : set;
+  set.p = Promise.all(HANS.map(a => loadImg(AS + 'hh_' + a + '.webp').then(img => { if (!img) return null; const rows = HAN[a][1], hc = LAY.hc; return fit(img, k, 0, t * rows * hc, img.naturalWidth, rows * hc); }).then(im => { set.im[a] = im; }))).then(() => { set.old = null; });
   return set.p;
 }
-function wantLook() { const b = tierOf(H.eq.ruestung); return loadSet(HB, b, 'hb' + b + '_').then(() => { if (tierOf(H.eq.ruestung) === b) { lookB = b; for (const k in HB) if (k !== b) delete HB[k]; } }); }
+function wantLook() { return Promise.all([wantBody(), wantHelm()]); }
+function reloadFigs() { figKNow = figK(); for (const q in FS) delete FS[q]; wantLook(); if (LV && LV.need) LV.need.forEach(wantFoe); else wantFoe('skel'); }
 /* a = [Spalten, Zeilen, volle Zelle, zugeschnittene Zelle]; die Figur steht mit den Füßen auf (x, y) */
 function figFrame(c, img, a, offs, col, row, x, y, k) {
   const r = a[1] === 1 ? 0 : row, bc = a[3], o = offs[r * a[0] + col];
-  c.drawImage(img, col * bc, r * bc, bc, bc, x - a[2] / 2 * k + o[0] * k, y - (a[2] / 2 + LAY.ay) * k + o[1] * k, bc * k, bc * k);
+  const q = img.k || 1; c.drawImage(img, col * bc * q, r * bc * q, bc * q, bc * q, x - a[2] / 2 * k + o[0] * k, y - (a[2] / 2 + LAY.ay) * k + o[1] * k, bc * k, bc * k);
 }
 function weaponDraw(c, name, type, tr, x0, y0, k, glowCol, size, ppm) {
   const sp = SPR[name]; if (!sp || !tr) return;
@@ -1222,24 +1238,25 @@ function weaponDraw(c, name, type, tr, x0, y0, k, glowCol, size, ppm) {
   c.restore();
 }
 function heroDraw(c, an, col, row, x, y, k) {
-  const a = HAN[an], b = lookB && HB[lookB] && HB[lookB].im[an]; if (!b) return false;
+  if (!(lookB && HB[lookB] && HB[lookB].im[an])) an = an === 'cast' ? 'atk' : 'idle';
+  const a = HAN[an], b = lookB && HB[lookB] && HB[lookB].im[an]; if (!b) return false; col = Math.min(col, a[0] - 1);
   const r = a[1] === 1 ? 0 : row, idx = r * a[0] + col, x0 = x - a[2] / 2 * k, y0 = y - (a[2] / 2 + LAY.ay) * k, tr = LAY.trk[an][idx], w = H.eq.waffe;
   if (w && !tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, w.r > 0 ? R[w.r].c : null);
   figFrame(c, b, a, LAY.off['hb_' + an], col, row, x, y, k);
-  const hi = HH[an];
-  if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], rr = (H.eq.helm ? H.eq.helm.r + 1 : 0) * a[1] + r; c.drawImage(hi, col * hc, rr * hc, hc, hc, x0 + o[0] * k, y0 + o[1] * k, hc * k, hc * k); }
+  const hi = HHS && (HHS.im[an] || (HHS.old && HHS.old[an]));
+  if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], q = hi.k || 1; c.drawImage(hi, col * hc * q, r * hc * q, hc * q, hc * q, x0 + o[0] * k, y0 + o[1] * k, hc * k, hc * k); }
   if (w && tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, w.r > 0 ? R[w.r].c : null);
   return true;
 }
 /* Gegner: je Art ein eigener Satz Bögen. Fünf gerenderte Richtungen, die übrigen drei gespiegelt. */
 const FS = {};
 const ROW5 = [[0, 0], [1, 0], [2, 0], [1, 1], [0, 1], [4, 1], [3, 0], [4, 0]];
-const sprOf = s => LAY.foe[s] && FS[s] && FS[s].ok ? s : 'skel';
+const sprOf = s => { if (LAY.foe[s]) { if (!FS[s]) wantFoe(s); if (FS[s].ok) return s; } return 'skel'; };
 function wantFoe(s) {
   if (!LAY.foe[s]) s = 'skel';
   if (FS[s]) return FS[s].p;
   const set = FS[s] = { ok: false };
-  set.p = Promise.all(Object.keys(LAY.foe[s].an).map(a => loadImg(AS + 'f_' + s + '_' + a + '.webp').then(img => { set[a] = img; }))).then(() => { set.ok = true; });
+  const k = figK(); set.p = Promise.all(Object.keys(LAY.foe[s].an).map(a => loadImg(AS + 'f_' + s + '_' + a + '.webp').then(img => fit(img, k)).then(im => { set[a] = im; }))).then(() => { set.ok = true; });
   return set.p;
 }
 function foeDraw(spr, an, col, row, x, y, sc, w) {
@@ -1250,7 +1267,7 @@ function foeDraw(spr, an, col, row, x, y, sc, w) {
   const k = 48 / M.ppm * sc, idx = r * a[0] + col, tr = M.trk[an][idx], o = M.off[an][idx], bc = a[3], x0 = -a[2] / 2 * k, y0 = -(a[2] / 2 + M.ay) * k;
   ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
   if (w && tr && !tr[4]) weaponDraw(ctx, w[0], w[1], tr, x0, y0, k, null, w[2], M.ppm);
-  ctx.drawImage(img, col * bc, r * bc, bc, bc, x0 + o[0] * k, y0 + o[1] * k, bc * k, bc * k);
+  const q = img.k || 1; ctx.drawImage(img, col * bc * q, r * bc * q, bc * q, bc * q, x0 + o[0] * k, y0 + o[1] * k, bc * k, bc * k);
   if (w && tr && tr[4]) weaponDraw(ctx, w[0], w[1], tr, x0, y0, k, null, w[2], M.ppm);
   ctx.restore(); return true;
 }
@@ -1262,8 +1279,7 @@ function loadAssets() {
   const jobs = IMGS.map(n => loadImg(AS + n + '.webp').then(img => { if (img) SPR[n] = { img, w: img.naturalWidth, h: img.naturalHeight }; }));
   ['sg0', 'df0', 'df1', 'df2', 'df3'].forEach((n, i) => jobs.push(loadImg(AS + n + '.jpg').then(img => { GND[i] = img; })));
   ['dw0', 'dw1', 'dw2', 'dw3'].forEach((n, i) => jobs.push(loadImg(AS + n + '.jpg').then(img => { WALL[i] = img; })));
-  HANS.forEach(a => jobs.push(loadImg(AS + 'hh_' + a + '.webp').then(img => { HH[a] = img; })));
-  jobs.push(wantLook()); jobs.push(wantFoe('skel'));
+  figKNow = figK(); jobs.push(wantLook()); jobs.push(wantFoe('skel'));
   return Promise.all(jobs).then(() => { assetsReady = true; });
 }
 function ell(x, y, rx, ry, col, rot) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, TAU); ctx.fill(); }
@@ -1358,6 +1374,7 @@ function drawEnemy(e) {
   if (e.affix) glow(e.x, e.y - 10, e.r + 44, AFFIX[e.affix].c, .42 + .15 * Math.sin(T * 6)); else if (e.mini) glow(e.x, e.y - 10, e.r + 48, '#f2b632', .42 + .15 * Math.sin(T * 6));
   if (boss) glow(e.x, e.y - 30, 150 + e.ph * 20, e.ph === 2 ? '#ff2c2c' : '#ff5a2c', .3 + .12 * Math.sin(T * 5));
   if (K.glow) glow(e.x, y - 26 * sc, 46 * sc + Math.sin(T * 10 + e.wob) * 5, K.glow, .75);
+  if (K.fly && !paused && parts.length < 320 && Math.random() < .5) parts.push({ x: e.x + rnd(-9, 9), y: y - 44 + rnd(-8, 8), vx: rnd(-16, 16), vy: rnd(-90, -40), life: .45, max: .45, size: rnd(3, 6), col: Math.random() < .5 ? '#ffb04a' : '#ff6a1c', soft: true, a: .8 });
   if (!foeDraw(e.spr, A[0], col, row, e.x, y, sc, w)) circ(e.x, y - 20, e.r, '#c9c2ae');
   if (e.flash > 0) { ctx.globalCompositeOperation = 'lighter'; foeDraw(e.spr, A[0], col, row, e.x, y, sc, w); foeDraw(e.spr, A[0], col, row, e.x, y, sc, w); ctx.globalCompositeOperation = 'source-over'; }
   if (K.ai === 'shield' && e.stun <= 0 && (e.st === 'chase' || e.st === 'idle') && e.aggro) { ctx.strokeStyle = 'rgba(160,200,255,.75)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(e.x, e.y - 30, 34, 26, 0, e.face - 1.05, e.face + 1.05); ctx.stroke(); }
@@ -1531,7 +1548,7 @@ let sel = null, confirmReset = false, invTab = 'eq';
 function openMenu(tab) { if (!started || H.dead || !$('result').hidden || !$('intro').hidden) return; paused = true; sel = null; confirmReset = false; invTab = tab; sfx.open(); $('levels').hidden = true; $('inv').hidden = false; $('inv').scrollTop = 0; drawInv(); }
 function openInv() { openMenu(H.tp > 0 && !H.bag.some(isUpgrade) ? 'held' : 'eq'); }
 function closeInv() { $('inv').hidden = true; hudDirty = true; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; save(); if (running) paused = false; else showLevels(); }
-function applyOpt() { $('app').classList.toggle('left', !!opt.left); $('fps').hidden = !opt.fps; resize(); loopsRefresh(); }
+function applyOpt() { $('app').classList.toggle('left', !!opt.left); $('fps').hidden = !opt.fps; resize(); loopsRefresh(); if (figKNow && figKNow !== figK()) reloadFigs(); }
 function drawInv() {
   const W = $('invin'), ups = H.bag.filter(isUpgrade).length, tb = (k, n, badge) => '<button class="tab' + (invTab === k ? ' on' : '') + '" type="button" data-a="tab" data-k="' + k + '">' + n + (badge ? '<i>' + badge + '</i>' : '') + '</button>';
   let h = '<div class="ihead"><h2>' + (running ? 'Pause' : 'Menü') + '</h2><button class="x" type="button" data-a="close" aria-label="Schließen">✕</button></div>';

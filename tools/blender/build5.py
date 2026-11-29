@@ -159,12 +159,16 @@ if 'hero' in what:
     have = [an for an in HERO if all(os.path.exists(os.path.join(LAY, 'K_%s_%s' % (l, an), 'r0_c0.png')) for l in 'BHP')]
     meta['ppm'] = HPPM; meta['ay'] = round(0.9 * math.cos(math.radians(50)) * HPPM, 1)
     HC = 8; hinfo = {}
+    ONE = {'die': 2}                       # nur diese Zeile (Blickrichtung) ablegen
+    ONLY = os.environ.get('ONLY', '').split(',') if os.environ.get('ONLY') else None
+    def rows_of(img, an, cell): return img[ONE[an] * cell:(ONE[an] + 1) * cell] if an in ONE else img
     for an in have:
-        cell = HERO[an][1]; H = load('K_H_' + an); P = load('K_P_' + an)
+        cell = HERO[an][1]; H = rows_of(load('K_H_' + an), an, cell); P = rows_of(load('K_P_' + an), an, cell)
         rows, cols, bx = boxes(np.maximum(H[..., 3], P[..., 3]), cell, 1); hinfo[an] = (H, P, bx); HC = max(HC, small_for(bx, 160))
     meta['hc'] = HC; mp = 0
     for an in have:
-        cell = HERO[an][1]; B = load('K_B_' + an)
+        if ONLY and an not in ONLY: continue
+        cell = HERO[an][1]; B = rows_of(load('K_B_' + an), an, cell)
         rows, cols, bx = boxes(B[..., 3], cell, 4); bc = small_for(bx, cell)
         meta['an'][an] = [cols, rows, cell, bc]
         sh, offs = pack(B, cell, bc, bx, rows, cols); meta['off']['hb_' + an] = offs
@@ -178,7 +182,7 @@ if 'hero' in what:
             hs, hoffs = pack(hd, cell, HC, hbx, rows, cols); parts.append(hs)
         meta['off']['hh_' + an] = hoffs
         total += save(finish(np.concatenate(parts, 0), False), 'hh_' + an)
-        meta['trk'][an] = track('K_B_' + an)
+        tk = track('K_B_' + an); meta['trk'][an] = tk[ONE[an] * cols:(ONE[an] + 1) * cols] if an in ONE else tk
         print('held', an, 'zelle', bc, flush=True)
     print('Held', round(mp, 1), 'MP je Satz, Helmfeld', HC)
 for kind in what:
