@@ -50,6 +50,12 @@ const mode = process.argv[2] || 'look';
         if (!t && !L.done) { t = r.aim(); bd = Math.hypot(t.x - H.x, t.y - H.y); if (t.d < 200) { let b2 = 1e9; for (const e of r.enemies) { const d = Math.hypot(e.x - H.x, e.y - H.y); if (d < b2) { b2 = d; t = e; bd = d; } } } }
         ['KeyW', 'KeyA', 'KeyS', 'KeyD'].forEach(c => set(c, false));
         if (t && bd > 55) { const dx = t.x - H.x, dy = t.y - H.y; if (dx > 15) set('KeyD', 1); if (dx < -15) set('KeyA', 1); if (dy > 15) set('KeyS', 1); if (dy < -15) set('KeyW', 1); }
+        if (H.hp < H.maxHp * .45) { set('KeyG', 1); set('KeyG', 0); }
+        // Warnzeichen ausweichen: Kreise und Kegel von Gegnern, die gerade ausholen, und Einschläge
+        let danger = null;
+        for (const e of r.enemies) { const tl = e.tele; if (!tl || e.st !== 'wind' || e.t > .45) continue; const cx = tl.type === 'circle' && !tl.self ? tl.x : e.x, cy = tl.type === 'circle' && !tl.self ? tl.y : e.y, rr = tl.type === 'circle' ? tl.r : tl.type === 'cone' ? tl.r : tl.type === 'line' ? 0 : 0; if (rr && Math.hypot(H.x - cx, H.y - cy) < rr + 20) danger = { x: cx, y: cy }; }
+        for (const z of r.zones) if (z.t < .5 && Math.hypot(H.x - z.x, H.y - z.y) < z.r + 20) danger = z;
+        if (danger) { ['KeyW', 'KeyA', 'KeyS', 'KeyD'].forEach(c => set(c, false)); const dx = H.x - danger.x, dy = H.y - danger.y; if (dx > 0) set('KeyD', 1); else set('KeyA', 1); if (dy > 0) set('KeyS', 1); else set('KeyW', 1); set('ShiftLeft', 1); set('ShiftLeft', 0); }
         set('Space', 1);
         if (Math.random() < .08) { const c = ['KeyE', 'KeyQ', 'KeyR', 'KeyF'][Math.random() * 4 | 0]; set(c, 1); set(c, 0); }
         const tb = document.querySelector('.toast button'); if (tb) tb.click();
