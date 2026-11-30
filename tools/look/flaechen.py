@@ -1,0 +1,24 @@
+"""Erzeugt Boden- und Mauerbild für den düsteren Look aus freien Oberflächen (Poly Haven, CC0).
+Die Bilder kacheln nahtlos; das Relief wird aus der Normalenkarte mit schrägem Licht eingerechnet.
+Aufruf: python3 flaechen.py <arbeitsordner> <ziel-assets>"""
+import sys, os
+import numpy as np
+from PIL import Image
+W, OUT = sys.argv[1], sys.argv[2]
+def lade(tex, f, size):
+    return np.asarray(Image.open(os.path.join(W, 'tex', tex, f)).convert('RGB').resize((size, size), Image.LANCZOS)).astype(np.float32) / 255
+def flaeche(tex, rep, tint, hell, relief, sat=.8, size=1024):
+    s = size // rep * 2 if size % rep else size // rep        # eine Wiederholung in voller Auflösung, danach gekachelt und verkleinert
+    s = 1024
+    d = lade(tex, 'Diffuse.jpg', s); ao = lade(tex, 'AO.jpg', s)[..., :1]; n = lade(tex, 'nor_gl.jpg', s) * 2 - 1
+    L = np.array([-.55, .45, .7]); L /= np.linalg.norm(L)               # Licht von links oben, flach: Fugen und Kanten treten hervor
+    sh = np.clip((n * L).sum(axis=2, keepdims=True), 0, 1); sh = .45 + (sh / L[2]) * .55; sh = 1 + (sh - 1) * relief
+    c = d * (ao ** 1.3) * sh; g = c.mean(axis=2, keepdims=True); c = g + (c - g) * sat
+    c = c * np.array(tint) * hell
+    t = np.tile(c, (rep, rep, 1)); im = Image.fromarray((np.clip(t, 0, 1) * 255).astype(np.uint8)).resize((size, size), Image.LANCZOS)
+    return im
+# Boden: 3 Wiederholungen auf 320 Welt-Einheiten (etwa 6,7 m): große Platten, dunkel und kühl
+flaeche('medieval_blocks_03', 3, (.95, .95, 1.0), 1.55, 1.4, .7).save(os.path.join(OUT, 'df7.jpg'), quality=88)
+# Mauer: 2 Wiederholungen auf 192 Einheiten (4 m)
+flaeche('castle_wall_slates', 2, (.95, .93, .95), 2.3, 1.3).save(os.path.join(OUT, 'dw7.jpg'), quality=88)
+print('ok', [(f, os.path.getsize(os.path.join(OUT, f)) // 1024) for f in ('df7.jpg', 'dw7.jpg')])

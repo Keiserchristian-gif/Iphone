@@ -561,7 +561,9 @@ const THEMES = [
   { n: 'Eisgewölbe', dust: '#e6eef5', voidc: '#04070b', cap: '#3c5468', capHi: '#7fa2bd', wall: 3, dark: .42, warm: 0, torch: 't_torchb', lc: '#6fb8ff', pil: 'd_ice', deco: ['d_ice', 'd_statue', 'd_rubble', 'd_sarc'] },
   { n: 'Sumpf', dust: '#5d6a44', voidc: '#050805', cap: '#27301f', capHi: '#46553a', wall: 4, dark: .46, warm: .06, torch: 't_torch', lc: '#ff9a3c', pil: 'd_pillar', deco: ['d_shroom', 'd_rubble', 'd_shroom', 'd_statue'], amb: 2 },
   { n: 'Wüstengrab', dust: '#c9a86a', voidc: '#0a0704', cap: '#5a4526', capHi: '#8f7444', wall: 5, dark: .36, warm: .16, torch: 't_torch', lc: '#ffae4c', pil: 'd_obelisk', deco: ['d_sarc', 'd_statue', 'd_obelisk', 'd_rubble'], amb: 1 },
-  { n: 'Schattenreich', dust: '#6a5a8a', voidc: '#030207', cap: '#1a1626', capHi: '#3a2f55', wall: 6, dark: .56, warm: 0, torch: 't_torchb', lc: '#8f9aff', pil: 'd_obelisk', deco: ['d_obelisk', 'd_statue', 'd_rubble', 'd_sarc'], amb: 4 }
+  { n: 'Schattenreich', dust: '#6a5a8a', voidc: '#030207', cap: '#1a1626', capHi: '#3a2f55', wall: 6, dark: .56, warm: 0, torch: 't_torchb', lc: '#8f9aff', pil: 'd_obelisk', deco: ['d_obelisk', 'd_statue', 'd_rubble', 'd_sarc'], amb: 4 },
+  /* Test neuer Look: Nacht, nasser Stein, Fackeln, Nebel, Schlagschatten */
+  { n: 'Ruine bei Nacht', dust: '#8a8c98', voidc: '#030406', cap: '#2e3038', capHi: '#666a78', wall: 7, dark: .5, warm: .05, torch: 't_torch', lc: '#ff8a2c', pil: 'n_pillar', deco: ['n_statue', 'n_stump', 'n_boulder', 'n_crate', 'n_stump'], amb: 4, look: 1 }
 ];
 const ACTS = [[0, 'Akt I · Die Grenzmark'], [8, 'Akt II · Das Schwarzwassermoor'], [16, 'Akt III · Die Sonnengräber'], [24, 'Akt IV · Die Frostlande'], [31, 'Akt V · Das Schattenreich']];
 const LAYS = ['schlange', 'kreuz', 'ring', 'spirale', 'pfad'];
@@ -577,7 +579,7 @@ const BOSS = { x: 0, y: 0, r: 330 };
 /* rooms = Räume nach dem Eingang, der letzte ist der Bossraum. bs = Stärke des Bosses. side = Schatzkammern. */
 /* Jeder Dungeon: rooms = Räume nach dem Eingang (der letzte ist der Bossraum), side = Schatzkammern, pool = Gegnerarten, bs = Stärke des Bosses */
 const LEVELS = [
-  { n: 'Verfallener Burghof', b: 0, lv: 1, rooms: 6, side: 1, bs: .7, pool: ['runner', 'runner', 'skel', 'ghoul'], boss: { n: 'Hauptmann Rask', spr: 'skel', vs: 1.8, kit: ['cleave', 'slam'], sum: 'runner', w: ['w_axe3', 'axe', 1.15] } },
+  { n: 'Verfallener Burghof', b: 8, z: 0, lv: 1, rooms: 6, side: 1, bs: .7, pool: ['runner', 'runner', 'skel', 'ghoul'], boss: { n: 'Hauptmann Rask', spr: 'skel', vs: 1.8, kit: ['cleave', 'slam'], sum: 'runner', w: ['w_axe3', 'axe', 1.15] } },
   { n: 'Gruft der Ahnen', b: 1, lv: 3, rooms: 7, side: 1, bs: .85, pool: ['skel', 'runner', 'archer', 'ghoul', 'skel'], mini: { n: 'Grabräuber Venn', kind: 'archer' }, boss: { n: 'Gruftwächter Morrak', spr: 'dknight', vs: 1.7, kit: ['cleave', 'charge', 'slam'], sum: 'skel', w: ['w_sword3', 'sword', 1.15] } },
   { n: 'Wurzelhöhlen', b: 2, lv: 5, rooms: 7, side: 2, bs: 1, pool: ['slime', 'ghoul', 'ghoul', 'archer', 'slime'], mini: { n: 'Rudelführer Krax', kind: 'ghoul' }, boss: { n: 'Schlächter Grumm', spr: 'ogre', vs: 1.35, kit: ['slam', 'charge', 'meteor'], sum: 'ghoul', w: ['w_cleaver', 'axe', 1.5] } },
   { n: 'Katakomben von Eisenfurt', b: 1, lv: 8, rooms: 8, side: 2, bs: 1.1, pool: ['skel', 'necro', 'dknight', 'runner', 'archer'], mini: { n: 'Kerkermeister Dolch', kind: 'dknight' }, boss: { n: 'Knochenfürst Vharas', spr: 'necro', vs: 1.7, kit: ['nova', 'summon', 'meteor'], sum: 'skel', w: ['w_nstaff', 'staff', 1.1] } },
@@ -645,7 +647,7 @@ const KIND = {
   dieb: { n: 'Beutedieb', spr: 'ghoul3', r: 14, sp: 205, hp: 4, dmg: 0, ai: 'flee', die: 'ghoul', blood: '#f2c94c', glow: '#f2c94c', cost: 99, xp: 3, runRate: 1.8 },
   boss: { n: 'Boss', spr: 'skel', r: 34, sp: 90, hp: 22, dmg: 1.9, ai: 'boss', heavy: 1 }
 };
-const zoneAt = () => LV ? LV.def.b : 0;
+const zoneOf = d => d.z === undefined ? d.b : d.z, zoneAt = () => LV ? zoneOf(LV.def) : 0;
 const levelAt = () => LV ? LV.def.lv : 1;
 
 /* ---------- Zustand ---------- */
@@ -1663,7 +1665,7 @@ function startLevel(i) {
   wantTheme(def.b);
   LV.total = enemies.length; BOSS.x = LV.end.x; BOSS.y = LV.end.y; boss.alive = true;
   const ms = Math.min(168 / Math.max(1, x1 - x0), 216 / Math.max(1, y1 - y0)); LV.mm = { s: ms, ox: 96 - (x0 + x1) / 2 * ms, oy: 120 - (y0 + y1) / 2 * ms };
-  H.x = 0; H.y = 120; H.face = -Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = def.b; H.combo = 0; for (const k in H.cd) H.cd[k] = 0; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.pots = 3; H.potT = 0; H.deadT = 0; if (H.buff) { H.buff = null; recalc(); H.hp = H.maxHp; } H.defCd = 0; H.hideT = 0; H.poisonT = 0; H.critNext = false; fzones = []; beams = []; htraps = [];
+  H.x = 0; H.y = 120; H.face = -Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = zoneOf(def); H.combo = 0; for (const k in H.cd) H.cd[k] = 0; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.pots = 3; H.potT = 0; H.deadT = 0; if (H.buff) { H.buff = null; recalc(); H.hp = H.maxHp; } H.defCd = 0; H.hideT = 0; H.poisonT = 0; H.critNext = false; fzones = []; beams = []; htraps = [];
   cam.x = H.x; cam.y = H.y; $('bossbar').hidden = true; hudDirty = true;
 }
 /* Punkt auf dem Hauptweg ein Stück voraus und die Wegstrecke bis zum nächsten Ziel */
@@ -1966,11 +1968,12 @@ const PDEF = {
   d_pillar: { w: 84, py: .93, solid: 28, tall: 1, sh: 46 }, d_brazier: { w: 62, py: .95, solid: 20, light: 1, ly: 72, lr: 120, sh: 30 }, d_sarc: { w: 150, py: .85, sh: 70, posts: [[-30, -66, 36], [30, -34, 36]] }, d_bones: { w: 58, flat: 1 }, fd_blood: { w: 92, flat: 1 }, fd_rune: { w: 230, flat: 1 }, fd_crack: { w: 130, flat: 1 }, fd_puddle: { w: 120, flat: 1 }, fd_debris: { w: 104, flat: 1 }, fd_coins: { w: 64, flat: 1 },
   d_chest: { w: 78, py: .9, solid: 26, sh: 40 }, d_chest_open: { w: 84, py: .9, solid: 26, sh: 40 },
   d_stalag: { w: 110, py: .9, solid: 36, tall: 1, sh: 56 }, d_ice: { w: 110, py: .92, solid: 36, tall: 1, sh: 50, light: 1, lc: '#7fc4ff', ly: 60, lr: 110, la: .4 }, d_obelisk: { w: 72, py: .94, solid: 24, tall: 1, sh: 40, light: 1, lc: '#ff6a2c', ly: 60, lr: 90, la: .4 },
+  n_pillar: { w: 86, py: .84, solid: 30, tall: 1, sh: 40 }, n_stump: { w: 112, py: .54, solid: 40, sh: 52 }, n_crate: { w: 80, py: .66, solid: 30, sh: 40 }, n_statue: { w: 116, py: .66, solid: 40, tall: 1, sh: 54 }, n_boulder: { w: 128, py: .73, solid: 52, sh: 62 },
   d_statue: { w: 92, py: .95, solid: 30, tall: 1, sh: 46 }, d_shroom: { w: 100, py: .92, solid: 24, sh: 44, light: 1, lc: '#4fe0c0', ly: 50, lr: 110, la: .45 }, d_rubble: { w: 130, py: .86, solid: 42, sh: 60 }
 };
 const TORCH = { t_torch: [20, 8, 80], t_torchb: [30, 14, 74], t_banner: [44, 14, 0] };   // Breite, Abstand zum Boden, Höhe der Flamme
 const WALL = [];
-const IMGS = ['fx_boom', 'fx_frost', 'fx_arcane', 'fx_meteor', 'fx_poison', 'fx_light', 'fx_shock', 'fx_shadow', 'w_bow0', 'w_bow1', 'w_bow2', 'w_bow3', 'w_dagger0', 'w_dagger1', 'w_dagger2', 'w_dagger3', 'w_club', 'w_nstaff', 'w_cleaver', 'w_bow', 'trap0', 'trap1', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_ruestung', 'i_helm', 'i_ring', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure', 't_torch', 't_torchb', 't_banner']);
+const IMGS = ['n_pillar', 'n_stump', 'n_crate', 'n_statue', 'n_boulder', 'fx_boom', 'fx_frost', 'fx_arcane', 'fx_meteor', 'fx_poison', 'fx_light', 'fx_shock', 'fx_shadow', 'w_bow0', 'w_bow1', 'w_bow2', 'w_bow3', 'w_dagger0', 'w_dagger1', 'w_dagger2', 'w_dagger3', 'w_club', 'w_nstaff', 'w_cleaver', 'w_bow', 'trap0', 'trap1', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_ruestung', 'i_helm', 'i_ring', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure', 't_torch', 't_torchb', 't_banner']);
 let assetsReady = false, dirtDecal = null;
 /* lädt ein Bild; schlägt das fehl (Funkloch, Speicherwechsel), wird es noch dreimal versucht */
 function loadImg(src) { const u = ver(src); return new Promise(res => { let n = 0; const go = () => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { if (++n > 3) res(null); else setTimeout(go, [0, 500, 1500, 3500][n]); }; i.src = u; }; go(); }); }
@@ -2093,7 +2096,7 @@ function drawDoll() {
   heroDraw(c, 'idle', Math.floor(t * 4) % HAN.idle[0], Math.floor(t / 1.1) % 8, W / 2, fy, 1.5 * 120 / LAY.ppm * k);
 }
 /* Boden und Mauern werden erst geladen, wenn ein Dungeon sie braucht */
-const GF = ['sg0', 'df0', 'df1', 'df2', 'df3', 'df4', 'df5', 'df6'], WF = ['dw0', 'dw1', 'dw2', 'dw3', 'dw4', 'dw5', 'dw6'], THP = {};
+const GF = ['sg0', 'df0', 'df1', 'df2', 'df3', 'df4', 'df5', 'df6', 'df7'], WF = ['dw0', 'dw1', 'dw2', 'dw3', 'dw4', 'dw5', 'dw6', 'dw7'], THP = {};
 function wantTheme(b) {
   if (THP[b]) return THP[b]; const w = THEMES[b].wall;
   return THP[b] = Promise.all([GND[b] ? 0 : loadImg(AS + GF[b] + '.jpg').then(img => { GND[b] = img; }), WALL[w] ? 0 : loadImg(AS + WF[w] + '.jpg').then(img => { WALL[w] = img; })]).then(() => { if (!GND[b] || !WALL[w]) delete THP[b]; });
@@ -2112,12 +2115,26 @@ const glowSpr = {};
 function glowImg(col) { let c = glowSpr[col]; if (!c) { c = glowSpr[col] = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'), g = x.createRadialGradient(48, 48, 0, 48, 48, 48); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 96, 96); } return c; }
 function glow(x, y, r, col, a) { ctx.globalAlpha = a; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glowImg(col), x - r, y - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
 let shImg = null, vig = null;
+let castI = null;
+function castImg() {
+  if (!castI) { castI = document.createElement('canvas'); castI.width = 128; castI.height = 40; const c = castI.getContext('2d'); let g = c.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(2,3,6,.95)'); g.addColorStop(.35, 'rgba(2,3,6,.7)'); g.addColorStop(1, 'rgba(2,3,6,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 40);
+    c.globalCompositeOperation = 'destination-in'; g = c.createLinearGradient(0, 0, 0, 40); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.3, 'rgba(0,0,0,1)'); g.addColorStop(.7, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 40); }
+  return castI;
+}
+function castShadow(LT, x, y, r, tall, one) {
+  /* nur die zwei nächsten Lichter zählen: sonst heben sich die Schatten gegenseitig auf */
+  let a0 = null, d0 = 1e9, a1 = null, d1 = 1e9;
+  for (const l of LT) { const d = Math.hypot(x - l[0], y - l[1]); if (d > 440 || d < 10) continue; if (d < d0) { a1 = a0; d1 = d0; a0 = l; d0 = d; } else if (d < d1) { a1 = l; d1 = d; } }
+  for (const [l, d, w] of one ? [[a0, d0, 1]] : [[a0, d0, 1], [a1, d1, .55]]) { if (!l) continue;
+    const len = Math.min(r * 7, r * (2.2 + d / 55)) * (tall || 1); ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(y - l[1], x - l[0])); ctx.globalAlpha = Math.min(.92, (1 - d / 440) * 1.5) * w; ctx.drawImage(castImg(), -r * .5, -r * .6, len + r * .5, r * 1.2); ctx.restore(); }
+  ctx.globalAlpha = 1; shadow(x, y, r, a0 ? .55 : .9);
+}
 function shadow(x, y, r, a) {
   if (!shImg) { shImg = document.createElement('canvas'); shImg.width = shImg.height = 64; const c = shImg.getContext('2d'), g = c.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(10,14,6,.75)'); g.addColorStop(.6, 'rgba(10,14,6,.5)'); g.addColorStop(1, 'rgba(10,14,6,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
   ctx.save(); ctx.translate(x + r * .7, y + r * .2); ctx.rotate(.3); ctx.scale(1.15, .42); ctx.globalAlpha = a === undefined ? .9 : a; ctx.drawImage(shImg, -r * 1.5, -r * 1.5, r * 3, r * 3); ctx.restore(); ctx.globalAlpha = 1;
 }
 /* schwebende Teilchen je Schauplatz: Pollen, Staub, Sporen, Glut, Schnee */
-const MOTE = [['#fff2c0', 0, -6, .55], ['#d8c8a0', 0, -4, .35], ['#6fe8c8', 0, -8, .6], ['#ff9a4c', 0, -38, .85], ['#e8f4ff', 8, 34, .75], ['#b8e06a', 0, -7, .5], ['#f0d8a0', 14, 3, .5], ['#b48cff', 0, -12, .7]];
+const MOTE = [['#fff2c0', 0, -6, .55], ['#d8c8a0', 0, -4, .35], ['#6fe8c8', 0, -8, .6], ['#ff9a4c', 0, -38, .85], ['#e8f4ff', 8, 34, .75], ['#b8e06a', 0, -7, .5], ['#f0d8a0', 14, 3, .5], ['#b48cff', 0, -12, .7], ['#ffb060', 4, -22, .75]];
 let motes = [], moteX = 0, moteY = 0, frameDt = 0;
 function drawMotes() {
   const n = [0, 18, 34, 48][opt.gfx] || 0, m = MOTE[LV.def.b], dx = (cam.x - moteX) * view.s, dy = (cam.y - moteY) * view.s; moteX = cam.x; moteY = cam.y;
@@ -2147,8 +2164,8 @@ function aoImgs() { if (!aoC) aoC = [[0, 0, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [
 
 /* ---------- Zeichnen ---------- */
 const FONT = 'ui-rounded, system-ui, sans-serif';
-const GFALL = ['#5c7a34', '#2a2c1e', '#96562a', '#97aab8', '#3a2828', '#3a4a2a', '#b89a5e', '#2a2238'];
-let darkNow = .2, warmNow = .2, LMC = null, LMX = null;
+const GFALL = ['#5c7a34', '#2a2c1e', '#96562a', '#97aab8', '#3a2828', '#3a4a2a', '#b89a5e', '#2a2238', '#3a3b40'];
+let darkNow = .2, warmNow = .2, LMC = null, LMX = null, FGC = null, FGX = null;
 function drawProp(p) {
   const d = PDEF[p.n], k = p.k || 1, w = d.w * k, s = SPR[p.n];
   let al = 1;
@@ -2296,9 +2313,12 @@ function render() {
   drawHeroFx();
   /* alles, was steht, nach Tiefe sortiert */
   const list = [];
-  for (const o of LV.props) { if (o.x < cam.x - hw - 170 || o.x > cam.x + hw + 170 || o.y < cam.y - hh - 40 || o.y > cam.y + hh + 330) continue; const d = PDEF[o.n]; if (d.flat) continue; list.push(o); if (d.sh) shadow(o.x, o.y - 4, d.sh * (o.k || 1), .8); }
-  for (const e of enemies) { shadow(e.x, e.y, e.r * 1.5 * (e.K.fly ? .7 : 1)); list.push(e); }
-  if (!H.dead) shadow(H.x, H.y, 22); list.push(H);
+  /* neuer Look: Lichtquellen im Blickfeld sammeln, alles wirft Schlagschatten von ihnen weg */
+  const LT = th.look && opt.gfx > 0 ? [] : null;
+  if (LT) { for (const t of LV.torches) if (!t.n && Math.abs(t.x - cam.x) < hw + 480 && Math.abs(t.y - cam.y) < hh + 480) LT.push([t.x, t.y + 26]); for (const o of LV.props) { const d = PDEF[o.n]; if (d.light && Math.abs(o.x - cam.x) < hw + 480 && Math.abs(o.y - cam.y) < hh + 480) LT.push([o.x, o.y]); } }
+  for (const o of LV.props) { if (o.x < cam.x - hw - 170 || o.x > cam.x + hw + 170 || o.y < cam.y - hh - 40 || o.y > cam.y + hh + 330) continue; const d = PDEF[o.n]; if (d.flat) continue; list.push(o); if (d.sh) { if (LT) castShadow(LT, o.x, o.y - 4, d.sh * (o.k || 1) * .72, d.tall ? 1.35 : 1, 1); else shadow(o.x, o.y - 4, d.sh * (o.k || 1), .8); } }
+  for (const e of enemies) { if (LT) castShadow(LT, e.x, e.y, e.r * 1.35 * (e.K.fly ? .7 : 1), e.kind === 'boss' ? 1.2 : 1, e.kind !== 'boss'); else shadow(e.x, e.y, e.r * 1.5 * (e.K.fly ? .7 : 1)); list.push(e); }
+  if (!H.dead) { if (LT) castShadow(LT, H.x, H.y, 21); else shadow(H.x, H.y, 22); } list.push(H);
   for (const e of enemies) drawTele(e);
   /* Beute */
   for (const l of loot) {
@@ -2342,18 +2362,29 @@ function render() {
     /* Lichtkarte in kleiner Auflösung: dunkler Grund, jede Lichtquelle hell hineingemalt, dann über das Bild multipliziert.
        So liegt alles außerhalb von Fackeln, Feuern, Zaubern und dem Schein des Helden wirklich im Dunkeln. */
     const Q = 6, lw = Math.ceil(W / Q), lh = Math.ceil(Hh / Q); if (!LMC) { LMC = document.createElement('canvas'); LMX = LMC.getContext('2d'); } if (LMC.width !== lw || LMC.height !== lh) { LMC.width = lw; LMC.height = lh; }
-    const L = LMX, amb = Math.round(clamp(1 - darkNow * 1.5, .12, .8) * 255); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.fillStyle = 'rgb(' + Math.round(amb * .84) + ',' + Math.round(amb * .9) + ',' + Math.min(255, Math.round(amb * 1.14)) + ')'; L.fillRect(0, 0, lw, lh);
+    const L = LMX, amb = Math.round(clamp(1 - darkNow * 1.5, .12, .8) * 255); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.fillStyle = th.look ? 'rgb(' + Math.round(amb * .62) + ',' + Math.round(amb * .82) + ',' + Math.min(255, Math.round(amb * 1.5)) + ')' : 'rgb(' + Math.round(amb * .84) + ',' + Math.round(amb * .9) + ',' + Math.min(255, Math.round(amb * 1.14)) + ')'; L.fillRect(0, 0, lw, lh);
     L.globalCompositeOperation = 'lighter';
     const lit = (wx, wy, rad, col, al) => { const x = (W / 2 + (wx - cam.x) * S + sx) / Q, y = (Hh / 2 + (wy - cam.y) * S + sy) / Q, rr = rad * S / Q; if (x < -rr || y < -rr || x > lw + rr || y > lh + rr) return; L.globalAlpha = al; L.drawImage(glowImg(col), x - rr, y - rr, rr * 2, rr * 2); };
-    lit(H.x, H.y - 20, 470, '#ffe6bc', .95); lit(H.x, H.y - 20, 250, '#ffffff', .55);
-    for (const t of LV.torches) if (!t.n && (!t.rc || t.rc.seen)) lit(t.x, t.y + 40, 340 + Math.sin(T * 9 + t.x) * 16, th.lc, .85);
-    for (const o of LV.props) { const d = PDEF[o.n]; if (!d.light || (o.rc && !o.rc.seen)) continue; lit(o.x, o.y - 20, (d.lr || 150) * 2.2, d.lc || '#ff9a3c', .8); }
+    if (th.look) { lit(H.x, H.y - 20, 390, '#ffdcae', .7); lit(H.x, H.y - 20, 210, '#ffffff', .4); } else { lit(H.x, H.y - 20, 470, '#ffe6bc', .95); lit(H.x, H.y - 20, 250, '#ffffff', .55); }
+    for (const t of LV.torches) if (!t.n && (!t.rc || t.rc.seen)) lit(t.x, t.y + 40, th.look ? 430 + Math.sin(T * 9 + t.x) * 26 + Math.sin(T * 23 + t.x) * 12 : 340 + Math.sin(T * 9 + t.x) * 16, th.lc, th.look ? 1 : .85);
+    for (const o of LV.props) { const d = PDEF[o.n]; if (!d.light || (o.rc && !o.rc.seen)) continue; lit(o.x, o.y - 20, (d.lr || 150) * (th.look ? 2.9 + Math.sin(T * 8 + o.x) * .16 : 2.2), d.lc || '#ff9a3c', th.look ? 1 : .8); }
     for (const q of shots) lit(q.x, q.y, 130, q.col || '#ffd9a0', .6);
     for (const hz of hazards) lit(hz.x, hz.y, hz.r * 1.9, HZC[hz.type][1], .5);
     for (const f of fzones) lit(f.x, f.y, f.r * 1.7, f.col, .5);
     for (const f of fx) if (f.d <= 0 && f.w > 90) lit(f.x, f.y, f.w * .85, f.tint || FXC[f.n] || '#ffd9a0', .55 * clamp(f.life / f.max, 0, 1));
     for (const e of enemies) if (!e.dead && (e.K.glow || e.kind === 'boss' || e.elite)) lit(e.x, e.y - 20, e.kind === 'boss' ? 280 : 130, e.K.glow || (e.affix ? AFFIX[e.affix].c : '#ff5a2c'), .5);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(LMC, 0, 0, W, Hh); ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(D, 0, 0, D, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(LMC, 0, 0, W, Hh); ctx.globalCompositeOperation = 'source-over';
+    if (th.look) {
+      /* Nebel: Schwaden in kleiner Auflösung malen, mit dem Lichtbild einfärben (leuchten also nur im Schein der Feuer) und einmal über das Bild legen */
+      if (!FGC) { FGC = document.createElement('canvas'); FGX = FGC.getContext('2d'); } if (FGC.width !== lw || FGC.height !== lh) { FGC.width = lw; FGC.height = lh; }
+      const F = FGX, G = 360, fi = glowImg('#aebcd8'); F.globalCompositeOperation = 'source-over'; F.globalAlpha = 1; F.fillStyle = '#000'; F.fillRect(0, 0, lw, lh); F.globalCompositeOperation = 'lighter';
+      for (let gy = Math.floor((cam.y - hh - G) / G); gy <= (cam.y + hh + G) / G; gy++) for (let gx = Math.floor((cam.x - hw - G) / G); gx <= (cam.x + hw + G) / G; gx++) {
+        const h1 = hash(gx * 3 + 1, gy * 5 + 2), h2 = hash(gx + 9, gy - 4), wx = gx * G + h1 * G + Math.sin(T * .12 + h2 * 9) * 110, wy = gy * G + h2 * G + Math.cos(T * .09 + h1 * 7) * 60, rr = (240 + h1 * 180) * S / Q;
+        F.globalAlpha = .12 + .06 * Math.sin(T * .28 + h1 * 6); F.drawImage(fi, (W / 2 + (wx - cam.x) * S + sx) / Q - rr, (Hh / 2 + (wy - cam.y) * S + sy) / Q - rr * .55, rr * 2, rr * 1.1); }
+      F.globalAlpha = 1; F.globalCompositeOperation = 'multiply'; F.drawImage(LMC, 0, 0);
+      ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(FGC, 0, 0, W, Hh); ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.setTransform(D, 0, 0, D, 0, 0);
   }
   ctx.globalAlpha = Math.min(.95, darkNow * (lmOn ? .5 : 1.3)); ctx.drawImage(vigImg(), hx - big * .8, hy - big * .8, big * 1.6, big * 1.6); ctx.globalAlpha = 1;
   if (!th.out && opt.gfx > 0) {   // Fackeln und Feuerschalen leuchten durch das Dunkel
