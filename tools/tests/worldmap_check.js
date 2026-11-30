@@ -1,0 +1,23 @@
+const { chromium } = require('playwright');
+const fs = require('fs'), http = require('http'), path = require('path');
+const ROOT = '/home/user/Iphone/prototype';
+const wrap = () => '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body>' + fs.readFileSync(ROOT + '/spieltest.html', 'utf8') + '</body></html>';
+const MIME = { '.js': 'text/javascript', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.png': 'image/png' };
+const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(wrap()); } const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+(async () => {
+  await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
+  const b = await chromium.launch(); const errs = [];
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+  p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+  await p.goto('http://127.0.0.1:' + port + '/'); await p.waitForFunction(() => !document.getElementById('start').disabled);
+  await p.click('#start'); await p.waitForTimeout(400);
+  await p.evaluate(() => { const r = window.__rm; r.prog.max = +(new URLSearchParams(location.search).get('m') || 11); r.chooseCls('ritter'); });
+  await p.waitForTimeout(1200); await p.screenshot({ path: __dirname + '/wm_1.png' });
+  await p.tap('#wmTop [data-a="zoom"]'); await p.waitForTimeout(700); await p.screenshot({ path: __dirname + '/wm_2.png' });
+  await p.tap('.wn[data-i="20"]'); await p.waitForTimeout(700); await p.screenshot({ path: __dirname + '/wm_3.png' });
+  console.log('gesperrt:', await p.evaluate(() => document.getElementById('wmGo').disabled + ' | ' + document.getElementById('wmGo').textContent));
+  await p.tap('#wmTop [data-a="zoom"]'); await p.waitForTimeout(500); await p.tap('.wn.open'); await p.waitForTimeout(700); await p.screenshot({ path: __dirname + '/wm_4.png' });
+  await p.tap('#wmGo'); await p.waitForTimeout(1500);
+  console.log('im Dungeon:', await p.evaluate(() => ({ i: window.__rm.LV.i, levels: document.getElementById('levels').hidden })));
+  console.log('errors', errs); await b.close(); srv.close();
+})();
