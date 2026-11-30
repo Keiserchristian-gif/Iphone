@@ -1843,6 +1843,7 @@ function showLevels() {
   running = false; paused = true; for (const id of ['result', 'dead', 'inv', 'clsSel']) $(id).hidden = true; $('levels').hidden = false;
   const img = $('wmImg'); if (!img.getAttribute('src')) img.src = ver('assets/worldmap.jpg');
   wmSel = Math.min(prog.max, LEVELS.length - 1); drawWorld(); wmCenter(false); setTimeout(() => wmCenter(false), 60);
+  if (window.R3D && opt.gfx > 0) R3D.warm({ ver, cls: H.cls });
 }
 function enterLevel(i) {
   initAudio(); startLevel(i); running = true; wantSprites(); if (!(lookB && HB[lookB])) wantLook();
@@ -2106,7 +2107,15 @@ function wantTheme(b) {
   return THP[b] = Promise.all([GND[b] ? 0 : loadImg(AS + GF[b] + '.jpg').then(img => { GND[b] = img; }), WALL[w] ? 0 : loadImg(AS + WF[w] + '.jpg').then(img => { WALL[w] = img; })]).then(() => { if (!GND[b] || !WALL[w]) delete THP[b]; });
 }
 const SPRP = {};
-function wantSprites() { return IMGS.filter(n => !SPR[n] && !SPRP[n]).map(n => SPRP[n] = loadImg(AS + n + '.webp').then(img => { delete SPRP[n]; if (img) SPR[n] = { img, w: img.naturalWidth, h: img.naturalHeight }; })); }
+/* Effektbilder liegen auf schwarzem Grund und werden aufaddiert. Hier wird das Schwarz zu Durchsichtigkeit:
+   aufaddiert ergibt das exakt dasselbe Bild, es funktioniert aber auch über der 3D-Fläche (dort gäbe Schwarz einen dunklen Kasten). */
+const FXBLACK = { fx_arcane: 1, fx_bolt: 1, fx_boom: 1, fx_frost: 1, fx_hit: 1, fx_light: 1, fx_meteor: 1, fx_poison: 1, fx_ring: 1, fx_shadow: 1, fx_shock: 1, fx_slash: 1 };
+function fxAlpha(img) {
+  try { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const x = c.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, c.width, c.height), q = d.data;
+    for (let i = 0; i < q.length; i += 4) { const a = Math.max(q[i], q[i + 1], q[i + 2]); if (a > 0) { const k = 255 / a; q[i] = Math.min(255, q[i] * k); q[i + 1] = Math.min(255, q[i + 1] * k); q[i + 2] = Math.min(255, q[i + 2] * k); } q[i + 3] = a; }
+    x.putImageData(d, 0, 0); return c; } catch (e) { return img; }
+}
+function wantSprites() { return IMGS.filter(n => !SPR[n] && !SPRP[n]).map(n => SPRP[n] = loadImg(AS + n + '.webp').then(img => { delete SPRP[n]; if (img) SPR[n] = { img: FXBLACK[n] ? fxAlpha(img) : img, w: img.naturalWidth, h: img.naturalHeight }; })); }
 function loadAssets() {
   const jobs = wantSprites();
   jobs.push(wantTheme(LV ? LV.def.b : 0));
@@ -2189,10 +2198,10 @@ const base3 = s => SPRV[s] ? SPRV[s][0] : s;
 function heroAnim3() {
   if (H.dead) return ['die', clamp(H.deadT / .9, 0, 1), 0];
   if (H.leap) return ['leap', clamp(H.leap.t / H.leap.dur, 0, 1), 0];
-  if (H.act) return [H.act.n.slice(2), H.act.hold ? 1 : clamp(H.act.t / H.act.dur, 0, 1), 0];
+  if (H.act) { let an = H.act.n.slice(2); if (!HAN[an]) an = 'atk'; return [an, H.act.hold ? 1 : clamp(H.act.t / H.act.dur, 0, 1), 0]; }
   if (H.dashT > 0) return ['roll', clamp(1 - H.dashT / DASH_T, 0, 1), 0];
   if (H.blocking) return ['block', H.blockFx > 0 ? .55 : .3, 0];
-  if (H.atkAnim > 0) return [H.atkName.slice(2), clamp(1 - H.atkAnim / H.atkDur, 0, 1), 0];
+  if (H.atkAnim > 0) { let an = H.atkName.slice(2); if (!HAN[an]) an = 'atk'; return [an, clamp(1 - H.atkAnim / H.atkDur, 0, 1), 0]; }
   if (H.hitT > 0) return ['hit', clamp(1 - H.hitT / .28, 0, 1), 0];
   if (H.moving > .1) return ['run', H.walk * .12, 1];
   return ['idle', -1, 1];
@@ -2364,7 +2373,7 @@ function render() {
     const hs = heroAnim3(), fo = [];
     for (const e of enemies) { const A = foeAnim(e), Kd = e.K, w = e.w || Kd.w; fo.push({ key: e, spr: base3(e.spr), an: A[0], u: A[1], loop: A[2], x: e.x, y: e.y, face: e.st === 'wind' || e.st === 'act' ? e.aim || e.face : e.face, sc: (Kd.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, wtype: w ? w[1] : '', tint: SPRV[e.spr] ? SPRV[e.spr][1] : '', hov: Kd.fly ? 26 : 0 }); }
     for (const c of corpses) { if (c.t > 3.2) continue; const w = KIND[c.kind].w; fo.push({ key: c, spr: base3(c.spr), an: 'die', u: clamp(c.t / .6, 0, 1), loop: 0, x: c.x, y: c.y, face: c.face, sc: c.sc, wtype: '', tint: SPRV[c.spr] ? SPRV[c.spr][1] : '' }); }
-    R3D.frame({ W, H: Hh, S, cx: cam.x, cy: cam.y, sx, sy, q: [1, .6, .8, 1][opt.gfx] || 1, hero: { x: H.x, y: H.y, face: H.face, an: hs[0], u: hs[1], loop: hs[2], cls: H.cls, wtype: wtype(), alpha: H.dead && H.deadT > 4 ? 0 : 1 }, foes: fo });
+    R3D.frame({ W, H: Hh, S, cx: cam.x, cy: cam.y, sx, sy, gfx: opt.gfx, dt: frameDt, paused, hero: { x: H.x, y: H.y, face: H.face, an: hs[0], u: hs[1], loop: hs[2], cls: H.cls, wtype: wtype(), alpha: H.dead && H.deadT > 4 ? 0 : 1 }, foes: fo });
   }
   for (const s of shots) { if (s.arrow) { const a = Math.atan2(s.vy, s.vx); ctx.strokeStyle = '#3a2a18'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(s.x - Math.cos(a) * 26, s.y - 24 - Math.sin(a) * 26); ctx.lineTo(s.x, s.y - 24); ctx.stroke(); ctx.strokeStyle = s.col; ctx.lineWidth = 1.5; ctx.stroke(); circ(s.x, s.y - 24, 2.5, '#d8dde6'); continue; } glow(s.x, s.y - 20, s.r * 3.2, s.col, .8); circ(s.x, s.y - 20, s.r * .8, s.col); circ(s.x, s.y - 20, s.r * .4, '#ffffff'); }
   if (beams.length) drawBeams();
@@ -2704,7 +2713,7 @@ loadAssets().then(() => { const b = $('start'); b.disabled = false; b.textConten
 let last = 0, fpsA = 60, fpsT = 0, lowT = 0, audT = 0;
 function tick(ts) {
   const raw = (ts - last) / 1000 || 0, real = Math.min(.05, raw); last = ts; frameDt = paused ? 0 : real;
-  if (raw > 0 && raw < 1) fpsA += (1 / raw - fpsA) * .06; fpsT += real; if (opt.fps && fpsT > .5) { fpsT = 0; $('fps').textContent = Math.round(fpsA) + ' Bilder/s'; }
+  if (raw > 0 && raw < 1) fpsA += (1 / raw - fpsA) * .06; fpsT += real; if (opt.fps && fpsT > .5) { fpsT = 0; $('fps').textContent = Math.round(fpsA) + ' Bilder/s' + (window.R3D && R3D.on && R3D.info ? ' · 3D ' + R3D.info : ''); }
   audT += real; if (audT > .4) { audT = 0; sceneAudio(); }
   if (opt.gfx > 1 && running && !paused && fpsA < 36) { lowT += real; if (lowT > 5) { lowT = 0; opt.gfx--; applyOpt(); save(); toast('Grafik eine Stufe zurückgestellt, damit es flüssig läuft', 4000, '#f2b632', true); } } else lowT = 0;
   if (!view.w) resize();
