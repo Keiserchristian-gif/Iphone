@@ -1,0 +1,19 @@
+Sprecherzeilen des Trailers (erzeugt mit Text-zu-Sprache, Stimme "Gideon"), Datei zNN.mp3:
+00 Am Anfang ... stand eine Idee.
+01 Erste Skizzen. Erste Entwürfe.
+02 Dann ... der erste Prototyp.
+03 Stunden später erwacht er zum Leben!
+04 Aus einer Wiese ... wird eine Welt.
+05 Drei Tage. Achtunddreißig Dungeons. Vier Helden.
+06 Und das ... ist daraus geworden.
+07 Runenmark!
+08 Wähle deinen Helden!
+09 Der Ritter!
+10 Der Waldläufer!
+11 Der Magier!
+12 Der Schurke!
+13 Achtunddreißig Dungeons. Fünf Reiche. Eine Welt!
+14 Erkunde finstere Gewölbe, brennende Tempel und ewiges Eis!
+15 Finde legendäre Beute!
+16 Und stelle dich ... den Bossen!
+17 Runenmark. Spiele es ... jetzt!

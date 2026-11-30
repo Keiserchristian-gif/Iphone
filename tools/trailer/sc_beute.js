@@ -15,7 +15,7 @@ const { io } = require('./lib');
     if (st === 2 && t >= 1.75) { st = 3; await p.keyboard.up('KeyD'); }
     if (st === 3 && t >= 2.75) { st = 4; await p.evaluate(() => { const b = [...document.querySelectorAll('#stack .toast button')]; for (const x of b.reverse()) x.click(); }); }
     if (st === 4 && t >= 3.45) { st = 5; await p.evaluate(() => window.__rm.openMenu('eq')); }
-    await g.ov(l3('Finde legendäre Beute', 'Sechs Stufen · von Gewöhnlich bis Mythisch', io(t, 3.4, .3, .25)) + flash(Math.max(0, .5 - t * 4) + Math.max(0, .35 - Math.abs(t - 3.45) * 5)));
+    await g.ov(l3('Finde legendäre Beute', 'Sechs Stufen · von Gewöhnlich bis Mythisch', io(t, 3.4, .3, .25), true) + flash(Math.max(0, .5 - t * 4) + Math.max(0, .35 - Math.abs(t - 3.45) * 5)));
   });
   await R.done(); await g.close();
 })();

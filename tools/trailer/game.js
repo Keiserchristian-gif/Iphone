@@ -2,7 +2,7 @@
 const path = require('path');
 const { open } = require('./lib');
 const ROOT = path.resolve(__dirname, '../../prototype');
-const CSS = 'body.nohud #hud{display:none!important} body.cine #wmCard,body.cine #wmTop,body.cine #wmZoom{display:none!important} body.cine #wmScroll{right:0!important} body.cine #wmMap{width:100%!important;margin:0!important}';
+const CSS = 'body.nohud #hud{display:none!important} body.cine #wmCard,body.cine #wmTop,body.cine #wmZoom{display:none!important} body.cine #wmScroll{right:0!important} body.cine #wmMap{width:100%!important;margin:0!important} body.cine.hoch #wmMap{width:648px!important;margin:0 -54px!important} body.cine.hoch #wmPadT,body.cine.hoch #wmPadB{height:0!important}';
 async function start(opts = {}) {
   const g = await open(ROOT, Object.assign({ css: CSS }, opts)), p = g.p;
   await p.waitForFunction(() => !document.getElementById('start').disabled);
@@ -30,7 +30,7 @@ async function start(opts = {}) {
   return g;
 }
 // Einblendung unten links: großer Name, kleine Unterzeile
-const l3 = (b, i, a) => '<div class="l3" style="opacity:' + a.toFixed(3) + ';transform:translateX(' + ((1 - a) * -30).toFixed(1) + 'px)"><b>' + b + '</b><i>' + i + '</i></div>';
+const l3 = (b, i, a, tief) => '<div class="l3' + (tief ? ' tief' : '') + '" style="opacity:' + a.toFixed(3) + ';transform:translateX(' + ((1 - a) * -30).toFixed(1) + 'px)"><b>' + b + '</b><i>' + i + '</i></div>';
 const fade = a => a > 0 ? '<div class="fade" style="opacity:' + a.toFixed(3) + '"></div>' : '';
 const flash = a => a > 0 ? '<div class="flash" style="opacity:' + a.toFixed(3) + '"></div>' : '';
 module.exports = { start, l3, fade, flash, ROOT };

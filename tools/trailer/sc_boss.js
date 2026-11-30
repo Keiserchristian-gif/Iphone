@@ -15,7 +15,7 @@ const { io } = require('./lib');
     while (k < SEQ.length && t >= SEQ[k][0]) { await g.skill(SEQ[k][1]); k++; }
     if (!dead) await p.evaluate(f => { const b = window.__b, r = window.__rm; r.H.hp = r.H.maxHp; if (!b.dead) b.hp = Math.min(b.hp, Math.max(b.maxHp * .03, b.maxHp * f)); }, 1 - Math.max(0, t - .9) / 5.9);
     if (!dead && t >= 6.85) { dead = true; await p.evaluate(() => { window.__b.hp = 1; }); await g.skill('zorn'); }
-    await g.ov(l3('Stelle dich 38 Bossen', 'Jeder mit eigenen Angriffen', io(t - 1.6, 4.4, .3, .3)));
+    await g.ov(l3('Stelle dich 38 Bossen', 'Jeder mit eigenen Angriffen', io(t - 1.6, 4.4, .3, .3), true));
   });
   await p.keyboard.up('Space'); await R.done(); await g.close();
 })();

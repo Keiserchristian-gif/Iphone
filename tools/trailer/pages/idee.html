@@ -7,12 +7,13 @@
 <div class="vig"></div>
 <div class="l3" id="cap"><b>Die ersten Entwürfe</b><i>Stilproben · Tag 1</i></div>
 <div class="dark" id="dk"></div>
+<style>@media (max-aspect-ratio: 1/1) { #t1 { font-size: 38px !important; line-height: 1.25; } #m0 .bg { background-position: 58% center; } #m3 .bg { background-position: 70% center; } }</style>
 <div class="c" id="t1" style="top:42%;font-size:46px">Am Anfang stand eine Idee.</div>
 <div class="fl" id="fl"></div>
 <script>
-const T0 = 1.9, D = .675;
+const T0 = 2.7, D = .775;
 function frame(t) {
-  op('t1', io(t, .25, 1.75, .5, .3)); op('dk', t < T0 ? 1 : 0);
+  op('t1', io(t, .2, 2.55, .5, .3)); op('dk', t < T0 ? 1 : 0);
   for (let i = 0; i < 4; i++) { const a = T0 + i * D, on = t >= a && t < a + D + (i === 3 ? 9 : 0); $('m' + i).style.opacity = on ? 1 : 0; if (on) $('m' + i).firstChild.style.transform = 'scale(' + (1.02 + (t - a) * .09).toFixed(4) + ') translateX(' + ((t - a) * (i % 2 ? 14 : -14)).toFixed(1) + 'px)'; }
   op('cap', io(t, T0 + .05, T0 + 4 * D + 1, .25, .2));
   let f = 0; for (let i = 0; i < 4; i++) f = Math.max(f, .5 - Math.abs(t - (T0 + i * D)) * 6); op('fl', t >= T0 - .05 ? f : 0);
