@@ -72,6 +72,7 @@ button { font: inherit; color: inherit; }
 .dl i.n { color: #ff9a9a; background: rgba(200, 60, 60, .2); }
 #detail .dl { margin: 6px 0 2px; }
 #detail .dl i { font-size: 12px; padding: 2px 8px; }
+.toast { box-sizing: border-box; }
 .toast.plain { justify-content: center; text-align: center; font-weight: 800; }
 @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 #banner { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font-family: var(--display); color: #f0d9a8; font-weight: 900; font-size: 28px; letter-spacing: .06em; text-shadow: 0 2px 6px rgba(0, 0, 0, .8); opacity: 0; }
@@ -327,6 +328,10 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #wmCard .big:disabled { background: rgba(255, 255, 255, .08); color: var(--muted); box-shadow: none; opacity: 1; }
 #bigmap { display: block; width: 100%; height: auto; border-radius: 14px; background: rgba(0, 0, 0, .38); border: 1px solid rgba(255, 255, 255, .08); }
 
+#wmZoom { display: none; }
+.wmInfo { display: flex; flex-direction: column; gap: 9px; }
+#pad { transform: scale(var(--ps, 1)); transform-origin: 100% 100%; }
+#app.left #pad { transform: scale(var(--ps, 1)) translateX(228px) scaleX(-1); transform-origin: 0 100%; }
 /* ---------- Querformat (Telefon quer gehalten) ---------- */
 .mbody { display: flex; flex-direction: column; gap: 14px; }
 @media (orientation: landscape) and (max-height: 560px) {
@@ -356,14 +361,46 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   .dollrow { align-items: center; }
   #doll { width: 112px; }
   .dollrow .grid { flex: 1; grid-template-columns: repeat(4, minmax(0, 68px)); align-content: center; }
-  /* Weltkarte: Karte links, Infokarte rechts daneben */
-  #levels { --wc: min(326px, 42vw); --sl: env(safe-area-inset-left, 0px); --sr: max(12px, env(safe-area-inset-right, 0px)); --mw: calc(100vw - var(--wc) - var(--sl) - var(--sr) - 12px); }
-  #wmMap { width: var(--mw); margin: 0 0 0 var(--sl); }
-  #levels.wide #wmMap { width: calc((100vh - 12px) / 1.482); max-width: var(--mw); }
-  #wmPadT { height: 58px; }
-  #wmTop { right: calc(var(--wc) + var(--sr) + 12px); padding-left: max(14px, var(--sl)); padding-bottom: 18px; }
-  #wmCard { left: auto; right: var(--sr); top: max(10px, env(safe-area-inset-top, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px)); width: var(--wc); margin: 0; justify-content: center; }
+  /* Weltkarte: links die Karte über die volle Höhe, rechts eine feste Seitenleiste mit Held, Dungeon-Info und Betreten */
+  #levels { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --pw: calc(clamp(284px, 42vw, 360px) + var(--sr)); }
+  #wmScroll { right: var(--pw); background: #14110b; }
+  #wmMap { width: max(100%, 520px); margin: 0; }
+  #levels.wide #wmMap { width: auto; max-width: none; height: 100%; margin: 0 auto; }
+  #wmPadT { height: 0; }
+  #wmZoom { display: block; position: absolute; z-index: 3; top: 10px; left: max(10px, var(--sl)); height: 36px; box-shadow: 0 3px 10px rgba(0, 0, 0, .5); }
+  #wmTop { left: auto; right: 0; z-index: 4; box-sizing: border-box; width: var(--pw); gap: 8px; padding: 10px calc(var(--sr) + 14px) 10px 14px; background: none; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+  #wmTop [data-a="zoom"] { display: none; }
+  #wmTop .mava { width: 38px; height: 38px; border-radius: 12px; }
+  #wmTop .mwho { flex: 1; min-width: 0; }
+  #wmTop .mwho b { font-size: 15px; }
+  #wmTop .ibtn { height: 36px; padding: 0 11px; }
+  #wmCard { left: auto; right: 0; top: 0; bottom: 0; box-sizing: border-box; width: var(--pw); max-width: none; margin: 0; gap: 10px; border-radius: 0; border-width: 0 0 0 1px; padding: 68px calc(var(--sr) + 14px) max(12px, env(safe-area-inset-bottom, 0px)) 14px; background: linear-gradient(170deg, #2a2314, #0e0f14 60%); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: -10px 0 26px rgba(0, 0, 0, .55); }
+  .wmInfo { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  .wmInfo > :first-child { margin-top: auto; }
+  .wmInfo > :last-child { margin-bottom: auto; }
   #wmCard small { white-space: normal; }
+  #wmCard .big { flex: none; padding: 12px 16px; }
+  #wmCard .big:disabled { font-size: 13px; letter-spacing: .02em; padding: 12px 8px; }
+  /* Dungeon-Übersicht im Menü: Karte links, Fortschritt rechts */
+  .dnow { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-auto-flow: dense; column-gap: 14px; row-gap: 8px; align-content: start; padding: 12px 14px; }
+  .dnow > * { grid-column: 2; }
+  .dnow > .dt, .dnow > .chips, .dnow > .btns { grid-column: 1 / -1; }
+  .dnow > #bigmap { grid-column: 1; grid-row: 3 / span 5; align-self: start; }
+  .dnow .btn { padding: 10px; }
+  /* Geschafft: Text links, Knöpfe rechts – so bleibt alles im Bild */
+  .overlay { overflow-y: auto; padding-block: 12px; }
+  #result .card { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-auto-flow: dense; column-gap: 26px; row-gap: 8px; max-width: 620px; width: 100%; align-items: center; text-align: left; }
+  #result .card > * { grid-column: 2; }
+  #result .card h1 { grid-column: 1; }
+  #result #resT { grid-column: 1; grid-row: 2 / span 3; align-self: start; line-height: 1.5; }
+  #result .card .big { padding: 12px 14px; font-size: 15px; }
+  /* Bossleiste oben in die Mitte; solange sie zu sehen ist, weicht der Aufgabentext */
+  #hud { --hw: calc(100vw - max(16px, env(safe-area-inset-left, 0px)) - max(16px, env(safe-area-inset-right, 0px))); }
+  #bossbar { position: absolute; top: -56px; left: calc(var(--hw) / 2 - min(30vw, 150px)); width: min(60vw, 300px); }
+  #hud.boss #quest { visibility: hidden; }
+  /* Linkshänder: Hinweise auf die freie rechte Seite */
+  #app.left #stack { left: auto; right: 0; top: 128px; }
+  #app.left #bossbar { left: auto; right: calc(var(--hw) / 2 - min(30vw, 150px)); top: -124px; }
   /* Charakterwahl und Startbild */
   #clslist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .sheetin { max-width: 900px; }
@@ -371,7 +408,31 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   .card h1 { font-size: 30px; }
   .card p { font-size: 13.5px; line-height: 1.4; }
 }
-@media (orientation: landscape) and (max-height: 560px) and (min-width: 800px) {
+@media (orientation: landscape) and (max-height: 370px) {
+  #mini { width: 72px; height: 90px; }
+  #quest { max-width: 190px; font-size: 11px; }
+  #app.left #stack { top: 108px; }
+  #app.left #bossbar { top: -104px; }
+  .card h1 { font-size: 26px; }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  /* Menü: Reiter als 2 × 2, damit Kopf, Reiter und Weiter-Knopf auch bei wenig Höhe passen */
+  .mtop { padding-top: max(8px, env(safe-area-inset-top, 0px)); gap: 8px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .tab { padding: 9px 4px; text-align: center; font-size: 13px; }
+  .tab i { top: -3px; right: -2px; transform: none; }
+  .mfoot { padding-top: 6px; }
+  .mfoot .big { padding: 10px; }
+  #wmTop { padding-top: 8px; padding-bottom: 8px; gap: 7px; }
+  #wmTop .ibtn { padding: 0 9px; }
+  #wmCard { padding-top: 60px; gap: 8px; }
+  .wmInfo { gap: 6px; }
+  #wmCard small { font-size: 12px; line-height: 1.35; }
+  #wmCard .big { padding: 10px 14px; }
+  #wmCard .dt .lvb { width: 34px; height: 34px; border-radius: 11px; }
+  #wmCard .dt b { font-size: 16px; }
+}
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 1000px) {
   .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 </style>
@@ -414,7 +475,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
   <div id="inv" hidden><div id="invin"></div></div>
 
-  <div id="levels" hidden><div id="wmScroll"><div id="wmPadT"></div><div id="wmMap"><img id="wmImg" alt=""><svg id="wmSvg" viewBox="0 0 1000 1482" preserveAspectRatio="none"></svg><div id="wmNodes"></div></div><div id="wmPadB"></div></div><div id="wmTop"></div><div id="wmCard"></div></div>
+  <div id="levels" hidden><div id="wmScroll"><div id="wmPadT"></div><div id="wmMap"><img id="wmImg" alt=""><svg id="wmSvg" viewBox="0 0 1000 1482" preserveAspectRatio="none"></svg><div id="wmNodes"></div></div><div id="wmPadB"></div></div><button class="ibtn" type="button" id="wmZoom" data-a="zoom">Ganz</button><div id="wmTop"></div><div id="wmCard"></div></div>
   <div class="sheet" id="clsSel" hidden><div class="sheetin"><div class="ihead"><h2>Charakter wählen</h2></div><p class="hint">Jeder Charakter hat eigene Stufe, Ausrüstung und Fähigkeiten und spielt sich anders. Du kannst jederzeit wechseln, der Fortschritt bleibt erhalten.</p><div class="rows" id="clslist"></div></div></div>
   <div class="overlay" id="result" hidden>
     <div class="card">
@@ -1759,11 +1820,13 @@ function drawWorld() {
   $('wmSvg').innerHTML = '<polyline points="' + pt(0, LEVELS.length) + '" fill="none" stroke="rgba(30,22,10,.55)" stroke-width="3.2" stroke-dasharray="2 9" stroke-linecap="round"/>' + (dn > 1 ? '<polyline points="' + pt(0, dn) + '" fill="none" stroke="#ffe08a" stroke-width="3.6" stroke-dasharray="2 9" stroke-linecap="round"/>' : '');
   $('wmTop').innerHTML = '<img class="mava" src="assets/i_' + C.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small></div><button class="ibtn" type="button" data-a="zoom">' + ($('levels').classList.contains('wide') ? 'Nah' : 'Ganz') + '</button><button class="ibtn" type="button" data-a="cls">Held</button><button class="ibtn" type="button" data-a="menu">Menü</button>';
   const i = wmSel, L = LEVELS[i], done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i], act = ACTS.filter(A => A[0] <= i).pop();
-  $('wmCard').innerHTML = '<div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + THEMES[L.b].n + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small>' + act[1].replace(/ · /, ': ') + ' · Gegner Stufe ' + L.lv + ' · Boss: <b>' + L.boss.n + '</b></small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small><button class="big wide" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? 'Erneut betreten' : 'Betreten') + '</button>';
+  $('wmZoom').textContent = $('levels').classList.contains('wide') ? 'Nah' : 'Ganz';
+  $('wmCard').innerHTML = '<div class="wmInfo"><div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + THEMES[L.b].n + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small>' + act[1].replace(/ · /, ': ') + ' · Gegner Stufe ' + L.lv + ' · Boss: <b>' + L.boss.n + '</b></small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small></div><button class="big wide" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? 'Erneut betreten' : 'Betreten') + '</button>';
 }
+const isLand = () => !!(window.matchMedia && matchMedia('(orientation: landscape) and (max-height: 560px)').matches);
 function wmCenter(smooth) {
   const sc = $('wmScroll'), m = $('wmMap'), P = WMP[wmSel], ch = $('wmCard').offsetHeight; if (!m.clientWidth) return;
-  if (window.matchMedia && matchMedia('(orientation: landscape) and (max-height: 560px)').matches) { $('wmPadB').style.height = '24px'; sc.scrollTo({ left: 0, top: m.offsetTop + P[1] * m.clientHeight - (58 + sc.clientHeight) / 2, behavior: smooth ? 'smooth' : 'auto' }); return; }
+  if (isLand()) { $('wmPadB').style.height = '0px'; sc.scrollTo({ left: m.offsetLeft + P[0] * m.clientWidth - sc.clientWidth / 2, top: m.offsetTop + P[1] * m.clientHeight - sc.clientHeight / 2, behavior: smooth ? 'smooth' : 'auto' }); return; }
   $('wmPadB').style.height = (ch + 44) + 'px';
   /* der gewählte Ort soll mittig im freien Bereich zwischen Kopfzeile und Infokarte stehen */
   sc.scrollTo({ left: m.offsetLeft + P[0] * m.clientWidth - sc.clientWidth / 2, top: m.offsetTop + P[1] * m.clientHeight - (70 + (sc.clientHeight - ch - 30)) / 2, behavior: smooth ? 'smooth' : 'auto' });
@@ -1843,7 +1906,8 @@ function update(dt) {
   if (zones.length) zones = zones.filter(z => z.t > 0);
   if (LV) levelTick(dt);
   const be = enemies.find(e => e.kind === 'boss'), bb = $('bossbar');
-  if (be && be.aggro) { if (bb.hidden) { bb.hidden = false; $('bossn').textContent = (be.name || 'Boss') + ' · Stufe ' + be.lv; sfx.boss(); banner(be.name || 'Boss', 'Endboss · Stufe ' + be.lv); zp = Math.max(zp, .09); shake = Math.max(shake, 12); flashA = Math.max(flashA, .12); } $('bossf').style.width = clamp(be.hp / be.maxHp * 100, 0, 100) + '%'; } else if (!bb.hidden) bb.hidden = true;
+  if (be && be.aggro) { if (bb.hidden) { bb.hidden = false; $('hud').classList.add('boss'); $('bossn').textContent = (be.name || 'Boss') + ' · Stufe ' + be.lv; sfx.boss(); banner(be.name || 'Boss', 'Endboss · Stufe ' + be.lv); zp = Math.max(zp, .09); shake = Math.max(shake, 12); flashA = Math.max(flashA, .12); } $('bossf').style.width = clamp(be.hp / be.maxHp * 100, 0, 100) + '%'; } else if (!bb.hidden) bb.hidden = true;
+  if (bb.hidden && $('hud').classList.contains('boss')) $('hud').classList.remove('boss');
 
   for (const s of shots) {
     if (s.tg && !s.tg.dead) { const a = Math.atan2(s.tg.y - s.y, s.tg.x - s.x), ca = Math.atan2(s.vy, s.vx), na = ca + angDiff(a, ca) * Math.min(1, 9 * dt), v = Math.hypot(s.vx, s.vy); s.vx = Math.cos(na) * v; s.vy = Math.sin(na) * v; }
@@ -2378,7 +2442,7 @@ function dngHtml() {
   if (running) {
     const d = LV.def;
     const gc = LV.groups.filter(G => G.cleared).length, pb = (n, v, m, c) => '<div class="pg' + (c || '') + '"><span>' + n + '<b>' + v + ' / ' + m + '</b></span><i><i style="width:' + (m ? clamp(v / m * 100, 0, 100) : 0).toFixed(0) + '%"></i></i></div>';
-    h += '<div class="dcard"><div class="dt"><b>' + d.n + '</b><span>' + mmss(Math.round(LV.t)) + '</span></div><div class="chips"><span class="chip">Dungeon ' + (LV.i + 1) + '</span><span class="chip">' + LV.th.n + '</span><span class="chip">' + LAYN[LV.lay] + '</span>' + (d.mod ? '<span class="chip warn">' + MODS[d.mod][0] + '</span>' : '') + '</div><canvas id="bigmap" width="660" height="440"></canvas>' + (LV.explore ? pb('Erkundet', LV.rooms.filter(R => R.seen).length, LV.rooms.length) + (LV.seal ? pb('Siegel', LV.seal.rooms.filter(R => R.G.cleared).length, LV.seal.rooms.length) : '') : pb('Räume', gc, LV.groups.length)) + pb('Gegner', LV.killed, LV.total, ' red') + (LV.chests.length ? pb('Schatztruhen', LV.chests.filter(c => c.open).length, LV.chests.length) : '') + '<small>Boss: <b>' + d.boss.n + '</b> · Gegner Stufe ' + d.lv + '</small><div class="btns"><button class="btn" type="button" data-a="restart">Neu starten</button><button class="btn" type="button" data-a="leave">Dungeon verlassen</button></div></div>';
+    h += '<div class="dcard dnow"><div class="dt"><b>' + d.n + '</b><span>' + mmss(Math.round(LV.t)) + '</span></div><div class="chips"><span class="chip">Dungeon ' + (LV.i + 1) + '</span><span class="chip">' + LV.th.n + '</span><span class="chip">' + LAYN[LV.lay] + '</span>' + (d.mod ? '<span class="chip warn">' + MODS[d.mod][0] + '</span>' : '') + '</div><canvas id="bigmap" width="660" height="440"></canvas>' + (LV.explore ? pb('Erkundet', LV.rooms.filter(R => R.seen).length, LV.rooms.length) + (LV.seal ? pb('Siegel', LV.seal.rooms.filter(R => R.G.cleared).length, LV.seal.rooms.length) : '') : pb('Räume', gc, LV.groups.length)) + pb('Gegner', LV.killed, LV.total, ' red') + (LV.chests.length ? pb('Schatztruhen', LV.chests.filter(c => c.open).length, LV.chests.length) : '') + '<small>Boss: <b>' + d.boss.n + '</b> · Gegner Stufe ' + d.lv + '</small><div class="btns"><button class="btn" type="button" data-a="restart">Neu starten</button><button class="btn" type="button" data-a="leave">Dungeon verlassen</button></div></div>';
     h += '<span class="lbl">Alle Dungeons</span>';
   }
   h += '<div class="rows">' + dungeonList() + '</div>';
@@ -2471,6 +2535,9 @@ $('clslist').addEventListener('click', ev => { const b = ev.target.closest('butt
 function resize() {
   const r = cv.getBoundingClientRect(); view.w = r.width; view.h = r.height; view.dpr = Math.min([1, 1.5, 2, 3][opt.gfx] || 2, window.devicePixelRatio || 1);
   cv.width = Math.round(r.width * view.dpr); cv.height = Math.round(r.height * view.dpr); view.s = clamp(Math.sqrt(r.width * r.height) / 455, .75, 2) * .86;
+  /* Querformat: oben rechts sitzt die Minikarte, darunter müssen die Knöpfe passen (höchster Knopf reicht 238 px hoch) */
+  const land = r.width > r.height && r.height <= 560, mb = r.height <= 370 ? 100 : 120;
+  $('pad').style.setProperty('--ps', land ? clamp((r.height - 26 - mb) / 238, .68, 1).toFixed(3) : '1');
 }
 window.addEventListener('resize', resize); window.addEventListener('resize', () => { if (!$('levels').hidden) setTimeout(() => wmCenter(false), 120); });
 cv.addEventListener('pointerdown', ev => {
@@ -2540,6 +2607,6 @@ function tick(ts) {
   render(); hud(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { roomAt, cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; } };
+window.__rm = { roomAt, cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner };
 })();
 </script>

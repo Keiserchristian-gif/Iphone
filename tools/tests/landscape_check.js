@@ -5,7 +5,7 @@ const ROOT = path.resolve(__dirname, '../../prototype');
 const wrap = () => '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body>' + fs.readFileSync(ROOT + '/spieltest.html', 'utf8') + '</body></html>';
 const MIME = { '.js': 'text/javascript', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.png': 'image/png' };
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(wrap()); } const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
-const VP = { quer_gross: [844, 390], quer_klein: [667, 375], quer_max: [932, 430], hoch: [390, 844] };
+const VP = { quer_browser: [741, 342], quer_niedrig: [667, 310], quer_gross: [844, 390], quer_klein: [667, 375], quer_max: [932, 430], hoch: [390, 844] };
 (async () => {
   await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
   const b = await chromium.launch(); const errs = []; let bad = 0;
@@ -33,11 +33,19 @@ const VP = { quer_gross: [844, 390], quer_klein: [667, 375], quer_max: [932, 430
     ok(k + ' Weltkarte: gewählte Dungeons frei sichtbar', cov === 0);
     const cd = await box('#wmCard'), go = await box('#wmGo');
     ok(k + ' Infokarte im Bild, Betreten-Knopf sichtbar', cd.x >= 0 && cd.r <= w + 1 && go.b <= h && go.y >= 0, { x: Math.round(cd.x), r: Math.round(cd.r) });
-    if (land) ok(k + ' Infokarte steht rechts neben der Karte', cd.x > w * .45 && cd.h > h * .8);
+    if (land) {
+      ok(k + ' Infokarte steht rechts neben der Karte', cd.x > w * .45 && cd.h > h * .8);
+      const sc = await box('#wmScroll'), zo = await box('#wmZoom'), held = await box('#wmTop [data-a="cls"]'), menu = await box('#wmTop [data-a="menu"]'), info = await p.evaluate(() => { const e = document.querySelector('.wmInfo'); return e.scrollHeight - e.clientHeight; });
+      ok(k + ' Karte schließt lückenlos an die Seitenleiste an', Math.abs(sc.r - cd.x) <= 1 && cd.y <= 0 && cd.b >= h - 1 && cd.r >= w - 1, { kartenrand: Math.round(sc.r), leiste: Math.round(cd.x) });
+      ok(k + ' Held/Menü in der Seitenleiste, Zoom-Knopf auf der Karte', held.x >= cd.x && menu.r <= w && menu.b < go.y && zo && zo.w > 30 && zo.r < cd.x);
+      ok(k + ' Dungeon-Info passt ohne Blättern', info <= 2, { rest: info });
+    } else ok(k + ' Zoom-Knopf nur oben in der Leiste', (await box('#wmZoom')).w === 0);
     await p.evaluate(() => { const r = window.__rm; r.enterLevel(3); r.H.inv = 9999; for (let i = 0; i < 20; i++) r.takeItem(r.makeItem(3 + i % 4, i % 5)); });
     await p.waitForTimeout(1200);
     const pad = await box('#pad'), tr = await box('#tr'), stack = await box('#stack'), q = await box('#quest'), mini = await box('#mini');
     ok(k + ' Knöpfe und Karte im Bild', pad.r <= w + 1 && pad.b <= h + 1 && tr.r <= w + 1 && tr.y >= 0);
+    const hit = await p.evaluate(() => { const R = e => e.getBoundingClientRect(), fix = ['mini', 'bag', 'pause', 'tl'].map(id => document.getElementById(id)).filter(Boolean), out = []; for (const a of document.querySelectorAll('#pad .act')) { const r = R(a); if (r.top < 0 || r.left < 0) out.push(a.id + ' ragt hinaus'); for (const f of fix) { const q = R(f); if (r.left < q.right - 2 && r.right > q.left + 2 && r.top < q.bottom - 2 && r.bottom > q.top + 2) out.push(a.id + ' über ' + f.id); } } return out; });
+    ok(k + ' Fähigkeiten überdecken weder Minikarte noch Knöpfe', hit.length === 0, hit.length ? hit : undefined);
     if (land) { ok(k + ' Aufgabe steht links neben der Karte', q.r <= mini.x + 1 && q.y < 40, { qr: Math.round(q.r), mx: Math.round(mini.x) }); ok(k + ' Hinweise links, Mitte frei', stack.x < 40 && stack.r < w * .55, { r: Math.round(stack.r) }); ok(k + ' Aufgabe und Knöpfe überschneiden sich nicht', q.b <= pad.y + 1 || q.r <= pad.x + 1); }
     for (const t of ['dng', 'eq', 'held', 'opt']) {
       await p.evaluate(t => { window.__rm.closeInv(); window.__rm.openMenu(t); }, t); await p.waitForTimeout(350);
@@ -50,6 +58,9 @@ const VP = { quer_gross: [844, 390], quer_klein: [667, 375], quer_max: [932, 430
       const r = await p.evaluate(() => { const e = document.querySelector('.mbody'), t0 = document.querySelector('.mtop').getBoundingClientRect().top; e.scrollTop = 400; return { st: e.scrollTop, moved: document.querySelector('.mtop').getBoundingClientRect().top - t0 }; });
       ok(k + ' Menü: rechts blättert, links bleibt stehen', r.st > 50 && r.moved === 0, r);
     }
+    await p.evaluate(() => { const r = window.__rm; r.closeInv(); r.LV.killed = 41; r.LV.total = 53; r.LV.gold = 240; r.LV.t = 384; r.LV.rec = true; r.showResult(); }); await p.waitForTimeout(300);
+    const rb = await p.evaluate(() => [...document.querySelectorAll('#result button, #result h1')].filter(e => e.offsetParent).every(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }));
+    ok(k + ' Geschafft-Bildschirm: Überschrift und alle Knöpfe im Bild', rb);
     await p.screenshot({ path: __dirname + '/land_' + k + '.png' });
     await p.close();
   }
