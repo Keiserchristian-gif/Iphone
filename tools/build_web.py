@@ -50,7 +50,7 @@ img { max-width: 100%%; }
 [hidden] { display: none !important; }
 /* als App ohne Browserleisten: Abstand zu Kamera-Aussparung und Home-Balken */
 body #hud { padding-top: max(10px, env(safe-area-inset-top, 0px)); padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
-body .sheet, body #inv, body .overlay { padding-top: max(16px, env(safe-area-inset-top, 0px)); padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
+body .sheet, body .overlay { padding-top: max(16px, env(safe-area-inset-top, 0px)); padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
 #a2hs { color: #c9c0ab; font-size: 13px; line-height: 1.45; margin: 0; }
 </style>
 </head>
