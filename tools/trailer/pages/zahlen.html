@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="base.js"></script>
+<style>
+.row { position: absolute; left: 0; right: 0; top: 150px; display: flex; justify-content: center; gap: 46px; }
+.st { width: 170px; text-align: center; }
+.st b { display: block; font-size: 78px; font-weight: 900; line-height: 1; color: #ffd77a; text-shadow: 0 4px 20px rgba(0, 0, 0, .95), 0 0 3px #000; font-variant-numeric: tabular-nums; }
+.st i { display: block; margin-top: 10px; font-style: normal; font-family: system-ui, sans-serif; font-weight: 800; font-size: 14px; letter-spacing: .2em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 8px #000; }
+</style>
+<body>
+<div class="full"><div class="bg" id="bg" style="background-image:url(/prototype/assets/worldmap.jpg);filter:blur(3px) brightness(.42) saturate(.8)"></div></div>
+<div class="vig"></div>
+<div class="c sub" id="h" style="top:84px;font-size:17px">Vom ersten Prototyp zum fertigen Spiel</div>
+<div class="row">
+  <div class="st" id="s0"><b data-n="3">0</b><i>Tage</i></div>
+  <div class="st" id="s1"><b data-n="38">0</b><i>Dungeons</i></div>
+  <div class="st" id="s2"><b data-n="4">0</b><i>Helden</i></div>
+  <div class="st" id="s3"><b data-n="400" data-p="+">0</b><i>Grafiken</i></div>
+</div>
+<div class="c" id="l1" style="top:330px;font-size:30px">Gebaut im Gespräch zwischen Mensch und KI.</div>
+<div class="c" id="l2" style="top:404px;font-size:40px;color:#ffd77a">Und das ist daraus geworden.</div>
+<div class="dark" id="dk" style="opacity:0"></div>
+<script>
+const DUR = 5;
+function frame(t) {
+  $('bg').style.transform = 'scale(' + (1.05 + t * .012).toFixed(4) + ') translateY(' + (-t * 10).toFixed(1) + 'px)';
+  op('h', io(t, .1, 4.4, .3, .3));
+  for (let i = 0; i < 4; i++) { const a = .25 + i * .32, e = $('s' + i), b = e.firstElementChild, n = +b.dataset.n, k = ease((t - a) / .55); e.style.opacity = (io(t, a, 4.4, .2, .3)).toFixed(3); e.style.transform = 'translateY(' + ((1 - ease((t - a) / .3)) * 18).toFixed(1) + 'px)'; b.textContent = Math.round(n * k) + (k >= 1 && b.dataset.p ? b.dataset.p : ''); }
+  op('l1', io(t, 1.9, 4.4, .35, .3)); op('l2', io(t, 3.0, 4.55, .35, .25));
+  op('dk', ease((t - 4.5) / .45));
+}
+frame(0);
+</script>

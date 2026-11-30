@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="base.js"></script>
+<body>
+<div class="full" id="m0"><div class="bg" style="background-image:url(/docs/mockups/04-kampf.jpg)"></div></div>
+<div class="full" id="m1"><div class="bg" style="background-image:url(/docs/mockups/06-dungeon.jpg)"></div></div>
+<div class="full" id="m2"><div class="bg" style="background-image:url(/docs/mockups/10-weltkarte.jpg)"></div></div>
+<div class="full" id="m3"><div class="bg" style="background-image:url(/docs/mockups/21-oben-e-realistisch.jpg)"></div></div>
+<div class="vig"></div>
+<div class="l3" id="cap"><b>Die ersten Entwürfe</b><i>Stilproben · Tag 1</i></div>
+<div class="dark" id="dk"></div>
+<div class="c" id="t1" style="top:42%;font-size:46px">Am Anfang stand eine Idee.</div>
+<div class="fl" id="fl"></div>
+<script>
+const T0 = 1.9, D = .675;
+function frame(t) {
+  op('t1', io(t, .25, 1.75, .5, .3)); op('dk', t < T0 ? 1 : 0);
+  for (let i = 0; i < 4; i++) { const a = T0 + i * D, on = t >= a && t < a + D + (i === 3 ? 9 : 0); $('m' + i).style.opacity = on ? 1 : 0; if (on) $('m' + i).firstChild.style.transform = 'scale(' + (1.02 + (t - a) * .09).toFixed(4) + ') translateX(' + ((t - a) * (i % 2 ? 14 : -14)).toFixed(1) + 'px)'; }
+  op('cap', io(t, T0 + .05, T0 + 4 * D + 1, .25, .2));
+  let f = 0; for (let i = 0; i < 4; i++) f = Math.max(f, .5 - Math.abs(t - (T0 + i * D)) * 6); op('fl', t >= T0 - .05 ? f : 0);
+}
+frame(0);
+</script>

@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="base.js"></script>
+<body>
+<div class="full"><div class="bg" id="bg" style="background-image:url(/prototype/assets/keyart.jpg)"></div></div>
+<div class="vig"></div>
+<div class="c logo" id="lg" style="top:168px">RUNENMARK</div>
+<div class="c sub" id="s" style="top:318px;font-size:19px">Das Action-Rollenspiel für dein Handy</div>
+<div class="fl" id="fl"></div>
+<script>
+function frame(t) {
+  $('bg').style.transform = 'scale(' + (1.16 - ease(t / 3.2) * .1).toFixed(4) + ')';
+  const k = clamp(t / .22, 0, 1), s = 2.4 - 1.4 * (1 - Math.pow(1 - k, 3));
+  $('lg').style.transform = 'scale(' + (s + Math.max(0, t - .22) * .012).toFixed(4) + ')'; op('lg', k * 1.4);
+  op('s', io(t, .7, 9, .35, .3)); $('s').style.letterSpacing = (.24 + ease((t - .7) / 2) * .08).toFixed(3) + 'em';
+  op('fl', t < .22 ? t / .22 * .0 : Math.max(0, .95 - (t - .22) * 2.6));
+}
+frame(0);
+</script>

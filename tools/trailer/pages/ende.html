@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="base.js"></script>
+<style>.btn { position: absolute; left: 50%; top: 346px; transform: translateX(-50%); padding: 15px 46px; border-radius: 16px; background: linear-gradient(180deg, #f6d27a, #c58a22); color: #1d1300; font-size: 26px; font-weight: 900; letter-spacing: .1em; box-shadow: 0 10px 34px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 240, 190, .6) inset; white-space: nowrap; }</style>
+<body>
+<div class="full"><div class="bg" id="bg" style="background-image:url(/prototype/assets/keyart.jpg);filter:brightness(.6)"></div></div>
+<div class="vig"></div>
+<div class="c logo" id="lg" style="top:118px">RUNENMARK</div>
+<div class="c sub" id="s1" style="top:262px;font-size:18px">4 Helden · 38 Dungeons · 38 Bosse</div>
+<div class="btn" id="b">Jetzt spielen</div>
+<div class="c sub" id="s2" style="top:438px;font-size:14px;color:#e9dcc0">Direkt im Browser · ohne Download · hoch oder quer</div>
+<div class="fl" id="fl"></div><div class="dark" id="dk" style="opacity:0"></div>
+<script>
+function frame(t) {
+  $('bg').style.transform = 'scale(' + (1.04 + t * .008).toFixed(4) + ')';
+  op('lg', ease(t / .5)); $('lg').style.transform = 'scale(' + (1.12 - ease(t / .6) * .12).toFixed(4) + ')';
+  op('s1', io(t, .7, 99, .4)); op('b', io(t, 1.25, 99, .4)); $('b').style.transform = 'translateX(-50%) scale(' + (1 + Math.sin(Math.max(0, t - 1.6) * 3.2) * .025).toFixed(4) + ')';
+  op('s2', io(t, 1.8, 99, .4)); op('fl', Math.max(0, .7 - t * 3)); op('dk', ease((t - 5.0) / .9));
+}
+frame(0);
+</script>
