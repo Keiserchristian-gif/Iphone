@@ -326,6 +326,54 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #wmCard .big { padding: 13px 20px; }
 #wmCard .big:disabled { background: rgba(255, 255, 255, .08); color: var(--muted); box-shadow: none; opacity: 1; }
 #bigmap { display: block; width: 100%; height: auto; border-radius: 14px; background: rgba(0, 0, 0, .38); border: 1px solid rgba(255, 255, 255, .08); }
+
+/* ---------- Querformat (Telefon quer gehalten) ---------- */
+.mbody { display: flex; flex-direction: column; gap: 14px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Anzeige im Spiel: Aufgabe neben die Karte, Hinweise nach links oben, damit die Mitte frei bleibt */
+  #tr { flex-direction: row-reverse; align-items: flex-start; gap: 10px; }
+  #quest { max-width: 210px; }
+  #mini { width: 88px; height: 110px; }
+  #stack { top: 60px; left: 0; transform: none; width: min(42vw, 330px); align-items: stretch; }
+  #banner { top: 20%; font-size: 24px; }
+  /* Menü: links Held, Reiter und Weiter-Knopf, rechts der Inhalt zum Blättern */
+  #inv { overflow: hidden; }
+  #invin { display: grid; grid-template-columns: minmax(236px, 30%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: 18px; row-gap: 0; height: 100%; max-width: 1000px; min-height: 0; }
+  .mtop { position: static; grid-column: 1; grid-row: 1; margin: 0; padding: max(12px, env(safe-area-inset-top, 0px)) 0 0; background: none; gap: 10px; min-height: 0; overflow: hidden; }
+  .mhead { flex-wrap: wrap; gap: 6px 10px; }
+  .mhead .mava { width: 46px; height: 46px; }
+  .mhead .mwho { flex: 1 0 110px; }
+  .mtop .mgold { order: 5; height: 28px; }
+  .tabs { flex-direction: column; padding: 4px; }
+  .tab { padding: 9px 12px; text-align: left; font-size: 14px; }
+  .tab i { top: 50%; right: 10px; transform: translateY(-50%); box-shadow: none; }
+  .mfoot { position: static; grid-column: 1; grid-row: 2; margin: 0; padding: 8px 0 max(10px, env(safe-area-inset-bottom, 0px)); background: none; }
+  .mfoot .big { padding: 12px 10px; font-size: 15px; }
+  .mbody { grid-column: 2; grid-row: 1 / span 2; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: max(12px, env(safe-area-inset-top, 0px)) 2px 18px; min-height: 0; }
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stat { padding: 8px 9px; } .stat b { font-size: 16px; } .stat small { font-size: 9px; }
+  .grid.bag { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+  .dollrow { align-items: center; }
+  #doll { width: 112px; }
+  .dollrow .grid { flex: 1; grid-template-columns: repeat(4, minmax(0, 68px)); align-content: center; }
+  /* Weltkarte: Karte links, Infokarte rechts daneben */
+  #levels { --wc: min(326px, 42vw); --sl: env(safe-area-inset-left, 0px); --sr: max(12px, env(safe-area-inset-right, 0px)); --mw: calc(100vw - var(--wc) - var(--sl) - var(--sr) - 12px); }
+  #wmMap { width: var(--mw); margin: 0 0 0 var(--sl); }
+  #levels.wide #wmMap { width: calc((100vh - 12px) / 1.482); max-width: var(--mw); }
+  #wmPadT { height: 58px; }
+  #wmTop { right: calc(var(--wc) + var(--sr) + 12px); padding-left: max(14px, var(--sl)); padding-bottom: 18px; }
+  #wmCard { left: auto; right: var(--sr); top: max(10px, env(safe-area-inset-top, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px)); width: var(--wc); margin: 0; justify-content: center; }
+  #wmCard small { white-space: normal; }
+  /* Charakterwahl und Startbild */
+  #clslist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sheetin { max-width: 900px; }
+  .card { max-width: 560px; gap: 8px; }
+  .card h1 { font-size: 30px; }
+  .card p { font-size: 13.5px; line-height: 1.4; }
+}
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 800px) {
+  .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
 </style>
 
 <div id="app">
@@ -388,8 +436,8 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   <div class="overlay" id="intro" style="background: linear-gradient(rgba(8, 9, 14, 0), rgba(8, 9, 14, .35) 40%, rgba(8, 9, 14, .88)), url(assets/keyart.jpg) center / cover #0a0b10;">
     <div class="card">
       <h1>RUNENMARK</h1>
-      <p>Ein Ritter, ein Schwert und acht Dungeons voller Untoter. Kämpfe dich Raum für Raum zum Boss vor, finde bessere Ausrüstung und werde stärker.</p>
-      <p><b>Links ziehen</b> zum Laufen. <b>Rechts halten</b> zum Angreifen. Weiche roten Warnflächen aus, blocke mit dem Schild und nutze Säulen als Deckung. Karte und goldene Pfeile zeigen den Weg, der Knopf oben rechts pausiert und öffnet das Menü.</p>
+      <p>Vier Helden, 38 Dungeons und eine Welt voller Untoter. Erkunde verzweigte Gewölbe, brich die Siegel und stelle dich dem Boss.</p>
+      <p><b>Links ziehen</b> zum Laufen, <b>rechts halten</b> zum Angreifen. Weiche roten Warnflächen aus und nutze Säulen als Deckung. Hoch oder quer: halte das Telefon, wie du magst.</p>
       <button class="big" id="start" type="button" disabled>Lädt …</button>
     </div>
   </div>
@@ -1715,6 +1763,7 @@ function drawWorld() {
 }
 function wmCenter(smooth) {
   const sc = $('wmScroll'), m = $('wmMap'), P = WMP[wmSel], ch = $('wmCard').offsetHeight; if (!m.clientWidth) return;
+  if (window.matchMedia && matchMedia('(orientation: landscape) and (max-height: 560px)').matches) { $('wmPadB').style.height = '24px'; sc.scrollTo({ left: 0, top: m.offsetTop + P[1] * m.clientHeight - (58 + sc.clientHeight) / 2, behavior: smooth ? 'smooth' : 'auto' }); return; }
   $('wmPadB').style.height = (ch + 44) + 'px';
   /* der gewählte Ort soll mittig im freien Bereich zwischen Kopfzeile und Infokarte stehen */
   sc.scrollTo({ left: m.offsetLeft + P[0] * m.clientWidth - sc.clientWidth / 2, top: m.offsetTop + P[1] * m.clientHeight - (70 + (sc.clientHeight - ch - 30)) / 2, behavior: smooth ? 'smooth' : 'auto' });
@@ -2299,11 +2348,11 @@ function drawInv() {
   const W = $('invin'), ups = H.bag.filter(isUpgrade).length, tb = (k, n, badge) => '<button class="tab' + (invTab === k ? ' on' : '') + '" type="button" data-a="tab" data-k="' + k + '">' + n + (badge ? '<i>' + badge + '</i>' : '') + '</button>';
   const C0 = CLS[H.cls], foot = '<div class="mfoot"><button class="big wide" type="button" data-a="close">' + (running ? 'Weiterspielen' : 'Zur Dungeon-Auswahl') + '</button></div>';
   let h = '<div class="mtop"><div class="mhead"><img class="mava" src="assets/i_' + C0.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C0.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small><span class="mxp"><i style="width:' + clamp(H.xp / xpNeed(H.lv) * 100, 0, 100).toFixed(0) + '%"></i></span></div><span class="mgold"><i></i>' + H.gold + '</span><button class="x" type="button" data-a="close" aria-label="Schließen">✕</button></div>';
-  h += '<div class="tabs">' + tb('dng', 'Dungeons') + tb('eq', 'Ausrüstung', ups) + tb('held', 'Held', H.tp) + tb('opt', 'Optionen') + '</div></div>';
-  if (invTab === 'dng') { W.innerHTML = h + dngHtml() + foot; drawBigMap(); return; }
-  if (invTab === 'opt') { W.innerHTML = h + optHtml() + foot; return; }
+  h += '<div class="tabs">' + tb('dng', 'Dungeons') + tb('eq', 'Ausrüstung', ups) + tb('held', 'Held', H.tp) + tb('opt', 'Optionen') + '</div></div><div class="mbody">';
+  if (invTab === 'dng') { W.innerHTML = h + dngHtml() + '</div>' + foot; drawBigMap(); return; }
+  if (invTab === 'opt') { W.innerHTML = h + optHtml() + '</div>' + foot; return; }
   h += '<div class="stats"><div class="stat"><small>Leben</small><b>' + H.maxHp + '</b></div><div class="stat"><small>Schaden</small><b>' + Math.round(H.dmg) + '</b></div><div class="stat"><small>Krit</small><b>' + H.crit + ' %</b></div><div class="stat"><small>Tempo</small><b>' + Math.round(H.speed / 2.35) + ' %</b></div><div class="stat"><small>Lebensraub</small><b>' + H.leech + ' %</b></div><div class="stat"><small>Beuteglück</small><b>' + H.luck + ' %</b></div></div>';
-  if (invTab === 'held') { W.innerHTML = h + heldHtml() + foot; return; }
+  if (invTab === 'held') { W.innerHTML = h + heldHtml() + '</div>' + foot; return; }
   h += '<span class="lbl">Angelegt</span><div class="dollrow"><canvas id="doll" width="300" height="300"></canvas><div class="grid">';
   for (const k of SLOTS) { const it = H.eq[k]; h += it ? '<button type="button" class="slot' + (sel === it ? ' sel' : '') + '" style="--rc:' + R[it.r].c + '" data-id="' + it.id + '">' + icon(it) + (it.plus ? '<span class="pl">+' + it.plus + '</span>' : '') + '</button>' : '<div class="slot empty"><span class="sn">' + SLOTN[k] + '</span></div>'; }
   h += '</div></div>';
@@ -2322,7 +2371,7 @@ function drawInv() {
   const junk = H.bag.filter(it => !isUpgrade(it));
   h += '<div class="btns"><button class="btn" type="button" data-a="junk"' + (junk.length ? '' : ' disabled') + '>Schwächeres verkaufen · ' + junk.reduce((a, it) => a + sellValue(it), 0) + ' Gold</button></div>';
   h += '<p class="hint">Stufen der Beute, aufsteigend: ' + R.map(r => '<b style="color:' + r.c + '">' + r.n + '</b>').join(' · ') + '</p>';
-  W.innerHTML = h + foot;
+  W.innerHTML = h + '</div>' + foot;
 }
 function dngHtml() {
   let h = '';
@@ -2423,7 +2472,7 @@ function resize() {
   const r = cv.getBoundingClientRect(); view.w = r.width; view.h = r.height; view.dpr = Math.min([1, 1.5, 2, 3][opt.gfx] || 2, window.devicePixelRatio || 1);
   cv.width = Math.round(r.width * view.dpr); cv.height = Math.round(r.height * view.dpr); view.s = clamp(Math.sqrt(r.width * r.height) / 455, .75, 2) * .86;
 }
-window.addEventListener('resize', resize);
+window.addEventListener('resize', resize); window.addEventListener('resize', () => { if (!$('levels').hidden) setTimeout(() => wmCenter(false), 120); });
 cv.addEventListener('pointerdown', ev => {
   ev.preventDefault(); initAudio(); const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
   try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
