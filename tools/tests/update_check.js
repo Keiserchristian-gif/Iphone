@@ -22,7 +22,7 @@ const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split
     await p.goto('http://127.0.0.1:' + port + '/'); await p.waitForFunction(() => !document.getElementById('start').disabled, null, { timeout: 60000 });
     await p.tap('#start'); await p.waitForTimeout(500);
     const sel = await p.evaluate(() => !!document.querySelector('.clsc[data-c="magier"]')); if (sel) { await p.tap('.clsc[data-c="magier"]'); await p.waitForTimeout(600); }
-    await p.tap('.lvc'); await p.waitForTimeout(4000);
+    await p.tap('#wmGo'); await p.waitForTimeout(4000);
     await p.screenshot({ path: __dirname + '/upd_' + run + '.png' });
     console.log('neu, Start ' + run + ':', JSON.stringify(await state()), 'Fehlversuche', bad.length, bad.slice(0, 4), await p.evaluate(() => JSON.stringify({ stand: (document.documentElement.outerHTML.match(/Stand ([0-9a-f]+)/) || [])[1] })));
     console.log('  caches', await p.evaluate(() => caches.keys().then(ks => Promise.all(ks.map(k => caches.open(k).then(c => c.keys()).then(x => k + ':' + x.length))))));

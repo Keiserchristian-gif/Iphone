@@ -15,7 +15,7 @@ const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split
   console.log('manifest', await p.evaluate(() => fetch('manifest.webmanifest').then(r => r.json()).then(j => j.name + ' ' + j.display + ' icons ' + j.icons.length)));
   await p.waitForTimeout(1500);
   console.log('sw', await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r ? (r.active ? 'aktiv' : 'wartet') : 'keiner')));
-  await p.tap('#start'); await p.waitForTimeout(400); await p.tap('.clsc[data-c="jaeger"]'); await p.waitForTimeout(600); await p.tap('.lvc'); await p.waitForTimeout(2500);
+  await p.tap('#start'); await p.waitForTimeout(400); await p.tap('.clsc[data-c="jaeger"]'); await p.waitForTimeout(600); await p.tap('#wmGo'); await p.waitForTimeout(2500);
   await p.screenshot({ path: __dirname + '/web_play.png' });
   console.log('läuft', await p.evaluate(() => ({ foes: window.__rm.enemies.length, snd: Object.keys(window.__rm.SND).length, dpr: devicePixelRatio, cached: 0 })));
   console.log('cache', await p.evaluate(() => caches.keys().then(ks => Promise.all(ks.map(k => caches.open(k).then(c => c.keys()).then(x => k + ':' + x.length))))));

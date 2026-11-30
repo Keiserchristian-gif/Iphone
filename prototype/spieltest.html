@@ -288,6 +288,41 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .hcard > img { flex: none; width: 56px; height: 56px; border-radius: 16px; border: 1.5px solid rgba(240, 217, 168, .7); }
 .hcard .rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .hcard .rt small { color: #b9b09c; font-size: 12.5px; line-height: 1.5; }
+
+/* ---------- Weltkarte ---------- */
+#levels { position: absolute; inset: 0; z-index: 5; background: #0a0b10; overflow: hidden; }
+#wmScroll { position: absolute; inset: 0; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; overscroll-behavior: contain; background: #cdb98a; }
+#wmMap { position: relative; width: max(168vw, 640px); aspect-ratio: 1376 / 2039; margin: 0 auto; }
+#levels.wide #wmMap { width: 100%; max-width: 640px; }
+#wmImg { display: block; width: 100%; height: 100%; }
+#wmSvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#wmMap::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 90px 30px rgba(20, 14, 6, .55); }
+.wl { position: absolute; transform: translate(-50%, -50%); font: 900 15px var(--display); letter-spacing: .14em; color: #2a1f0e; text-shadow: 0 0 5px #f3e6c4, 0 0 2px #f3e6c4, 0 0 10px #f3e6c4; white-space: nowrap; pointer-events: none; opacity: .9; }
+#levels.wide .wl { font-size: 10px; }
+.wn { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 2px solid #2a2418; background: radial-gradient(circle at 35% 30%, #5a5140, #1a160f); color: #cfc5ae; font: 900 14px var(--display); box-shadow: 0 3px 9px rgba(0, 0, 0, .65); cursor: pointer; touch-action: manipulation; }
+#levels.wide .wn { width: 24px; height: 24px; font-size: 10px; border-width: 1.5px; }
+.wn.done { border-color: #a8f090; color: #e9ffe2; background: radial-gradient(circle at 35% 30%, #5e9e4c, #1d3d17); }
+.wn.open { border-color: #fff3cc; color: #1d1300; background: radial-gradient(circle at 35% 30%, #ffe595, #b9801f); animation: wnp 1.6s ease-in-out infinite; z-index: 1; }
+.wn.lock { filter: grayscale(.7) brightness(.8); }
+.wn.boss { width: 46px; height: 46px; border-radius: 13px; }
+#levels.wide .wn.boss { width: 28px; height: 28px; border-radius: 8px; }
+.wn.sel { outline: 3px solid #ffffff; outline-offset: 3px; z-index: 2; }
+@keyframes wnp { 50% { box-shadow: 0 0 0 11px rgba(255, 214, 110, .38), 0 3px 9px rgba(0, 0, 0, .65); } }
+#wmTop { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: max(12px, env(safe-area-inset-top, 0px)) 14px 26px; background: linear-gradient(rgba(8, 9, 14, .93) 45%, rgba(8, 9, 14, 0)); pointer-events: none; }
+#wmTop > * { pointer-events: auto; }
+#wmTop .mwho b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#wmTop .mwho small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#wmTop .mava { width: 44px; height: 44px; border-radius: 14px; }
+.ibtn { flex: none; height: 40px; padding: 0 13px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(20, 21, 28, .82); color: var(--text); font-weight: 800; font-size: 13px; cursor: pointer; touch-action: manipulation; }
+#wmCard { position: absolute; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 3; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 9px; padding: 14px; border-radius: 20px; border: 1px solid rgba(217, 164, 65, .5); background: linear-gradient(170deg, rgba(40, 33, 18, .94), rgba(14, 15, 20, .96) 60%); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 12px 34px rgba(0, 0, 0, .6); }
+#wmCard .dt { display: flex; align-items: center; gap: 10px; }
+#wmCard .dt .lvb { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: linear-gradient(180deg, #f0c66a, #b9801f); color: #1d1300; font: 900 15px var(--display); }
+#wmCard .dt b { flex: 1; min-width: 0; font-family: var(--display); font-size: 18px; color: #f3d491; line-height: 1.15; }
+#wmCard small { color: #b9b09c; font-size: 12.5px; line-height: 1.45; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#wmCard small b { color: var(--text); }
+#wmCard .big { padding: 13px 20px; }
+#wmCard .big:disabled { background: rgba(255, 255, 255, .08); color: var(--muted); box-shadow: none; opacity: 1; }
+#bigmap { display: block; width: 100%; height: auto; border-radius: 14px; background: rgba(0, 0, 0, .38); border: 1px solid rgba(255, 255, 255, .08); }
 </style>
 
 <div id="app">
@@ -328,7 +363,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
   <div id="inv" hidden><div id="invin"></div></div>
 
-  <div class="sheet" id="levels" hidden><div class="sheetin"><div class="ihead"><h2>Dungeons</h2></div><p class="hint">Jeder Dungeon ist ein eigener Auftrag: Kämpfe dich Raum für Raum durch die Wachen und besiege am Ende den Boss. Geschaffte Dungeons kannst du jederzeit wiederholen, um Beute zu sammeln.</p><div class="btns"><button class="btn" id="lvMenu" type="button">Ausrüstung und Einstellungen</button><button class="btn" id="lvCls" type="button">Charakter wechseln</button></div><div class="rows" id="lvlist"></div></div></div>
+  <div id="levels" hidden><div id="wmScroll"><div id="wmMap"><img id="wmImg" alt=""><svg id="wmSvg" viewBox="0 0 1000 1482" preserveAspectRatio="none"></svg><div id="wmNodes"></div></div></div><div id="wmTop"></div><div id="wmCard"></div></div>
   <div class="sheet" id="clsSel" hidden><div class="sheetin"><div class="ihead"><h2>Charakter wählen</h2></div><p class="hint">Jeder Charakter hat eigene Stufe, Ausrüstung und Fähigkeiten und spielt sich anders. Du kannst jederzeit wechseln, der Fortschritt bleibt erhalten.</p><div class="rows" id="clslist"></div></div></div>
   <div class="overlay" id="result" hidden>
     <div class="card">
@@ -414,11 +449,11 @@ const THEMES = [
 ];
 const ACTS = [[0, 'Akt I · Die Grenzmark'], [8, 'Akt II · Das Schwarzwassermoor'], [16, 'Akt III · Die Sonnengräber'], [24, 'Akt IV · Die Frostlande'], [31, 'Akt V · Das Schattenreich']];
 const LAYS = ['schlange', 'kreuz', 'ring', 'spirale', 'pfad'];
-const LAYN = { pfad: 'Gewundener Weg', schlange: 'Serpentinen', spirale: 'Spirale', kreuz: 'Kreuzgewölbe mit zwei Siegeln', ring: 'Rundgang mit Nebenweg' };
-const layOf = i => LEVELS[i].lay || (i ? LAYS[(i - 1) % LAYS.length] : 'pfad');
+const LAYN = { lab: 'Labyrinth', pfad: 'Gewundener Weg', schlange: 'Serpentinen', spirale: 'Spirale', kreuz: 'Kreuzgewölbe mit zwei Siegeln', ring: 'Rundgang mit Nebenweg' };
+const layOf = i => LEVELS[i].lay || (i ? 'lab' : 'pfad');
 const SHK = ['macht', 'eile', 'schutz', 'gier', 'leben'];
 const BUFF = { macht: ['Schrein der Macht', '+35 % Schaden', '#ff7a4a', 'Macht'], eile: ['Schrein der Eile', '+25 % Lauftempo', '#7fd0ff', 'Eile'], schutz: ['Schrein des Schutzes', '35 % weniger Schaden', '#b8e08a', 'Schutz'], gier: ['Schrein der Gier', '+50 % Beuteglück', '#f2c94c', 'Gier'], leben: ['Quell des Lebens', 'Leben und Heiltränke aufgefüllt', '#ff8a8a', ''] };
-const SPN = { schatz: 'Schatzkammer', fluch: 'Verfluchte Truhe', schrein: 'Schrein', arena: 'Arena', tresor: 'Tresor' };
+const SPN = { geheim: 'Geheimkammer', schatz: 'Schatzkammer', fluch: 'Verfluchte Truhe', schrein: 'Schrein', arena: 'Arena', tresor: 'Tresor' };
 const MODS = { horde: ['Horde', 'mehr Gegner, dafür schwächer'], elite: ['Elitejagd', 'viele Elitegegner'], fallen: ['Fallenreich', 'überall Stachelfallen'], finster: ['Finsternis', 'dunkler als sonst'], riesen: ['Riesenwuchs', 'Gegner sind größer und zäher'], eile: ['Raserei', 'Gegner sind schneller'] };
 const WORLD_R = 12000, CAMP_R = 240;
 const DUST = THEMES.map(t => t.dust);
@@ -505,7 +540,7 @@ const H = { cls: 'ritter', defCd: 0, hideT: 0, poisonT: 0, barCd: 0, critNext: f
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [], fzones = [], beams = [], htraps = [];
 let quietHit = false, chars = {}, clsChosen = false;
 let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
-const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, left: false };
+const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: false, left: false };
 const PMAX = [150, 280, 420, 520];
 let T = 0, hitStop = 0, shake = 0, paused = true, started = false, muted = false, spawnT = 0, saveT = 0;
 let boss = { alive: true, lv: 6, respawn: 0 };
@@ -1337,30 +1372,46 @@ function startLevel(i) {
   const link = (A, B) => {
     if (A.gx === B.gx) { const top = A.cy < B.cy ? A : B, bot = top === A ? B : A; rects.push({ x: A.cx - COR / 2, y: top.y + top.h - EXT, w: COR, h: bot.y - top.y - top.h + EXT * 2, seen: false }); }
     else { const L = A.cx < B.cx ? A : B, Q = L === A ? B : A; rects.push({ x: L.x + L.w - EXT, y: A.cy - COR / 2, w: Q.x - L.x - L.w + EXT * 2, h: COR, seen: false }); }
+    const c = rects[rects.length - 1]; c.cor = true; (A.adj = A.adj || []).push({ R: B, c }); (B.adj = B.adj || []).push({ R: A, c });
   };
   /* Hauptweg je nach Form des Dungeons: Zellen [gx, gy, Index des Raums davor (−1 = Eingang)] */
-  const lay = layOf(i), N = def.rooms, cells = [];
+  let N = def.rooms, labSeal = []; const lay = layOf(i), cells = [];
   if (lay === 'schlange') { let x = 0, y = 1, dir = 1, run = 1; cells.push([0, 1, -1]); for (let n = 1; n < N; n++) { if (run < 3) { x += dir; run++; } else { y++; dir = -dir; run = 1; } cells.push([x, y, n - 1]); } }
   else if (lay === 'spirale') { const S = [[0, 1], [0, 2], [0, 3], [1, 3], [2, 3], [3, 3], [3, 2], [3, 1], [2, 1], [1, 1], [1, 2], [2, 2]]; for (let n = 0; n < N; n++) cells.push([S[n][0], S[n][1], n - 1]); }
   else if (lay === 'kreuz') { const wl = N >= 8 ? 2 : 1; cells.push([0, 1, -1]); for (const sd of [-1, 1]) for (let k = 1; k <= wl; k++) cells.push([sd * k, 1, k === 1 ? 0 : cells.length - 1]); for (let y = 2; cells.length < N; y++) cells.push([0, y, y === 2 ? 0 : cells.length - 1]); }
   else if (lay === 'ring') { const al = N >= 8 ? 3 : 2; cells.push([0, 1, -1]); for (let k = 1; k <= al; k++) cells.push([-1, k, cells.length - 1]); cells.push([0, al, cells.length - 1]); for (let y = al + 1; cells.length < N; y++) cells.push([0, y, cells.length - 1]); }
+  else if (lay === 'lab') {
+    /* Labyrinth: ein verzweigter Baum aus Räumen wächst vom Eingang aus; der tiefste Endraum wird zum Boss, weitere Endräume bergen die Siegel */
+    const M = Math.round(N * 1.35) + 2, occ = new Set(['0,0', '0,1']), L = [[0, 1, -1]], D4 = [[0, 1], [1, 0], [-1, 0], [0, -1]]; let guard = 0;
+    while (L.length < M && guard++ < 600) {
+      const k = r() < .62 ? L.length - 1 - ((r() * Math.min(3, L.length)) | 0) : (r() * L.length) | 0, c = L[k], o = (r() * 4) | 0;
+      for (let t = 0; t < 4; t++) { const d = D4[(o + t) % 4], nx = c[0] + d[0], ny = c[1] + d[1]; if (ny < 1 || ny > 7 || Math.abs(nx) > 3 || occ.has(nx + ',' + ny)) continue; occ.add(nx + ',' + ny); L.push([nx, ny, k]); break; }
+    }
+    const dep = L.map(() => 0), kids = L.map(() => 0); L.forEach((c, k) => { if (c[2] >= 0) { dep[k] = dep[c[2]] + 1; kids[c[2]]++; } });
+    const leaves = L.map((c, k) => k).filter(k => !kids[k] && k > 0).sort((a, b) => dep[b] - dep[a]);
+    const bossK = leaves.length ? leaves[0] : L.length - 1, ord = L.map((c, k) => k).filter(k => k !== bossK).concat([bossK]), nw = []; ord.forEach((o, n) => { nw[o] = n; });
+    for (const o of ord) cells.push([L[o][0], L[o][1], L[o][2] < 0 ? -1 : nw[L[o][2]]]);
+    labSeal = leaves.slice(1, 1 + (M >= 15 ? 3 : 2)).map(k => nw[k]);
+  }
   else { let x = 0, y = 0, pd = 0; for (let n = 1; n <= N; n++) { let d = 0; if (n < N && n > 1) { const q = r(); if (q < .3 && pd !== -1) d = 1; else if (q < .6 && pd !== 1) d = -1; } if (d) x += d; else y++; pd = d; cells.push([x, y, n - 2]); } }
+  const seal = lay === 'kreuz' ? (N >= 8 ? [2, 4] : [1, 2]) : labSeal; N = cells.length;
   const ent = room(0, 0, 520, 440, 'entry', 0), main = [], par = [], path = [{ x: 0, y: 0 }], pidx = [0];
-  const seal = lay === 'kreuz' ? (N >= 8 ? [2, 4] : [1, 2]) : [];
   cells.forEach((c, k) => {
-    const last = k === N - 1, hub = lay === 'kreuz' && k === 0;
-    const w = last ? 840 : hub ? 760 : 520 + ((r() * 4) | 0) * 80, h = last ? 700 : hub ? 580 : 440 + ((r() * 3) | 0) * 70;
+    const last = k === N - 1, hub = lay === 'kreuz' && k === 0, small = lay === 'lab' && !last && k > 0 && !seal.includes(k) && r() < .26;   // kleine Kreuzungen lockern das Labyrinth auf
+    const w = last ? 840 : hub ? 760 : small ? 340 : 520 + ((r() * 4) | 0) * 80, h = last ? 700 : hub ? 580 : small ? 320 : 440 + ((r() * 3) | 0) * 70;
     const nr = room(c[0], c[1], w, h, last ? 'boss' : seal.includes(k) ? 'seal' : 'pack', k + 1), from = c[2] < 0 ? ent : main[c[2]];
-    link(from, nr); nr.cor = rects[rects.length - 1]; main.push(nr); par.push(c[2]); pts.push({ x: nr.cx, y: nr.cy });
+    nr.small = small; link(from, nr); nr.cor = rects[rects.length - 1]; main.push(nr); par.push(c[2]); pts.push({ x: nr.cx, y: nr.cy });
     /* liegt der Raum davor in einem Seitenflügel, führt der Weg erst dorthin zurück, wo der neue Raum abzweigt */
     if (k) { let x = k - 1; while (x !== c[2] && x >= 0) { x = par[x]; const q = x < 0 ? ent : main[x]; path.push({ x: q.cx, y: q.cy }); } }
     path.push({ x: nr.cx, y: nr.cy }); pidx.push(path.length - 1);
   });
-  if (def.mini) { let m = main.findIndex((R, k) => k >= Math.ceil(N / 2) - 1 && R.type === 'pack' && !(lay === 'kreuz' && k === 0)); if (m < 0) m = main.findIndex((R, k) => R.type === 'pack' && k > 0); if (m >= 0) main[m].type = 'mini'; }
+  /* Querverbindungen machen aus dem Baum ein Netz mit Rundwegen */
+  if (lay === 'lab') for (let a = 0; a < N - 1; a++) for (let b2 = a + 1; b2 < N - 1; b2++) { const A = main[a], B = main[b2]; if (seal.includes(a) || seal.includes(b2) || par[b2] === a || par[a] === b2) continue; if (Math.abs(A.gx - B.gx) + Math.abs(A.gy - B.gy) === 1 && r() < .3) link(A, B); }
+  if (def.mini) { let m = main.findIndex((R, k) => k >= Math.ceil(N / 2) - 1 && R.type === 'pack' && !R.small && !(lay === 'kreuz' && k === 0)); if (m < 0) m = main.findIndex((R, k) => R.type === 'pack' && k > 0 && !R.small); if (m < 0) m = main.findIndex((R, k) => R.type === 'pack' && k > 0); if (m >= 0) main[m].type = 'mini'; }
   /* ein Raum des Hauptwegs ist ein Hinterhalt: er wirkt leer, bis man in seiner Mitte steht */
-  { const pk = main.filter((R, k) => R.type === 'pack' && k >= 2 && R.w < 760); if (i >= 2 && pk.length) pk[(r() * pk.length) | 0].amb = true; }
+  { const pk = main.filter((R, k) => R.type === 'pack' && k >= 2 && R.w < 760 && !R.small); if (i >= 2 && pk.length) pk[(r() * pk.length) | 0].amb = true; }
   /* Nischen: manche Räume bekommen Seitenarme und werden zum Kreuz oder Riegel */
-  for (const R of main) if (R.type === 'pack' && !R.amb && R.w <= 680 && r() < .45) {
+  for (const R of main) if (R.type === 'pack' && !R.amb && !R.small && R.w <= 680 && r() < (def.b === 2 || def.b === 5 ? .85 : .45)) {
     const hor = r() < .5, A = hor ? { x: R.x - 110, y: R.cy - R.h * .28, w: R.w + 220, h: R.h * .56 } : { x: R.cx - R.w * .28, y: R.y - 90, w: R.w * .56, h: R.h + 180 };
     A.alc = true; A.par = R; A.seen = false; rects.push(A); R.nook = A;
   }
@@ -1370,10 +1421,13 @@ function startLevel(i) {
   let spN = 0;
   const side = (A, gx2, gy2, sp) => { sp = sp || SPL[spN++ % SPL.length]; const big = sp === 'arena', S = room(gx2, gy2, big ? 540 : 400, big ? 440 : 340, 'side', A.ord); S.sp = sp; link(A, S); S.cor = rects[rects.length - 1]; return S; };
   if (lay === 'ring') { const al = N >= 8 ? 3 : 2, arm = ['schatz', 'schrein', 'fluch']; let prev = main[0]; for (let k = 1; k <= al; k++) prev = side(prev, 1, k, arm[(k + i) % 3]); link(prev, main[al + 1]); }
-  for (let k = 0; k < (def.side || 0) + (i >= 2 && lay !== 'ring' ? 1 : 0); k++) {
+  for (let k = 0; k < (lay === 'lab' ? 3 + Math.min(3, (i / 8) | 0) : (def.side || 0) + (i >= 2 && lay !== 'ring' ? 1 : 0)); k++) {
     const cand = main.filter(R => R.type !== 'boss'); let done = false;
     for (let t = 0; t < 12 && !done && cand.length; t++) { const A = cand[(r() * cand.length) | 0], sx = r() < .5 ? -1 : 1; for (const dx of [sx, -sx]) if (!done && !used.has((A.gx + dx) + ',' + A.gy)) { side(A, A.gx + dx, A.gy); done = true; } }
   }
+  /* Geheimkammer: ein verschütteter Gang, den man erst freischlagen muss */
+  let secret = null;
+  if (lay === 'lab') { const cand = main.filter(R => R.type !== 'boss'); for (let t = 0; t < 16 && !secret && cand.length; t++) { const A = cand[(r() * cand.length) | 0], d = [[1, 0], [-1, 0], [0, 1], [0, -1]][(r() * 4) | 0], nx = A.gx + d[0], ny = A.gy + d[1]; if (ny >= 1 && !used.has(nx + ',' + ny)) secret = side(A, nx, ny, 'geheim'); } }
   /* Mauern: jede Kante eines Rechtecks, soweit kein anderes Rechteck daran anschließt */
   const walls = { top: [], bot: [], left: [], right: [] };
   const sub = (a0, a1, cuts) => { cuts.sort((p, q) => p[0] - q[0]); const out = []; let c0 = a0; for (const c of cuts) { if (c[0] > c0) out.push([c0, Math.min(c[0], a1)]); c0 = Math.max(c0, c[1]); if (c0 >= a1) break; } if (c0 < a1) out.push([c0, a1]); return out.filter(o => o[1] - o[0] > 1); };
@@ -1389,7 +1443,7 @@ function startLevel(i) {
     for (const q of sub(A.y, ay1, lc)) walls.left.push([q[0], q[1], A.x, q[0] === A.y]);
     for (const q of sub(A.y, ay1, rc)) walls.right.push([q[0], q[1], ax1, q[0] === A.y]);
   }
-  LV = { i, def, th, pts, path, pidx, lay, bars: [], key: false, seal: null, rects, rooms, walls, traps: [], gates: [], lock: null, props: [], torches: [], chests: [], groups: [], allGroups: [], end: pts[pts.length - 1], cp: 0, next: 0, t: 0, killed: 0, total: 0, gold: 0, done: false, leader: null, adds: false, first: prog.max <= i, rec: false };
+  LV = { i, def, th, pts, path, pidx, lay, explore: lay === 'lab', cpR: null, bars: [], key: false, seal: null, rects, rooms, walls, traps: [], gates: [], lock: null, props: [], torches: [], chests: [], groups: [], allGroups: [], end: pts[pts.length - 1], cp: 0, next: 0, t: 0, killed: 0, total: 0, gold: 0, done: false, leader: null, adds: false, first: prog.max <= i, rec: false };
   enemies = []; loot = []; shots = []; fx = []; decals = []; corpses = []; timers = []; parts = []; nums = []; ghosts = []; hazards = []; zones = [];
   /* Kulissen */
   const P = (n, x, y, k, extra) => { const o = Object.assign({ n, x, y, k: k || 1 }, extra); LV.props.push(o); return o; };
@@ -1407,7 +1461,7 @@ function startLevel(i) {
       if (R.sp === 'schrein') { R.shrine = { x: cx, y: cy - 20, used: false, k: SHK[(r() * SHK.length) | 0] }; P('fd_rune', cx, cy - 10, .8); P('d_obelisk', cx, cy - 20, 1.35, { shr: R.shrine }); }
       else if (R.sp === 'arena') { P('fd_rune', cx, cy, 1.15); R.arena = { on: false, wave: 0, done: false }; for (const sx of [-1, 1]) P('d_brazier', cx + sx * (hw - 44), cy - hh + 70); }
       else if (R.sp === 'tresor') { R.chest = chest(cx - 60, cy - 50, { vault: 1 }); R.chest2 = chest(cx + 60, cy - 50, { vault: 1 }); P('fd_coins', cx - 30, cy + 10, 1.1); P('fd_coins', cx + 44, cy - 6, .9); P('fd_coins', cx + 4, cy + 44, 1); }
-      else { R.chest = chest(cx, cy - 55, R.sp === 'fluch' ? { curse: 1 } : null); P('fd_coins', cx - 46, cy - 20, 1); P('fd_coins', cx + 52, cy - 34, .8); if (R.sp === 'fluch') P('fd_rune', cx, cy - 30, .7); }
+      else { R.chest = chest(cx, cy - 55, R.sp === 'fluch' ? { curse: 1 } : R.sp === 'geheim' ? { secret: 1 } : null); P('fd_coins', cx - 46, cy - 20, 1); P('fd_coins', cx + 52, cy - 34, .8); if (R.sp === 'fluch') P('fd_rune', cx, cy - 30, .7); }
       if (R.sp !== 'arena') P(deco(), cx - hw + 62, cy - hh + 84, .85); if (!th.out && R.sp !== 'arena') P('d_brazier', cx + hw - 44, cy + hh - 28); continue;
     }
     if (R.w >= 500 && r() < .75) { for (const sx of [-1, 1]) for (const sy of [-1, 1]) P(th.pil, cx + sx * Math.max(135, R.w * .28), cy + sy * Math.max(105, R.h * .25) + 20); }
@@ -1443,8 +1497,13 @@ function startLevel(i) {
     else if (tier >= 1 && r() < Math.min(.85, .5 + tier * .05) + (def.mod === 'fallen' ? .15 : 0)) { const cx = q.x + q.w / 2, cy = q.y + q.h / 2, o = r() * 3.2; for (const k of [-1, 1]) LV.traps.push(vert ? { x: cx + k * 40, y: cy, o } : { x: cx, y: cy + k * 40, o }); }
   }
   /* Sperren: Siegeltor vor dem Weg zum Boss (Kreuzgewölbe), Gitter vor dem Tresor */
-  const bar = (c, kind) => { const vert = c.w === COR, b = vert ? { x: c.x, y: c.y + c.h / 2 - 8, w: COR, h: 16 } : { x: c.x + c.w / 2 - 8, y: c.y, w: 16, h: COR }; b.kind = kind; b.open = false; b.vert = vert; LV.bars.push(b); return b; };
-  if (lay === 'kreuz') LV.seal = { bar: bar(main[seal[1] + 1].cor, 'siegel'), rooms: seal.map(k => main[k]) };
+  const bar = (c, kind) => { const vert = c.w === COR, b = vert ? { x: c.x, y: c.y + c.h / 2 - 8, w: COR, h: 16 } : { x: c.x + c.w / 2 - 8, y: c.y, w: 16, h: COR }; b.kind = kind; b.open = false; b.vert = vert; b.c = c; c.bar = b; LV.bars.push(b); return b; };
+  if (seal.length) LV.seal = { bar: bar((lay === 'kreuz' ? main[seal[1] + 1] : main[N - 1]).cor, 'siegel'), rooms: seal.map(k => main[k]) };
+  if (secret) { const c = secret.cor; secret.bar = bar(c, 'riss'); P('d_rubble', c.x + c.w / 2, c.y + c.h / 2 + 22, 1.15, { brk: 1, bar: secret.bar }); }
+  /* Licht gehört zu seinem Raum: was noch nicht entdeckt ist, bleibt dunkel */
+  for (const t of LV.torches) t.rc = rects.find(R => Math.abs(R.y - t.y) < 3 && t.x >= R.x && t.x <= R.x + R.w) || null;
+  for (const o of LV.props) if (PDEF[o.n].light) o.rc = rects.find(R => o.x >= R.x && o.x <= R.x + R.w && o.y >= R.y && o.y <= R.y + R.h) || null;
+  if (!LV.explore) for (const R of rects) R.seen = true;
   for (const S of rooms) if (S.sp === 'tresor') S.bar = bar(S.cor, 'tresor');
   /* Gegnergruppen je Raum: gemischt aus den Arten des Dungeons */
   const pool = def.pool;
@@ -1488,18 +1547,40 @@ function startLevel(i) {
   cam.x = H.x; cam.y = H.y; $('bossbar').hidden = true; hudDirty = true;
 }
 /* Punkt auf dem Hauptweg ein Stück voraus und die Wegstrecke bis zum nächsten Ziel */
-function routeAim() {
-  const p = LV.path, ti = LV.pidx[(LV.next < 0 ? LV.groups.length - 1 : LV.next) + 1], tg = p[ti];
+function aimAlong(p, ti) {
+  const tg = p[ti]; if (!ti) return { x: tg.x, y: tg.y, d: Math.hypot(H.x - tg.x, H.y - tg.y) };
   let bd = 1e18, bi = 0, bt = 0;
   for (let k = 0; k < ti; k++) { const ax = p[k].x, ay = p[k].y, dx = p[k + 1].x - ax, dy = p[k + 1].y - ay, t = clamp(((H.x - ax) * dx + (H.y - ay) * dy) / (dx * dx + dy * dy), 0, 1), d = Math.hypot(H.x - ax - dx * t, H.y - ay - dy * t); if (d <= bd + 2) { bd = d; bi = k; bt = t; } }
   let dist = bd, rem = 230, ox = tg.x, oy = tg.y, got = false;
   for (let k = bi, t = bt; k < ti; k++, t = 0) { const L = Math.hypot(p[k + 1].x - p[k].x, p[k + 1].y - p[k].y), left = (1 - t) * L; if (!got) { if (rem <= left) { const tt = t + rem / L; ox = lerp(p[k].x, p[k + 1].x, tt); oy = lerp(p[k].y, p[k + 1].y, tt); got = true; } else rem -= left; } dist += left; }
   return { x: ox, y: oy, d: dist };
 }
+function roomAt(x, y) { let best = LV.rooms[0], bd = 1e18; for (const R of LV.rooms) { const dx = Math.max(R.x - x, 0, x - R.x - R.w), dy = Math.max(R.y - y, 0, y - R.y - R.h), d = dx * dx + dy * dy; if (d < bd) { bd = d; best = R; } } return best; }
+/* Breitensuche über die Verbindungen der Räume; geschlossene Gitter und Siegel versperren den Weg */
+function roomPath(from, ok) {
+  const prev = new Map([[from, null]]), q = [from];
+  for (let h = 0; h < q.length; h++) { const R = q[h]; if (R !== from && ok(R)) { const out = []; for (let x = R; x; x = prev.get(x)) out.unshift(x); return out; } for (const e of R.adj || []) { if (prev.has(e.R) || (e.c.bar && !e.c.bar.open)) continue; prev.set(e.R, R); q.push(e.R); } }
+  return null;
+}
+/* im Labyrinth zeigt der Wegweiser zum nächsten unerforschten Raum; sind die Siegel gebrochen, zum Boss */
+function routeExplore() {
+  const from = roomAt(H.x, H.y), boss = LV.leader.room, open = !LV.seal || LV.seal.bar.open;
+  let p = open ? (from === boss ? [boss] : roomPath(from, R => R === boss)) : null;
+  if (!p) p = roomPath(from, R => !R.seen && R !== boss) || roomPath(from, R => R.G && !R.G.cleared && !R.G.amb && R !== boss && R.type !== 'side') || roomPath(from, R => R === boss) || [from];
+  return aimAlong(p.map(R => ({ x: R.cx, y: R.cy })), p.length - 1);
+}
+function routeAim() { return LV.explore ? routeExplore() : aimAlong(LV.path, LV.pidx[(LV.next < 0 ? LV.groups.length - 1 : LV.next) + 1]); }
+function exploreText() {
+  const S = LV.seal, b = LV.leader;
+  if (b.aggro && !b.dead) return 'Besiege ' + LV.def.boss.n;
+  if (S && !S.bar.open) return 'Finde die Siegelwächter · ' + S.rooms.filter(R => R.G.cleared).length + ' von ' + S.rooms.length;
+  return 'Das Bosstor ist offen · finde ' + LV.def.boss.n;
+}
 function openChest(c) {
   c.open = true; c.p.n = 'd_chest_open'; const L = LV.def.lv, x = c.x, y = c.y + 34; let gold = 9, msg = 'Schatztruhe geöffnet';
   if (c.curse) { dropItem(x, y, luckyItem(L + 3, 2, .07)); dropItem(x, y, makeItem(L + 2, 2, .6)); gold = 16; msg = 'Der Fluch ist gebrochen'; }
   else if (c.vault) { dropItem(x, y, luckyItem(L + 3, 2, .06)); gold = 14; msg = 'Tresortruhe geplündert'; }
+  else if (c.secret) { dropItem(x, y, luckyItem(L + 3, 2, .09)); dropItem(x, y, makeItem(L + 2, 1, .6)); gold = 16; msg = 'Geheimkammer geplündert'; }
   else if (c.arena) { dropItem(x, y, luckyItem(L + 3, 2, .05)); dropItem(x, y, makeItem(L + 2, 1, .6)); gold = 14; msg = 'Arena bezwungen'; }
   else dropItem(x, y, luckyItem(L + 2, Math.min(3, 1 + (LV.i >> 1)), .02, .7));
   for (let k = 0; k < gold; k++) dropGold(x, y, Math.round(4 + L * 2.5)); dropOrb(c.x, c.y + 44);
@@ -1520,6 +1601,7 @@ function useShrine(S) {
 }
 function breakProp(p) {
   const i = LV.props.indexOf(p); if (i < 0) return; LV.props.splice(i, 1);
+  if (p.bar) { p.bar.open = true; burst(p.x, p.y - 20, 26, '#8a8478', undefined, 0, 380); shake = Math.max(shake, 9); sfx.heavy(); banner('Ein verborgener Gang', 'Dahinter liegt eine Geheimkammer'); return; }
   burst(p.x, p.y - 20, 14, '#a8804a', undefined, 0, 320); burst(p.x, p.y - 20, 6, '#e8d8b0', undefined, 0, 220); sfx.bones(); shake = Math.max(shake, 3);
   const q = Math.random(), L = LV.def.lv, val = Math.round(2 + L * 1.5);
   if (q < .5) for (let k = 0; k < 1 + ((Math.random() * 3) | 0); k++) dropGold(p.x, p.y, val);
@@ -1532,12 +1614,13 @@ const gatesOf = R => R.gts || (R.gts = LV.rects.filter(q => !q.room && !q.alc &&
 function levelTick(dt) {
   if (!LV.done) LV.t += dt;
   for (const R of LV.rects) if (R.alc && R.par.seen) R.seen = true;
-  for (const R of LV.rects) if (!R.seen && H.x > R.x - 20 && H.x < R.x + R.w + 20 && H.y > R.y - 20 && H.y < R.y + R.h + 20) R.seen = true;
+  for (const R of LV.rooms) if (!R.seen && H.x > R.x + 10 && H.x < R.x + R.w - 10 && H.y > R.y + 10 && H.y < R.y + R.h - 10) { R.seen = true; hudDirty = true; if (LV.explore && R.type === 'side' && R.sp !== 'schatz') toast(SPN[R.sp] + ' entdeckt', 2200, '#9fd8ff', true); }
+  for (const R of LV.rects) if (!R.seen && !R.room && H.x > R.x - 20 && H.x < R.x + R.w + 20 && H.y > R.y - 20 && H.y < R.y + R.h + 20) R.seen = true;
   /* eine Gruppe kämpft gemeinsam: bemerkt einer den Helden, kommen alle */
   for (const G of LV.allGroups) { const ag = G.list.some(e => !e.dead && e.aggro); if (ag && !G.pull) { G.pull = true; for (const e of G.list) if (!e.dead) e.aggro = true; } else if (!ag) G.pull = false; if (!G.cleared && G.room.type === 'side' && !G.list.some(e => !e.dead)) G.cleared = true; }
   let next = -1;
   LV.groups.forEach((G, g) => {
-    if (!G.cleared && !G.amb && !G.list.some(e => !e.dead)) { G.cleared = true; hudDirty = true; if (g < LV.groups.length - 1) { LV.cp = g + 1; const q = LV.pts[g + 1]; toast('Raum gesäubert', 2000, '#f2b632', true); ring(q.x, q.y, '#f2c94c', 150, .8); sfx.clear(); } }
+    if (!G.cleared && !G.amb && !G.list.some(e => !e.dead)) { G.cleared = true; LV.cpR = G.room; hudDirty = true; if (g < LV.groups.length - 1) { LV.cp = g + 1; const q = LV.pts[g + 1]; toast('Raum gesäubert', 2000, '#f2b632', true); ring(q.x, q.y, '#f2c94c', 150, .8); sfx.clear(); } }
     if (!G.cleared && next < 0) next = g;
   });
   if (next !== LV.next) { LV.next = next; hudDirty = true; }
@@ -1567,7 +1650,8 @@ function levelTick(dt) {
   for (const b of LV.bars) {
     if (b.open || Math.hypot(H.x - b.x - b.w / 2, H.y - b.y - b.h / 2) > 96) continue;
     if (b.kind === 'tresor') { if (LV.key) { b.open = true; sfx.gate(); toast('Der Tresor ist offen', 2400, '#f2c94c', true); } else if (T - (b.hintT || -9) > 6) { b.hintT = T; toast('Verschlossen: ' + LV.def.mini.n + ' trägt den Schlüssel', 3400, '#f2c94c', true); } }
-    else if (T - (b.hintT || -9) > 6) { b.hintT = T; toast('Versiegelt: besiege die Siegelwächter im West- und Ostflügel', 3600, '#b48cff', true); }
+    else if (b.kind === 'riss') { if (T - (b.hintT || -9) > 8) { b.hintT = T; toast('Verschüttet: schlag das Geröll weg', 3000, '#c9c0ab', true); } }
+    else if (T - (b.hintT || -9) > 6) { b.hintT = T; const n = LV.seal.rooms.filter(R => !R.G.cleared).length; toast('Versiegelt: noch ' + n + (n === 1 ? ' Siegelwächter' : ' Siegelwächter') + ' irgendwo im Dungeon', 3600, '#b48cff', true); }
   }
   const b = LV.leader;
   if (!LV.lock && !b.dead && b.aggro && !H.dead) { const q = b.room; if (H.x > q.x + 40 && H.x < q.x + q.w - 40 && H.y > q.y + 40 && H.y < q.y + q.h - 40) { LV.lock = q; sfx.gate(); toast('Das Tor fällt zu', 2000, '#ff7043', true); shake = Math.max(shake, 8); } }
@@ -1589,7 +1673,7 @@ function finishLevel() {
 }
 function showResult() {
   const t = Math.max(1, Math.round(LV.t));
-  $('resT').innerHTML = 'Dungeon ' + (LV.i + 1) + ' · ' + LV.def.n + '<br><b>' + LV.def.boss.n + '</b> besiegt<br>Gegner: <b>' + LV.killed + ' von ' + LV.total + '</b><br>Zeit: <b>' + mmss(t) + '</b>' + (LV.rec ? ' · neue Bestzeit' : ' · Bestzeit ' + mmss(prog.best[LV.i])) + '<br>Belohnung: <b>' + LV.gold + ' Gold</b> und Beute';
+  $('resT').innerHTML = 'Dungeon ' + (LV.i + 1) + ' · ' + LV.def.n + '<br><b>' + LV.def.boss.n + '</b> besiegt<br>Gegner: <b>' + LV.killed + ' von ' + LV.total + '</b><br>Zeit: <b>' + mmss(t) + '</b>' + (LV.rec ? ' · neue Bestzeit' : ' · Bestzeit ' + mmss(prog.best[LV.i])) + (LV.explore ? '<br>Erkundet: <b>' + LV.rooms.filter(R => R.seen).length + ' von ' + LV.rooms.length + ' Räumen</b>' : '') + '<br>Belohnung: <b>' + LV.gold + ' Gold</b> und Beute';
   $('resNext').hidden = LV.i + 1 >= LEVELS.length; $('result').hidden = false; paused = true; save();
 }
 const recPow = L => 20 + 40 * (L.lv - 1);
@@ -1602,7 +1686,31 @@ function dungeonList() {
   });
   return h;
 }
-function showLevels() { running = false; $('lvlist').innerHTML = dungeonList(); setTimeout(() => { const o = $('lvlist').querySelector('.open') || $('lvlist').querySelector('.lvc.done:last-of-type'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'center' }); }, 30); $('levels').hidden = false; $('result').hidden = true; $('dead').hidden = true; $('inv').hidden = true; paused = true; }
+/* Weltkarte: Lage der Dungeons als Anteil an Breite und Höhe des Kartenbilds */
+const WMP = [[.30, .90], [.16, .84], [.34, .80], [.14, .74], [.26, .70], [.42, .72], [.33, .62], [.17, .61],
+  [.12, .52], [.27, .50], [.42, .47], [.33, .42], [.17, .44], [.10, .36], [.24, .34], [.38, .33],
+  [.50, .60], [.62, .68], [.78, .77], [.86, .66], [.72, .58], [.90, .56], [.83, .48], [.66, .44],
+  [.50, .30], [.36, .24], [.20, .20], [.30, .12], [.44, .14], [.56, .07], [.62, .17],
+  [.66, .27], [.78, .33], [.90, .28], [.80, .24], [.74, .18], [.93, .22], [.85, .16]];
+const WML = [[.28, .955, 'Die Grenzmark'], [.30, .285, 'Schwarzwassermoor'], [.73, .715, 'Die Sonnengräber'], [.36, .065, 'Die Frostlande'], [.80, .385, 'Das Schattenreich']];
+let wmSel = -1;
+function drawWorld() {
+  const C = CLS[H.cls], last = ACTS.map((A, k) => (ACTS[k + 1] ? ACTS[k + 1][0] : LEVELS.length) - 1);
+  let h = ''; for (const L of WML) h += '<span class="wl" style="left:' + L[0] * 100 + '%;top:' + L[1] * 100 + '%">' + L[2] + '</span>';
+  LEVELS.forEach((L, i) => { const P = WMP[i], st = i < prog.max ? 'done' : i === prog.max ? 'open' : 'lock'; h += '<button type="button" class="wn ' + st + (last.includes(i) ? ' boss' : '') + (i === wmSel ? ' sel' : '') + '" data-i="' + i + '" style="left:' + P[0] * 100 + '%;top:' + P[1] * 100 + '%" aria-label="Dungeon ' + (i + 1) + ': ' + L.n + '">' + (i + 1) + '</button>'; });
+  $('wmNodes').innerHTML = h;
+  const pt = (a, b) => WMP.slice(a, b).map(P => (P[0] * 1000).toFixed(0) + ',' + (P[1] * 1482).toFixed(0)).join(' '), dn = Math.min(prog.max + 1, LEVELS.length);
+  $('wmSvg').innerHTML = '<polyline points="' + pt(0, LEVELS.length) + '" fill="none" stroke="rgba(30,22,10,.55)" stroke-width="3.2" stroke-dasharray="2 9" stroke-linecap="round"/>' + (dn > 1 ? '<polyline points="' + pt(0, dn) + '" fill="none" stroke="#ffe08a" stroke-width="3.6" stroke-dasharray="2 9" stroke-linecap="round"/>' : '');
+  $('wmTop').innerHTML = '<img class="mava" src="assets/i_' + C.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small></div><button class="ibtn" type="button" data-a="zoom">' + ($('levels').classList.contains('wide') ? 'Nah' : 'Ganz') + '</button><button class="ibtn" type="button" data-a="cls">Held</button><button class="ibtn" type="button" data-a="menu">Menü</button>';
+  const i = wmSel, L = LEVELS[i], done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i], act = ACTS.filter(A => A[0] <= i).pop();
+  $('wmCard').innerHTML = '<div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + THEMES[L.b].n + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small>' + act[1].replace(/ · /, ': ') + ' · Gegner Stufe ' + L.lv + ' · Boss: <b>' + L.boss.n + '</b></small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small><button class="big wide" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? 'Erneut betreten' : 'Betreten') + '</button>';
+}
+function wmCenter(smooth) { const sc = $('wmScroll'), m = $('wmMap'), P = WMP[wmSel]; if (!m.clientWidth) return; sc.scrollTo({ left: m.offsetLeft + P[0] * m.clientWidth - sc.clientWidth / 2, top: P[1] * m.clientHeight - sc.clientHeight * .42, behavior: smooth ? 'smooth' : 'auto' }); }
+function showLevels() {
+  running = false; paused = true; for (const id of ['result', 'dead', 'inv', 'clsSel']) $(id).hidden = true; $('levels').hidden = false;
+  const img = $('wmImg'); if (!img.getAttribute('src')) img.src = ver('assets/worldmap.jpg');
+  wmSel = Math.min(prog.max, LEVELS.length - 1); drawWorld(); wmCenter(false); setTimeout(() => wmCenter(false), 60);
+}
 function enterLevel(i) {
   initAudio(); startLevel(i); running = true; wantSprites(); if (!(lookB && HB[lookB])) wantLook();
   const need = LV.need = new Set(enemies.map(e => e.spr)); need.add('skel'); if (LV.def.boss.sum) need.add(KIND[LV.def.boss.sum].spr);
@@ -1900,7 +2008,7 @@ function aoImgs() { if (!aoC) aoC = [[0, 0, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [
 /* ---------- Zeichnen ---------- */
 const FONT = 'ui-rounded, system-ui, sans-serif';
 const GFALL = ['#5c7a34', '#2a2c1e', '#96562a', '#97aab8', '#3a2828', '#3a4a2a', '#b89a5e', '#2a2238'];
-let darkNow = .2, warmNow = .2;
+let darkNow = .2, warmNow = .2, LMC = null, LMX = null;
 function drawProp(p) {
   const d = PDEF[p.n], k = p.k || 1, w = d.w * k, s = SPR[p.n];
   let al = 1;
@@ -2027,8 +2135,8 @@ function render() {
   /* goldene Wegpfeile entlang des Wegs zum nächsten Raum */
   let aim = null;
   if (started && running && !LV.done) {
-    aim = routeAim();
-    if (opt.arrows && aim.d > 260) { const a = Math.atan2(aim.y - H.y, aim.x - H.x); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (let i = 0; i < 3; i++) { const dd = 78 + i * 42 + (T * 56 % 42), al = .6 * Math.min(1, (dd - 70) / 30) * (1 - (dd - 78) / 126); ctx.save(); ctx.translate(H.x + Math.cos(a) * dd, H.y + Math.sin(a) * dd); ctx.rotate(a); ctx.strokeStyle = 'rgba(255,214,120,' + Math.max(0, al) + ')'; ctx.beginPath(); ctx.moveTo(-9, -13); ctx.lineTo(5, 0); ctx.lineTo(-9, 13); ctx.stroke(); ctx.restore(); } }
+    aim = LV.explore && !opt.guide ? null : routeAim();
+    if (aim && (opt.arrows || LV.explore) && aim.d > 260) { const a = Math.atan2(aim.y - H.y, aim.x - H.x); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (let i = 0; i < 3; i++) { const dd = 78 + i * 42 + (T * 56 % 42), al = .6 * Math.min(1, (dd - 70) / 30) * (1 - (dd - 78) / 126); ctx.save(); ctx.translate(H.x + Math.cos(a) * dd, H.y + Math.sin(a) * dd); ctx.rotate(a); ctx.strokeStyle = 'rgba(255,214,120,' + Math.max(0, al) + ')'; ctx.beginPath(); ctx.moveTo(-9, -13); ctx.lineTo(5, 0); ctx.lineTo(-9, 13); ctx.stroke(); ctx.restore(); } }
   }
   /* Bodenrisse und Gefallene */
   for (const d of decals) { const sp = SPR[d.n]; if (!sp) continue; const h = d.w * sp.h / sp.w; ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot); ctx.globalAlpha = clamp(d.life / (d.max * .35), 0, 1); ctx.drawImage(sp.img, -d.w / 2, -h / 2, d.w, h); ctx.restore(); ctx.globalAlpha = 1; if (d.life > d.max - .5) glow(d.x, d.y, d.w * .7, '#ff8a2c', (d.life - (d.max - .5)) * 1.3); }
@@ -2042,7 +2150,7 @@ function render() {
   }
   for (const hz of hazards) { const al = clamp(hz.life / .6, 0, 1) * clamp((hz.max - hz.life) / .3, 0, 1), fire = hz.type === 'fire', hc = HZC[hz.type]; ctx.globalAlpha = al * .55; ctx.fillStyle = hc[0]; ctx.beginPath(); ctx.ellipse(hz.x, hz.y, hz.r, hz.r * .8, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; glow(hz.x, hz.y, hz.r * (1.25 + .08 * Math.sin(T * 7 + hz.x)), hc[1], al * .6); if (fire && parts.length < 300 && Math.random() < .3) parts.push({ x: hz.x + rnd(-hz.r, hz.r) * .7, y: hz.y + rnd(-hz.r, hz.r) * .5, vx: 0, vy: -70, life: .5, max: .5, size: rnd(3, 6), col: '#ffb04a' }); }
   for (const z of zones) { const zp2 = 1 - z.t / z.T; ctx.fillStyle = 'rgba(235,50,40,.18)'; ctx.strokeStyle = z.col === '#7fd0ff' ? 'rgba(140,200,255,.9)' : z.col === '#8be04a' ? 'rgba(150,230,90,.9)' : 'rgba(255,90,70,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(235,50,40,.3)'; ctx.beginPath(); ctx.arc(z.x, z.y, z.r * zp2, 0, TAU); ctx.fill(); }
-  for (const b of LV.bars) { if (b.open) continue; const c = b.kind === 'tresor' ? '#f2c94c' : '#b48cff'; ctx.fillStyle = c; ctx.globalAlpha = .75 + .15 * Math.sin(T * 5); if (b.vert) { ctx.fillRect(b.x, b.y, b.w, b.h); for (let x = b.x + 8; x < b.x + b.w; x += 22) ctx.fillRect(x, b.y - 44, 5, 50); } else ctx.fillRect(b.x + 3, b.y - 40, b.w - 6, b.h + 40); ctx.globalAlpha = 1; glow(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, b.h) * .7, c, .5); }
+  for (const b of LV.bars) { if (b.open || b.kind === 'riss') continue; const c = b.kind === 'tresor' ? '#f2c94c' : '#b48cff'; ctx.fillStyle = c; ctx.globalAlpha = .75 + .15 * Math.sin(T * 5); if (b.vert) { ctx.fillRect(b.x, b.y, b.w, b.h); for (let x = b.x + 8; x < b.x + b.w; x += 22) ctx.fillRect(x, b.y - 44, 5, 50); } else ctx.fillRect(b.x + 3, b.y - 40, b.w - 6, b.h + 40); ctx.globalAlpha = 1; glow(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, b.h) * .7, c, .5); }
   if (LV.lock) for (const g of (LV.lock.type === 'boss' ? LV.gates : gatesOf(LV.lock))) { ctx.fillStyle = 'rgba(255,70,40,' + (.5 + .2 * Math.sin(T * 8)) + ')'; ctx.fillRect(g.x, g.y, g.w, g.h); glow(g.x + g.w / 2, g.y + g.h / 2, Math.max(g.w, g.h) * .7, '#ff3c28', .5); }
   drawHeroFx();
   /* alles, was steht, nach Tiefe sortiert */
@@ -2088,7 +2196,25 @@ function render() {
   darkNow += (th.dark - darkNow) * .05; warmNow += (th.warm - warmNow) * .05;
   const hx = view.w / 2 + (H.x - cam.x) * view.s, hy = view.h / 2 + (H.y - cam.y) * view.s, big = Math.max(view.w, view.h);
   if (warmNow > .01) glow(0, 0, big * 1.25, '#ffb060', warmNow);
-  ctx.globalAlpha = Math.min(.95, darkNow * 1.3); ctx.drawImage(vigImg(), hx - big * .8, hy - big * .8, big * 1.6, big * 1.6); ctx.globalAlpha = 1;
+  const lmOn = !th.out && opt.gfx > 0;
+  if (lmOn) {
+    /* Lichtkarte in kleiner Auflösung: dunkler Grund, jede Lichtquelle hell hineingemalt, dann über das Bild multipliziert.
+       So liegt alles außerhalb von Fackeln, Feuern, Zaubern und dem Schein des Helden wirklich im Dunkeln. */
+    const Q = 6, lw = Math.ceil(W / Q), lh = Math.ceil(Hh / Q); if (!LMC) { LMC = document.createElement('canvas'); LMX = LMC.getContext('2d'); } if (LMC.width !== lw || LMC.height !== lh) { LMC.width = lw; LMC.height = lh; }
+    const L = LMX, amb = Math.round(clamp(1 - darkNow * 1.5, .12, .8) * 255); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.fillStyle = 'rgb(' + Math.round(amb * .84) + ',' + Math.round(amb * .9) + ',' + Math.min(255, Math.round(amb * 1.14)) + ')'; L.fillRect(0, 0, lw, lh);
+    L.globalCompositeOperation = 'lighter';
+    const lit = (wx, wy, rad, col, al) => { const x = (W / 2 + (wx - cam.x) * S + sx) / Q, y = (Hh / 2 + (wy - cam.y) * S + sy) / Q, rr = rad * S / Q; if (x < -rr || y < -rr || x > lw + rr || y > lh + rr) return; L.globalAlpha = al; L.drawImage(glowImg(col), x - rr, y - rr, rr * 2, rr * 2); };
+    lit(H.x, H.y - 20, 470, '#ffe6bc', .95); lit(H.x, H.y - 20, 250, '#ffffff', .55);
+    for (const t of LV.torches) if (!t.n && (!t.rc || t.rc.seen)) lit(t.x, t.y + 40, 340 + Math.sin(T * 9 + t.x) * 16, th.lc, .85);
+    for (const o of LV.props) { const d = PDEF[o.n]; if (!d.light || (o.rc && !o.rc.seen)) continue; lit(o.x, o.y - 20, (d.lr || 150) * 2.2, d.lc || '#ff9a3c', .8); }
+    for (const q of shots) lit(q.x, q.y, 130, q.col || '#ffd9a0', .6);
+    for (const hz of hazards) lit(hz.x, hz.y, hz.r * 1.9, HZC[hz.type][1], .5);
+    for (const f of fzones) lit(f.x, f.y, f.r * 1.7, f.col, .5);
+    for (const f of fx) if (f.d <= 0 && f.w > 120) lit(f.x, f.y, f.w * .7, f.tint || '#ffd9a0', .35 * clamp(f.life / f.max, 0, 1));
+    for (const e of enemies) if (!e.dead && (e.K.glow || e.kind === 'boss' || e.elite)) lit(e.x, e.y - 20, e.kind === 'boss' ? 280 : 130, e.K.glow || (e.affix ? AFFIX[e.affix].c : '#ff5a2c'), .5);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(LMC, 0, 0, W, Hh); ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(D, 0, 0, D, 0, 0);
+  }
+  ctx.globalAlpha = Math.min(.95, darkNow * (lmOn ? .5 : 1.3)); ctx.drawImage(vigImg(), hx - big * .8, hy - big * .8, big * 1.6, big * 1.6); ctx.globalAlpha = 1;
   if (!th.out && opt.gfx > 0) {   // Fackeln und Feuerschalen leuchten durch das Dunkel
     ctx.setTransform(S, 0, 0, S, W / 2 - cam.x * S + sx, Hh / 2 - cam.y * S + sy);
     for (const t of LV.torches) { if (t.n || Math.abs(t.x - cam.x) > hw + 200 || Math.abs(t.y - cam.y) > hh + 200) continue; glow(t.x, t.y + 6, 215 + Math.sin(T * 9 + t.x) * 14, th.lc, .26); }
@@ -2102,23 +2228,36 @@ function render() {
   if (inp.joy) { const j = inp.joy; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(j.ox, j.oy, 52, 0, TAU); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(j.ox + inp.mx * 52, j.oy + inp.my * 52, 24, 0, TAU); ctx.fill(); }
   drawMini();
 }
-function drawMini() {
-  const m = mctx; m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, 192, 240); if (!LV) return;
-  const mm = LV.mm, X = x => mm.ox + x * mm.s, Y = y => mm.oy + y * mm.s, nx = LV.next < 0 ? LV.groups.length - 1 : LV.next;
-  m.fillStyle = 'rgba(0,0,0,.6)'; for (const R of LV.rects) m.fillRect(X(R.x) - 2.5, Y(R.y) - 2.5, R.w * mm.s + 5, R.h * mm.s + 5);
-  for (const R of LV.rects) { m.fillStyle = R.seen ? '#c2a36c' : '#5e5647'; m.fillRect(X(R.x), Y(R.y), R.w * mm.s, R.h * mm.s); }
+/* Karte: zeigt nur, was schon erkundet ist; unerforschte Abzweigungen sind als dunkle Stummel angedeutet */
+function mapDraw(m, s, ox, oy, mk) {
+  const X = x => ox + x * s, Y = y => oy + y * s, nx = LV.next < 0 ? LV.groups.length - 1 : LV.next, stub = new Set();
+  for (const R of LV.rooms) if (R.seen) for (const e of R.adj || []) if (!e.c.seen) stub.add(e.c);
+  m.fillStyle = 'rgba(0,0,0,.6)'; for (const R of LV.rects) if (R.seen) m.fillRect(X(R.x) - 2.5, Y(R.y) - 2.5, R.w * s + 5, R.h * s + 5);
+  m.fillStyle = 'rgba(132,118,92,.6)'; for (const c of stub) m.fillRect(X(c.x), Y(c.y), c.w * s, c.h * s);
+  m.fillStyle = '#c2a36c'; for (const R of LV.rects) if (R.seen) m.fillRect(X(R.x), Y(R.y), R.w * s, R.h * s);
   for (const G of LV.allGroups) {
-    const R = G.room, x = X(R.cx), y = Y(R.cy);
-    if (R.type === 'side') { const sp = R.sp, dn = sp === 'schrein' ? R.shrine.used : sp === 'arena' ? R.arena.done : R.chest.open && (!R.chest2 || R.chest2.open); m.fillStyle = dn ? '#6b6250' : sp === 'fluch' ? '#b06aff' : sp === 'schrein' ? '#6fd8ff' : sp === 'arena' ? '#ff7043' : '#f2c94c'; m.fillRect(x - 6, y - 5, 12, 10); m.strokeStyle = '#1a1408'; m.lineWidth = 1.5; m.strokeRect(x - 6, y - 5, 12, 10); continue; }
-    if (G.cleared) { m.fillStyle = '#5fae4b'; m.beginPath(); m.arc(x, y, 6, 0, TAU); m.fill(); continue; }
-    if (LV.groups[nx] === G && !LV.done) { m.strokeStyle = '#ffe2a0'; m.lineWidth = 3; m.beginPath(); m.arc(x, y, 14 + 4 * Math.sin(performance.now() / 170), 0, TAU); m.stroke(); }
-    const q = R.type === 'boss' ? 11 : R.type === 'mini' ? 8 : 0; m.fillStyle = q ? '#e0392b' : '#b3261e'; m.beginPath();
-    if (q) { m.moveTo(x, y - q); m.lineTo(x + q, y); m.lineTo(x, y + q); m.lineTo(x - q, y); m.closePath(); } else m.arc(x, y, 6.5, 0, TAU);
+    const R = G.room, x = X(R.cx), y = Y(R.cy); if (!R.seen) continue;
+    if (R.type === 'side') { const sp = R.sp, dn = sp === 'schrein' ? R.shrine.used : sp === 'arena' ? R.arena.done : R.chest.open && (!R.chest2 || R.chest2.open); m.fillStyle = dn ? '#6b6250' : sp === 'fluch' ? '#b06aff' : sp === 'schrein' ? '#6fd8ff' : sp === 'arena' ? '#ff7043' : '#f2c94c'; m.fillRect(x - 6 * mk, y - 5 * mk, 12 * mk, 10 * mk); m.strokeStyle = '#1a1408'; m.lineWidth = 1.5; m.strokeRect(x - 6 * mk, y - 5 * mk, 12 * mk, 10 * mk); continue; }
+    if (G.cleared) { m.fillStyle = '#5fae4b'; m.beginPath(); m.arc(x, y, 6 * mk, 0, TAU); m.fill(); continue; }
+    if (!LV.explore && LV.groups[nx] === G && !LV.done) { m.strokeStyle = '#ffe2a0'; m.lineWidth = 3; m.beginPath(); m.arc(x, y, 14 + 4 * Math.sin(performance.now() / 170), 0, TAU); m.stroke(); }
+    const q = (R.type === 'boss' ? 11 : R.type === 'mini' || R.type === 'seal' ? 8 : 0) * mk; m.fillStyle = R.type === 'seal' ? '#b48cff' : q ? '#e0392b' : '#b3261e'; m.beginPath();
+    if (q) { m.moveTo(x, y - q); m.lineTo(x + q, y); m.lineTo(x, y + q); m.lineTo(x - q, y); m.closePath(); } else m.arc(x, y, (R.small ? 4.5 : 6.5) * mk, 0, TAU);
     m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.5; m.stroke();
   }
-  for (const b of LV.bars) if (!b.open) { m.fillStyle = b.kind === 'tresor' ? '#f2c94c' : '#b48cff'; m.fillRect(X(b.x) - 1.5, Y(b.y) - 1.5, b.w * mm.s + 3, b.h * mm.s + 3); }
-  const er = LV.rooms[0]; m.fillStyle = '#ffb347'; m.beginPath(); m.arc(X(er.cx), Y(er.y + er.h) - 3, 5, 0, TAU); m.fill();
-  m.save(); m.translate(X(H.x), Y(H.y)); m.rotate(H.face); m.fillStyle = '#ffffff'; m.strokeStyle = '#0a0c12'; m.lineWidth = 2.5; m.beginPath(); m.moveTo(12, 0); m.lineTo(-8, -8); m.lineTo(-4, 0); m.lineTo(-8, 8); m.closePath(); m.stroke(); m.fill(); m.restore();
+  for (const b of LV.bars) if (!b.open && b.kind !== 'riss' && (b.c.seen || stub.has(b.c))) { m.fillStyle = b.kind === 'tresor' ? '#f2c94c' : '#b48cff'; m.fillRect(X(b.x) - 1.5, Y(b.y) - 1.5, b.w * s + 3, b.h * s + 3); }
+  const er = LV.rooms[0]; m.fillStyle = '#ffb347'; m.beginPath(); m.arc(X(er.cx), Y(er.y + er.h) - 3, 5 * mk, 0, TAU); m.fill();
+  m.save(); m.translate(X(H.x), Y(H.y)); m.rotate(H.face); m.scale(mk, mk); m.fillStyle = '#ffffff'; m.strokeStyle = '#0a0c12'; m.lineWidth = 2.5; m.beginPath(); m.moveTo(12, 0); m.lineTo(-8, -8); m.lineTo(-4, 0); m.lineTo(-8, 8); m.closePath(); m.stroke(); m.fill(); m.restore();
+}
+function drawMini() {
+  const m = mctx; m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, 192, 240); if (!LV) return;
+  if (LV.explore) { const sc = .036; mapDraw(m, sc, 96 - H.x * sc, 120 - H.y * sc, 1); } else mapDraw(m, LV.mm.s, LV.mm.ox, LV.mm.oy, 1);
+}
+/* große Karte im Menü: alles bisher Erkundete auf einen Blick */
+function drawBigMap() {
+  const c = $('bigmap'); if (!c || !LV) return; const m = c.getContext('2d'); m.clearRect(0, 0, c.width, c.height);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const R of LV.rects) if (R.seen) { x0 = Math.min(x0, R.x - 260); x1 = Math.max(x1, R.x + R.w + 260); y0 = Math.min(y0, R.y - 260); y1 = Math.max(y1, R.y + R.h + 260); }
+  if (x0 > x1) { x0 = -600; x1 = 600; y0 = -600; y1 = 600; }
+  const sc = Math.min((c.width - 30) / (x1 - x0), (c.height - 30) / (y1 - y0), .11); mapDraw(m, sc, c.width / 2 - (x0 + x1) / 2 * sc, c.height / 2 - (y0 + y1) / 2 * sc, 1.5);
 }
 
 /* ---------- Anzeige ---------- */
@@ -2133,7 +2272,7 @@ function hud() {
   $('potn').textContent = H.pots; $('bPot').classList.toggle('locked', !H.pots);
   $('lv').textContent = H.lv; $('hpf').style.width = clamp(H.hp / H.maxHp * 100, 0, 100) + '%'; $('hpt').textContent = Math.ceil(H.hp) + ' / ' + H.maxHp;
   $('xpf').style.width = clamp(H.xp / xpNeed(H.lv) * 100, 0, 100) + '%'; $('pow').textContent = H.power; $('gold').textContent = H.gold;
-  if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + '</small>' + (LV.done ? 'Geschafft' : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
+  if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + '</small>' + (LV.done ? 'Geschafft' : LV.explore ? exploreText() : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
   const ups = H.bag.filter(isUpgrade).length, b = $('bagn'); b.hidden = !(ups || H.tp); b.textContent = ups || '+';
 }
 const icon = it => '<img src="assets/i_' + (it.type || it.slot) + '.webp" alt="">';
@@ -2147,7 +2286,7 @@ function drawInv() {
   const C0 = CLS[H.cls], foot = '<div class="mfoot"><button class="big wide" type="button" data-a="close">' + (running ? 'Weiterspielen' : 'Zur Dungeon-Auswahl') + '</button></div>';
   let h = '<div class="mtop"><div class="mhead"><img class="mava" src="assets/i_' + C0.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C0.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small><span class="mxp"><i style="width:' + clamp(H.xp / xpNeed(H.lv) * 100, 0, 100).toFixed(0) + '%"></i></span></div><span class="mgold"><i></i>' + H.gold + '</span><button class="x" type="button" data-a="close" aria-label="Schließen">✕</button></div>';
   h += '<div class="tabs">' + tb('dng', 'Dungeons') + tb('eq', 'Ausrüstung', ups) + tb('held', 'Held', H.tp) + tb('opt', 'Optionen') + '</div></div>';
-  if (invTab === 'dng') { W.innerHTML = h + dngHtml() + foot; return; }
+  if (invTab === 'dng') { W.innerHTML = h + dngHtml() + foot; drawBigMap(); return; }
   if (invTab === 'opt') { W.innerHTML = h + optHtml() + foot; return; }
   h += '<div class="stats"><div class="stat"><small>Leben</small><b>' + H.maxHp + '</b></div><div class="stat"><small>Schaden</small><b>' + Math.round(H.dmg) + '</b></div><div class="stat"><small>Krit</small><b>' + H.crit + ' %</b></div><div class="stat"><small>Tempo</small><b>' + Math.round(H.speed / 2.35) + ' %</b></div><div class="stat"><small>Lebensraub</small><b>' + H.leech + ' %</b></div><div class="stat"><small>Beuteglück</small><b>' + H.luck + ' %</b></div></div>';
   if (invTab === 'held') { W.innerHTML = h + heldHtml() + foot; return; }
@@ -2176,7 +2315,7 @@ function dngHtml() {
   if (running) {
     const d = LV.def;
     const gc = LV.groups.filter(G => G.cleared).length, pb = (n, v, m, c) => '<div class="pg' + (c || '') + '"><span>' + n + '<b>' + v + ' / ' + m + '</b></span><i><i style="width:' + (m ? clamp(v / m * 100, 0, 100) : 0).toFixed(0) + '%"></i></i></div>';
-    h += '<div class="dcard"><div class="dt"><b>' + d.n + '</b><span>' + mmss(Math.round(LV.t)) + '</span></div><div class="chips"><span class="chip">Dungeon ' + (LV.i + 1) + '</span><span class="chip">' + LV.th.n + '</span><span class="chip">' + LAYN[LV.lay] + '</span>' + (d.mod ? '<span class="chip warn">' + MODS[d.mod][0] + '</span>' : '') + '</div>' + pb('Räume', gc, LV.groups.length) + pb('Gegner', LV.killed, LV.total, ' red') + (LV.chests.length ? pb('Schatztruhen', LV.chests.filter(c => c.open).length, LV.chests.length) : '') + '<small>Boss: <b>' + d.boss.n + '</b> · Gegner Stufe ' + d.lv + '</small><div class="btns"><button class="btn" type="button" data-a="restart">Neu starten</button><button class="btn" type="button" data-a="leave">Dungeon verlassen</button></div></div>';
+    h += '<div class="dcard"><div class="dt"><b>' + d.n + '</b><span>' + mmss(Math.round(LV.t)) + '</span></div><div class="chips"><span class="chip">Dungeon ' + (LV.i + 1) + '</span><span class="chip">' + LV.th.n + '</span><span class="chip">' + LAYN[LV.lay] + '</span>' + (d.mod ? '<span class="chip warn">' + MODS[d.mod][0] + '</span>' : '') + '</div><canvas id="bigmap" width="660" height="440"></canvas>' + (LV.explore ? pb('Erkundet', LV.rooms.filter(R => R.seen).length, LV.rooms.length) + (LV.seal ? pb('Siegel', LV.seal.rooms.filter(R => R.G.cleared).length, LV.seal.rooms.length) : '') : pb('Räume', gc, LV.groups.length)) + pb('Gegner', LV.killed, LV.total, ' red') + (LV.chests.length ? pb('Schatztruhen', LV.chests.filter(c => c.open).length, LV.chests.length) : '') + '<small>Boss: <b>' + d.boss.n + '</b> · Gegner Stufe ' + d.lv + '</small><div class="btns"><button class="btn" type="button" data-a="restart">Neu starten</button><button class="btn" type="button" data-a="leave">Dungeon verlassen</button></div></div>';
     h += '<span class="lbl">Alle Dungeons</span>';
   }
   h += '<div class="rows">' + dungeonList() + '</div>';
@@ -2191,7 +2330,7 @@ function optHtml() {
   h += '<div class="opt col"><div class="rt"><b>Musik</b></div>' + seg('mus', ['Aus', 'Leise', 'Normal'], [0, .5, 1]) + '</div>';
   h += '<div class="opt col"><div class="rt"><b>Grafik</b><small>Ultra nutzt die volle Auflösung des Bildschirms. Ruckelt es, stellt das Spiel von selbst eine Stufe zurück.</small></div>' + seg('gfx', ['Schnell', 'Mittel', 'Scharf', 'Ultra'], [0, 1, 2, 3]) + '</div>';
   h += sw('shake', 'Bildschirmwackeln', 'Erschütterung bei schweren Treffern.') + sw('nums', 'Schadenszahlen', 'Zahlen über getroffenen Gegnern.') + sw('fps', 'Bildrate anzeigen', 'Zeigt oben links, wie flüssig das Spiel läuft.') + '</div>';
-  h += '<span class="lbl">Steuerung</span><div class="rows">' + sw('auto', 'Automatisch angreifen', 'Der Held schlägt von selbst zu, sobald ein Gegner in Reichweite ist.') + sw('arrows', 'Wegpfeile', 'Goldene Pfeile am Boden zeigen den Weg zum nächsten Raum.') + sw('left', 'Linkshänder', 'Tauscht die Seiten: Laufen rechts, Angriffe links.') + '</div>';
+  h += '<span class="lbl">Steuerung</span><div class="rows">' + sw('auto', 'Automatisch angreifen', 'Der Held schlägt von selbst zu, sobald ein Gegner in Reichweite ist.') + sw('guide', 'Wegweiser', 'Goldene Pfeile zeigen den Weg zum nächsten unerforschten Raum. Aus: du erkundest die Dungeons auf eigene Faust.') + sw('left', 'Linkshänder', 'Tauscht die Seiten: Laufen rechts, Angriffe links.') + '</div>';
   h += '<span class="lbl">Spielstand</span>';
   h += confirmReset ? '<div class="btns"><button class="btn" type="button" data-a="reset2">Wirklich alles löschen</button><button class="btn go" type="button" data-a="reset0">Doch nicht</button></div>' : '<div class="btns"><button class="btn" type="button" data-a="reset">Neu anfangen</button></div>';
   return h + '<p class="hint">Dein Fortschritt und deine Einstellungen werden nur auf diesem Gerät gespeichert.</p>';
@@ -2293,20 +2432,25 @@ hold($('bAtk'), () => { inp.btnAtk = true; }, () => { inp.btnAtk = false; });
 hold($('bDash'), () => { if (!paused) doDash(); });
 hold($('bPot'), () => { if (!paused) usePotion(); });
 hold($('bBlock'), () => { if (H.cls === 'ritter') inp.block = true; else if (!paused) useDef(); }, () => { inp.block = false; });
-$('lvCls').addEventListener('click', showCls);
+
 for (const id of ['bWirbel', 'bSturm', 'bSpalt', 'bZorn']) hold($(id), () => { if (!paused) slotSkill(id); });
 $('bag').addEventListener('click', () => { initAudio(); openInv(); });
 $('pause').addEventListener('click', () => { initAudio(); openMenu('dng'); });
-$('lvMenu').addEventListener('click', () => openMenu('eq'));
+
 $('resAgain').addEventListener('click', () => enterLevel(LV.i));
 $('start').addEventListener('click', () => { initAudio(); $('intro').hidden = true; started = true; if (clsChosen) showLevels(); else showCls(); });
 $('respawn').addEventListener('click', () => {
-  const q = LV.pts[LV.cp]; H.gold = Math.floor(H.gold * .9); H.x = q.x; H.y = q.y + (LV.cp ? 0 : 120); H.hp = H.maxHp; H.dead = false; H.inv = 2; H.act = null; H.leap = null; shots = [];
+  const q = LV.cpR ? { x: LV.cpR.cx, y: LV.cpR.cy } : { x: 0, y: 120 }; H.gold = Math.floor(H.gold * .9); H.x = q.x; H.y = q.y; H.hp = H.maxHp; H.dead = false; H.inv = 2; H.act = null; H.leap = null; shots = [];
   for (const e of enemies) { e.aggro = false; e.st = 'idle'; e.tele = null; e.vx = e.vy = 0; e.t = rnd(0, 2); if (e.minion) e.dead = true; if (e.kind === 'boss') { e.hp = e.maxHp; e.ph = 0; e.x = e.hx; e.y = e.hy; } else if (Math.hypot(e.x - H.x, e.y - H.y) < 380) { e.x = e.hx; e.y = e.hy; } }
   LV.lock = null; hazards = []; zones = []; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.deadT = 0; H.pots = Math.max(H.pots, 2);
   $('dead').hidden = true; $('bossbar').hidden = true; cam.x = H.x; cam.y = H.y; paused = false; hudDirty = true; save();
 });
-$('lvlist').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && !b.disabled) enterLevel(+b.dataset.i); });
+$('levels').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click();
+  if (b.id === 'wmGo') return enterLevel(wmSel);
+  if (b.classList.contains('wn')) { wmSel = +b.dataset.i; drawWorld(); wmCenter(true); return; }
+  const a = b.dataset.a; if (a === 'cls') showCls(); else if (a === 'menu') openMenu('eq'); else if (a === 'zoom') { $('levels').classList.toggle('wide'); drawWorld(); setTimeout(() => wmCenter(false), 30); }
+});
 $('resNext').addEventListener('click', () => enterLevel(Math.min(LV.i + 1, LEVELS.length - 1)));
 $('resMap').addEventListener('click', showLevels);
 window.addEventListener('keydown', ev => { inp.keys[ev.code] = true; if (ev.code === 'ShiftLeft' || ev.code === 'KeyK') { if (!paused) doDash(); } if (!paused) { if (ev.code === 'KeyE') slotSkill('bWirbel'); if (ev.code === 'KeyQ') slotSkill('bSturm'); if (ev.code === 'KeyR') slotSkill('bSpalt'); if (ev.code === 'KeyF') slotSkill('bZorn'); if (ev.code === 'KeyC' && H.cls !== 'ritter') useDef(); if (ev.code === 'KeyG') usePotion(); } if (ev.code === 'KeyI') { if ($('inv').hidden) openInv(); else closeInv(); } if (ev.code === 'Escape' || ev.code === 'KeyP') { if ($('inv').hidden) openMenu('dng'); else closeInv(); } if (ev.code === 'Space') ev.preventDefault(); });
@@ -2333,6 +2477,6 @@ function tick(ts) {
   render(); hud(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; } };
+window.__rm = { roomAt, cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; } };
 })();
 </script>
