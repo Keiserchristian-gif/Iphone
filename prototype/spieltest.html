@@ -157,6 +157,9 @@ button { font: inherit; color: inherit; }
 .slot.sel { outline: 3px solid var(--text); outline-offset: 2px; }
 .slot .up { position: absolute; top: 2px; right: 4px; color: var(--ok); font-weight: 800; font-size: 13px; }
 .slot .pl { position: absolute; bottom: 2px; left: 5px; font-size: 11px; font-weight: 800; }
+/* Stufe des Gegenstands direkt auf dem Symbol */
+.slot .il { position: absolute; top: 3px; left: 3px; padding: 0 5px; height: 16px; border-radius: 8px; background: rgba(8, 9, 14, .86); border: 1px solid color-mix(in srgb, var(--rc, #ffffff) 75%, transparent); color: #fff; font-size: 9.5px; font-weight: 800; line-height: 15px; letter-spacing: .01em; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+.dollrow .slot .il { top: 6px; left: 6px; height: 20px; padding: 0 7px; border-radius: 10px; font-size: 12px; line-height: 19px; }
 .slot .sn { position: absolute; bottom: 2px; left: 0; right: 0; font-size: 9px; color: var(--muted); font-weight: 700; text-align: center; }
 #detail { background: var(--panel); border: 1px solid var(--rc, var(--line)); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 #detail h3 { margin: 0; font-family: var(--display); font-size: 17px; color: var(--rc, var(--text)); }
@@ -233,6 +236,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #detail { border-radius: 18px; padding: 14px; gap: 10px; border: 1px solid color-mix(in srgb, var(--rc, #555) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--rc, #333) 17%, #15161c), #13141a 62%); box-shadow: 0 10px 28px rgba(0, 0, 0, .45); }
 #detail .dh { display: flex; align-items: center; gap: 12px; }
 #detail .dh .slot { flex: none; width: 58px; cursor: default; }
+#detail .dh .slot .il { display: none; }
 #detail h3 { font-size: 17px; line-height: 1.2; }
 #detail .sub { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
 .chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 8px; background: rgba(255, 255, 255, .07); color: #c9c0ab; font-size: 11px; font-weight: 800; white-space: nowrap; }
@@ -2016,9 +2020,15 @@ function wantHelm() {
 function wantLook() { return Promise.all([wantBody(), wantHelm()]); }
 function reloadFigs() { figKNow = figK(); for (const q in FS) delete FS[q]; wantLook(); if (LV && LV.need) LV.need.forEach(wantFoe); else wantFoe('skel'); }
 /* a = [Spalten, Zeilen, volle Zelle, zugeschnittene Zelle]; die Figur steht mit den Füßen auf (x, y) */
+/* Zeichnet ein quadratisches Feld aus einem Bogen. Bei verkleinerten Bögen ragt das letzte Feld rechnerisch einen halben
+   Bildpunkt über den Rand; Safari zeichnet dann überhaupt nichts. Deshalb wird der Ausschnitt auf den Bogen begrenzt. */
+function cell(c, img, sx, sy, s, dx, dy, d) {
+  const sw = Math.min(s, img.width - sx), sh = Math.min(s, img.height - sy); if (sw <= 0 || sh <= 0) return;
+  c.drawImage(img, sx, sy, sw, sh, dx, dy, d * sw / s, d * sh / s);
+}
 function figFrame(c, img, a, offs, col, row, x, y, k) {
   const r = a[1] === 1 ? 0 : row, bc = a[3], o = offs[r * a[0] + col];
-  const q = img.k || 1; c.drawImage(img, col * bc * q, r * bc * q, bc * q, bc * q, x - a[2] / 2 * k + o[0] * k, y - (a[2] / 2 + HM.ay) * k + o[1] * k, bc * k, bc * k);
+  const q = img.k || 1; cell(c, img, col * bc * q, r * bc * q, bc * q, x - a[2] / 2 * k + o[0] * k, y - (a[2] / 2 + HM.ay) * k + o[1] * k, bc * k);
 }
 function weaponDraw(c, name, type, tr, x0, y0, k, glowCol, size, ppm) {
   const sp = SPR[name]; if (!sp || !tr) return;
@@ -2036,7 +2046,7 @@ function heroDraw(c, an, col, row, x, y, k) {
   if (w && !tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, w.r > 0 ? R[w.r].c : null);
   figFrame(c, b, a, HM.off[an], col, row, x, y, k);
   const hi = HM.helm && HHS && (HHS.im[an] || (HHS.old && HHS.old[an]));
-  if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], q = hi.k || 1; c.drawImage(hi, col * hc * q, r * hc * q, hc * q, hc * q, x0 + o[0] * k, y0 + o[1] * k, hc * k, hc * k); }
+  if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], q = hi.k || 1; cell(c, hi, col * hc * q, r * hc * q, hc * q, x0 + o[0] * k, y0 + o[1] * k, hc * k); }
   if (w && tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, w.r > 0 ? R[w.r].c : null);
   return true;
 }
@@ -2070,7 +2080,7 @@ function foeDraw(spr, an, col, row, x, y, sc, w) {
   const k = 48 / M.ppm * sc, idx = r * a[0] + col, tr = M.trk[an][idx], o = M.off[an][idx], bc = a[3], x0 = -a[2] / 2 * k, y0 = -(a[2] / 2 + M.ay) * k;
   ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
   if (w && tr && !tr[4]) weaponDraw(ctx, w[0], w[1], tr, x0, y0, k, null, w[2], M.ppm);
-  const q = img.k || 1; ctx.drawImage(img, col * bc * q, r * bc * q, bc * q, bc * q, x0 + o[0] * k, y0 + o[1] * k, bc * k, bc * k);
+  const q = img.k || 1; cell(ctx, img, col * bc * q, r * bc * q, bc * q, x0 + o[0] * k, y0 + o[1] * k, bc * k);
   if (w && tr && tr[4]) weaponDraw(ctx, w[0], w[1], tr, x0, y0, k, null, w[2], M.ppm);
   ctx.restore(); return true;
 }
@@ -2406,7 +2416,7 @@ function hud() {
   if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + '</small>' + (LV.done ? 'Geschafft' : LV.explore ? exploreText() : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
   const ups = H.bag.filter(isUpgrade).length, b = $('bagn'); b.hidden = !(ups || H.tp); b.textContent = ups || '+';
 }
-const icon = it => '<img src="assets/i_' + (it.type || it.slot) + '.webp" alt="">';
+const icon = it => '<img src="assets/i_' + (it.type || it.slot) + '.webp" alt=""><span class="il">Lv ' + it.ilvl + '</span>';
 let sel = null, confirmReset = false, invTab = 'eq';
 function openMenu(tab) { if (!started || H.dead || !$('result').hidden || !$('intro').hidden) return; paused = true; sel = null; confirmReset = false; invTab = tab; sfx.open(); $('levels').hidden = true; $('inv').hidden = false; $('inv').scrollTop = 0; drawInv(); }
 function openInv() { openMenu(H.tp > 0 && !H.bag.some(isUpgrade) ? 'held' : 'eq'); }
@@ -2438,7 +2448,7 @@ function drawInv() {
   if (!H.bag.length) h += '<p class="hint">Noch leer. Besiegte Gegner, Bosse und Schatztruhen lassen Beute fallen, grün markierte Teile sind besser als das, was du trägst.</p>';
   const junk = H.bag.filter(it => !isUpgrade(it));
   h += '<div class="btns"><button class="btn" type="button" data-a="junk"' + (junk.length ? '' : ' disabled') + '>Schwächeres verkaufen · ' + junk.reduce((a, it) => a + sellValue(it), 0) + ' Gold</button></div>';
-  h += '<p class="hint">Stufen der Beute, aufsteigend: ' + R.map(r => '<b style="color:' + r.c + '">' + r.n + '</b>').join(' · ') + '</p>';
+  h += '<p class="hint"><b>Lv</b> auf dem Symbol ist die Stufe des Gegenstands, der grüne Pfeil heißt: besser als angelegt. Seltenheit, aufsteigend: ' + R.map(r => '<b style="color:' + r.c + '">' + r.n + '</b>').join(' · ') + '</p>';
   W.innerHTML = h + '</div>' + foot;
 }
 function dngHtml() {
