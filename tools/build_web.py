@@ -26,7 +26,7 @@ for f in files: ver[f] = hashlib.sha1(open(os.path.join(ROOT, f), 'rb').read()).
 lay = open(os.path.join(ROOT, 'assets', 'layers.js'), encoding='utf8').read()
 tag = '<script src="assets/layers.js"></script>'
 assert src.count(tag) == 1
-src = src.replace(tag, '<script>window.AV = ' + json.dumps({k: v for k, v in ver.items() if k != 'assets/layers.js'}, separators=(',', ':')) + ';\n' + lay.strip() + '</script>')
+src = src.replace(tag, '<script>window.BUILD = "' + BUILD + '"; window.AV = ' + json.dumps({k: v for k, v in ver.items() if k != 'assets/layers.js'}, separators=(',', ':')) + ';\n' + lay.strip() + '</script>')
 
 index = '''<!doctype html>
 <html lang="de">

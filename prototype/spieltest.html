@@ -2464,7 +2464,7 @@ function optHtml() {
   h += '<span class="lbl">Steuerung</span><div class="rows">' + sw('auto', 'Automatisch angreifen', 'Der Held schlägt von selbst zu, sobald ein Gegner in Reichweite ist.') + sw('guide', 'Wegweiser', 'Goldene Pfeile zeigen den Weg zum nächsten unerforschten Raum. Aus: du erkundest die Dungeons auf eigene Faust.') + sw('left', 'Linkshänder', 'Tauscht die Seiten: Laufen rechts, Angriffe links.') + '</div>';
   h += '<span class="lbl">Spielstand</span>';
   h += confirmReset ? '<div class="btns"><button class="btn" type="button" data-a="reset2">Wirklich alles löschen</button><button class="btn go" type="button" data-a="reset0">Doch nicht</button></div>' : '<div class="btns"><button class="btn" type="button" data-a="reset">Neu anfangen</button></div>';
-  return h + '<p class="hint">Dein Fortschritt und deine Einstellungen werden nur auf diesem Gerät gespeichert.</p>';
+  return h + '<p class="hint">Stand ' + (window.BUILD || 'Vorschau') + ' · ' + CLS[H.cls].n + ' Stufe ' + H.lv + ' · ' + prog.max + ' von ' + LEVELS.length + ' Dungeons geschafft. Dein Fortschritt und deine Einstellungen werden nur auf diesem Gerät gespeichert.</p>';
 }
 function heldHtml() {
   const C = CLS[H.cls];
@@ -2494,7 +2494,7 @@ $('inv').addEventListener('click', ev => {
   if (a === 'cls') { showCls(); return; }
   if (a === 'restart') { enterLevel(LV.i); return; }
   if (a === 'leave') { save(); showLevels(); return; }
-  if (a === 'reset2') { try { localStorage.removeItem(KEY); } catch (e) {} prog = { max: 0, best: {}, runs: {} }; fresh(); startLevel(0); showCls(); return; }
+  if (a === 'reset2') { try { localStorage.removeItem(KEY); localStorage.removeItem(KEYB); } catch (e) {} backup = {}; prog = { max: 0, best: {}, runs: {} }; fresh(); startLevel(0); showCls(); return; }
   hudDirty = true; save(); drawInv();
 });
 
@@ -2503,14 +2503,42 @@ const packHero = () => ({ lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag
 function unpackHero(d) { H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null }, d.eq); H.bag = d.bag || []; H.kills = d.kills || 0; H.tal = Object.assign({ str: 0, vit: 0, dex: 0, luck: 0 }, d.tal); H.tp = d.tp === undefined ? Math.max(0, H.lv - 1) : d.tp; }
 function setCls(c) { H.cls = c; HM = clsMeta(c); HAN = HM.an; HANS = Object.keys(HAN); SC = 48 / HM.ppm; UNLOCKS = CLS[c].un; H.cd = {}; H.defCd = 0; }
 function newHero(c) { setCls(c); unpackHero({}); const w = makeItem(1, 0, 0, 'waffe'); w.r = 0; w.type = CLS[c].w[0]; w.aff = []; w.name = BASE[w.type][0]; H.eq.waffe = w; }
-function save() { try { chars[H.cls] = packHero(); localStorage.setItem(KEY, JSON.stringify({ v: 1, cls: clsChosen ? H.cls : null, chars, uid, prog, opt, dv: 1, ov: 2 })); } catch (e) {} }
-function load() {
+/* Sicherung: zweiter Speicherplatz je Held. Er wird nur überschrieben, wenn der Held mindestens so weit ist wie die Sicherung –
+   ein versehentlich zurückgesetzter Held (Fehler, ältere Fassung des Spiels, gelöschter Hauptspeicher) kann sie also nicht zerstören. */
+const KEYB = 'runenmark-helden-v1';
+let backup = {}, restored = null;
+const heroLv = d => (d && d.lv) || 1;
+function save() {
   try {
-    const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d || d.v !== 1) return false;
-    uid = d.uid || 1000; prog = d.dv === 1 && d.prog && typeof d.prog.max === 'number' ? d.prog : { max: 0 }; prog.max = Math.min(prog.max, LEVELS.length); prog.best = prog.best || {}; prog.runs = prog.runs || {};
-    if (d.opt) for (const k in opt) if (typeof d.opt[k] === typeof opt[k]) opt[k] = d.opt[k]; if (d.ov !== 2) opt.gfx = 3;
-    if (d.chars) { chars = d.chars; const c = CLS[d.cls] ? d.cls : chars.ritter ? 'ritter' : CLSK.find(k => chars[k]) || 'ritter'; clsChosen = !!CLS[d.cls]; if (chars[c]) { setCls(c); unpackHero(chars[c]); } else newHero(c); }
-    else { setCls('ritter'); unpackHero(d); }
+    chars[H.cls] = packHero(); localStorage.setItem(KEY, JSON.stringify({ v: 1, cls: clsChosen ? H.cls : null, chars, uid, prog, opt, dv: 1, ov: 2 }));
+    for (const k of CLSK) if (chars[k] && heroLv(chars[k]) >= heroLv(backup[k])) backup[k] = JSON.parse(JSON.stringify(chars[k]));   // eigene Kopie, unabhängig vom laufenden Spiel
+    if (!backup.prog || prog.max >= backup.prog.max) backup.prog = JSON.parse(JSON.stringify(prog)); if (clsChosen) backup.cls = H.cls; backup.uid = uid;
+    localStorage.setItem(KEYB, JSON.stringify(backup));
+  } catch (e) {}
+}
+function load() {
+  let d = null, ok = false; restored = null; chars = {};
+  try { backup = JSON.parse(localStorage.getItem(KEYB) || '{}') || {}; } catch (e) { backup = {}; }
+  try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
+  try {
+    if (d && d.v === 1) {
+      uid = d.uid || 1000; prog = d.dv === 1 && d.prog && typeof d.prog.max === 'number' ? d.prog : { max: 0 };
+      if (d.opt) for (const k in opt) if (typeof d.opt[k] === typeof opt[k]) opt[k] = d.opt[k]; if (d.ov !== 2) opt.gfx = 3;
+      /* Spielstände aus der Zeit vor den vier Helden kennen nur einen Helden: das ist der Ritter */
+      chars = d.chars && typeof d.chars === 'object' ? d.chars : { ritter: { lv: d.lv, xp: d.xp, gold: d.gold, eq: d.eq, bag: d.bag, kills: d.kills, tal: d.tal, tp: d.tp } };
+      ok = true;
+    }
+  } catch (e) { chars = {}; }
+  try {
+    for (const k of CLSK) { const bk = backup[k]; if (bk && typeof bk === 'object' && (!chars[k] || heroLv(chars[k]) < heroLv(bk))) { chars[k] = bk; (restored = restored || []).push(k); ok = true; } }
+    if (backup.prog && typeof backup.prog.max === 'number' && (!prog || backup.prog.max > prog.max)) { prog = backup.prog; ok = true; }
+    if (!ok) return false;
+    prog.max = Math.min(prog.max, LEVELS.length); prog.best = prog.best || {}; prog.runs = prog.runs || {};
+    /* keine doppelten Kennungen, wenn Gegenstände aus der Sicherung zurückkommen */
+    uid = Math.max(uid || 1000, backup.uid || 0); for (const k of CLSK) if (chars[k]) for (const it of [...(chars[k].bag || []), ...Object.values(chars[k].eq || {})]) if (it && it.id >= uid) uid = it.id + 1;
+    const want = d && CLS[d.cls] ? d.cls : null, c = want && chars[want] ? want : CLS[backup.cls] && chars[backup.cls] ? backup.cls : chars.ritter ? 'ritter' : CLSK.find(k => chars[k]) || 'ritter';
+    clsChosen = !!want || (CLS[backup.cls] && c === backup.cls);
+    if (chars[c]) { setCls(c); unpackHero(chars[c]); } else newHero(c);
     return true;
   } catch (e) { return false; }
 }
@@ -2594,7 +2622,8 @@ document.addEventListener('contextmenu', ev => ev.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (running && !paused) openMenu('dng'); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 
 /* ---------- Start ---------- */
-if (!load()) fresh(); else { recalc(); H.hp = H.maxHp; }
+if (!load()) fresh(); else { recalc(); H.hp = H.maxHp; save(); }
+if (restored) { const c = document.querySelector('#intro .card'), q = document.createElement('p'); q.id = 'rest'; q.style.color = '#8fe08a'; q.innerHTML = 'Spielstand wiederhergestellt: ' + restored.map(k => '<b>' + CLS[k].n + ' Stufe ' + heroLv(chars[k]) + '</b>').join(', '); c.insertBefore(q, $('start')); }
 applyClsUI();
 startLevel(Math.min(prog.max, LEVELS.length - 1));
 { const q = curQuest(); if (q.k === 'level') quest.p = H.lv; }
