@@ -14,6 +14,7 @@ html, body { height: 100%; }
 body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 #app { position: relative; height: 100%; overflow: hidden; }
 #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#game3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #hud { position: absolute; inset: 0; pointer-events: none; padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 #hudin { position: relative; height: 100%; }
 button { font: inherit; color: inherit; }
@@ -442,6 +443,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 </style>
 
 <div id="app">
+  <canvas id="game3d" style="display:none"></canvas>
   <canvas id="game"></canvas>
   <div id="hud"><div id="hudin">
     <div id="tl">
@@ -563,7 +565,7 @@ const THEMES = [
   { n: 'Wüstengrab', dust: '#c9a86a', voidc: '#0a0704', cap: '#5a4526', capHi: '#8f7444', wall: 5, dark: .36, warm: .16, torch: 't_torch', lc: '#ffae4c', pil: 'd_obelisk', deco: ['d_sarc', 'd_statue', 'd_obelisk', 'd_rubble'], amb: 1 },
   { n: 'Schattenreich', dust: '#6a5a8a', voidc: '#030207', cap: '#1a1626', capHi: '#3a2f55', wall: 6, dark: .56, warm: 0, torch: 't_torchb', lc: '#8f9aff', pil: 'd_obelisk', deco: ['d_obelisk', 'd_statue', 'd_rubble', 'd_sarc'], amb: 4 },
   /* Test neuer Look: Nacht, nasser Stein, Fackeln, Nebel, Schlagschatten */
-  { n: 'Ruine bei Nacht', dust: '#8a8c98', voidc: '#030406', cap: '#2e3038', capHi: '#666a78', wall: 7, dark: .5, warm: .05, torch: 't_torch', lc: '#ff8a2c', pil: 'n_pillar', deco: ['n_statue', 'n_stump', 'n_boulder', 'n_crate', 'n_stump'], amb: 4, look: 1 }
+  { n: 'Ruine bei Nacht', dust: '#8a8c98', voidc: '#030406', cap: '#2e3038', capHi: '#666a78', wall: 7, dark: .5, warm: .05, torch: 't_torch', lc: '#ff8a2c', pil: 'n_pillar', deco: ['n_statue', 'n_stump', 'n_boulder', 'n_crate', 'n_stump'], amb: 4, look: 1, r3d: 1 }
 ];
 const ACTS = [[0, 'Akt I · Die Grenzmark'], [8, 'Akt II · Das Schwarzwassermoor'], [16, 'Akt III · Die Sonnengräber'], [24, 'Akt IV · Die Frostlande'], [31, 'Akt V · Das Schattenreich']];
 const LAYS = ['schlange', 'kreuz', 'ring', 'spirale', 'pfad'];
@@ -2043,6 +2045,7 @@ function weaponDraw(c, name, type, tr, x0, y0, k, glowCol, size, ppm) {
   c.restore();
 }
 function heroDraw(c, an, col, row, x, y, k) {
+  if (R3ON && c === ctx) return true;
   { const set = lookB && HB[lookB]; let g = 0; while (set && !set.im[an] && g++ < 4) an = AFB[an] || 'idle'; }
   const a = HAN[an], b = lookB && HB[lookB] && HB[lookB].im[an]; if (!b) return false; col = Math.min(col, a[0] - 1);
   const r = a[1] === 1 ? 0 : row, idx = r * a[0] + col, x0 = x - a[2] / 2 * k, y0 = y - (a[2] / 2 + HM.ay) * k, tr = HM.trk[an][idx], w = H.eq.waffe;
@@ -2076,6 +2079,7 @@ function wantFoe(s) {
   return set.p;
 }
 function foeDraw(spr, an, col, row, x, y, sc, w) {
+  if (R3ON) return true;
   spr = sprOf(spr); const M = LAY.foe[spr], S = FS[spr]; if (!S || !S.ok) return false;
   const a = M.an[an], img = S[an]; if (!a || !img) return false;
   let r = row, flip = 0; if (a[1] === 5) { r = ROW5[row][0]; flip = ROW5[row][1]; } else if (a[1] === 1) r = 0;
@@ -2130,6 +2134,7 @@ function castShadow(LT, x, y, r, tall, one) {
   ctx.globalAlpha = 1; shadow(x, y, r, a0 ? .55 : .9);
 }
 function shadow(x, y, r, a) {
+  if (R3ON) return;
   if (!shImg) { shImg = document.createElement('canvas'); shImg.width = shImg.height = 64; const c = shImg.getContext('2d'), g = c.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(10,14,6,.75)'); g.addColorStop(.6, 'rgba(10,14,6,.5)'); g.addColorStop(1, 'rgba(10,14,6,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
   ctx.save(); ctx.translate(x + r * .7, y + r * .2); ctx.rotate(.3); ctx.scale(1.15, .42); ctx.globalAlpha = a === undefined ? .9 : a; ctx.drawImage(shImg, -r * 1.5, -r * 1.5, r * 3, r * 3); ctx.restore(); ctx.globalAlpha = 1;
 }
@@ -2167,6 +2172,7 @@ const FONT = 'ui-rounded, system-ui, sans-serif';
 const GFALL = ['#5c7a34', '#2a2c1e', '#96562a', '#97aab8', '#3a2828', '#3a4a2a', '#b89a5e', '#2a2238', '#3a3b40'];
 let darkNow = .2, warmNow = .2, LMC = null, LMX = null, FGC = null, FGX = null;
 function drawProp(p) {
+  if (R3ON) return;
   const d = PDEF[p.n], k = p.k || 1, w = d.w * k, s = SPR[p.n];
   let al = 1;
   if (d.tall && s) { const h = s.h * w / s.w; if (H.y < p.y - 6 && H.y > p.y - h * .85 && Math.abs(H.x - p.x) < w * .38) al = .42; }
@@ -2176,6 +2182,20 @@ function drawProp(p) {
   if (p.n === 'd_chest') { const c = LV.chests.find(c => c.p === p); if (c && c.curse && !c.trig) glow(p.x, p.y - 30, 86 + Math.sin(T * 4) * 10, '#b06aff', .75); else if (c && c.G && c.G.cleared && !(c.vault && !c.R.bar.open)) glow(p.x, p.y - 30, 74 + Math.sin(T * 4) * 8, '#f2c94c', .55); }
   if ((p.shr && !p.shr.used) || (p.n === 'd_chest' && LV.chests.some(c => c.p === p && c.curse && !c.trig))) { const sp = SPR.fx_arcane; if (sp) { ctx.save(); ctx.translate(p.x, p.y + 4); ctx.scale(1, .55); ctx.rotate(T * .5); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .75; ctx.drawImage(sp.img, -105, -105, 210, 210); ctx.restore(); } }
   if (p.shr && !p.shr.used) glow(p.x, p.y - 56 * k, 120 + Math.sin(T * 4) * 12, BUFF[p.shr.k][2], .8);
+}
+let R3ON = false;
+const base3 = s => SPRV[s] ? SPRV[s][0] : s;
+/* Bewegung des Helden für die 3D-Darstellung: [Name, Fortschritt 0..1, Schleife] */
+function heroAnim3() {
+  if (H.dead) return ['die', clamp(H.deadT / .9, 0, 1), 0];
+  if (H.leap) return ['leap', clamp(H.leap.t / H.leap.dur, 0, 1), 0];
+  if (H.act) return [H.act.n.slice(2), H.act.hold ? 1 : clamp(H.act.t / H.act.dur, 0, 1), 0];
+  if (H.dashT > 0) return ['roll', clamp(1 - H.dashT / DASH_T, 0, 1), 0];
+  if (H.blocking) return ['block', H.blockFx > 0 ? .55 : .3, 0];
+  if (H.atkAnim > 0) return [H.atkName.slice(2), clamp(1 - H.atkAnim / H.atkDur, 0, 1), 0];
+  if (H.hitT > 0) return ['hit', clamp(1 - H.hitT / .28, 0, 1), 0];
+  if (H.moving > .1) return ['run', H.walk * .12, 1];
+  return ['idle', -1, 1];
 }
 function drawHero() {
   const row = dirIdx(H.face);
@@ -2247,10 +2267,13 @@ function drawTele(e) {
 }
 function render() {
   const S = view.s * view.dpr * (1 + zp), W = cv.width, Hh = cv.height;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = LV.th.voidc; ctx.fillRect(0, 0, W, Hh);
+  const th = LV.th, r3w = th.r3d && opt.gfx > 0 && opt.r3d !== false && window.R3D && !R3D.err;
+  if (r3w && R3D.lv !== LV) R3D.enter(LV, { ver, PDEF, TORCH, SPR, CAP, torch: th.torch, lc: th.lc, cls: H.cls, foes: [...new Set(enemies.map(e => base3(e.spr)))] });
+  const r3 = !!(r3w && R3D.ready), KY = r3 ? R3D.K : 1; R3ON = r3; if (!r3 && window.R3D && R3D.on) R3D.off();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); if (r3) ctx.clearRect(0, 0, W, Hh); else { ctx.fillStyle = th.voidc; ctx.fillRect(0, 0, W, Hh); }
   const sk = opt.shake ? shake * view.dpr : 0, sx = (Math.random() - .5) * sk, sy = (Math.random() - .5) * sk;
-  ctx.setTransform(S, 0, 0, S, W / 2 - cam.x * S + sx, Hh / 2 - cam.y * S + sy);
-  const hw = W / 2 / S + 20, hh = Hh / 2 / S + 20, C = 160, th = LV.th, gi = LV.def.b, gimg = GND[gi], ao = aoImgs();
+  ctx.setTransform(S, 0, 0, S * KY, W / 2 - cam.x * S + sx, Hh / 2 - cam.y * S * KY + sy);
+  const hw = W / 2 / S + 20, hh = Hh / 2 / S / KY + 20, C = 160, gi = LV.def.b, gimg = GND[gi], ao = aoImgs();
   const vis = LV.rects.filter(R => R.x < cam.x + hw && R.x + R.w > cam.x - hw && R.y < cam.y + hh && R.y + R.h > cam.y - hh);
   const tiles = all => {
     const x0 = Math.floor((cam.x - hw) / C), x1 = Math.floor((cam.x + hw) / C), y0 = Math.floor((cam.y - hh) / C), y1 = Math.floor((cam.y + hh) / C);
@@ -2260,6 +2283,7 @@ function render() {
       if (gimg) { const q = gimg.width / 2; ctx.drawImage(gimg, ((cx % 2) + 2) % 2 * q, ((cy % 2) + 2) % 2 * q, q, q, px, py, C + .6, C + .6); } else { ctx.fillStyle = GFALL[gi]; ctx.fillRect(px, py, C + .6, C + .6); }
     }
   };
+  if (!r3) {
   /* draußen: abgedunkelter Wald rund um den Hof; drinnen: nur die Räume selbst */
   if (th.out) { tiles(true); ctx.fillStyle = 'rgba(4,9,3,.78)'; ctx.fillRect(cam.x - hw, cam.y - hh, hw * 2, hh * 2); }
   ctx.save(); ctx.beginPath(); for (const R of vis) ctx.rect(R.x, R.y, R.w, R.h); ctx.clip(); tiles(false);
@@ -2290,6 +2314,7 @@ function render() {
     if (Math.abs(t.x - cam.x) > hw + 60 || t.y < cam.y - hh || t.y - WH > cam.y + hh) continue;
     const n = t.n || th.torch, d = TORCH[n]; spr(n, t.x, t.y - d[1], d[0], .5, 1); if (!t.n) { glow(t.x, t.y - d[2], 44 + Math.sin(T * 11 + t.x) * 5, th.lc, .85); glow(t.x + Math.sin(T * 17 + t.x) * 2, t.y - d[2] - 6, 16 + Math.sin(T * 23 + t.x) * 4, '#fff2c0', .8); if (!paused && parts.length < 320 && Math.random() < .07) parts.push({ x: t.x + rnd(-3, 3), y: t.y - d[2] - 4, vx: rnd(-10, 10), vy: rnd(-70, -30), life: .8, max: .8, size: rnd(1.5, 3), col: th.lc, a: .9 }); }
   }
+  }
   /* goldene Wegpfeile entlang des Wegs zum nächsten Raum */
   let aim = null;
   if (started && running && !LV.done) {
@@ -2314,7 +2339,7 @@ function render() {
   /* alles, was steht, nach Tiefe sortiert */
   const list = [];
   /* neuer Look: Lichtquellen im Blickfeld sammeln, alles wirft Schlagschatten von ihnen weg */
-  const LT = th.look && opt.gfx > 0 ? [] : null;
+  const LT = th.look && opt.gfx > 0 && !r3 ? [] : null;
   if (LT) { for (const t of LV.torches) if (!t.n && Math.abs(t.x - cam.x) < hw + 480 && Math.abs(t.y - cam.y) < hh + 480) LT.push([t.x, t.y + 26]); for (const o of LV.props) { const d = PDEF[o.n]; if (d.light && Math.abs(o.x - cam.x) < hw + 480 && Math.abs(o.y - cam.y) < hh + 480) LT.push([o.x, o.y]); } }
   for (const o of LV.props) { if (o.x < cam.x - hw - 170 || o.x > cam.x + hw + 170 || o.y < cam.y - hh - 40 || o.y > cam.y + hh + 330) continue; const d = PDEF[o.n]; if (d.flat) continue; list.push(o); if (d.sh) { if (LT) castShadow(LT, o.x, o.y - 4, d.sh * (o.k || 1) * .72, d.tall ? 1.35 : 1, 1); else shadow(o.x, o.y - 4, d.sh * (o.k || 1), .8); } }
   for (const e of enemies) { if (LT) castShadow(LT, e.x, e.y, e.r * 1.35 * (e.K.fly ? .7 : 1), e.kind === 'boss' ? 1.2 : 1, e.kind !== 'boss'); else shadow(e.x, e.y, e.r * 1.5 * (e.K.fly ? .7 : 1)); list.push(e); }
@@ -2335,6 +2360,12 @@ function render() {
   for (const g of ghosts) { ctx.globalAlpha = g.life * 1.6; heroDraw(ctx, 'run', 2, dirIdx(g.face), g.x, g.y, SC); ctx.globalAlpha = 1; }
   list.sort((a, b) => a.y - b.y);
   for (const o of list) { if (o === H) drawHero(); else if (o.n) drawProp(o); else drawEnemy(o); }
+  if (r3) {
+    const hs = heroAnim3(), fo = [];
+    for (const e of enemies) { const A = foeAnim(e), Kd = e.K, w = e.w || Kd.w; fo.push({ key: e, spr: base3(e.spr), an: A[0], u: A[1], loop: A[2], x: e.x, y: e.y, face: e.st === 'wind' || e.st === 'act' ? e.aim || e.face : e.face, sc: (Kd.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, wtype: w ? w[1] : '', tint: SPRV[e.spr] ? SPRV[e.spr][1] : '', hov: Kd.fly ? 26 : 0 }); }
+    for (const c of corpses) { if (c.t > 3.2) continue; const w = KIND[c.kind].w; fo.push({ key: c, spr: base3(c.spr), an: 'die', u: clamp(c.t / .6, 0, 1), loop: 0, x: c.x, y: c.y, face: c.face, sc: c.sc, wtype: '', tint: SPRV[c.spr] ? SPRV[c.spr][1] : '' }); }
+    R3D.frame({ W, H: Hh, S, cx: cam.x, cy: cam.y, sx, sy, q: [1, .6, .8, 1][opt.gfx] || 1, hero: { x: H.x, y: H.y, face: H.face, an: hs[0], u: hs[1], loop: hs[2], cls: H.cls, wtype: wtype(), alpha: H.dead && H.deadT > 4 ? 0 : 1 }, foes: fo });
+  }
   for (const s of shots) { if (s.arrow) { const a = Math.atan2(s.vy, s.vx); ctx.strokeStyle = '#3a2a18'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(s.x - Math.cos(a) * 26, s.y - 24 - Math.sin(a) * 26); ctx.lineTo(s.x, s.y - 24); ctx.stroke(); ctx.strokeStyle = s.col; ctx.lineWidth = 1.5; ctx.stroke(); circ(s.x, s.y - 24, 2.5, '#d8dde6'); continue; } glow(s.x, s.y - 20, s.r * 3.2, s.col, .8); circ(s.x, s.y - 20, s.r * .8, s.col); circ(s.x, s.y - 20, s.r * .4, '#ffffff'); }
   if (beams.length) drawBeams();
   for (const p of parts) {
@@ -2349,15 +2380,15 @@ function render() {
     if (f.tint) { ctx.globalAlpha = al * .45; ctx.drawImage(glowImg(f.tint), -w * .5, -w * .5, w, w); } ctx.restore();
   }
   ctx.textAlign = 'center';
-  for (const n of nums) { ctx.globalAlpha = clamp(n.life * 2.5, 0, 1); ctx.font = '800 ' + n.size + 'px ' + FONT; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8,8,12,.9)'; ctx.strokeText(n.txt, n.x, n.y - 24); ctx.fillStyle = n.col; ctx.fillText(n.txt, n.x, n.y - 24); }
+  for (const n of nums) { if (r3) { ctx.save(); ctx.translate(n.x, n.y - 24); ctx.scale(1, 1 / KY); ctx.translate(-n.x, -(n.y - 24)); } ctx.globalAlpha = clamp(n.life * 2.5, 0, 1); ctx.font = '800 ' + n.size + 'px ' + FONT; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(8,8,12,.9)'; ctx.strokeText(n.txt, n.x, n.y - 24); ctx.fillStyle = n.col; ctx.fillText(n.txt, n.x, n.y - 24); if (r3) ctx.restore(); }
   ctx.globalAlpha = 1;
 
   /* Bildschirm-Ebene: Abendlicht, Randabdunklung, Treffer-Rot, Wegweiser, Joystick */
   const D = view.dpr; ctx.setTransform(D, 0, 0, D, 0, 0);
   darkNow += (th.dark - darkNow) * .05; warmNow += (th.warm - warmNow) * .05;
-  const hx = view.w / 2 + (H.x - cam.x) * view.s, hy = view.h / 2 + (H.y - cam.y) * view.s, big = Math.max(view.w, view.h);
+  const hx = view.w / 2 + (H.x - cam.x) * view.s, hy = view.h / 2 + (H.y - cam.y) * view.s * KY, big = Math.max(view.w, view.h);
   if (warmNow > .01) glow(0, 0, big * 1.25, '#ffb060', warmNow);
-  const lmOn = !th.out && opt.gfx > 0;
+  const lmOn = !th.out && opt.gfx > 0 && !r3;
   if (lmOn) {
     /* Lichtkarte in kleiner Auflösung: dunkler Grund, jede Lichtquelle hell hineingemalt, dann über das Bild multipliziert.
        So liegt alles außerhalb von Fackeln, Feuern, Zaubern und dem Schein des Helden wirklich im Dunkeln. */
@@ -2684,3 +2715,4 @@ requestAnimationFrame(tick);
 window.__rm = { roomAt, cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner };
 })();
 </script>
+<script type="module" src="assets/lib/r3d.js"></script>

@@ -21,4 +21,10 @@ def flaeche(tex, rep, tint, hell, relief, sat=.8, size=1024):
 flaeche('medieval_blocks_03', 3, (.95, .95, 1.0), 1.55, 1.4, .7).save(os.path.join(OUT, 'df7.jpg'), quality=88)
 # Mauer: 2 Wiederholungen auf 192 Einheiten (4 m)
 flaeche('castle_wall_slates', 2, (.95, .93, .95), 2.3, 1.3).save(os.path.join(OUT, 'dw7.jpg'), quality=88)
+# Normalenkarte des Bodens für die Echtzeit-3D-Darstellung: Fugen und Kanten fangen dort echtes Licht
+n = Image.open(os.path.join(W, 'tex', 'medieval_blocks_03', 'nor_gl.jpg')).convert('RGB').resize((1024, 1024), Image.LANCZOS)
+t = Image.new('RGB', (3072, 3072))
+for i in range(3):
+    for j in range(3): t.paste(n, (i * 1024, j * 1024))
+t.resize((1024, 1024), Image.LANCZOS).save(os.path.join(OUT, 'df7n.jpg'), quality=88)
 print('ok', [(f, os.path.getsize(os.path.join(OUT, f)) // 1024) for f in ('df7.jpg', 'dw7.jpg')])

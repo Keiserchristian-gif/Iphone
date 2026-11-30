@@ -114,9 +114,9 @@ self.addEventListener('fetch', e => {
 });
 ''' % BUILD
 # ohne Kennung fragt die Seite nur die Symbole und das Titelbild an (aus CSS und HTML heraus)
-plain = [f for f in files if re.match(r'assets/(i_[^/]*\.webp|keyart\.jpg)$', f)]
+plain = [f for f in files if re.match(r'assets/(i_[^/]*\.webp|keyart\.jpg|lib/.*)$', f)]   # werden ohne Kennung angefragt (Symbole im Menü, 3D-Bibliothek)
 # Figuren der drei weiteren Klassen werden erst geladen und gespeichert, wenn man sie spielt
-pre = [f + '?v=' + ver[f] for f in files if not re.match(r'assets/(c_(jaeger|magier|schurke)|layers\.js)', f)] + plain
+pre = [f + '?v=' + ver[f] for f in files if not re.match(r'assets/(c_(jaeger|magier|schurke)|layers\.js|lib/|m3d/(mage|rogue|archer))', f)] + plain
 json.dump({'v': ver, 'pre': pre, 'plain': plain}, open(os.path.join(ROOT, 'precache.json'), 'w'))
 open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf8').write(sw)
 print('Stand', BUILD, '· index.html', len(index) // 1024, 'KB ·', len(files), 'Dateien in assets, davon', len(pre), 'vorab gespeichert')
