@@ -2,7 +2,17 @@
   "permissions": {
     "allow": [
       "mcp__Vercel__create_deployment",
-      "mcp__Vercel__get_deployment"
+      "mcp__Vercel__get_deployment",
+      "mcp__Higgsfield__generate_image",
+      "mcp__Higgsfield__generate_image_batch",
+      "mcp__Higgsfield__jobs_wait",
+      "mcp__Higgsfield__upscale_image",
+      "mcp__Higgsfield__generate_3d",
+      "mcp__Higgsfield__remove_background",
+      "mcp__Higgsfield__balance",
+      "mcp__Higgsfield__estimate_image_cost",
+      "mcp__Higgsfield__models_explore",
+      "mcp__Higgsfield__animation_actions"
     ]
   }
 }
