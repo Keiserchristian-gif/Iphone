@@ -320,6 +320,9 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #wmMap { position: relative; width: max(168vw, 640px); aspect-ratio: 1376 / 2039; margin: 0 auto; }
 #levels.wide #wmMap { width: 100%; max-width: 640px; }
 #wmImg { display: block; width: 100%; height: 100%; }
+/* Luft über und unter der Karte: so lassen sich auch die Orte am Rand unter der Kopfzeile und über der Infokarte hervorschieben */
+#wmPadT { height: 76px; }
+#wmPadB { height: 300px; }
 #wmSvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #wmMap::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 90px 30px rgba(20, 14, 6, .55); }
 .wl { position: absolute; transform: translate(-50%, -50%); font: 900 15px var(--display); letter-spacing: .14em; color: #2a1f0e; text-shadow: 0 0 5px #f3e6c4, 0 0 2px #f3e6c4, 0 0 10px #f3e6c4; white-space: nowrap; pointer-events: none; opacity: .9; }
@@ -388,7 +391,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
   <div id="inv" hidden><div id="invin"></div></div>
 
-  <div id="levels" hidden><div id="wmScroll"><div id="wmMap"><img id="wmImg" alt=""><svg id="wmSvg" viewBox="0 0 1000 1482" preserveAspectRatio="none"></svg><div id="wmNodes"></div></div></div><div id="wmTop"></div><div id="wmCard"></div></div>
+  <div id="levels" hidden><div id="wmScroll"><div id="wmPadT"></div><div id="wmMap"><img id="wmImg" alt=""><svg id="wmSvg" viewBox="0 0 1000 1482" preserveAspectRatio="none"></svg><div id="wmNodes"></div></div><div id="wmPadB"></div></div><div id="wmTop"></div><div id="wmCard"></div></div>
   <div class="sheet" id="clsSel" hidden><div class="sheetin"><div class="ihead"><h2>Charakter wählen</h2></div><p class="hint">Jeder Charakter hat eigene Stufe, Ausrüstung und Fähigkeiten und spielt sich anders. Du kannst jederzeit wechseln, der Fortschritt bleibt erhalten.</p><div class="rows" id="clslist"></div></div></div>
   <div class="overlay" id="result" hidden>
     <div class="card">
@@ -1731,7 +1734,12 @@ function drawWorld() {
   const i = wmSel, L = LEVELS[i], done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i], act = ACTS.filter(A => A[0] <= i).pop();
   $('wmCard').innerHTML = '<div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + THEMES[L.b].n + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small>' + act[1].replace(/ · /, ': ') + ' · Gegner Stufe ' + L.lv + ' · Boss: <b>' + L.boss.n + '</b></small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small><button class="big wide" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? 'Erneut betreten' : 'Betreten') + '</button>';
 }
-function wmCenter(smooth) { const sc = $('wmScroll'), m = $('wmMap'), P = WMP[wmSel]; if (!m.clientWidth) return; sc.scrollTo({ left: m.offsetLeft + P[0] * m.clientWidth - sc.clientWidth / 2, top: P[1] * m.clientHeight - sc.clientHeight * .42, behavior: smooth ? 'smooth' : 'auto' }); }
+function wmCenter(smooth) {
+  const sc = $('wmScroll'), m = $('wmMap'), P = WMP[wmSel], ch = $('wmCard').offsetHeight; if (!m.clientWidth) return;
+  $('wmPadB').style.height = (ch + 44) + 'px';
+  /* der gewählte Ort soll mittig im freien Bereich zwischen Kopfzeile und Infokarte stehen */
+  sc.scrollTo({ left: m.offsetLeft + P[0] * m.clientWidth - sc.clientWidth / 2, top: m.offsetTop + P[1] * m.clientHeight - (70 + (sc.clientHeight - ch - 30)) / 2, behavior: smooth ? 'smooth' : 'auto' });
+}
 function showLevels() {
   running = false; paused = true; for (const id of ['result', 'dead', 'inv', 'clsSel']) $(id).hidden = true; $('levels').hidden = false;
   const img = $('wmImg'); if (!img.getAttribute('src')) img.src = ver('assets/worldmap.jpg');
@@ -2515,6 +2523,6 @@ window.__rm = { roomAt, cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get f
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); return navigator.serviceWorker.ready; }).then(function (r) { setTimeout(function () { if (r.active) r.active.postMessage('precache'); }, 9000); }).catch(function () {});
 })();
 </script>
-<!-- Stand 420d4c1ab5 -->
+<!-- Stand b87db983c8 -->
 </body>
 </html>
