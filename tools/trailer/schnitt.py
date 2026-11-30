@@ -9,10 +9,9 @@ SNDN = {'swing': 2, 'hit': 3, 'clang': 2, 'hurt': 2, 'bones': 2, 'ghoul': 2, 'og
 random.seed(7)
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Sprecher: (Szene, Sekunden nach Szenenbeginn, Datei). Texte stehen in sprecher/texte.txt
-STIMME = [('pg_idee', .2, 0), ('pg_idee', 2.85, 1), ('alt_0', .15, 2), ('alt_1', .15, 3), ('alt_2', .1, 4), ('pg_zahlen', .25, 5), ('pg_zahlen', 5.0, 6),
-          ('pg_titel', .8, 7), ('pg_titel', 2.55, 8), ('kl_ritter', .4, 9), ('kl_jaeger', .2, 10), ('kl_magier', .2, 11), ('kl_schurke', .2, 12),
+STIMME = [('pg_idee', .2, 0), ('pg_idee', 2.85, 1), ('alt_0', .15, 2), ('alt_1', .15, 3), ('alt_2', .1, 4), ('pg_zahlen', .25, 5), ('pg_zahlen', 4.2, 6),
+          ('pg_titel', .8, 7), ('pg_titel', 1.9, 8), ('kl_ritter', .55, 9), ('kl_jaeger', .2, 10), ('kl_magier', .2, 11), ('kl_schurke', .2, 12),
           ('welt', .15, 13), ('th_0', .2, 14), ('beute', .9, 15), ('boss', .6, 16), ('pg_ende', .5, 17)]
-TEMPO = {13: 1.07, 14: 1.07}     # zwei lange Zeilen etwas zügiger, damit die nächste rechtzeitig einsetzt
 def stimme(i):
     '''Sprecherzeile laden, lange Pausen kürzen, Ränder beschneiden, dann Bass, Druck und etwas Hall dazugeben.'''
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HERE, 'sprecher', 'z%02d.mp3' % i), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True).stdout
@@ -28,9 +27,9 @@ def stimme(i):
             j = e
         else: j += 1
     out.append(a[i0:]); a = np.concatenate(out); a /= max(.2, np.abs(a).max())
-    fx = ('atempo=%.2f,' % TEMPO[i] if i in TEMPO else '') + 'highpass=f=55,equalizer=f=105:t=q:w=1:g=4,equalizer=f=3200:t=q:w=1.2:g=2.5,acompressor=threshold=0.12:ratio=3.5:attack=4:release=140:makeup=2.2,apad=pad_dur=0.9,aecho=0.9:0.55:75|150|290:0.2|0.13|0.07'
+    fx = 'highpass=f=55,equalizer=f=105:t=q:w=1:g=4,equalizer=f=3200:t=q:w=1.2:g=2.5,acompressor=threshold=0.12:ratio=3.5:attack=4:release=140:makeup=2.2,apad=pad_dur=0.9,aecho=0.9:0.55:75|150|290:0.2|0.13|0.07'
     r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', fx, '-ac', '2', '-f', 'f32le', '-'], input=a.astype(np.float32).tobytes(), capture_output=True).stdout
-    return np.frombuffer(r, dtype=np.float32).reshape(-1, 2).astype(np.float64), len(a) / SR / TEMPO.get(i, 1)
+    return np.frombuffer(r, dtype=np.float32).reshape(-1, 2).astype(np.float64), len(a) / SR
 def dec(name):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(SND, name + '.mp3'), '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True).stdout
     return np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).astype(np.float64)

@@ -2075,8 +2075,12 @@ function foeDraw(spr, an, col, row, x, y, sc, w) {
   ctx.restore(); return true;
 }
 function drawDoll() {
-  const cv = $('doll'); if (!cv) return; const c = cv.getContext('2d'), t = performance.now() / 1000;
-  c.clearRect(0, 0, 300, 300); heroDraw(c, 'idle', Math.floor(t * 4) % HAN.idle[0], Math.floor(t / 1.1) % 8, 150, 226, 1.5 * 120 / LAY.ppm);
+  const cv = $('doll'); if (!cv) return; const t = performance.now() / 1000;
+  /* Die Zeichenfläche bekommt genau das Seitenverhältnis des Kästchens: so wird die Figur nie verzerrt, egal wie hoch das Kästchen ist */
+  const W = Math.round((cv.clientWidth || 150) * 2), Hh = Math.round((cv.clientHeight || 150) * 2); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
+  const c = cv.getContext('2d'), k = Math.min(W / 185, Hh / 290), fy = Hh / 2 + 88 * k; c.clearRect(0, 0, W, Hh);
+  c.fillStyle = 'rgba(0, 0, 0, .34)'; c.beginPath(); c.ellipse(W / 2, fy + 4 * k, 50 * k, 15 * k, 0, 0, 7); c.fill();
+  heroDraw(c, 'idle', Math.floor(t * 4) % HAN.idle[0], Math.floor(t / 1.1) % 8, W / 2, fy, 1.5 * 120 / LAY.ppm * k);
 }
 /* Boden und Mauern werden erst geladen, wenn ein Dungeon sie braucht */
 const GF = ['sg0', 'df0', 'df1', 'df2', 'df3', 'df4', 'df5', 'df6'], WF = ['dw0', 'dw1', 'dw2', 'dw3', 'dw4', 'dw5', 'dw6'], THP = {};

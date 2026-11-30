@@ -1,21 +1,21 @@
-Sprecherzeilen des Trailers, Datei zNN.mp3. Erzeugt mit Text-zu-Sprache (ElevenLabs über Higgsfield), Stimme "Alistair".
-Die Angaben in eckigen Klammern sind Regieanweisungen: sie werden nicht mitgesprochen, bestimmen aber den Ton.
-Im Ordner gideon/ liegt die erste, ruhigere Fassung mit der Stimme "Gideon" (ohne Regieanweisungen).
-00 [whispering, mysterious] Am Anfang ... stand eine Idee.
-01 [thoughtful, quiet tension] Erste Skizzen. Erste Entwürfe.
-02 [building tension] Dann ... der erste Prototyp.
-03 [amazed, rising excitement] Stunden später erwacht er zum Leben!
-04 [in awe, dramatic] Aus einer Wiese ... wird eine Welt.
-05 [dramatic, powerful] Drei Tage. Achtunddreißig Dungeons. Vier Helden.
-06 [slow, ominous] Und das ... ist daraus geworden.
-07 [shouting, epic] Runenmark!
-08 [commanding, intense] Wähle deinen Helden!
-09 [shouting, heroic] Der Ritter!
-10 [shouting, heroic] Der Waldläufer!
-11 [shouting, heroic] Der Magier!
-12 [shouting, menacing] Der Schurke!
-13 [epic, powerful] Achtunddreißig Dungeons. Fünf Reiche. Eine Welt!
-14 [intense, urgent] Erkunde finstere Gewölbe, brennende Tempel und ewiges Eis!
-15 [excited, triumphant] Finde legendäre Beute!
-16 [dramatic, threatening] Und stelle dich ... den Bossen!
-17 [epic, commanding] Runenmark. Spiele es ... jetzt!
+Sprecherzeilen des Trailers (erzeugt mit Text-zu-Sprache, Stimme "Gideon"), Datei zNN.mp3:
+00 Am Anfang ... stand eine Idee.
+01 Erste Skizzen. Erste Entwürfe.
+02 Dann ... der erste Prototyp.
+03 Stunden später erwacht er zum Leben!
+04 Aus einer Wiese ... wird eine Welt.
+05 Drei Tage. Achtunddreißig Dungeons. Vier Helden.
+06 Und das ... ist daraus geworden.
+07 Runenmark!
+08 Wähle deinen Helden!
+09 Der Ritter!
+10 Der Waldläufer!
+11 Der Magier!
+12 Der Schurke!
+13 Achtunddreißig Dungeons. Fünf Reiche. Eine Welt!
+14 Erkunde finstere Gewölbe, brennende Tempel und ewiges Eis!
+15 Finde legendäre Beute!
+16 Und stelle dich ... den Bossen!
+17 Runenmark. Spiele es ... jetzt!
+
+Im Ordner alistair/ liegt eine zweite, dramatischere Fassung (Stimme "Alistair" mit Regieanweisungen je Zeile) samt ihren Texten.
