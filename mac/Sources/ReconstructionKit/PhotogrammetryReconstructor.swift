@@ -1,17 +1,21 @@
 #if canImport(RealityKit) && os(macOS)
 import Foundation
-import ModelIO
 import RealityKit
 import ScanCore
 
 /// Rekonstruiert aus einem Fotoordner mit Apples `PhotogrammetrySession` ein 3D-Modell
 /// und speichert es als OBJ unter dem übergebenen Zielpfad.
 ///
-/// Ablauf je Aufruf von `reconstruct`: Die Sitzung schreibt eine USDZ-Datei in einen
-/// temporären Ordner, ModelIO wandelt sie dort in OBJ um (inklusive `.mtl`/Texturen) und
-/// erst bei Erfolg werden die Dateien in den Ordner von `output` verschoben. Ein
-/// fehlgeschlagener oder abgebrochener Lauf hinterlässt daher kein halbes oder veraltetes
-/// Modell neben einem neuen.
+/// Ablauf je Aufruf von `reconstruct`: Die Sitzung bekommt als Ziel einen leeren temporären
+/// Ordner. Laut Apple-Dokumentation zu `PhotogrammetrySession.Request.modelFile(url:detail:geometry:)`
+/// speichert sie dann direkt ein OBJ-Modell samt aller Texturen dort (keine eigene Umwandlung,
+/// die Maßeinheit Meter bleibt unverändert). Erst bei Erfolg wird der Modellordner
+/// (Ordner von `output`, z. B. `model/`) geleert und alle Dateien werden hineinverschoben;
+/// nur die OBJ-Datei bekommt den Namen von `output`. `.mtl` und Texturen behalten ihre Namen,
+/// damit der Verweis `mtllib …` in der OBJ-Datei weiter stimmt. Ein fehlgeschlagener oder
+/// abgebrochener Lauf lässt das bisherige Modell daher unangetastet.
+///
+/// Der Ordner von `output` gehört allein dem Modell: Er wird bei Erfolg komplett geleert.
 ///
 /// `cancel()` bricht alle laufenden Rekonstruktionen dieses Objekts ab. Die App sollte
 /// deshalb je Projekt (`ProjectWorkflow`) einen eigenen Reconstructor verwenden.
@@ -92,9 +96,16 @@ public final class PhotogrammetryReconstructor: Reconstructing, @unchecked Senda
         }
         guard run.attach(session) else { return .cancelled }
 
-        let usdz = workDir.appendingPathComponent("model.usdz")
+        // Ein Ordner als Ziel: RealityKit schreibt OBJ, .mtl und alle Texturen hinein.
+        // Der Ordner muss vorher existieren, damit die URL als Ordner erkannt wird.
+        let objDir = URL(fileURLWithPath: workDir.appendingPathComponent("obj").path, isDirectory: true)
         do {
-            try session.process(requests: [.modelFile(url: usdz, detail: detail.requestDetail)])
+            try fm.createDirectory(at: objDir, withIntermediateDirectories: true)
+        } catch {
+            return .failed("Die Rekonstruktion konnte nicht vorbereitet werden: \(error.localizedDescription)")
+        }
+        do {
+            try session.process(requests: [.modelFile(url: objDir, detail: detail.requestDetail)])
         } catch {
             if run.isCancelled { return .cancelled }
             return .failed("Die Rekonstruktion konnte nicht gestartet werden: \(error.localizedDescription)")
@@ -102,7 +113,7 @@ public final class PhotogrammetryReconstructor: Reconstructing, @unchecked Senda
         // Falls cancel() zwischen attach und process kam: erneut abbrechen, jetzt läuft die Sitzung.
         if run.isCancelled { session.cancel() }
 
-        var producedModel: URL?
+        var modelWritten = false
         var failure: String?
         var sessionCancelled = false
         do {
@@ -111,8 +122,8 @@ public final class PhotogrammetryReconstructor: Reconstructing, @unchecked Senda
                 case .requestProgress(_, let fractionComplete):
                     continuation.yield(.progress(clampedFraction(fractionComplete)))
                 case .requestComplete(_, let result):
-                    if case .modelFile(let url) = result {
-                        producedModel = url
+                    if case .modelFile = result {
+                        modelWritten = true
                     }
                 case .requestError(_, let error):
                     if failure == nil {
@@ -138,27 +149,14 @@ public final class PhotogrammetryReconstructor: Reconstructing, @unchecked Senda
 
         if run.isCancelled || sessionCancelled { return .cancelled }
         if let failure { return .failed(failure) }
-        guard let producedModel, fm.fileExists(atPath: producedModel.path) else {
+        guard modelWritten else {
             return .failed("Die Rekonstruktion ist fehlgeschlagen: Es wurde kein 3D-Modell erzeugt.")
         }
 
-        // USDZ → OBJ im temporären Ordner; der Dateiname entspricht schon dem Ziel, damit
-        // der Verweis `mtllib …` in der OBJ-Datei nach dem Verschieben stimmt.
-        let objDir = workDir.appendingPathComponent("obj", isDirectory: true)
-        let objName = output.deletingPathExtension().lastPathComponent + ".obj"
         do {
-            try fm.createDirectory(at: objDir, withIntermediateDirectories: true)
-            try convertToOBJ(usdz: producedModel, obj: objDir.appendingPathComponent(objName))
+            try install(objDir: objDir, output: output)
         } catch let error as StepFailure {
             return .failed(error.message)
-        } catch {
-            return .failed("Das 3D-Modell konnte nicht als OBJ gespeichert werden: \(error.localizedDescription)")
-        }
-
-        if run.isCancelled { return .cancelled }
-
-        do {
-            try install(objDir: objDir, objName: objName, output: output)
         } catch {
             return .failed("Das 3D-Modell konnte nicht im Projektordner gespeichert werden: \(error.localizedDescription)")
         }
@@ -174,34 +172,31 @@ public final class PhotogrammetryReconstructor: Reconstructing, @unchecked Senda
         let message: String
     }
 
-    private static func convertToOBJ(usdz: URL, obj: URL) throws {
-        let failed = StepFailure(message: "Das 3D-Modell konnte nicht als OBJ gespeichert werden.")
-        guard MDLAsset.canExportFileExtension("obj") else { throw failed }
-        let asset = MDLAsset(url: usdz)
-        guard asset.count > 0 else { throw failed }
-        try asset.export(to: obj)
-        guard FileManager.default.fileExists(atPath: obj.path) else { throw failed }
-    }
-
-    /// Verschiebt das umgewandelte Modell in den Ordner von `output`. Das alte Modell wird
-    /// zuerst entfernt und die OBJ-Datei zuletzt verschoben: Existiert `output`, ist das
-    /// neue Modell vollständig.
-    private static func install(objDir: URL, objName: String, output: URL) throws {
+    /// Verschiebt das fertige Modell aus `objDir` in den Ordner von `output`.
+    ///
+    /// Die eine `.obj`-Datei wird gesucht (ihr Name ist nicht festgelegt). Dann wird der
+    /// Zielordner geleert, alle anderen Dateien (`.mtl`, Texturen) werden mit unverändertem
+    /// Namen hineinverschoben und die OBJ-Datei zuletzt unter dem Namen von `output`:
+    /// Existiert `output`, ist das neue Modell vollständig.
+    private static func install(objDir: URL, output: URL) throws {
         let fm = FileManager.default
+        let items = try fm.contentsOfDirectory(at: objDir, includingPropertiesForKeys: nil)
+        let objFiles = items.filter { $0.pathExtension.lowercased() == "obj" }
+        guard objFiles.count == 1, let obj = objFiles.first else {
+            throw StepFailure(message: objFiles.isEmpty
+                ? "Die Rekonstruktion ist fehlgeschlagen: Es wurde keine OBJ-Datei erzeugt."
+                : "Die Rekonstruktion ist fehlgeschlagen: Es wurden mehrere OBJ-Dateien erzeugt.")
+        }
+
         let targetDir = output.deletingLastPathComponent()
         try fm.createDirectory(at: targetDir, withIntermediateDirectories: true)
-        if fm.fileExists(atPath: output.path) {
-            try fm.removeItem(at: output)
+        for old in try fm.contentsOfDirectory(at: targetDir, includingPropertiesForKeys: nil) {
+            try fm.removeItem(at: old)
         }
-        let items = try fm.contentsOfDirectory(at: objDir, includingPropertiesForKeys: nil)
-        for item in items where item.lastPathComponent != objName {
-            let destination = targetDir.appendingPathComponent(item.lastPathComponent)
-            if fm.fileExists(atPath: destination.path) {
-                try fm.removeItem(at: destination)
-            }
-            try fm.moveItem(at: item, to: destination)
+        for item in items where item != obj {
+            try fm.moveItem(at: item, to: targetDir.appendingPathComponent(item.lastPathComponent))
         }
-        try fm.moveItem(at: objDir.appendingPathComponent(objName), to: output)
+        try fm.moveItem(at: obj, to: output)
     }
 }
 
