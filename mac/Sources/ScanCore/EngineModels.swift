@@ -1,6 +1,6 @@
 import Foundation
 
-public struct EngineOutput: Codable, Equatable {
+public struct EngineOutput: Codable, Equatable, Sendable {
     public var format: String
     public var path: String
 
@@ -10,7 +10,7 @@ public struct EngineOutput: Codable, Equatable {
     }
 }
 
-public struct EngineJob: Codable, Equatable {
+public struct EngineJob: Codable, Equatable, Sendable {
     public var input: String
     public var inputUnit: String
     public var maxTriangles: Int
@@ -31,7 +31,7 @@ public struct EngineJob: Codable, Equatable {
     }
 }
 
-public struct EngineStats: Codable, Equatable {
+public struct EngineStats: Codable, Equatable, Sendable {
     public var triangles: Int
     public var watertight: Bool
     public var bboxMM: [Double]
@@ -55,7 +55,7 @@ public struct EngineStats: Codable, Equatable {
     }
 }
 
-public struct EngineError: Codable, Equatable {
+public struct EngineError: Codable, Equatable, Sendable {
     public var code: String
     public var message: String
 
@@ -65,7 +65,7 @@ public struct EngineError: Codable, Equatable {
     }
 }
 
-public struct EngineResult: Codable, Equatable {
+public struct EngineResult: Codable, Equatable, Sendable {
     public var ok: Bool
     public var engineVersion: String?
     public var outputs: [EngineOutput]?

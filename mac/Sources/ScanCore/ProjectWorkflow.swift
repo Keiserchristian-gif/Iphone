@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-public enum WorkflowState: Equatable {
+public enum WorkflowState: Equatable, Sendable {
     case ready
     case reconstructing(progress: Double)
     case reconstructed(model: URL)
@@ -18,7 +18,8 @@ public final class ProjectWorkflow {
 
     @ObservationIgnored private let store: ProjectStore
     @ObservationIgnored private let reconstructor: Reconstructing
-    @ObservationIgnored private let engine: EngineRunning?
+    /// Kann nach der Installation der Engine nachträglich gesetzt werden.
+    @ObservationIgnored public var engine: EngineRunning?
 
     public init(project: ScanProject, store: ProjectStore, reconstructor: Reconstructing, engine: EngineRunning?) {
         self.project = project
@@ -57,6 +58,11 @@ public final class ProjectWorkflow {
             if terminal { break }
         }
         if !terminal {
+            if Task.isCancelled {
+                reconstructor.cancel()
+                state = .ready
+                return
+            }
             state = .failed(message: "Die Rekonstruktion wurde unerwartet beendet.")
         }
     }
@@ -71,6 +77,9 @@ public final class ProjectWorkflow {
         switch state {
         case .reconstructed(let url): model = url
         case .exported: model = store.modelURL(for: project)
+        case .failed:
+            model = store.modelURL(for: project)
+            guard FileManager.default.fileExists(atPath: model.path) else { return }
         default: return
         }
         guard let engine else {
@@ -97,7 +106,7 @@ public final class ProjectWorkflow {
         } catch let error as ScanCoreError {
             state = .failed(message: error.errorDescription ?? "Der Export ist fehlgeschlagen.")
         } catch {
-            state = .failed(message: error.localizedDescription)
+            state = .failed(message: "Der Export ist fehlgeschlagen: \(error.localizedDescription)")
         }
     }
 }

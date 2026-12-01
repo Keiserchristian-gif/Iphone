@@ -36,6 +36,16 @@ private final class FakeEngine: EngineRunning {
     }
 }
 
+private final class HangingReconstructor: Reconstructing {
+    private(set) var cancelCalled = false
+    func reconstruct(images: URL, output: URL, detail: ReconstructionDetail) -> AsyncStream<ReconstructionEvent> {
+        AsyncStream { _ in }
+    }
+    func cancel() { cancelCalled = true }
+}
+
+private struct GenericError: LocalizedError { var errorDescription: String? { "kaputt" } }
+
 @MainActor
 final class ProjectWorkflowTests: XCTestCase {
     private func makeProject(withModel: Bool = false) throws -> (ScanProject, ProjectStore) {
@@ -134,5 +144,49 @@ final class ProjectWorkflowTests: XCTestCase {
         await w.export(formats: [.stl])
         XCTAssertEqual(w.state, .ready)
         XCTAssertNil(engine.lastJob)
+    }
+
+    func testExportRetryAfterInstallingEngine() async throws {
+        let (p, s) = try makeProject(withModel: true)
+        let w = ProjectWorkflow(project: p, store: s, reconstructor: FakeReconstructor(), engine: nil)
+        await w.export(formats: [.stl])
+        guard case .failed = w.state else { return XCTFail("erwartet .failed") }
+        let engine = FakeEngine()
+        engine.result = EngineResult(ok: true)
+        w.engine = engine
+        await w.export(formats: [.stl])
+        XCTAssertEqual(w.state, .exported(EngineResult(ok: true)))
+    }
+
+    func testExportFromFailedWithoutModelIgnored() async throws {
+        let (p, s) = try makeProject()
+        let rec = FakeReconstructor(events: [.failed("x")])
+        let engine = FakeEngine()
+        let w = ProjectWorkflow(project: p, store: s, reconstructor: rec, engine: engine)
+        await w.startReconstruction()
+        await w.export(formats: [.stl])
+        XCTAssertEqual(w.state, .failed(message: "x"))
+        XCTAssertNil(engine.lastJob)
+    }
+
+    func testTaskCancellationSetsReady() async throws {
+        let (p, s) = try makeProject()
+        let rec = HangingReconstructor()
+        let w = ProjectWorkflow(project: p, store: s, reconstructor: rec, engine: nil)
+        let task = Task { @MainActor in await w.startReconstruction() }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        task.cancel()
+        await task.value
+        XCTAssertEqual(w.state, .ready)
+        XCTAssertTrue(rec.cancelCalled)
+    }
+
+    func testExportGenericErrorMessage() async throws {
+        let (p, s) = try makeProject(withModel: true)
+        let engine = FakeEngine()
+        engine.error = GenericError()
+        let w = ProjectWorkflow(project: p, store: s, reconstructor: FakeReconstructor(), engine: engine)
+        await w.export(formats: [.stl])
+        XCTAssertEqual(w.state, .failed(message: "Der Export ist fehlgeschlagen: kaputt"))
     }
 }
