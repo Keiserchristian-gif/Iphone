@@ -1,5 +1,6 @@
 """Netz vereinfachen: Dreiecksanzahl auf ein Limit reduzieren."""
 import fast_simplification
+import numpy as np
 import trimesh
 
 from scan2cad.errors import EngineError
@@ -47,4 +48,22 @@ def simplify_mesh(
                 "Das Netz konnte nicht vereinfacht werden.",
             )
         warning = f"Das Netz konnte nur auf {len(faces)} Dreiecke reduziert werden."
-    return trimesh.Trimesh(points, faces, process=False), warning
+    return _drop_duplicate_faces(trimesh.Trimesh(points, faces, process=False)), warning
+
+
+def _drop_duplicate_faces(mesh: trimesh.Trimesh) -> trimesh.Trimesh:
+    """Entfernt Dreiecke, deren Punkte mehrfach vorkommen – alle Exemplare.
+
+    An nicht-mannigfaltigen Kanten hinterlässt die Vereinfachung gegenläufige
+    Paare deckungsgleicher Dreiecke (Flächen ohne Volumen). Ein Exemplar zu
+    behalten ergäbe eine lose Fahne; beide zu entfernen schließt die Stelle.
+    """
+    mesh.merge_vertices()
+    _, inverse, counts = np.unique(
+        np.sort(mesh.faces, axis=1), axis=0, return_inverse=True, return_counts=True
+    )
+    unique = counts[inverse.ravel()] == 1
+    if not unique.all():
+        mesh.update_faces(unique)
+        mesh.remove_unreferenced_vertices()
+    return mesh

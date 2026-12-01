@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from scan2cad import __version__
-from scan2cad.cleanup import clean_mesh
+from scan2cad.cleanup import CleanReport, clean_mesh
 from scan2cad.errors import EngineError
 from scan2cad.mesh_io import load_mesh
 from scan2cad.simplify import simplify_mesh
@@ -47,8 +47,16 @@ def _validate(job: dict) -> tuple[str, str, int, list[dict]]:
 def _run(job: dict) -> dict:
     source, unit, max_tri, outputs = _validate(job)
     mesh = load_mesh(source, unit)
-    mesh, report = clean_mesh(mesh)
+    mesh, first = clean_mesh(mesh)
     mesh, simplify_warning = simplify_mesh(mesh, max_tri)
+    # Nach dem Vereinfachen erneut säubern; Statistik und Warnungen beschreiben
+    # das Netz, das tatsächlich exportiert wird.
+    mesh, final = clean_mesh(mesh)
+    report = CleanReport(
+        removed_components=first.removed_components + final.removed_components,
+        filled_holes=first.filled_holes or final.filled_holes,
+        watertight=final.watertight,
+    )
 
     for out in outputs:
         path = Path(out["path"])

@@ -1,4 +1,5 @@
 import fast_simplification
+import numpy as np
 import pytest
 import trimesh
 
@@ -49,3 +50,18 @@ def test_no_meaningful_reduction_is_simplify_failed(monkeypatch, fraction):
     with pytest.raises(EngineError) as e:
         simplify_mesh(sphere, 1000)
     assert e.value.code == "simplify_failed"
+
+
+def _noisy_sphere(seed=1):
+    rng = np.random.default_rng(seed)
+    s = trimesh.creation.icosphere(subdivisions=7, radius=50)
+    s.vertices += rng.normal(scale=0.2, size=s.vertices.shape)
+    return s
+
+
+def test_no_duplicate_faces_after_simplify():
+    out, _ = simplify_mesh(_noisy_sphere(), 50_000)
+    merged = trimesh.Trimesh(out.vertices, out.faces, process=False)
+    merged.merge_vertices()
+    _, counts = np.unique(np.sort(merged.faces, axis=1), axis=0, return_counts=True)
+    assert counts.max() == 1
