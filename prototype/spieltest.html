@@ -1298,7 +1298,7 @@ function meleeHit() {
 function doDash() {
   if (H.dashCd > 0 || H.dead || H.act || H.leap) return;
   let a = H.face; if (Math.hypot(inp.mx, inp.my) > .2) a = Math.atan2(inp.my, inp.mx);
-  if (CLS[H.cls].blink) { const to = { x: H.x + Math.cos(a) * 250, y: H.y + Math.sin(a) * 250 }; wclamp(to, H.r); ring(H.x, H.y, '#b48cff', 60, .35); burst(H.x, H.y - 20, 16, '#c9a8ff', undefined, 0, 260); ghosts.push({ x: H.x, y: H.y, face: H.face, life: .3 }); fxAdd({ n: 'fx_arcane', x: H.x, y: H.y - 4, w: 150, max: .4, spin: -5, s0: 1, s1: .3 }); H.x = to.x; H.y = to.y; collide(H, H.r); ring(H.x, H.y, '#b48cff', 60, .35); fxAdd({ n: 'fx_arcane', x: H.x, y: H.y - 4, w: 150, max: .4, spin: 5, s0: .3, s1: 1 }); H.face = a; H.dashCd = 2.2; H.inv = Math.max(H.inv, .35); sfx.bolt(); return; }
+  if (CLS[H.cls].blink) { const to = reach(H.x + Math.cos(a) * 250, H.y + Math.sin(a) * 250); ring(H.x, H.y, '#b48cff', 60, .35); burst(H.x, H.y - 20, 16, '#c9a8ff', undefined, 0, 260); ghosts.push({ x: H.x, y: H.y, face: H.face, life: .3 }); fxAdd({ n: 'fx_arcane', x: H.x, y: H.y - 4, w: 150, max: .4, spin: -5, s0: 1, s1: .3 }); H.x = to.x; H.y = to.y; collide(H, H.r); ring(H.x, H.y, '#b48cff', 60, .35); fxAdd({ n: 'fx_arcane', x: H.x, y: H.y - 4, w: 150, max: .4, spin: 5, s0: .3, s1: 1 }); H.face = a; H.dashCd = 2.2; H.inv = Math.max(H.inv, .35); sfx.bolt(); return; }
   H.face = a; H.dashT = DASH_T; H.dashCd = 1.5; H.inv = Math.max(H.inv, DASH_T + .1); H.dvx = Math.cos(a) * 640; H.dvy = Math.sin(a) * 640; H.atkAnim = 0; sfx.dash();
 }
 function usePotion() {
@@ -1321,9 +1321,9 @@ function skWirbel() {
   after(.34, () => { aoe(H.x, H.y, 175, 1.5, 480); shake = Math.max(shake, 11); zp = Math.max(zp, .04); burst(H.x, H.y, 26, '#ffe6a8', undefined, 0, 520); });
 }
 function skSturm() {
-  const tg = nearest(520); let a = H.face, dist = 300;
+  const tg = nearestSeen(520); let a = H.face, dist = 300;
   if (tg) { a = Math.atan2(tg.y - H.y, tg.x - H.x); dist = clamp(Math.hypot(tg.x - H.x, tg.y - H.y) - tg.r - 10, 60, 520); } else if (Math.hypot(inp.mx, inp.my) > .2) a = Math.atan2(inp.my, inp.mx);
-  const to = { x: H.x + Math.cos(a) * dist, y: H.y + Math.sin(a) * dist }; wclamp(to, H.r);
+  const to = reach(H.x + Math.cos(a) * dist, H.y + Math.sin(a) * dist);
   H.face = a; H.leap = { x0: H.x, y0: H.y, x1: to.x, y1: to.y, t: 0, dur: .42, land: 1 }; H.inv = Math.max(H.inv, .65); H.atkT = .65; sfx.dash();
 }
 function landLeap() {
@@ -1378,7 +1378,7 @@ function skDurch() {
 }
 function skHagel() { const p = aimPoint(480); castAct('h_atk', .4, 0); sfx.bow(); fzone(p.x, p.y, 165, 3.2, { mul: .5, every: .32, col: '#b8e08a', rain: 1 }); }
 function defRueck() {
-  const a = H.face + Math.PI, to = { x: H.x + Math.cos(a) * 230, y: H.y + Math.sin(a) * 230 }; wclamp(to, H.r);
+  const a = H.face + Math.PI, to = reach(H.x + Math.cos(a) * 230, H.y + Math.sin(a) * 230);
   for (const e of enemies) if (!e.dead && Math.hypot(e.x - H.x, e.y - H.y) < 190) e.slowT = 2.5;
   ring(H.x, H.y, '#b8e08a', 190, .4); H.leap = { x0: H.x, y0: H.y, x1: to.x, y1: to.y, t: 0, dur: .3 }; H.inv = Math.max(H.inv, .4); sfx.dash();
 }
@@ -1405,9 +1405,9 @@ function defNova() {
 }
 /* Schurke */
 function skSchritt() {
-  const tg = nearest(440); smoke(H.x, H.y);
-  if (tg) { const to = { x: tg.x - Math.cos(tg.face) * (tg.r + 30), y: tg.y - Math.sin(tg.face) * (tg.r + 30) }; wclamp(to, H.r); H.x = to.x; H.y = to.y; H.face = Math.atan2(tg.y - H.y, tg.x - H.x); tg.stun = Math.max(tg.stun, tg.kind === 'boss' ? .5 : 1.4); num(tg.x, tg.y - 70, 'Betäubt', '#ffe27a', 14); }
-  else { const to = { x: H.x + Math.cos(H.face) * 220, y: H.y + Math.sin(H.face) * 220 }; wclamp(to, H.r); H.x = to.x; H.y = to.y; }
+  const tg = nearestSeen(440); smoke(H.x, H.y);
+  if (tg) { const to = reach(tg.x - Math.cos(tg.face) * (tg.r + 30), tg.y - Math.sin(tg.face) * (tg.r + 30)); H.x = to.x; H.y = to.y; H.face = Math.atan2(tg.y - H.y, tg.x - H.x); tg.stun = Math.max(tg.stun, tg.kind === 'boss' ? .5 : 1.4); num(tg.x, tg.y - 70, 'Betäubt', '#ffe27a', 14); }
+  else { const to = reach(H.x + Math.cos(H.face) * 220, H.y + Math.sin(H.face) * 220); H.x = to.x; H.y = to.y; }
   collide(H, H.r); smoke(H.x, H.y); H.critNext = true; H.inv = Math.max(H.inv, .3); H.atkT = 0; sfx.dash();
 }
 function skFaecher() { castAct('h_spin', .4, .6); sfx.swingh(); for (let i = 0; i < 14; i++) { const a = H.face + i * TAU / 14; hShot(a, { arrow: 1, knife: 1, dmg: H.dmg * 1.7, life: .34, vx: Math.cos(a) * 700, vy: Math.sin(a) * 700 }); } shake = Math.max(shake, 6); }
@@ -1415,8 +1415,8 @@ function skGiftkl() { H.poisonT = 8; ring(H.x, H.y, '#8be04a', 90, .5); fxAdd({ 
 function skTanz() {
   H.inv = Math.max(H.inv, 1.2); let last = null;
   for (let i = 0; i < 6; i++) after(i * .16, () => {
-    if (H.dead) return; let best = null, bd = 380; for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x - H.x, e.y - H.y) + (e === last ? 200 : 0); if (d < bd) { bd = d; best = e; } }
-    if (!best) return; last = best; const an = rnd(0, TAU), to = { x: best.x + Math.cos(an) * (best.r + 26), y: best.y + Math.sin(an) * (best.r + 26) }; wclamp(to, H.r);
+    if (H.dead) return; let best = null, bd = 380; for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x - H.x, e.y - H.y) + (e === last ? 200 : 0); if (d < bd && reach(e.x, e.y).full) { bd = d; best = e; } }
+    if (!best) return; last = best; const an = rnd(0, TAU), to = reach(best.x + Math.cos(an) * (best.r + 26), best.y + Math.sin(an) * (best.r + 26));
     ghosts.push({ x: H.x, y: H.y, face: H.face, life: .3 }); H.x = to.x; H.y = to.y; H.face = Math.atan2(best.y - H.y, best.x - H.x);
     const crit = Math.random() * 100 < H.crit + 25; hitEnemy(best, H.dmg * 2.1 * (crit ? 2 : 1), crit, H.face, 60);
     fxAdd({ n: 'fx_slash', x: best.x, y: best.y - 26, w: 170, max: .18, rot: rnd(0, TAU), spin: 2, s0: .7, s1: 1.1, tint: '#ff5a5a' }); H.atkName = 'h_atk'; H.atkDur = H.atkAnim = .16; sfx.swing();
@@ -1488,6 +1488,16 @@ function propAt(x, y, r) {
   }
   return null;
 }
+/* Teleports und Sprünge: die Strecke wird in kleinen Schritten abgelaufen. Sie endet vor der ersten Wand, vor einem
+   geschlossenen Gitter oder am Rand eines verriegelten Raums – nie in einem Raum hinter der Mauer. */
+function barAt(x, y) { for (const b of LV.bars) { if (b.open) continue; const cx = b.x + b.w / 2, cy = b.y + b.h / 2; if (b.vert ? Math.abs(x - cx) < COR / 2 + 2 && Math.abs(y - cy) < 12 : Math.abs(y - cy) < COR / 2 + 2 && Math.abs(x - cx) < 12) return true; } return false; }
+function reach(x1, y1) {
+  const dx = x1 - H.x, dy = y1 - H.y, d = Math.hypot(dx, dy), n = Math.max(1, Math.ceil(d / 2)), q = LV.lock; let bx = H.x, by = H.y, full = true;   // feine Schritte: auch eine Mauerecke wird nicht geschnitten
+  for (let i = 1; i <= n; i++) { const x = H.x + dx * i / n, y = H.y + dy * i / n; if (!inWalk(x, y) || barAt(x, y) || (q && (x < q.x || x > q.x + q.w || y < q.y || y > q.y + q.h))) { full = false; break; } bx = x; by = y; }
+  const to = { x: bx, y: by, full }; wclamp(to, H.r); return to;
+}
+/* nächster Gegner, zu dem der Weg frei ist (kein Ziel hinter einer Mauer) */
+function nearestSeen(range) { let b = null, bd = range; for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x - H.x, e.y - H.y) - e.r; if (d < bd && reach(e.x, e.y).full) { bd = d; b = e; } } return b; }
 function inWalk(x, y) { for (const R of LV.rects) if (x >= R.x && x <= R.x + R.w && y >= R.y && y <= R.y + R.h) return true; return false; }
 const seesHero = e => { const R = e.room; return !R || (H.x > R.x - 50 && H.x < R.x + R.w + 50 && H.y > R.y - 50 && H.y < R.y + R.h + 50); };
 function startLevel(i) {
@@ -2721,7 +2731,7 @@ function tick(ts) {
   render(); hud(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { roomAt, cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner };
+window.__rm = { roomAt, cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp };
 })();
 </script>
 <script type="module" src="assets/lib/r3d.js"></script>
