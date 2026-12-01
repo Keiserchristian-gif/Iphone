@@ -114,3 +114,24 @@ def test_unexpected_exception_is_internal_error(box_m, monkeypatch, capsys):
     assert code == 1
     assert json.loads(cap.out)["error"]["code"] == "internal_error"
     assert "Traceback" in cap.err and "Traceback" not in cap.out
+
+
+def test_degenerate_only_mesh_is_empty_mesh_error(tmp_path):
+    src = tmp_path / "strich.obj"
+    src.write_text("v 0 0 0\nv 1 0 0\nv 2 0 0\nf 1 2 3\n")  # kollineares Dreieck
+    out = tmp_path / "aus" / "teil.stl"
+    res, code = run_cli({"input": str(src), "outputs": [
+        {"format": "stl", "path": str(out)}]}, tmp_path)
+    assert code == 1 and res["error"]["code"] == "empty_mesh"
+    assert not out.exists()
+
+
+def test_stdout_is_ascii_json(box_m, tmp_path):
+    job = tmp_path / "job.json"
+    job.write_text(json.dumps({"input": str(box_m), "outputs": [
+        {"format": "stl", "path": str(tmp_path / "Grüße" / "teil.stl")}]}))
+    r = subprocess.run([sys.executable, "-m", "scan2cad.cli", "convert", str(job)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0
+    assert r.stdout.isascii() and "\\u00fc" in r.stdout
+    assert json.loads(r.stdout)["outputs"][0]["path"].endswith("Grüße/teil.stl")

@@ -60,3 +60,44 @@ def test_noisy_scan_gives_single_step_body(tmp_path, half, max_tri):
     assert step_entities(step, "OPEN_SHELL") == (1 if half else 0)
     assert res["stats"]["watertight"] is (not half)
     assert res["stats"]["watertight"] == trimesh.load(stl).is_watertight
+
+
+@pytest.mark.parametrize("spelling", ["same", "dotted"])
+def test_output_must_not_overwrite_input(box_m, spelling):
+    path = str(box_m) if spelling == "same" else str(box_m.parent / "." / box_m.name)
+    before = box_m.read_bytes()
+    res = run_job({"input": str(box_m), "outputs": [{"format": "obj", "path": path}]})
+    assert not res["ok"] and res["error"]["code"] == "invalid_option"
+    assert box_m.read_bytes() == before
+
+
+def test_output_path_is_directory_is_write_error(box_m, tmp_path):
+    target = tmp_path / "ordner.stl"
+    target.mkdir()
+    res = run_job({"input": str(box_m), "outputs": [{"format": "stl", "path": str(target)}]})
+    assert not res["ok"] and res["error"]["code"] == "output_write_failed"
+    assert str(target) in res["error"]["message"]
+
+
+def test_output_parent_is_file_is_write_error(box_m, tmp_path):
+    blocker = tmp_path / "datei"
+    blocker.write_text("x")
+    target = blocker / "teil.stl"
+    res = run_job({"input": str(box_m), "outputs": [{"format": "stl", "path": str(target)}]})
+    assert not res["ok"] and res["error"]["code"] == "output_write_failed"
+    assert str(target) in res["error"]["message"]
+
+
+@pytest.mark.parametrize("extent, unit", [(0.1, "mm"), (100, "m")])
+def test_implausible_size_warns_about_unit(tmp_path, extent, unit):
+    src = tmp_path / "box.obj"
+    trimesh.creation.box(extents=[extent] * 3).export(src)
+    res = run_job({"input": str(src), "input_unit": unit, "outputs": []})
+    assert res["ok"], res
+    unit_warnings = [w for w in res["warnings"] if "Einheit" in w]
+    assert len(unit_warnings) == 1 and f"'{unit}'" in unit_warnings[0]
+
+
+def test_plausible_size_has_no_warning(box_m):
+    res = run_job({"input": str(box_m), "outputs": []})
+    assert res["ok"] and res["warnings"] == []

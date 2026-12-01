@@ -9,6 +9,8 @@ from scan2cad.simplify import simplify_mesh
 from scan2cad.step_mesh import mesh_to_shape, write_step
 
 FORMATS = ("step-mesh", "stl", "obj")
+# Größte Ausdehnung (mm), die für ein gescanntes Teil plausibel ist.
+PLAUSIBLE_SIZE_MM = (1.0, 5000.0)
 OPEN_MESH_WARNING = (
     "Das Netz ist nicht geschlossen. "
     "Das STEP enthält eine offene Fläche statt eines Volumenkörpers."
@@ -41,17 +43,33 @@ def _validate(job: dict) -> tuple[str, str, int, list[dict]]:
                 "invalid_option",
                 f"Unbekanntes Ausgabeformat '{out['format']}'. Erlaubt: {', '.join(FORMATS)}.",
             )
+        if Path(out["path"]).resolve() == Path(source).resolve():
+            raise EngineError(
+                "invalid_option",
+                f"Eine Ausgabe darf die Eingabedatei nicht überschreiben: {out['path']}",
+            )
     return source, unit, max_tri, outputs
+
+
+def _require_faces(mesh) -> None:
+    if len(mesh.faces) == 0:
+        raise EngineError(
+            "empty_mesh",
+            "Nach dem Säubern enthält das Netz keine Dreiecke mehr "
+            "(nur entartete Dreiecke oder Krümel).",
+        )
 
 
 def _run(job: dict) -> dict:
     source, unit, max_tri, outputs = _validate(job)
     mesh = load_mesh(source, unit)
     mesh, first = clean_mesh(mesh)
+    _require_faces(mesh)
     mesh, simplify_warning = simplify_mesh(mesh, max_tri)
     # Nach dem Vereinfachen erneut säubern; Statistik und Warnungen beschreiben
     # das Netz, das tatsächlich exportiert wird.
     mesh, final = clean_mesh(mesh)
+    _require_faces(mesh)
     report = CleanReport(
         removed_components=first.removed_components + final.removed_components,
         filled_holes=first.filled_holes or final.filled_holes,
@@ -60,15 +78,28 @@ def _run(job: dict) -> dict:
 
     for out in outputs:
         path = Path(out["path"])
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if out["format"] == "step-mesh":
-            write_step(mesh_to_shape(mesh), path)
-        else:
-            mesh.export(path, file_type=out["format"])
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if out["format"] == "step-mesh":
+                write_step(mesh_to_shape(mesh), path)
+            else:
+                mesh.export(path, file_type=out["format"])
+        except OSError as exc:
+            raise EngineError(
+                "output_write_failed",
+                f"Die Ausgabedatei konnte nicht geschrieben werden: {path} "
+                f"({exc.strerror or exc})",
+            ) from exc
 
     warnings = [] if report.watertight else [OPEN_MESH_WARNING]
     if simplify_warning:
         warnings.append(simplify_warning)
+    size = float(max(mesh.extents))
+    if not PLAUSIBLE_SIZE_MM[0] <= size <= PLAUSIBLE_SIZE_MM[1]:
+        warnings.append(
+            f"Das Teil ist {size:.3g} mm groß. Vermutlich ist die Einheit falsch "
+            f"(input_unit '{unit}')."
+        )
     return {
         "ok": True,
         "engine_version": __version__,

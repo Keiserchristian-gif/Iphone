@@ -9,7 +9,7 @@ from scan2cad.pipeline import error_result, run_job
 
 
 def _emit(result: dict) -> int:
-    sys.stdout.write(json.dumps(result, ensure_ascii=False) + "\n")
+    sys.stdout.write(json.dumps(result, ensure_ascii=True) + "\n")
     sys.stdout.flush()
     return 0 if result["ok"] else 1
 
