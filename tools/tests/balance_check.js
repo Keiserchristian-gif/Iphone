@@ -17,7 +17,6 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   const res = await p.evaluate(cls => {
     const r = window.__rm, H = r.H, rows = []; r.opt.r3d = false; r.prog.max = 99; r.chooseCls(cls);
     const gear = (L, rr) => { for (const slot of ['waffe', 'ruestung', 'helm', 'ring']) { const it = r.makeItem(L, 0, 0, slot); it.r = rr; it.plus = 0; it.aff = []; if (slot === 'waffe') it.type = r.CLS[cls].w[0]; H.bag.push(it); r.equip(it); } H.bag.length = 0; };
-    const xpOf = e => Math.round((6 + e.lv * 3.5 + .03 * e.lv * e.lv) * (e.elite ? 3 : 1) * (e.kind === 'boss' ? 15 : 1) * (e.minion ? .25 : 1) * (e.K.xp || 1));
     const mobs = () => r.enemies.filter(e => e.kind !== 'boss' && !e.elite && e.K.dmg > 0), avg = (a, f) => a.reduce((s, e) => s + f(e), 0) / a.length;
     let last = 0, n = 0;
     for (let i = 0; i < 60; i++) {
@@ -28,14 +27,17 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
       const hit = H.dmg * (1 + H.crit / 100) / wf, row = { i: i + 1, dlv: r.LV.def.lv, hlv: H.lv, d: [] };
       for (const d of [0, 1, 2]) { r.opt.diff = d; r.enterLevel(i); const es = mobs(), bo = r.enemies.find(e => e.kind === 'boss'); row.d.push({ hp: avg(es, e => e.maxHp), kill: avg(es, e => e.maxHp / e.K.hp) / hit, die: H.maxHp / avg(es, e => e.dmg / e.K.dmg), roh: avg(es, e => e.maxHp) / hit, boss: bo ? bo.maxHp / hit : 0 }); }
       r.opt.diff = 0; r.enterLevel(i); row.elv = Math.round(avg(mobs(), e => e.lv)); last = row.elv; rows.push(row);
-      let xp = 0; for (const e of r.enemies) xp += xpOf(e); r.gainXp(xp); r.gainXp(Math.round((30 * Math.pow(H.lv, 1.6) + 20) * .4));
+      for (const e of r.enemies) r.gainXp(r.xpFor(e)); r.gainXp(Math.round(r.xpNeed(H.lv) * .15));   // alles besiegt, Dungeon abgeschlossen
     }
+    // stark ausgerüsteter Held (mythisch, je +5) im zehnten Dungeon: Albtraum muss trotzdem fordern
+    r.opt.diff = 0; r.enterLevel(9); for (const slot of ['waffe', 'ruestung', 'helm', 'ring']) { const it = r.makeItem(r.ELV + 3, 0, 0, slot); it.r = 5; it.plus = 5; it.aff = []; if (slot === 'waffe') it.type = r.CLS[cls].w[0]; H.bag.push(it); r.equip(it); } H.bag.length = 0;
+    const hitG = r.heroHit(), stark = [0, 2].map(d => { r.opt.diff = d; r.enterLevel(9); const es = mobs(); return { kill: avg(es, e => e.maxHp / e.K.hp) / hitG, die: H.maxHp / avg(es, e => e.dmg / e.K.dmg) }; });
     // Schwierigkeit mitten im Dungeon umstellen: lebende Gegner müssen sofort stärker werden
     r.opt.diff = 0; r.enterLevel(3); const e0 = r.enemies[0], hp0 = e0.maxHp, d0 = e0.dmg; let sofort = null;
     if (r.setDiff) { r.setDiff(2); sofort = [e0.maxHp / hp0, e0.dmg / d0]; r.setDiff(0); sofort.push(e0.maxHp / hp0); }
     // weit über der Dungeon-Stufe: Gegner im ersten Dungeon dürfen nicht unter der Heldenstufe bleiben
     r.opt.diff = 0; r.enterLevel(0); const lo = Math.min(...r.enemies.map(e => e.lv));
-    return { rows, sofort, lo, hlv: H.lv, n };
+    return { rows, sofort, lo, hlv: H.lv, n, stark, chp: Math.min(1, r.CLS[cls].hp) };
   }, CLS);
   const f1 = x => x.toFixed(1).padStart(6);
   console.log('Klasse ' + CLS + ' · ' + res.n + ' Dungeons');
@@ -44,11 +46,17 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   const ok = (name, good, info) => { if (!good) bad++; console.log((good ? 'ok   ' : 'FEHLER ') + name + (info ? ' · ' + info : '')); };
   const N = res.rows.map(r => r.d[0]), mm = (a, f) => [Math.min(...a.map(f)), Math.max(...a.map(f))].map(x => x.toFixed(1)).join(' bis ');
   ok('Normal: 2,5 bis 7 Treffer je gewöhnlichem Gegner in jedem Dungeon', N.every(d => d.kill >= 2.5 && d.kill <= 7), mm(N, d => d.kill));   // Spanne: Dungeon-Eigenheiten (Horden, Schleime)
-  ok('Normal: Held hält 8 bis 16 Treffer aus', N.every(d => d.die >= 8 && d.die <= 16), mm(N, d => d.die));
+  ok('Normal: Held hält 8 bis 16 Treffer aus (zerbrechliche Klassen entsprechend weniger)', N.every(d => d.die >= 8 * res.chp && d.die <= 16), mm(N, d => d.die));
   ok('Normal: Boss braucht 60 bis 160 Treffer', N.every(d => d.boss >= 60 && d.boss <= 160), mm(N, d => d.boss));
-  ok('Schwer: Gegner halten mindestens 1,4-mal so viel aus und treffen härter', res.rows.every(r => r.d[1].hp / r.d[0].hp >= 1.4 && r.d[1].die < r.d[0].die * .8));
-  ok('Albtraum: Gegner halten mindestens doppelt so viel aus und treffen härter', res.rows.every(r => r.d[2].hp / r.d[0].hp >= 2 && r.d[2].die < r.d[0].die * .6));
+  ok('Schwer: Gegner halten mindestens 1,7-mal so viel aus, Held hält höchstens 65 % so lange', res.rows.every(r => r.d[1].hp / r.d[0].hp >= 1.69 && r.d[1].die <= r.d[0].die * .65));
+  ok('Albtraum: Gegner halten mindestens 2,6-mal so viel aus, Held hält höchstens 45 % so lange', res.rows.every(r => r.d[2].hp / r.d[0].hp >= 2.59 && r.d[2].die <= r.d[0].die * .45));
+  const lvl = res.rows.map(r => r.hlv - r.dlv);
+  ok('Stufenanstieg: Held beim Betreten jedes Dungeons höchstens 3 Stufen über der Dungeon-Stufe', lvl.every(d => d <= 3), 'Abstand ' + Math.min(...lvl) + ' bis ' + Math.max(...lvl));
+  ok('Stufenanstieg: Held fällt nicht mehr als 3 Stufen zurück', lvl.every(d => d >= -3));
+  const G = res.stark; console.log('Mythisch +5 im zehnten Dungeon · Normal: ' + G[0].kill.toFixed(1) + ' Treffer je Gegner, Held hält ' + G[0].die.toFixed(1) + ' aus · Albtraum: ' + G[1].kill.toFixed(1) + ' / ' + G[1].die.toFixed(1));
+  ok('Starke Ausrüstung: Albtraum braucht trotzdem mindestens 5,5 Treffer je Gegner', G[1].kill >= 5.5);
+  ok('Starke Ausrüstung lohnt sich: auf Normal fallen Gegner schneller als beim Durchschnittshelden', G[0].kill < 3.5);
   ok('Schwierigkeit wirkt sofort auf lebende Gegner', !!res.sofort && res.sofort[0] >= 2 && res.sofort[1] > 1.5 && Math.abs(res.sofort[2] - 1) < .02, JSON.stringify(res.sofort));
-  ok('Gegner wachsen mit: Held Stufe ' + res.hlv + ' im ersten Dungeon', res.lo >= res.hlv - 2, 'schwächster Gegner Stufe ' + res.lo);
+  ok('Gegner wachsen mit: Held Stufe ' + res.hlv + ' im ersten Dungeon', res.lo >= Math.max(1, res.hlv - 2), 'schwächster Gegner Stufe ' + res.lo);
   console.log('errors', errs.slice(0, 3), bad ? bad + ' FEHLER' : 'alles ok'); await b.close(); srv.close(); process.exit(bad || errs.length ? 1 : 0);
 })();

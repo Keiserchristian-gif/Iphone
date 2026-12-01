@@ -724,7 +724,7 @@ function recalc() {
   if (H.hp > H.maxHp) H.hp = H.maxHp;
 }
 const wtype = () => H.eq.waffe ? H.eq.waffe.type : CLS[H.cls].w[0];
-const xpNeed = lv => Math.round(30 * Math.pow(lv, 1.6) + 20);
+const XPK = 30, XPE = 1.72, xpNeed = lv => Math.round(XPK * Math.pow(lv, XPE) + 20);
 const isUpgrade = it => itemStats(it).score > itemStats(H.eq[it.slot]).score;
 
 /* ---------- Stufenpfad und Talente ---------- */
@@ -930,7 +930,7 @@ function questEvent(k, n) {
   const q = curQuest(); if (q.k !== k) return;
   if (k === 'level') quest.p = Math.max(quest.p, n); else if (k === 'zone') quest.p = n >= q.n ? q.n : 0; else quest.p += n;
   if (quest.p >= q.n) {
-    H.gold += q.gold; gainXp(Math.round(xpNeed(H.lv) * .35));
+    H.gold += q.gold; gainXp(Math.round(xpNeed(H.lv) * .2));
     dropItem(H.x, H.y, makeItem(H.lv + 1, q.minR, .4)); for (let i = 0; i < 6; i++) dropGold(H.x, H.y, 0);
     toast('Quest geschafft · +' + q.gold + ' Gold', 3200, '#f2b632', true); sfx.level();
     quest.i++; quest.p = 0; quest.lvGoal = 0;
@@ -955,7 +955,7 @@ function gainXp(n) {
 }
 
 /* ---------- Gegner ---------- */
-const DIFF = [{ n: 'Normal', hp: 1, dmg: 1, xp: 1 }, { n: 'Schwer', hp: 1.5, dmg: 1.4, xp: 1.25 }, { n: 'Albtraum', hp: 2.2, dmg: 1.9, xp: 1.6 }];
+const DIFF = [{ n: 'Normal', hp: 1, dmg: 1, xp: 1, sp: 1, gx: 0 }, { n: 'Schwer', hp: 1.7, dmg: 1.6, xp: 1.2, sp: 1.05, gx: .5 }, { n: 'Albtraum', hp: 2.6, dmg: 2.3, xp: 1.4, sp: 1.12, gx: .65 }];
 /* Der Held wird mit Stufe, Talenten und Ausrüstung viel schneller stärker als jede feste Kurve.
    Deshalb richten sich Leben und Schaden der Gegner nach einem Durchschnittshelden ihrer Stufe (Ausrüstung dieser Stufe,
    Talente halb Stärke, halb Leben): ein gewöhnlicher Gegner hält dann auf jeder Stufe etwa vier Treffer aus. */
@@ -965,16 +965,30 @@ function refHero(L) {
   return { hit: (6 + 3 * L) * m * (1 + (4 + .6 * L) * m / 100) * (1 + (L - 1) * .04) * (1 + .04 * tp) * (1 + crit / 100), hp: (100 + (L - 1) * 12 + (34 + 13 * L) * m) * (1 + .06 * tp) };
 }
 const foeHp = lv => refHero(lv).hit * 4, foeDmg = lv => refHero(lv).hp / (13.5 - 2.5 * clamp((lv - 1) / 9, 0, 1));
+/* Wie stark der Held wirklich zuschlägt und aushält, im Vergleich zum Durchschnittshelden seiner Stufe.
+   Auf Schwer und Albtraum wachsen die Gegner teilweise mit: doppelt so starke Ausrüstung macht sie auf Schwer 1,4-mal, auf Albtraum 1,6-mal so zäh.
+   Gute Ausrüstung lohnt sich also weiter, macht die Kämpfe aber nicht mehr zum Spaziergang. */
+function heroHit() { const w = H.eq.waffe; return H.dmg * (1 + H.crit / 100) / (w ? WT[w.type].d : 1) / (H.buff && H.buff.k === 'macht' ? 1.35 : 1); }
+function diffMul(d, lv) {
+  const D = DIFF[d] || DIFF[0]; if (!d) return [D.hp, D.dmg, D.sp];
+  const R = refHero(lv); return [D.hp * clamp(Math.pow(heroHit() / R.hit, D.gx), 1, 4), D.dmg * clamp(Math.pow(H.maxHp / R.hp, D.gx), 1, 2.5), D.sp];
+}
 /* Schwierigkeit umstellen wirkt sofort: lebende Gegner werden umgerechnet */
 function setDiff(v) {
-  opt.diff = v; const D = DIFF[v] || DIFF[0];
-  for (const e of enemies) { if (e.dead || !e.df) continue; const fh = D.hp / e.df[0], fd = D.dmg / e.df[1]; e.maxHp = Math.max(1, Math.round(e.maxHp * fh)); e.hp = Math.max(1, Math.round(e.hp * fh)); e.dmg *= fd; e.df = [D.hp, D.dmg]; }
+  opt.diff = v;
+  for (const e of enemies) { if (e.dead || !e.df) continue; const M = diffMul(v, e.lv), fh = M[0] / e.df[0]; e.maxHp = Math.max(1, Math.round(e.maxHp * fh)); e.hp = Math.max(1, Math.round(e.hp * fh)); e.dmg *= M[1] / e.df[1]; e.sp *= M[2] / e.df[2]; e.df = M; }
   hudDirty = true;
+}
+/* Erfahrung: nach der Stufe des Dungeons, nicht nach der mitwachsenden Gegnerstufe.
+   Wer schon über der Dungeon-Stufe liegt, bekommt je Stufe darüber 15 % weniger (bis auf ein Zehntel). */
+function xpFor(e) {
+  const l = LV ? Math.min(e.lv, LV.def.lv + 1) : e.lv, over = LV ? H.lv - LV.def.lv - 2 : 0, D = DIFF[opt.diff] || DIFF[0];
+  return Math.round((6 + l * 3.5 + .03 * l * l) * (e.elite ? 3 : 1) * (e.kind === 'boss' ? 15 : 1) * (e.minion ? .25 : 1) * (e.K.xp || 1) * D.xp * clamp(1 - .15 * over, .1, 1));
 }
 const AFFIX = { rasend: { n: 'Rasender', c: '#ff5a3c' }, panzer: { n: 'Gepanzerter', c: '#9fb4c8' }, explosiv: { n: 'Explosiver', c: '#ffae2c' }, frost: { n: 'Frostiger', c: '#7fd0ff' } };
 function spawnEnemy(kind, x, y, lv, elite) {
-  const K = KIND[kind], D = DIFF[opt.diff] || DIFF[0];
-  const e = { kind, K, spr: K.spr, x, y, lv, elite: !!elite, r: K.r * (elite ? 1.2 : 1), sp: K.sp * rnd(.92, 1.08), maxHp: Math.round(foeHp(lv) * K.hp * (elite ? 3 : 1) * D.hp), dmg: foeDmg(lv) * K.dmg * (elite ? 1.3 : 1) * D.dmg, df: [D.hp, D.dmg], face: rnd(0, TAU), st: 'idle', t: rnd(0, 2), t2: rnd(1, 3), t3: rnd(4, 7), kx: 0, ky: 0, vx: 0, vy: 0, flash: 0, tele: null, aim: 0, hitDone: false, zone: zoneAt(), wob: rnd(0, 9), aggro: false, hx: x, hy: y, dead: false, stun: 0, vs: 1, kb: K.kb === undefined ? 1 : K.kb, side: Math.random() < .5 ? 1 : -1, ph: 0, last: '' };
+  const K = KIND[kind], D = diffMul(opt.diff, lv);
+  const e = { kind, K, spr: K.spr, x, y, lv, elite: !!elite, r: K.r * (elite ? 1.2 : 1), sp: K.sp * rnd(.92, 1.08) * D[2], maxHp: Math.round(foeHp(lv) * K.hp * (elite ? 3 : 1) * D[0]), dmg: foeDmg(lv) * K.dmg * (elite ? 1.3 : 1) * D[1], df: D, face: rnd(0, TAU), st: 'idle', t: rnd(0, 2), t2: rnd(1, 3), t3: rnd(4, 7), kx: 0, ky: 0, vx: 0, vy: 0, flash: 0, tele: null, aim: 0, hitDone: false, zone: zoneAt(), wob: rnd(0, 9), aggro: false, hx: x, hy: y, dead: false, stun: 0, vs: 1, kb: K.kb === undefined ? 1 : K.kb, side: Math.random() < .5 ? 1 : -1, ph: 0, last: '' };
   if (elite) { e.affix = pick(Object.keys(AFFIX)); if (e.affix === 'rasend') e.sp *= 1.3; if (e.affix === 'panzer') { e.maxHp = Math.round(e.maxHp * 1.6); e.kb = 0; } }
   e.hp = e.maxHp; enemies.push(e); return e;
 }
@@ -1047,7 +1061,7 @@ function kill(e) {
   e.dead = true; H.kills++; if (LV) { LV.killed++; hudDirty = true; }
   const isBoss = e.kind === 'boss', tier = LV ? LV.i : 0, D = DIFF[opt.diff] || DIFF[0], K = e.K;
   if (K.corpse !== false) corpses.push({ x: e.x, y: e.y, face: e.face, t: 0, sc: (K.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, spr: e.spr, kind: e.kind });
-  gainXp(Math.round((6 + e.lv * 3.5 + .03 * e.lv * e.lv) * (e.elite ? 3 : 1) * (isBoss ? 15 : 1) * (e.minion ? .25 : 1) * (K.xp || 1) * D.xp));
+  gainXp(xpFor(e));
   const val = Math.round((2 + e.lv * 1.5) * (isBoss ? 3 : 1));
   if (!e.minion) { const coins = isBoss ? 14 : e.elite ? 5 : (Math.random() < .6 ? 1 : 0) + (Math.random() < .25 ? 1 : 0); for (let i = 0; i < coins; i++) dropGold(e.x, e.y, val); }
   if (isBoss) {
@@ -1815,7 +1829,7 @@ function levelTick(dt) {
   if (!LV.done && b.dead) { LV.done = true; finishLevel(); }
 }
 function finishLevel() {
-  const def = LV.def, e = LV.leader, t = Math.max(1, Math.round(LV.t)); LV.gold = 40 + ELV * 25; H.gold += LV.gold; gainXp(Math.round(xpNeed(H.lv) * .4));
+  const def = LV.def, e = LV.leader, t = Math.max(1, Math.round(LV.t)); LV.gold = 40 + ELV * 25; H.gold += LV.gold; gainXp(Math.round(xpNeed(H.lv) * .15));
   for (let k = 0; k < 8; k++) dropGold(e.x, e.y, Math.round(3 + ELV * 2));
   if (LV.first) dropItem(e.x, e.y, makeItem(ELV + 2, Math.min(3, 2 + (LV.i >> 2)), .3));
   for (const o of enemies) if (!o.dead && o.room === e.room) { o.dead = true; burst(o.x, o.y, 12, '#d8d2c4', undefined, 0, 260); }
@@ -2564,7 +2578,7 @@ function dngHtml() {
 function optHtml() {
   const seg = (k, names, vals) => '<div class="seg">' + names.map((n, i) => '<button type="button" data-a="set" data-k="' + k + '" data-v="' + vals[i] + '"' + (opt[k] === vals[i] ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>';
   const sw = (k, n, d) => '<div class="opt"><div class="rt"><b>' + n + '</b><small>' + d + '</small></div><button type="button" class="sw' + (opt[k] ? ' on' : '') + '" data-a="tog" data-k="' + k + '" role="switch" aria-checked="' + !!opt[k] + '" aria-label="' + n + '"></button></div>';
-  let h = '<span class="lbl">Spiel</span><div class="rows"><div class="opt col"><div class="rt"><b>Schwierigkeit</b><small>Gegner halten mehr aus und treffen härter, bringen aber mehr Erfahrung. Wirkt sofort.</small></div>' + seg('diff', DIFF.map(d => d.n), [0, 1, 2]) + '</div></div><span class="lbl">Ton und Bild</span><div class="rows">';
+  let h = '<span class="lbl">Spiel</span><div class="rows"><div class="opt col"><div class="rt"><b>Schwierigkeit</b><small>Gegner halten mehr aus, treffen härter und wachsen mit deiner Ausrüstung mit. Bringen mehr Erfahrung. Wirkt sofort.</small></div>' + seg('diff', DIFF.map(d => d.n), [0, 1, 2]) + '</div></div><span class="lbl">Ton und Bild</span><div class="rows">';
   h += '<div class="opt col"><div class="rt"><b>Geräusche</b></div>' + seg('vol', ['Aus', 'Leise', 'Normal', 'Laut'], [0, .4, 1, 1.6]) + '</div>';
   h += '<div class="opt col"><div class="rt"><b>Musik</b></div>' + seg('mus', ['Aus', 'Leise', 'Normal'], [0, .5, 1]) + '</div>';
   h += '<div class="opt col"><div class="rt"><b>Grafik</b><small>Ultra nutzt die volle Auflösung des Bildschirms. Ruckelt es, stellt das Spiel von selbst eine Stufe zurück.</small></div>' + seg('gfx', ['Schnell', 'Mittel', 'Scharf', 'Ultra'], [0, 1, 2, 3]) + '</div>';
@@ -2748,7 +2762,7 @@ function tick(ts) {
   render(); hud(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { roomAt, cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, get ELV() { return ELV; } };
+window.__rm = { roomAt, cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, get ELV() { return ELV; } };
 })();
 </script>
 <script type="module" src="assets/lib/r3d.js"></script>
