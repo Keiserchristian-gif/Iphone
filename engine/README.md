@@ -18,7 +18,8 @@ scan2cad convert auftrag.json
 scan2cad --version
 ```
 
-Das Ergebnis steht als JSON auf **stdout** (sonst nichts). Meldungen von
+Das Ergebnis steht als JSON auf **stdout** (sonst nichts; reines ASCII,
+Umlaute als `\u00fc` usw.). Meldungen von
 OpenCASCADE und Tracebacks gehen nach **stderr**. Exit-Code 0 bei `ok: true`,
 1 bei `ok: false`.
 
@@ -33,8 +34,12 @@ OpenCASCADE und Tracebacks gehen nach **stderr**. Exit-Code 0 bei `ok: true`,
 
 - `input_unit` (`"m"`, `"cm"`, `"mm"`) und `max_triangles` sind optional
   (Standard `"m"` und `50000`). Die Ausgabe ist immer in Millimetern.
+- `max_triangles` ist ein Richtwert (siehe Warnungen).
 - Formate: `step-mesh` (STEP AP214, Volumenkörper bzw. offene Fläche), `stl`, `obj`.
-- Zielordner werden bei Bedarf angelegt.
+- Zielordner werden bei Bedarf angelegt. Eine Ausgabe darf nicht die
+  Eingabedatei sein.
+- Texturen, Materialien und Farben der Eingabe werden ignoriert; ausgegeben
+  wird nur die Geometrie (OBJ ohne MTL/Texturbild).
 
 ## Ergebnis
 
@@ -48,8 +53,16 @@ Erfolg:
  "warnings": []}
 ```
 
-Ist das Netz nach dem Säubern nicht geschlossen, enthält `warnings`:
-"Das Netz ist nicht geschlossen. Das STEP enthält eine offene Fläche statt eines Volumenkörpers."
+`stats` und `warnings` beschreiben das exportierte Netz (nach Säubern und
+Vereinfachen). `warnings` ist eine Liste deutscher Hinweise; der Auftrag
+ist trotzdem erfolgreich. Mögliche Warnungen:
+
+- Netz nicht geschlossen: "Das Netz ist nicht geschlossen. Das STEP enthält
+  eine offene Fläche statt eines Volumenkörpers."
+- Dreieckslimit nicht erreicht: "Das Netz konnte nur auf N Dreiecke
+  reduziert werden." (das beste erreichte Ergebnis wird exportiert)
+- Unplausible Größe (größte Ausdehnung unter 1 mm oder über 5000 mm):
+  "Das Teil ist … mm groß. Vermutlich ist die Einheit falsch (input_unit '…')."
 
 Fehler:
 
@@ -62,13 +75,14 @@ Fehler:
 
 | Code | Bedeutung |
 |---|---|
-| `invalid_job` | Auftrag nicht lesbar, kein gültiges JSON oder Pflichtfelder fehlen |
-| `invalid_option` | Unbekanntes Format oder ungültige Option (z. B. `max_triangles`) |
+| `invalid_job` | Auftrag fehlt/ungültig oder Pflichtfelder fehlen |
+| `invalid_option` | Unbekanntes Format, ungültige Option (z. B. `max_triangles`) oder Ausgabe = Eingabedatei |
 | `invalid_unit` | Unbekannte `input_unit` |
 | `file_not_found` | Eingabedatei existiert nicht |
 | `unsupported_format` | Eingabeformat nicht unterstützt (erlaubt: .obj, .ply, .stl) |
-| `empty_mesh` | Datei oder Netz enthält keine Dreiecke |
-| `simplify_failed` | Vereinfachung erreicht das Dreieckslimit nicht |
+| `empty_mesh` | Datei enthält keine Dreiecke oder nach dem Säubern bleiben keine übrig |
+| `simplify_failed` | Vereinfachung reduziert das Netz praktisch nicht (unter 5 %) |
 | `step_conversion_failed` | Netz konnte nicht in eine STEP-Form umgewandelt werden |
 | `step_write_failed` | STEP-Datei konnte nicht geschrieben werden |
+| `output_write_failed` | Zielordner oder Ausgabedatei (STL/OBJ) konnte nicht angelegt bzw. geschrieben werden |
 | `internal_error` | Unerwarteter Fehler (Traceback auf stderr) |
