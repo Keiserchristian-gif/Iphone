@@ -29,5 +29,9 @@ def load_mesh(path: str | Path, input_unit: str = "m") -> trimesh.Trimesh:
         raise EngineError("empty_mesh", f"Datei enthält kein lesbares Netz: {exc}") from exc
     if not isinstance(mesh, trimesh.Trimesh) or len(mesh.faces) == 0:
         raise EngineError("empty_mesh", "Die Datei enthält kein Netz mit Dreiecken.")
+    # Nur die Geometrie behalten: Texturen (z. B. OBJ + MTL von Object Capture)
+    # teilen Punkte an UV-Nähten. Neu aufgebaut werden Punkte nach Lage
+    # zusammengeführt; UV, Material und Farben fallen weg.
+    mesh = trimesh.Trimesh(mesh.vertices, mesh.faces, process=True)
     mesh.apply_scale(UNIT_TO_MM[input_unit])
     return mesh
