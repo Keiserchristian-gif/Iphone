@@ -7,10 +7,10 @@ name = "scan2cad"
 dynamic = ["version"]
 description = "3D-Scan-Netze nach STEP/STL/OBJ für CAD"
 requires-python = ">=3.11"
-dependencies = ["numpy", "trimesh", "fast-simplification", "cadquery-ocp"]
+dependencies = ["numpy", "scipy", "networkx", "trimesh", "fast-simplification", "cadquery-ocp"]
 
 [project.optional-dependencies]
-test = ["pytest"]
+test = ["pytest", "shapely"]
 
 [project.scripts]
 scan2cad = "scan2cad.cli:main"
