@@ -80,7 +80,7 @@ def test_face_count_matches(cylinder_m):
 
 
 def test_50k_triangles_under_60s():
-    big = simplify_mesh(trimesh.creation.icosphere(7, 50), 50_000)
+    big, _ = simplify_mesh(trimesh.creation.icosphere(7, 50), 50_000)
     t = time.perf_counter(); shape = mesh_to_shape(big)
     assert time.perf_counter() - t < 60
     assert shape.ShapeType() == TopAbs_SOLID

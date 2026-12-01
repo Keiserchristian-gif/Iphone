@@ -48,7 +48,7 @@ def _run(job: dict) -> dict:
     source, unit, max_tri, outputs = _validate(job)
     mesh = load_mesh(source, unit)
     mesh, report = clean_mesh(mesh)
-    mesh = simplify_mesh(mesh, max_tri)
+    mesh, simplify_warning = simplify_mesh(mesh, max_tri)
 
     for out in outputs:
         path = Path(out["path"])
@@ -59,6 +59,8 @@ def _run(job: dict) -> dict:
             mesh.export(path, file_type=out["format"])
 
     warnings = [] if report.watertight else [OPEN_MESH_WARNING]
+    if simplify_warning:
+        warnings.append(simplify_warning)
     return {
         "ok": True,
         "engine_version": __version__,
