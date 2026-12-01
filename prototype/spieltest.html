@@ -650,7 +650,8 @@ const KIND = {
   boss: { n: 'Boss', spr: 'skel', r: 34, sp: 90, hp: 22, dmg: 1.9, ai: 'boss', heavy: 1 }
 };
 const zoneOf = d => d.z === undefined ? d.b : d.z, zoneAt = () => LV ? zoneOf(LV.def) : 0;
-const levelAt = () => LV ? LV.def.lv : 1;
+let ELV = 1;   // Stufe der Gegner im laufenden Dungeon: Dungeon-Stufe, aber höchstens zwei Stufen unter dem Helden
+const levelAt = () => LV ? ELV : 1, foeLv = d => Math.max(d.lv, H.lv - 2);
 
 /* ---------- Zustand ---------- */
 const KEY = 'runenmark-spieltest-v1';
@@ -954,11 +955,26 @@ function gainXp(n) {
 }
 
 /* ---------- Gegner ---------- */
-const DIFF = [{ n: 'Normal', hp: 1, dmg: 1, xp: 1 }, { n: 'Schwer', hp: 1.4, dmg: 1.35, xp: 1.15 }, { n: 'Albtraum', hp: 1.9, dmg: 1.75, xp: 1.3 }];
+const DIFF = [{ n: 'Normal', hp: 1, dmg: 1, xp: 1 }, { n: 'Schwer', hp: 1.5, dmg: 1.4, xp: 1.25 }, { n: 'Albtraum', hp: 2.2, dmg: 1.9, xp: 1.6 }];
+/* Der Held wird mit Stufe, Talenten und Ausrüstung viel schneller stärker als jede feste Kurve.
+   Deshalb richten sich Leben und Schaden der Gegner nach einem Durchschnittshelden ihrer Stufe (Ausrüstung dieser Stufe,
+   Talente halb Stärke, halb Leben): ein gewöhnlicher Gegner hält dann auf jeder Stufe etwa vier Treffer aus. */
+function refHero(L) {
+  const m = L < 5 ? 1.25 + .35 * (L - 1) / 4 : L < 14 ? 1.6 + .5 * (L - 5) / 9 : 2.1 + .3 * clamp((L - 14) / 46, 0, 1), tp = (L - 1) / 2;
+  const crit = Math.min(80, 5 + (3 + .25 * L) * Math.sqrt(m));
+  return { hit: (6 + 3 * L) * m * (1 + (4 + .6 * L) * m / 100) * (1 + (L - 1) * .04) * (1 + .04 * tp) * (1 + crit / 100), hp: (100 + (L - 1) * 12 + (34 + 13 * L) * m) * (1 + .06 * tp) };
+}
+const foeHp = lv => refHero(lv).hit * 4, foeDmg = lv => refHero(lv).hp / (13.5 - 2.5 * clamp((lv - 1) / 9, 0, 1));
+/* Schwierigkeit umstellen wirkt sofort: lebende Gegner werden umgerechnet */
+function setDiff(v) {
+  opt.diff = v; const D = DIFF[v] || DIFF[0];
+  for (const e of enemies) { if (e.dead || !e.df) continue; const fh = D.hp / e.df[0], fd = D.dmg / e.df[1]; e.maxHp = Math.max(1, Math.round(e.maxHp * fh)); e.hp = Math.max(1, Math.round(e.hp * fh)); e.dmg *= fd; e.df = [D.hp, D.dmg]; }
+  hudDirty = true;
+}
 const AFFIX = { rasend: { n: 'Rasender', c: '#ff5a3c' }, panzer: { n: 'Gepanzerter', c: '#9fb4c8' }, explosiv: { n: 'Explosiver', c: '#ffae2c' }, frost: { n: 'Frostiger', c: '#7fd0ff' } };
 function spawnEnemy(kind, x, y, lv, elite) {
-  const K = KIND[kind], D0 = DIFF[opt.diff] || DIFF[0], late = clamp((lv - 20) / 6, 0, 1), D = { hp: D0.hp * (1 + .2 * late), dmg: D0.dmg * (1 + .1 * late) };   // ab Akt II etwas zäher
-  const e = { kind, K, spr: K.spr, x, y, lv, elite: !!elite, r: K.r * (elite ? 1.2 : 1), sp: K.sp * rnd(.92, 1.08), maxHp: Math.round((26 + 18 * lv + 2.2 * lv * lv) * K.hp * (elite ? 3 : 1) * D.hp), dmg: (8 + 3.4 * lv + .15 * lv * lv) * K.dmg * (elite ? 1.3 : 1) * D.dmg, face: rnd(0, TAU), st: 'idle', t: rnd(0, 2), t2: rnd(1, 3), t3: rnd(4, 7), kx: 0, ky: 0, vx: 0, vy: 0, flash: 0, tele: null, aim: 0, hitDone: false, zone: zoneAt(), wob: rnd(0, 9), aggro: false, hx: x, hy: y, dead: false, stun: 0, vs: 1, kb: K.kb === undefined ? 1 : K.kb, side: Math.random() < .5 ? 1 : -1, ph: 0, last: '' };
+  const K = KIND[kind], D = DIFF[opt.diff] || DIFF[0];
+  const e = { kind, K, spr: K.spr, x, y, lv, elite: !!elite, r: K.r * (elite ? 1.2 : 1), sp: K.sp * rnd(.92, 1.08), maxHp: Math.round(foeHp(lv) * K.hp * (elite ? 3 : 1) * D.hp), dmg: foeDmg(lv) * K.dmg * (elite ? 1.3 : 1) * D.dmg, df: [D.hp, D.dmg], face: rnd(0, TAU), st: 'idle', t: rnd(0, 2), t2: rnd(1, 3), t3: rnd(4, 7), kx: 0, ky: 0, vx: 0, vy: 0, flash: 0, tele: null, aim: 0, hitDone: false, zone: zoneAt(), wob: rnd(0, 9), aggro: false, hx: x, hy: y, dead: false, stun: 0, vs: 1, kb: K.kb === undefined ? 1 : K.kb, side: Math.random() < .5 ? 1 : -1, ph: 0, last: '' };
   if (elite) { e.affix = pick(Object.keys(AFFIX)); if (e.affix === 'rasend') e.sp *= 1.3; if (e.affix === 'panzer') { e.maxHp = Math.round(e.maxHp * 1.6); e.kb = 0; } }
   e.hp = e.maxHp; enemies.push(e); return e;
 }
@@ -1203,7 +1219,7 @@ function bossFire(e, tl, d, a) {
   else if (k === 'nova') { const n = 10 + e.ph * 3, o = rnd(0, TAU); for (let i = 0; i < n; i++) eShot(e, o + i * TAU / n, 250, { life: 2.6, dmg: e.dmg * .7 }); ring(e.x, e.y, '#c77dff', 120, .4); sfx.bolt(); }
   else if (k === 'fire') { for (let i = 0; i < 3 + e.ph; i++) zone(i ? H.x + rnd(-190, 190) : H.x, i ? H.y + rnd(-170, 170) : H.y, 84, .8 + i * .22, e.dmg * .8, { col: '#ff7a2c', haz: 'fire', hazT: 5 }); sfx.fire(); }
   else if (k === 'frost') zoneHit({ x: e.x, y: e.y, r: tl.r, dmg: e.dmg * .8, slow: 3, col: '#7fd0ff', snd: 'frost' });
-  else if (k === 'summon') summon(e, e.sum, 2 + (e.ph > 0 ? 1 : 0), LV.def.lv);
+  else if (k === 'summon') summon(e, e.sum, 2 + (e.ph > 0 ? 1 : 0), ELV);
   else if (k === 'volley') { const n = 5 + e.ph * 2; for (let i = 0; i < n; i++) eShot(e, e.aim + (i - (n - 1) / 2) * .16, 560, { r: 7, col: '#ffd9a0', arrow: 1, life: 1.5, dmg: e.dmg * .75 }); sfx.bow(); }
   else if (k === 'bombs') { for (let i = 0; i < 5 + e.ph * 2; i++) { const an = rnd(0, TAU), dd = i ? rnd(60, 330) : 0; zone(H.x + Math.cos(an) * dd, H.y + Math.sin(an) * dd, 96, .9 + i * .18, e.dmg * .9, { col: '#ffae2c' }); } sfx.fire(); }
   else if (k === 'poison') { for (let i = 0; i < 3 + e.ph; i++) zone(i ? H.x + rnd(-200, 200) : H.x, i ? H.y + rnd(-180, 180) : H.y, 90, .85 + i * .2, e.dmg * .7, { col: '#8be04a', haz: 'poison', hazT: 6 }); sfx.slime(); }
@@ -1212,7 +1228,7 @@ function bossAI(e, dt, d, a, move) {
   const ph = e.hp < e.maxHp * .33 ? 2 : e.hp < e.maxHp * .66 ? 1 : 0, f = [1, .88, .74][e.ph];
   if (ph > e.ph) {
     e.ph = ph; banner(e.name, ph === 2 ? 'gerät in Raserei' : 'wird zornig'); sfx.bossroar(); shake = Math.max(shake, 16); ring(e.x, e.y, '#ff5a2c', 260, .7); flashA = Math.max(flashA, .15);
-    e.tele = null; e.st = 'roar'; e.t = 1; e.vx = e.vy = 0; if (e.sum) summon(e, e.sum, 1 + ph, LV.def.lv); return;
+    e.tele = null; e.st = 'roar'; e.t = 1; e.vx = e.vy = 0; if (e.sum) summon(e, e.sum, 1 + ph, ELV); return;
   }
   if (e.st === 'roar') { e.t -= dt; if (e.t <= 0) { e.st = 'chase'; e.t = .3; } return; }
   if (e.st === 'chase') {
@@ -1501,6 +1517,7 @@ function nearestSeen(range) { let b = null, bd = range; for (const e of enemies)
 function inWalk(x, y) { for (const R of LV.rects) if (x >= R.x && x <= R.x + R.w && y >= R.y && y <= R.y + R.h) return true; return false; }
 const seesHero = e => { const R = e.room; return !R || (H.x > R.x - 50 && H.x < R.x + R.w + 50 && H.y > R.y - 50 && H.y < R.y + R.h + 50); };
 function startLevel(i) {
+  ELV = foeLv(LEVELS[i]);
   const def = LEVELS[i], th = def.mod === 'finster' ? Object.assign({}, THEMES[def.b], { dark: Math.min(.72, THEMES[def.b].dark + .2) }) : THEMES[def.b], r = mulberry(4242 + i * 7919), rects = [], rooms = [], pts = [{ x: 0, y: 0 }], used = new Set();
   const room = (gx, gy, w, h, type, ord) => { const R = { x: gx * CW - w / 2, y: -gy * CH - h / 2, w, h, cx: gx * CW, cy: -gy * CH, gx, gy, room: true, type, ord, seen: false }; used.add(gx + ',' + gy); rooms.push(R); rects.push(R); return R; };
   const link = (A, B) => {
@@ -1643,17 +1660,17 @@ function startLevel(i) {
   const pool = def.pool;
   for (const R of rooms) {
     if (R.type === 'entry') continue;
-    const G = { list: [], cleared: false, pull: false, room: R }, lv = def.lv + (R.ord > def.rooms / 2 ? 1 : 0);
+    const G = { list: [], cleared: false, pull: false, room: R }, lv = ELV + (R.ord > def.rooms / 2 ? 1 : 0);
     const add = (kind, x, y, l, el) => { const e = spawnEnemy(kind, x, y, l, el); e.room = R; e.g = G; G.list.push(e); return e; };
     const pack = (pts2, x, y, d0, d1) => { const cnt = {}; let guard = 0; while (pts2 > .4 && guard++ < 30) { const kind = pool[(r() * pool.length) | 0], K = KIND[kind], c = K.cost || 1; if (c > pts2 + .6 || (K.max && (cnt[kind] || 0) >= K.max)) continue; cnt[kind] = (cnt[kind] || 0) + 1; pts2 -= c; const an = r() * TAU, dd = d0 + r() * (d1 - d0); add(kind, x + Math.cos(an) * dd, y + Math.sin(an) * dd * .8, lv, false); } };
     if (R.type === 'boss') {
-      const B = def.boss, b = add('boss', R.cx, R.cy - 40, def.lv + 1, false), f = Math.min(1, def.bs);
-      b.spr = B.spr; b.name = B.n; b.kit = B.kit; b.sum = B.sum; b.w = B.w; b.vs = B.vs; b.maxHp = b.hp = Math.round(b.maxHp * def.bs); b.dmg *= .55 + .45 * f; b.r = 19 * B.vs * ((SPRV[B.spr] ? SPRV[B.spr][0] : B.spr) === 'ogre' ? 1.5 : 1); LV.leader = b;
+      const B = def.boss, b = add('boss', R.cx, R.cy - 40, ELV + 1, false), f = Math.min(1, def.bs);
+      b.spr = B.spr; b.name = B.n; b.kit = B.kit; b.sum = B.sum; b.w = B.w; b.vs = B.vs; b.maxHp = b.hp = Math.round(b.maxHp * (def.bs > 1 ? 1 + (def.bs - 1) * .15 : def.bs)); b.dmg *= .55 + .45 * f; b.r = 19 * B.vs * ((SPRV[B.spr] ? SPRV[B.spr][0] : B.spr) === 'ogre' ? 1.5 : 1); LV.leader = b;
       if (tier >= 1) { add(pool[0], R.cx - 200, R.cy + 70, lv, false); add(pool[0], R.cx + 200, R.cy + 70, lv, false); }
     } else if (R.type === 'mini') {
-      const m = add(def.mini.kind, R.cx, R.cy - 20, def.lv + 1, true); m.mini = true; m.name = def.mini.n; m.maxHp = m.hp = Math.round(m.maxHp * 1.8); m.vs = 1.25; m.r *= 1.15; pack(3, R.cx, R.cy, 120, 180);
+      const m = add(def.mini.kind, R.cx, R.cy - 20, ELV + 1, true); m.mini = true; m.name = def.mini.n; m.maxHp = m.hp = Math.round(m.maxHp * 1.8); m.vs = 1.25; m.r *= 1.15; pack(3, R.cx, R.cy, 120, 180);
     } else if (R.type === 'seal') {
-      const m = add(pool[(r() * pool.length) | 0], R.cx, R.cy - 20, def.lv + 1, true); m.mini = true; m.sealG = 1; m.name = 'Siegelwächter'; m.maxHp = m.hp = Math.round(m.maxHp * 1.5); m.vs = 1.2; m.r *= 1.12; pack(3, R.cx, R.cy, 120, 180);
+      const m = add(pool[(r() * pool.length) | 0], R.cx, R.cy - 20, ELV + 1, true); m.mini = true; m.sealG = 1; m.name = 'Siegelwächter'; m.maxHp = m.hp = Math.round(m.maxHp * 1.5); m.vs = 1.2; m.r *= 1.12; pack(3, R.cx, R.cy, 120, 180);
     } else if (R.type === 'side') {
       if (R.sp === 'schatz') { if (r() < .55) add(pool[(r() * pool.length) | 0], R.cx, R.cy + 40, lv, true); pack(2 + (tier > 3 ? 1 : 0), R.cx, R.cy + 40, 70, 120); }
       else if (R.sp === 'schrein' && r() < .5) pack(2, R.cx, R.cy + 70, 60, 110);
@@ -1673,7 +1690,7 @@ function startLevel(i) {
     if (def.mod === 'eile') e.sp *= 1.2;
   }
   /* manchmal schleicht ein Beutedieb durch den Dungeon */
-  if (i >= 1 && Math.random() < .25) { const pk = main.filter((R, k) => R.type === 'pack' && k >= 1 && !R.amb); if (pk.length) { const R = pick(pk), t = spawnEnemy('dieb', R.cx + rnd(-80, 80), R.cy - R.h / 2 + 90, def.lv + 1, false); t.room = null; t.g = null; t.label = 'Beutedieb'; } }
+  if (i >= 1 && Math.random() < .25) { const pk = main.filter((R, k) => R.type === 'pack' && k >= 1 && !R.amb); if (pk.length) { const R = pick(pk), t = spawnEnemy('dieb', R.cx + rnd(-80, 80), R.cy - R.h / 2 + 90, ELV + 1, false); t.room = null; t.g = null; t.label = 'Beutedieb'; } }
   wantTheme(def.b);
   LV.total = enemies.length; BOSS.x = LV.end.x; BOSS.y = LV.end.y; boss.alive = true;
   const ms = Math.min(168 / Math.max(1, x1 - x0), 216 / Math.max(1, y1 - y0)); LV.mm = { s: ms, ox: 96 - (x0 + x1) / 2 * ms, oy: 120 - (y0 + y1) / 2 * ms };
@@ -1711,7 +1728,7 @@ function exploreText() {
   return 'Das Bosstor ist offen · finde ' + LV.def.boss.n;
 }
 function openChest(c) {
-  c.open = true; c.p.n = 'd_chest_open'; const L = LV.def.lv, x = c.x, y = c.y + 34; let gold = 9, msg = 'Schatztruhe geöffnet';
+  c.open = true; c.p.n = 'd_chest_open'; const L = ELV, x = c.x, y = c.y + 34; let gold = 9, msg = 'Schatztruhe geöffnet';
   if (c.curse) { dropItem(x, y, luckyItem(L + 3, 2, .07)); dropItem(x, y, makeItem(L + 2, 2, .6)); gold = 16; msg = 'Der Fluch ist gebrochen'; }
   else if (c.vault) { dropItem(x, y, luckyItem(L + 3, 2, .06)); gold = 14; msg = 'Tresortruhe geplündert'; }
   else if (c.secret) { dropItem(x, y, luckyItem(L + 3, 2, .09)); dropItem(x, y, makeItem(L + 2, 1, .6)); gold = 16; msg = 'Geheimkammer geplündert'; }
@@ -1738,7 +1755,7 @@ function breakProp(p) {
   const i = LV.props.indexOf(p); if (i < 0) return; LV.props.splice(i, 1);
   if (p.bar) { p.bar.open = true; burst(p.x, p.y - 20, 26, '#8a8478', undefined, 0, 380); shake = Math.max(shake, 9); sfx.heavy(); banner('Ein verborgener Gang', 'Dahinter liegt eine Geheimkammer'); return; }
   burst(p.x, p.y - 20, 14, '#a8804a', undefined, 0, 320); burst(p.x, p.y - 20, 6, '#e8d8b0', undefined, 0, 220); sfx.bones(); shake = Math.max(shake, 3);
-  const q = Math.random(), L = LV.def.lv, val = Math.round(2 + L * 1.5);
+  const q = Math.random(), L = ELV, val = Math.round(2 + L * 1.5);
   if (q < .5) for (let k = 0; k < 1 + ((Math.random() * 3) | 0); k++) dropGold(p.x, p.y, val);
   else if (q < .58) dropOrb(p.x, p.y);
   else if (q < .62) dropItem(p.x, p.y, luckyItem(L, 0, .01, .2));
@@ -1768,7 +1785,7 @@ function levelTick(dt) {
       if (!A.on && Math.hypot(H.x - R.cx, H.y - R.cy) < 110) { A.on = true; banner('Arena', 'Überlebe drei Wellen'); sfx.gate(); }
       if (A.on && inside) {
         if (!LV.lock) LV.lock = R;
-        if (!alive) { if (A.wave < 3) { A.wave++; spawnWave(G, R, 2.5 + A.wave + Math.min(2, LV.i * .2), LV.def.lv + (A.wave === 3 ? 1 : 0), A.wave === 3 ? 1 : 0); toast('Welle ' + A.wave + ' von 3', 1800, '#ff7043', true); } else { A.done = true; LV.lock = null; const c = { x: R.cx, y: R.cy - 30, open: false, G, R, arena: 1 }; c.p = { n: 'd_chest', x: c.x, y: c.y, k: 1 }; LV.props.push(c.p); LV.chests.push(c); openChest(c); sfx.clear(); } }
+        if (!alive) { if (A.wave < 3) { A.wave++; spawnWave(G, R, 2.5 + A.wave + Math.min(2, LV.i * .2), ELV + (A.wave === 3 ? 1 : 0), A.wave === 3 ? 1 : 0); toast('Welle ' + A.wave + ' von 3', 1800, '#ff7043', true); } else { A.done = true; LV.lock = null; const c = { x: R.cx, y: R.cy - 30, open: false, G, R, arena: 1 }; c.p = { n: 'd_chest', x: c.x, y: c.y, k: 1 }; LV.props.push(c.p); LV.chests.push(c); openChest(c); sfx.clear(); } }
       }
     }
     if (R.sp === 'fluch' && R.chest.trig && !alive && LV.lock === R) LV.lock = null;
@@ -1777,7 +1794,7 @@ function levelTick(dt) {
   for (const c of LV.chests) {
     if (c.open || H.dead || Math.hypot(H.x - c.x, H.y - c.y + 10) > 72) continue;
     if (c.vault && !c.R.bar.open) continue;
-    if (c.curse && !c.trig) { c.trig = true; LV.lock = c.R; spawnWave(c.G, c.R, 3 + Math.min(2, LV.i * .15), LV.def.lv + 1, 2); banner('Verfluchte Truhe', 'Die Wächter erwachen'); shake = Math.max(shake, 10); flashA = Math.max(flashA, .15); continue; }
+    if (c.curse && !c.trig) { c.trig = true; LV.lock = c.R; spawnWave(c.G, c.R, 3 + Math.min(2, LV.i * .15), ELV + 1, 2); banner('Verfluchte Truhe', 'Die Wächter erwachen'); shake = Math.max(shake, 10); flashA = Math.max(flashA, .15); continue; }
     if (c.G.cleared && !c.G.list.some(e => !e.dead)) openChest(c);
   }
   /* Siegel und Tresorgitter */
@@ -1798,9 +1815,9 @@ function levelTick(dt) {
   if (!LV.done && b.dead) { LV.done = true; finishLevel(); }
 }
 function finishLevel() {
-  const def = LV.def, e = LV.leader, t = Math.max(1, Math.round(LV.t)); LV.gold = 40 + def.lv * 25; H.gold += LV.gold; gainXp(Math.round(xpNeed(H.lv) * .4));
-  for (let k = 0; k < 8; k++) dropGold(e.x, e.y, Math.round(3 + def.lv * 2));
-  if (LV.first) dropItem(e.x, e.y, makeItem(def.lv + 2, Math.min(3, 2 + (LV.i >> 2)), .3));
+  const def = LV.def, e = LV.leader, t = Math.max(1, Math.round(LV.t)); LV.gold = 40 + ELV * 25; H.gold += LV.gold; gainXp(Math.round(xpNeed(H.lv) * .4));
+  for (let k = 0; k < 8; k++) dropGold(e.x, e.y, Math.round(3 + ELV * 2));
+  if (LV.first) dropItem(e.x, e.y, makeItem(ELV + 2, Math.min(3, 2 + (LV.i >> 2)), .3));
   for (const o of enemies) if (!o.dead && o.room === e.room) { o.dead = true; burst(o.x, o.y, 12, '#d8d2c4', undefined, 0, 260); }
   if (prog.max < LV.i + 1) prog.max = LV.i + 1; prog.runs[LV.i] = (prog.runs[LV.i] || 0) + 1; LV.rec = !prog.best[LV.i] || t < prog.best[LV.i]; if (LV.rec) prog.best[LV.i] = t; save();
   banner('Dungeon geschafft', def.n); sfx.victory(); slowT = .5; flashA = Math.max(flashA, .3); hudDirty = true;
@@ -1817,7 +1834,7 @@ function dungeonList() {
   LEVELS.forEach((L, i) => {
     const done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i], act = ACTS.find(A => A[0] === i);
     if (act) h += '<span class="lbl akt">' + act[1] + '</span>';
-    h += '<button type="button" class="lvc' + (done ? ' done' : open ? ' open' : '') + '" data-i="' + i + '"' + (i > prog.max ? ' disabled' : '') + '><span class="lvb">' + (i + 1) + '</span><span class="rt"><b>' + L.n + '</b><span class="chips"><span class="chip">' + THEMES[L.b].n + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn" title="' + MODS[L.mod][1] + '">' + MODS[L.mod][0] + '</span>' : '') + '</span><small>Stufe ' + L.lv + ' · Boss: ' + L.boss.n + '</small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small><span class="chips"><span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</span></span><span class="xpl"><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></span></button>';
+    h += '<button type="button" class="lvc' + (done ? ' done' : open ? ' open' : '') + '" data-i="' + i + '"' + (i > prog.max ? ' disabled' : '') + '><span class="lvb">' + (i + 1) + '</span><span class="rt"><b>' + L.n + '</b><span class="chips"><span class="chip">' + THEMES[L.b].n + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn" title="' + MODS[L.mod][1] + '">' + MODS[L.mod][0] + '</span>' : '') + '</span><small>Stufe ' + foeLv(L) + ' · Boss: ' + L.boss.n + '</small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small><span class="chips"><span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</span></span><span class="xpl"><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></span></button>';
   });
   return h;
 }
@@ -1839,7 +1856,7 @@ function drawWorld() {
   $('wmTop').innerHTML = '<img class="mava" src="assets/i_' + C.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small></div><button class="ibtn" type="button" data-a="zoom">' + ($('levels').classList.contains('wide') ? 'Nah' : 'Ganz') + '</button><button class="ibtn" type="button" data-a="cls">Held</button><button class="ibtn" type="button" data-a="menu">Menü</button>';
   const i = wmSel, L = LEVELS[i], done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i], act = ACTS.filter(A => A[0] <= i).pop();
   $('wmZoom').textContent = $('levels').classList.contains('wide') ? 'Nah' : 'Ganz';
-  $('wmCard').innerHTML = '<div class="wmInfo"><div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + THEMES[L.b].n + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small>' + act[1].replace(/ · /, ': ') + ' · Gegner Stufe ' + L.lv + ' · Boss: <b>' + L.boss.n + '</b></small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small></div><button class="big wide" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? 'Erneut betreten' : 'Betreten') + '</button>';
+  $('wmCard').innerHTML = '<div class="wmInfo"><div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + THEMES[L.b].n + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small>' + act[1].replace(/ · /, ': ') + ' · Gegner Stufe ' + foeLv(L) + ' · Boss: <b>' + L.boss.n + '</b></small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small></div><button class="big wide" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? 'Erneut betreten' : 'Betreten') + '</button>';
 }
 const isLand = () => !!(window.matchMedia && matchMedia('(orientation: landscape) and (max-height: 560px)').matches);
 function wmCenter(smooth) {
@@ -2537,7 +2554,7 @@ function dngHtml() {
   if (running) {
     const d = LV.def;
     const gc = LV.groups.filter(G => G.cleared).length, pb = (n, v, m, c) => '<div class="pg' + (c || '') + '"><span>' + n + '<b>' + v + ' / ' + m + '</b></span><i><i style="width:' + (m ? clamp(v / m * 100, 0, 100) : 0).toFixed(0) + '%"></i></i></div>';
-    h += '<div class="dcard dnow"><div class="dt"><b>' + d.n + '</b><span>' + mmss(Math.round(LV.t)) + '</span></div><div class="chips"><span class="chip">Dungeon ' + (LV.i + 1) + '</span><span class="chip">' + LV.th.n + '</span><span class="chip">' + LAYN[LV.lay] + '</span>' + (d.mod ? '<span class="chip warn">' + MODS[d.mod][0] + '</span>' : '') + '</div><canvas id="bigmap" width="660" height="440"></canvas>' + (LV.explore ? pb('Erkundet', LV.rooms.filter(R => R.seen).length, LV.rooms.length) + (LV.seal ? pb('Siegel', LV.seal.rooms.filter(R => R.G.cleared).length, LV.seal.rooms.length) : '') : pb('Räume', gc, LV.groups.length)) + pb('Gegner', LV.killed, LV.total, ' red') + (LV.chests.length ? pb('Schatztruhen', LV.chests.filter(c => c.open).length, LV.chests.length) : '') + '<small>Boss: <b>' + d.boss.n + '</b> · Gegner Stufe ' + d.lv + '</small><div class="btns"><button class="btn" type="button" data-a="restart">Neu starten</button><button class="btn" type="button" data-a="leave">Dungeon verlassen</button></div></div>';
+    h += '<div class="dcard dnow"><div class="dt"><b>' + d.n + '</b><span>' + mmss(Math.round(LV.t)) + '</span></div><div class="chips"><span class="chip">Dungeon ' + (LV.i + 1) + '</span><span class="chip">' + LV.th.n + '</span><span class="chip">' + LAYN[LV.lay] + '</span>' + (d.mod ? '<span class="chip warn">' + MODS[d.mod][0] + '</span>' : '') + '</div><canvas id="bigmap" width="660" height="440"></canvas>' + (LV.explore ? pb('Erkundet', LV.rooms.filter(R => R.seen).length, LV.rooms.length) + (LV.seal ? pb('Siegel', LV.seal.rooms.filter(R => R.G.cleared).length, LV.seal.rooms.length) : '') : pb('Räume', gc, LV.groups.length)) + pb('Gegner', LV.killed, LV.total, ' red') + (LV.chests.length ? pb('Schatztruhen', LV.chests.filter(c => c.open).length, LV.chests.length) : '') + '<small>Boss: <b>' + d.boss.n + '</b> · Gegner Stufe ' + ELV + '</small><div class="btns"><button class="btn" type="button" data-a="restart">Neu starten</button><button class="btn" type="button" data-a="leave">Dungeon verlassen</button></div></div>';
     h += '<span class="lbl">Alle Dungeons</span>';
   }
   h += '<div class="rows">' + dungeonList() + '</div>';
@@ -2547,7 +2564,7 @@ function dngHtml() {
 function optHtml() {
   const seg = (k, names, vals) => '<div class="seg">' + names.map((n, i) => '<button type="button" data-a="set" data-k="' + k + '" data-v="' + vals[i] + '"' + (opt[k] === vals[i] ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>';
   const sw = (k, n, d) => '<div class="opt"><div class="rt"><b>' + n + '</b><small>' + d + '</small></div><button type="button" class="sw' + (opt[k] ? ' on' : '') + '" data-a="tog" data-k="' + k + '" role="switch" aria-checked="' + !!opt[k] + '" aria-label="' + n + '"></button></div>';
-  let h = '<span class="lbl">Spiel</span><div class="rows"><div class="opt col"><div class="rt"><b>Schwierigkeit</b><small>Stärkere Gegner bringen mehr Erfahrung. Gilt ab dem nächsten Dungeon oder Neustart.</small></div>' + seg('diff', DIFF.map(d => d.n), [0, 1, 2]) + '</div></div><span class="lbl">Ton und Bild</span><div class="rows">';
+  let h = '<span class="lbl">Spiel</span><div class="rows"><div class="opt col"><div class="rt"><b>Schwierigkeit</b><small>Gegner halten mehr aus und treffen härter, bringen aber mehr Erfahrung. Wirkt sofort.</small></div>' + seg('diff', DIFF.map(d => d.n), [0, 1, 2]) + '</div></div><span class="lbl">Ton und Bild</span><div class="rows">';
   h += '<div class="opt col"><div class="rt"><b>Geräusche</b></div>' + seg('vol', ['Aus', 'Leise', 'Normal', 'Laut'], [0, .4, 1, 1.6]) + '</div>';
   h += '<div class="opt col"><div class="rt"><b>Musik</b></div>' + seg('mus', ['Aus', 'Leise', 'Normal'], [0, .5, 1]) + '</div>';
   h += '<div class="opt col"><div class="rt"><b>Grafik</b><small>Ultra nutzt die volle Auflösung des Bildschirms. Ruckelt es, stellt das Spiel von selbst eine Stufe zurück.</small></div>' + seg('gfx', ['Schnell', 'Mittel', 'Scharf', 'Ultra'], [0, 1, 2, 3]) + '</div>';
@@ -2573,7 +2590,7 @@ $('inv').addEventListener('click', ev => {
   const a = b.dataset.a;
   if (a === 'close') return closeInv();
   if (a === 'tab') { invTab = b.dataset.k; sel = null; confirmReset = false; }
-  if (a === 'set') { opt[b.dataset.k] = +b.dataset.v; applyOpt(); if (b.dataset.k === 'vol') sfx.equip(); }
+  if (a === 'set') { if (b.dataset.k === 'diff') setDiff(+b.dataset.v); else opt[b.dataset.k] = +b.dataset.v; applyOpt(); if (b.dataset.k === 'vol') sfx.equip(); }
   if (a === 'tog') { opt[b.dataset.k] = !opt[b.dataset.k]; applyOpt(); }
   if (a === 'tal' && H.tp > 0) { const k = b.dataset.k, pct = H.hp / H.maxHp; H.tp--; H.tal[k]++; recalc(); H.hp = Math.max(1, Math.round(H.maxHp * pct)); sfx.equip(); }
   if (a === 'eq' && sel) { const it = sel; equip(it); sel = it; }
@@ -2731,7 +2748,7 @@ function tick(ts) {
   render(); hud(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { roomAt, cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp };
+window.__rm = { roomAt, cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, get ELV() { return ELV; } };
 })();
 </script>
 <script type="module" src="assets/lib/r3d.js"></script>
