@@ -1,7 +1,7 @@
 // neue Dungeons: betreten, Gegner aufwecken, Boss ansehen; Fehler sammeln
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
-const ROOT = '/home/user/Iphone/prototype';
+const ROOT = path.resolve(__dirname, '../../prototype');
 const wrap = () => '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body>' + fs.readFileSync(ROOT + '/spieltest.html', 'utf8') + '</body></html>';
 const MIME = { '.js': 'text/javascript', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.png': 'image/png' };
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(wrap()); } const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
@@ -14,7 +14,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   await p.waitForFunction(() => !document.getElementById('start').disabled);
   await p.click('#start'); await p.waitForTimeout(400);
   await p.evaluate(() => { const r = window.__rm; r.chooseCls('ritter'); r.prog.max = 38; });
-  await p.evaluate(() => { document.getElementById('lvlist').innerHTML = ''; }); 
+  await p.waitForSelector('#levels:not([hidden]) #wmNodes .wn[data-i]'); // nach der Heldenwahl steht die Weltkarte; betreten wird unten direkt über __rm.enterLevel
   const list = (process.argv[2] || '8,12,16,20,24,26,31,33,37').split(',').map(Number);
   for (const i of list) {
     const info = await p.evaluate(i => { const r = window.__rm; r.enterLevel(i); r.H.inv = 9999; const L = r.LV, c = {}; for (const e of r.enemies) c[e.kind === 'boss' ? 'BOSS:' + e.spr : e.kind] = (c[e.kind === 'boss' ? 'BOSS:' + e.spr : e.kind] || 0) + 1; return { n: L.def.n, lv: L.def.lv, th: L.th.n, mod: L.def.mod, rooms: L.rooms.length, total: L.total, c }; }, i);
