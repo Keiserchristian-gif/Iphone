@@ -20,8 +20,31 @@ Du musst dafür nicht programmieren können – du tippst nur ein paar Befehle a
 |---|---|
 | Mac mit **Apple-Chip** (M1, M2, M3, M4 …) | Apple-Menü  → „Über diesen Mac“ → Zeile „Chip“ beginnt mit „Apple M…“. Macs mit Intel-Prozessor funktionieren nicht. |
 | **macOS 14 (Sonoma)** oder neuer | Im selben Fenster steht die macOS-Version. |
-| **Xcode 15.3** oder neuer | Kostenlos im **App Store** („Xcode“ suchen). Der Download ist groß (über 10 GB) und dauert eine Weile. Danach Xcode **einmal öffnen**, die Lizenz bestätigen und die angebotenen Zusatzkomponenten installieren lassen. |
+| **Xcode 15.3** oder neuer | Kostenlos im **App Store** („Xcode“ suchen). Der Download ist groß (über 10 GB) und dauert eine Weile. Danach Xcode **einmal öffnen**, die Lizenz bestätigen und die angebotenen Zusatzkomponenten installieren lassen. Sagt der App Store, dein macOS sei zu alt: siehe „Xcode passend zur macOS-Version“ unten. |
 | **Python 3.11** oder neuer | Siehe unten. |
+
+### Xcode passend zur macOS-Version
+
+Der App Store bietet immer nur das **neueste** Xcode an, und das braucht ein recht neues macOS.
+Meldet der App Store, dass dein macOS zu alt ist, hast du zwei Möglichkeiten:
+
+1. **macOS aktualisieren:** Apple-Menü  → **Systemeinstellungen → Allgemein →
+   Softwareupdate**. Danach Xcode aus dem App Store laden.
+2. **Ein älteres, passendes Xcode direkt bei Apple laden:** <https://developer.apple.com/download/all/>
+   öffnen und mit deiner **Apple-ID** anmelden (kostenlos, deine normale Apple-ID reicht).
+   Oben ins Suchfeld „Xcode“ tippen und die passende Version aus der Tabelle unten laden
+   (Datei `Xcode_….xip`). Die Datei im Finder doppelklicken – sie entpackt sich zu „Xcode“
+   (das dauert einige Minuten). Dieses „Xcode“ in den Ordner **Programme** ziehen und einmal
+   öffnen wie oben beschrieben.
+
+| Deine macOS-Version | Passendes Xcode |
+|---|---|
+| macOS 14.0 bis 14.4 | **Xcode 15.3** oder **15.4** |
+| macOS 14.5 bis 15.5 | **Xcode 16.x** (auf macOS 14 ist **Xcode 16.2** die sichere Wahl) |
+| macOS 15.6 oder neuer | **Xcode 16.x** bis **Xcode 26.3** |
+
+Ältere Versionen als **Xcode 15.3** funktionieren nicht. macOS älter als 14 (Sonoma) geht gar
+nicht, weil die App macOS 14 braucht.
 
 ### Das Terminal
 
@@ -96,7 +119,8 @@ cd ~/Iphone
 bash engine/scripts/install-mac.sh
 ```
 
-Das dauert beim ersten Mal einige Minuten (es werden Programmteile aus dem Internet geladen).
+Das dauert beim ersten Mal etwa **5–10 Minuten** (es werden Programmteile aus dem Internet
+geladen; dabei laufen viele Zeilen durchs Fenster – das ist normal).
 Am Ende muss stehen:
 
 ```
@@ -155,22 +179,38 @@ Die Qualität des 3D-Modells hängt fast nur von den Fotos ab.
   komplett im Bild.
 - **Unterseite:** Objekt nach der ersten Runde **umdrehen** und noch eine Runde fotografieren.
   Alle Fotos in **denselben Ordner** legen. Ohne diese Runde bleibt die Unterseite offen.
-- **Größe in mm:** Die echte Größe kann Object Capture nur sicher bestimmen, wenn die Fotos
-  Tiefeninformationen enthalten – beim iPhone z. B. Fotos im Modus **„Porträt“** im Format
-  **HEIC** (Einstellungen → Kamera → Formate → „Hohe Effizienz“). Bei normalen Fotos kann
-  die Größe falsch sein. Bitte im Test die angezeigten Maße mit dem echten Teil vergleichen
-  (siehe Checkliste Punkt 5) und dazuschreiben, wie fotografiert wurde.
+- **Größe in mm – bitte lesen:** Mit **normalen Fotos** (ohne Tiefendaten) wird die Größe
+  des Modells **sehr wahrscheinlich nicht stimmen** – das Teil kann deutlich zu groß oder zu
+  klein herauskommen. Das ist in Stufe 2 **erwartet** und kein Fehler von dir. Die richtige
+  Größe kommt später: Die iPhone-App aus **Stufe 3** nimmt Tiefendaten mit auf, und danach
+  kommt ein **„Referenzmaß“**, mit dem man das Modell auf ein selbst gemessenes Maß bringt.
+  Bitte im Test trotzdem die Größe messen und melden (siehe Checkliste Punkt 5).
+- **Experiment (freiwillig) – Fotos mit Tiefendaten:** Fotos im iPhone-Modus **„Porträt“** im
+  Format **HEIC** (Einstellungen → Kamera → Formate → „Hohe Effizienz“) enthalten
+  Tiefendaten. Vielleicht trifft Object Capture damit die Größe besser – das wollen wir
+  ausprobieren. Wichtig beim Senden per AirDrop: in der Teilen-Ansicht oben auf **Optionen**
+  tippen und **„Alle Fotodaten“** einschalten, sonst gehen die Tiefendaten unterwegs verloren.
 - **Übertragen:** Fotos z. B. per AirDrop auf den Mac schicken und alle Fotos **eines**
   Objekts in **einen eigenen Ordner** legen. Erlaubt sind HEIC, JPG, PNG und TIFF.
+- **Ordner nicht in die iCloud auslagern lassen:** Lege den Fotoordner z. B. in **Downloads**
+  (dort landen AirDrop-Fotos ohnehin). Ist in den iCloud-Drive-Einstellungen die Option für
+  die Ordner **„Schreibtisch“ und „Dokumente“** eingeschaltet, kann macOS Dateien von dort in
+  die iCloud auslagern – sie sind dann nur noch mit einem Wolken-Symbol da, und die App meldet
+  „keine Fotos gefunden“. Das betrifft auch die Projekte in „Dokumente/Scan2CAD“.
+  Abhilfe: unter Apple-Menü  → **Systemeinstellungen → [dein Name] → iCloud** (je nach
+  macOS-Version unter „iCloud Drive“) die Option **„Mac-Speicher optimieren“** ausschalten,
+  oder den Ordner im Finder mit Rechtsklick → **„Jetzt laden“** zurückholen.
 
 ---
 
 ## 6. Bedienung in Kürze
 
 1. Links unten **Neues Projekt…** → Namen eingeben → **Ordner wählen…** (Fotoordner) →
-   Detailstufe („Hoch“ reicht meistens) → **Anlegen**.
+   Detailstufe **„Hoch“** → **Anlegen**.
+   Bitte für diese Stufe **„Hoch“** nehmen: „Maximal“ kann riesige Modelle erzeugen, die
+   sich nur sehr langsam in der Vorschau anzeigen und exportieren lassen.
 2. Rechts **3D-Modell berechnen**. Fortschritt und Laufzeit werden angezeigt;
-   **Abbrechen** stoppt die Berechnung.
+   **Abbrechen** stoppt die Berechnung (ein schon vorhandenes Modell bleibt dabei erhalten).
 3. Danach erscheint die **3D-Vorschau**: mit der Maus ziehen = drehen, scrollen = zoomen.
 4. **Exportieren…** → Formate ankreuzen (Standard: STEP) → **Exportieren**.
 5. Unter „Exportierte Dateien“ stehen die Dateien mit **Im Finder zeigen**, dazu Anzahl der
@@ -213,8 +253,12 @@ Bitte der Reihe nach durchgehen und zu jedem Punkt kurz notieren: **ok** oder **
    Computer öffnen…“).
    Prüfen:
    - Im Browser links unter „Körper“ steht **genau ein Körper**.
-   - Mit **Prüfen → Messen** die Größe messen und mit dem **echten Teil** vergleichen
-     (Lineal oder Messschieber). Stimmt die Größe in **mm**?
+   - Mit **Prüfen → Messen** eine gut messbare Strecke messen (z. B. die längste Kante) und
+     dieselbe Strecke am **echten Teil** messen (Lineal oder Messschieber).
+     **Bitte beide Werte notieren** – echte Größe und Größe in Fusion, jeweils in mm – und
+     dazuschreiben, **wie fotografiert wurde** (normale Fotos oder Porträt-HEIC; bei AirDrop
+     „Alle Fotodaten“ an oder aus). Mit normalen Fotos ist eine falsche Größe erwartet
+     (siehe Abschnitt 5) – die beiden Zahlen helfen uns trotzdem sehr.
 
 6. **Zurückmelden** – bitte schicken:
    - **Screenshots** von jedem Schritt (⌘⇧4 für einen Ausschnitt, ⌘⇧5 für mehr Optionen;
@@ -223,7 +267,8 @@ Bitte der Reihe nach durchgehen und zu jedem Punkt kurz notieren: **ok** oder **
      markieren und mit ⌘C kopieren), auch Fehler aus Xcode oder dem Terminal.
    - **Berechnungszeit**, Anzahl der Fotos und gewählte Detailstufe.
    - **Mac-Modell** (Chip und Arbeitsspeicher, steht unter „Über diesen Mac“).
-   - Ergebnis aus Fusion 360: Anzahl Körper, gemessene Größe und echte Größe des Teils.
+   - Ergebnis aus Fusion 360: Anzahl Körper, Größe in Fusion und echte Größe des Teils,
+     dazu wie fotografiert wurde.
    - Gern auch ein paar der Fotos und die exportierte STEP-Datei.
 
 ---
@@ -237,8 +282,9 @@ Bitte der Reihe nach durchgehen und zu jedem Punkt kurz notieren: **ok** oder **
 - **Unterseite offen, wenn nicht fotografiert:** Fehlt die Runde mit umgedrehtem Objekt,
   ist das Modell unten offen. Die App zeigt dann „Geschlossen: nein“ und eine gelbe Warnung;
   das STEP enthält eine offene Fläche statt eines Volumenkörpers.
-- **Größe:** Ohne Tiefeninformationen in den Fotos kann der Maßstab abweichen (siehe
-  Abschnitt 5). Die geführte Aufnahme mit der iPhone-App kommt in **Stufe 3**.
+- **Größe:** Mit normalen Fotos (ohne Tiefendaten) stimmt die Größe sehr wahrscheinlich
+  nicht – das ist in dieser Stufe erwartet (siehe Abschnitt 5). Die iPhone-App mit
+  Tiefendaten kommt in **Stufe 3**, ein **Referenzmaß** zum Nachskalieren danach.
 - Das Netz wird auf etwa **50 000 Dreiecke** vereinfacht, damit CAD-Programme es flüssig
   öffnen. Sehr feine Details können dabei verloren gehen.
 - Glänzende, durchsichtige oder sehr dünne Teile werden oft unvollständig.
@@ -252,7 +298,7 @@ Bitte der Reihe nach durchgehen und zu jedem Punkt kurz notieren: **ok** oder **
 |---|---|
 | „Die scan2cad-Engine wurde nicht gefunden …“ | Schritt 3 wiederholen. Danach in den Einstellungen **Engine testen**. Hilft das nicht, unter „Pfad zur Engine“ eintragen: `~/Library/Application Support/Scan2CAD/venv/bin/scan2cad` |
 | „Dieser Mac unterstützt Object Capture nicht.“ | Der Mac hat keinen Apple-Chip oder zu wenig Grafikleistung. |
-| „Im Ordner … wurden keine Fotos gefunden.“ | Es wurde der falsche Ordner gewählt, oder die Fotos liegen in einem Unterordner. Den Ordner wählen, in dem die Fotos direkt liegen. |
+| „Im Ordner … wurden keine Fotos gefunden.“ | Es wurde der falsche Ordner gewählt, oder die Fotos liegen in einem Unterordner. Den Ordner wählen, in dem die Fotos direkt liegen. Zeigen die Fotos im Finder ein **Wolken-Symbol**, sind sie in die iCloud ausgelagert: Ordner z. B. nach **Downloads** verschieben oder zurückholen (siehe Abschnitt 5, „Ordner nicht in die iCloud auslagern lassen“). |
 | Rekonstruktion schlägt fehl | Mehr Fotos, mehr Überlappung, besseres Licht (siehe Abschnitt 5). Fehlertext bitte mitschicken. |
 | Schema „Scan2CADApp“ fehlt in Xcode | Warten, bis Xcode fertig geladen hat. Sonst Menü **File → Packages → Reset Package Caches** und Xcode neu starten. |
 | Fenster erscheint nicht | Im Dock auf das Symbol klicken oder in Xcode erneut **Run ▶**. |

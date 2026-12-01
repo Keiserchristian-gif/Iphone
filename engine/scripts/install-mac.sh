@@ -50,7 +50,8 @@ fi
 
 echo "Installiere Engine-Paket ..."
 "$VENV/bin/python" -m pip install --quiet --upgrade pip
-"$VENV/bin/python" -m pip install --quiet "$ENGINE_DIR"
+echo "Lade Pakete herunter – das kann 5–10 Minuten dauern …"
+"$VENV/bin/python" -m pip install "$ENGINE_DIR"
 
 echo "Fertig. Installierte Version:"
 "$VENV/bin/scan2cad" --version
