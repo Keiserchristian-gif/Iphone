@@ -15,6 +15,7 @@ from OCP.Message import Message, Message_Gravity, Message_PrinterOStream
 from OCP.Precision import Precision
 from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
 from OCP.TopoDS import (
+    TopoDS_Compound,
     TopoDS_Edge,
     TopoDS_Shape,
     TopoDS_Shell,
@@ -29,14 +30,35 @@ from scan2cad.errors import EngineError
 def mesh_to_shape(mesh: trimesh.Trimesh) -> TopoDS_Shape:
     """Baut aus dem Netz eine B-Rep: ein ebenes Face pro Dreieck.
 
-    Vertices und Kanten werden zwischen benachbarten Dreiecken geteilt
-    (pro Netzpunkt ein `TopoDS_Vertex`, pro Netzkante eine `TopoDS_Edge`).
-    Geschlossenes Netz → `TopoDS_Solid`, sonst `TopoDS_Shell`.
+    Deckungsgleiche Punkte werden zusammengeführt; Vertices und Kanten werden
+    zwischen benachbarten Dreiecken geteilt (pro Netzpunkt ein `TopoDS_Vertex`,
+    pro Netzkante eine `TopoDS_Edge`). Je zusammenhängendem Netzteil entsteht
+    bei geschlossenem Teil ein `TopoDS_Solid`, sonst eine `TopoDS_Shell`.
+    Ein Teil → diese Form, mehrere Teile → `TopoDS_Compound` daraus.
     """
+    if len(mesh.faces) == 0:
+        raise EngineError("empty_mesh", "Das Netz enthält keine Dreiecke.")
+    merged = trimesh.Trimesh(mesh.vertices, mesh.faces, process=False)
+    merged.merge_vertices()
+
+    components = trimesh.graph.connected_components(
+        merged.face_adjacency, nodes=np.arange(len(merged.faces))
+    )
+    if len(components) == 1:
+        return _component_to_shape(merged)
+
+    builder = BRep_Builder()
+    compound = TopoDS_Compound()
+    builder.MakeCompound(compound)
+    for faces in components:
+        builder.Add(compound, _component_to_shape(merged.submesh([faces], append=True)))
+    return compound
+
+
+def _component_to_shape(mesh: trimesh.Trimesh) -> TopoDS_Shape:
+    """Zusammenhängendes Netz → `TopoDS_Solid` (geschlossen) oder `TopoDS_Shell`."""
     vertices = np.asarray(mesh.vertices, dtype=float)
     faces = np.asarray(mesh.faces, dtype=np.int64)
-    if len(faces) == 0:
-        raise EngineError("empty_mesh", "Das Netz enthält keine Dreiecke.")
 
     tri = vertices[faces]
     sides = tri[:, [1, 2, 0]] - tri

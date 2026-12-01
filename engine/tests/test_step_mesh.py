@@ -9,7 +9,7 @@ from OCP.BRepGProp import BRepGProp
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.STEPControl import STEPControl_Reader
-from OCP.TopAbs import TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
+from OCP.TopAbs import TopAbs_COMPOUND, TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
 from OCP.TopExp import TopExp_Explorer
 
 from scan2cad.cleanup import clean_mesh
@@ -41,7 +41,11 @@ def bbox_extents(shape):
 
 
 def count_faces(shape):
-    explorer = TopExp_Explorer(shape, TopAbs_FACE)
+    return count(shape, TopAbs_FACE)
+
+
+def count(shape, kind):
+    explorer = TopExp_Explorer(shape, kind)
     n = 0
     while explorer.More():
         n += 1
@@ -65,8 +69,9 @@ def test_open_mesh_becomes_shell(tmp_path):
     half = trimesh.creation.icosphere(3, 50).slice_plane([0, 0, 0], [0, 0, 1])
     shape = mesh_to_shape(half)
     assert shape.ShapeType() == TopAbs_SHELL
+    assert BRepCheck_Analyzer(shape).IsValid()
     write_step(shape, tmp_path / "offen.step")
-    assert read_step(tmp_path / "offen.step") is not None
+    assert not read_step(tmp_path / "offen.step").IsNull()
 
 
 def test_face_count_matches(cylinder_m):
@@ -115,3 +120,30 @@ def test_write_failure_is_engine_error(tmp_path):
 def test_write_keeps_stdout_clean(tmp_path, capfd):
     write_step(mesh_to_shape(trimesh.creation.box(extents=[100, 100, 100])), tmp_path / "b.step")
     assert capfd.readouterr().out == ""
+
+
+def test_two_disjoint_boxes_become_compound_of_solids(tmp_path):
+    a = trimesh.creation.box(extents=[100, 100, 100])
+    b = trimesh.creation.box(extents=[100, 100, 100])
+    b.apply_translation([200, 0, 0])
+    shape = mesh_to_shape(trimesh.util.concatenate([a, b]))
+    assert shape.ShapeType() == TopAbs_COMPOUND
+    assert count(shape, TopAbs_SOLID) == 2
+    assert BRepCheck_Analyzer(shape).IsValid()
+    write_step(shape, tmp_path / "zwei.step")
+    back = read_step(tmp_path / "zwei.step")
+    assert count(back, TopAbs_SOLID) == 2
+    assert volume(back) == pytest.approx(2e6, rel=1e-4)
+
+
+def test_two_disjoint_triangles_become_compound_of_shells():
+    m = trimesh.Trimesh(
+        [[0, 0, 0], [1, 0, 0], [0, 1, 0], [5, 0, 0], [6, 0, 0], [5, 1, 0]],
+        [[0, 1, 2], [3, 4, 5]],
+        process=False,
+    )
+    shape = mesh_to_shape(m)
+    assert shape.ShapeType() == TopAbs_COMPOUND
+    assert count(shape, TopAbs_SHELL) == 2
+    assert count(shape, TopAbs_SOLID) == 0
+    assert BRepCheck_Analyzer(shape).IsValid()
