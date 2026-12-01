@@ -181,6 +181,31 @@ final class ProjectWorkflowTests: XCTestCase {
         XCTAssertTrue(rec.cancelCalled)
     }
 
+    func testReconstructionCancelledKeepsExistingModelExportable() async throws {
+        let (p, s) = try makeProject(withModel: true)
+        let rec = FakeReconstructor(events: [.progress(0.3), .cancelled])
+        let engine = FakeEngine()
+        engine.result = EngineResult(ok: true)
+        let w = ProjectWorkflow(project: p, store: s, reconstructor: rec, engine: engine)
+        await w.startReconstruction()
+        XCTAssertEqual(w.state, .reconstructed(model: s.modelURL(for: p)))
+        await w.export(formats: [.stl])
+        XCTAssertEqual(w.state, .exported(EngineResult(ok: true)))
+        XCTAssertEqual(engine.lastJob?.input, s.modelURL(for: p).path)
+    }
+
+    func testTaskCancellationKeepsExistingModel() async throws {
+        let (p, s) = try makeProject(withModel: true)
+        let rec = HangingReconstructor()
+        let w = ProjectWorkflow(project: p, store: s, reconstructor: rec, engine: nil)
+        let task = Task { @MainActor in await w.startReconstruction() }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        task.cancel()
+        await task.value
+        XCTAssertEqual(w.state, .reconstructed(model: s.modelURL(for: p)))
+        XCTAssertTrue(rec.cancelCalled)
+    }
+
     func testExportGenericErrorMessage() async throws {
         let (p, s) = try makeProject(withModel: true)
         let engine = FakeEngine()

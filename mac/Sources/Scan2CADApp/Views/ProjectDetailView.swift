@@ -78,18 +78,15 @@ struct ProjectDetailView: View {
     private var stateSection: some View {
         switch workflow.state {
         case .ready:
-            if modelExists {
-                // Z. B. „Neu berechnen“ abgebrochen: Das bisherige Modell ist weiterhin gültig.
-                reconstructedControls
-            } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Noch kein 3D-Modell berechnet.")
-                        .font(.headline)
-                    reconstructButton(title: "3D-Modell berechnen", prominent: true)
-                    Text("Die Berechnung läuft auf diesem Mac und dauert je nach Anzahl der Fotos einige Minuten.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
+            // `.ready` heißt: kein Modell vorhanden. Nach einem abgebrochenen „Neu berechnen“
+            // meldet der Workflow `.reconstructed`, weil das alte Modell erhalten bleibt.
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Noch kein 3D-Modell berechnet.")
+                    .font(.headline)
+                reconstructButton(title: "3D-Modell berechnen", prominent: true)
+                Text("Die Berechnung läuft auf diesem Mac und dauert je nach Anzahl der Fotos einige Minuten.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
 
         case .reconstructing(let progress):

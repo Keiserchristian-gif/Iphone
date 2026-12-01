@@ -26,8 +26,14 @@ public final class ProjectWorkflow {
         self.store = store
         self.reconstructor = reconstructor
         self.engine = engine
-        let model = store.modelURL(for: project)
-        self.state = FileManager.default.fileExists(atPath: model.path) ? .reconstructed(model: model) : .ready
+        self.state = Self.idleState(model: store.modelURL(for: project))
+    }
+
+    /// Ruhezustand ohne laufende Arbeit: Liegt schon ein Modell vor (z. B. nach einem
+    /// abgebrochenen „Neu berechnen“, das das alte Modell unangetastet lässt), ist es
+    /// weiter nutzbar und exportierbar.
+    private static func idleState(model: URL) -> WorkflowState {
+        FileManager.default.fileExists(atPath: model.path) ? .reconstructed(model: model) : .ready
     }
 
     public func startReconstruction() async {
@@ -52,7 +58,7 @@ public final class ProjectWorkflow {
                 state = .failed(message: message)
                 terminal = true
             case .cancelled:
-                state = .ready
+                state = Self.idleState(model: store.modelURL(for: project))
                 terminal = true
             }
             if terminal { break }
@@ -60,7 +66,7 @@ public final class ProjectWorkflow {
         if !terminal {
             if Task.isCancelled {
                 reconstructor.cancel()
-                state = .ready
+                state = Self.idleState(model: store.modelURL(for: project))
                 return
             }
             state = .failed(message: "Die Rekonstruktion wurde unerwartet beendet.")

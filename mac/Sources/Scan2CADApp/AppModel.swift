@@ -130,7 +130,12 @@ final class AppModel {
         reconstructionTasks[name] = Task { [weak self] in
             await workflow.startReconstruction()
             guard let self else { return }
-            if case .reconstructed = workflow.state, let start = self.reconstructionStarts[name] {
+            // Nach einem Abbruch steht wieder das alte Modell bereit (`.reconstructed`); eine
+            // Dauer gibt es nur, wenn dieser Lauf das Modell neu geschrieben hat.
+            if case .reconstructed(let modelURL) = workflow.state,
+               let start = self.reconstructionStarts[name],
+               let modified = (try? FileManager.default.attributesOfItem(atPath: modelURL.path))?[.modificationDate] as? Date,
+               modified >= start {
                 self.reconstructionDurations[name] = Date().timeIntervalSince(start)
             }
             self.reconstructionStarts[name] = nil
