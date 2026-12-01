@@ -38,16 +38,24 @@ python3 --version
 ```
 
 Steht dort `Python 3.11` oder eine höhere Zahl (3.12, 3.13 …), ist alles gut.
-Sonst (ältere Version oder Fehlermeldung) Python installieren – **eine** der beiden Möglichkeiten:
+Sonst (ältere Version wie 3.9 oder eine Fehlermeldung) Python installieren – **eine** der beiden
+Möglichkeiten:
 
-- **Mit Homebrew** (falls du Homebrew schon hast oder es von <https://brew.sh> installierst):
+- **Am einfachsten – Installer von python.org:** Auf <https://www.python.org/downloads/> den
+  Knopf „Download Python 3.1x“ für macOS klicken, die geladene `.pkg`-Datei öffnen und
+  durchklicken. Danach das Terminal-Fenster schließen, ein neues öffnen und
+  `python3 --version` erneut prüfen.
+- **Mit Homebrew** (nur wenn du Homebrew schon nutzt oder es von <https://brew.sh>
+  installierst): Nach einer **frischen** Homebrew-Installation zeigt das Terminal am Ende
+  „Next steps“ mit zwei oder drei Befehlen (`echo … >> ~/.zprofile` und `eval …`) – diese
+  unbedingt kopieren und ausführen, sonst findet das Terminal `brew` nicht. Dann:
   ```sh
   brew install python@3.12
+  python3.12 --version
   ```
-- **Ohne Homebrew:** Auf <https://www.python.org/downloads/> den Installer für macOS laden
-  (Python 3.12 oder neuer), öffnen und durchklicken.
-
-Danach das Terminal-Fenster schließen, ein neues öffnen und `python3 --version` erneut prüfen.
+  Wichtig: Prüfe hier mit `python3.12 --version`. `python3 --version` kann weiterhin die alte
+  Version (z. B. 3.9) zeigen – das ist in Ordnung, das Installationsskript findet `python3.12`
+  automatisch.
 
 ---
 
@@ -106,7 +114,7 @@ installieren, neues Terminal-Fenster öffnen, Befehl wiederholen.
 
 ## 4. App starten
 
-1. **Xcode öffnen.** Menü **File → Open…** (deutsch: **Ablage → Öffnen…**).
+1. **Xcode öffnen.** Menü **File → Open…** (Xcode gibt es nur auf Englisch).
 2. In den Ordner `Iphone` → `mac` gehen und die Datei **`Package.swift`** öffnen.
    (Alternativ im Terminal: `open -a Xcode ~/Iphone/mac/Package.swift`)
 3. Warten, bis Xcode oben in der Mitte fertig ist (Meldungen wie „Resolving Packages“ oder

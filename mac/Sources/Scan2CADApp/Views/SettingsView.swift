@@ -25,7 +25,7 @@ struct SettingsView: View {
                     }
                     .disabled(enginePath.isEmpty)
                 }
-                Text("Leer lassen, dann sucht die App die Engine automatisch: zuerst in ~/Library/Application Support/Scan2CAD/venv/bin (dort installiert sie install-mac.sh), dann in /opt/homebrew/bin, /usr/local/bin und ~/.local/bin.")
+                Text("Suchreihenfolge: 1. der Pfad hier (falls eingetragen), 2. ~/Library/Application Support/Scan2CAD/venv/bin/scan2cad (dort installiert sie install-mac.sh), 3. die Ordner im PATH, ergänzt um /opt/homebrew/bin, /usr/local/bin und ~/.local/bin. Leer lassen = automatisch suchen.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

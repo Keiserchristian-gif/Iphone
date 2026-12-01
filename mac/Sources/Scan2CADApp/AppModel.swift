@@ -65,15 +65,42 @@ final class AppModel {
         } catch {
             listError = userMessage(error)
         }
-        for project in projects where workflows[project.name] == nil {
-            workflows[project.name] = ProjectWorkflow(
-                project: project, store: store, reconstructor: makeReconstructor(), engine: engineRunner)
-        }
+        syncWorkflows()
         if let selected = selectedProjectName, !projects.contains(where: { $0.name == selected }) {
             selectedProjectName = nil
         }
         if selectedProjectName == nil {
             selectedProjectName = projects.first?.name
+        }
+    }
+
+    /// Passt die Workflows an die geladene Projektliste an. Ein Workflow wird ersetzt, wenn
+    /// unter seinem Namen inzwischen ein anderes Projekt liegt (z. B. Ordner gelöscht und mit
+    /// anderen Fotos neu angelegt), und entfernt, wenn das Projekt fehlt. Laufende
+    /// Berechnungen oder Exporte bleiben unangetastet.
+    private func syncWorkflows() {
+        let current = Dictionary(projects.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        for (name, workflow) in workflows {
+            if let project = current[name], Self.isSameProject(project, workflow.project) { continue }
+            if isBusy(workflow) { continue }
+            workflows[name] = nil
+            reconstructionDurations[name] = nil
+        }
+        for project in projects where workflows[project.name] == nil {
+            workflows[project.name] = ProjectWorkflow(
+                project: project, store: store, reconstructor: makeReconstructor(), engine: engineRunner)
+        }
+    }
+
+    private static func isSameProject(_ a: ScanProject, _ b: ScanProject) -> Bool {
+        a.created == b.created && a.sourceFolder == b.sourceFolder && a.detail == b.detail
+    }
+
+    private func isBusy(_ workflow: ProjectWorkflow) -> Bool {
+        if reconstructionTasks[workflow.project.name] != nil { return true }
+        switch workflow.state {
+        case .reconstructing, .exporting: return true
+        default: return false
         }
     }
 

@@ -59,6 +59,7 @@ struct MessageBox: View {
 }
 
 /// Öffnet ein Finder-Fenster und markiert die Datei bzw. den Ordner.
+@MainActor
 func revealInFinder(_ url: URL) {
     NSWorkspace.shared.activateFileViewerSelecting([url])
 }

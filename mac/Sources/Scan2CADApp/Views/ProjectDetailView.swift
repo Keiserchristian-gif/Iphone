@@ -78,13 +78,18 @@ struct ProjectDetailView: View {
     private var stateSection: some View {
         switch workflow.state {
         case .ready:
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Noch kein 3D-Modell berechnet.")
-                    .font(.headline)
-                reconstructButton(title: "3D-Modell berechnen", prominent: true)
-                Text("Die Berechnung läuft auf diesem Mac und dauert je nach Anzahl der Fotos einige Minuten.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+            if modelExists {
+                // Z. B. „Neu berechnen“ abgebrochen: Das bisherige Modell ist weiterhin gültig.
+                reconstructedControls
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Noch kein 3D-Modell berechnet.")
+                        .font(.headline)
+                    reconstructButton(title: "3D-Modell berechnen", prominent: true)
+                    Text("Die Berechnung läuft auf diesem Mac und dauert je nach Anzahl der Fotos einige Minuten.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
             }
 
         case .reconstructing(let progress):
@@ -115,13 +120,7 @@ struct ProjectDetailView: View {
             }
 
         case .reconstructed:
-            VStack(alignment: .leading, spacing: 10) {
-                modelReadyLabel
-                HStack {
-                    exportButton(title: "Exportieren…")
-                    reconstructButton(title: "Neu berechnen", prominent: false)
-                }
-            }
+            reconstructedControls
 
         case .exporting:
             HStack(spacing: 10) {
@@ -149,6 +148,16 @@ struct ProjectDetailView: View {
                     reconstructButton(title: modelExists ? "Neu berechnen" : "3D-Modell berechnen",
                                       prominent: !modelExists)
                 }
+            }
+        }
+    }
+
+    private var reconstructedControls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            modelReadyLabel
+            HStack {
+                exportButton(title: "Exportieren…")
+                reconstructButton(title: "Neu berechnen", prominent: false)
             }
         }
     }
@@ -223,7 +232,7 @@ struct ProjectDetailView: View {
         switch workflow.state {
         case .exported(let result):
             ExportResultView(title: "Exportierte Dateien", result: result)
-        case .reconstructed:
+        case .reconstructed, .ready:
             if let last = project.lastResult, lastResultIsCurrent(last) {
                 ExportResultView(title: "Letzter Export", result: last)
             }
