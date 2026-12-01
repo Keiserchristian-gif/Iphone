@@ -13,10 +13,14 @@ enum Fixtures {
     /// Schreibt ein ausführbares sh-Skript, das `--version` mit 0.1.0 beantwortet, sonst `stdout`
     /// ausgibt, "Fehlertext" (plus optional `extraStderrKB` KB Füllmaterial) auf stderr schreibt und
     /// mit `exitCode` endet. Der Auftragspfad (2. Argument) landet in called-with.txt neben dem Skript.
-    static func makeFakeEngine(stdout: String, exitCode: Int32, in dir: URL, extraStderrKB: Int = 0) -> URL {
+    static func makeFakeEngine(stdout: String, exitCode: Int32, in dir: URL, extraStderrKB: Int = 0, brokenVersion: Bool = false) -> URL {
         let url = dir.appendingPathComponent("scan2cad")
         var script = "#!/bin/sh\n"
-        script += "if [ \"$1\" = \"--version\" ]; then echo 0.1.0; exit 0; fi\n"
+        if brokenVersion {
+            script += "if [ \"$1\" = \"--version\" ]; then echo Traceback >&2; exit 1; fi\n"
+        } else {
+            script += "if [ \"$1\" = \"--version\" ]; then echo 0.1.0; exit 0; fi\n"
+        }
         script += "printf '%s' \"$2\" > \"$(dirname \"$0\")/called-with.txt\"\n"
         if extraStderrKB > 0 {
             script += "dd if=/dev/zero bs=1024 count=\(extraStderrKB) 2>/dev/null | tr '\\0' 'x' >&2\n"

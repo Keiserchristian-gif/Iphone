@@ -91,6 +91,17 @@ final class EngineRunnerTests: XCTestCase {
         XCTAssertEqual(v, "0.1.0")
     }
 
+    func testVersionThrowsForBrokenEngine() async throws {
+        let dir = try Fixtures.makeTempDir()
+        let fake = Fixtures.makeFakeEngine(stdout: "{}", exitCode: 0, in: dir, brokenVersion: true)
+        do {
+            _ = try await ProcessEngineRunner(executable: fake).version()
+            XCTFail("Fehler erwartet")
+        } catch ScanCoreError.engineOutputUnreadable(let detail) {
+            XCTAssertTrue(detail.contains("Traceback"))
+        }
+    }
+
     func testLargeOutputDoesNotDeadlock() async throws {
         let dir = try Fixtures.makeTempDir()
         let fake = Fixtures.makeFakeEngine(stdout: Fixtures.successJSON, exitCode: 0, in: dir, extraStderrKB: 1024)

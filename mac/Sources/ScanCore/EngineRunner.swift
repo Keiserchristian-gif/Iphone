@@ -47,7 +47,11 @@ public struct ProcessEngineRunner: EngineRunning {
 
     public func version() async throws -> String {
         let out = try await execute(arguments: ["--version"])
-        return String(decoding: out.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = String(decoding: out.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        if out.status != 0 || text.isEmpty {
+            throw ScanCoreError.engineOutputUnreadable(Self.excerpt(out.stderr))
+        }
+        return text
     }
 
     public func run(_ job: EngineJob, workDir: URL) async throws -> EngineResult {
@@ -64,14 +68,20 @@ public struct ProcessEngineRunner: EngineRunning {
         do {
             return try JSONDecoder().decode(EngineResult.self, from: out.stdout)
         } catch {
-            let text = String(decoding: out.stderr, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-            throw ScanCoreError.engineOutputUnreadable(String(text.prefix(500)))
+            throw ScanCoreError.engineOutputUnreadable(Self.excerpt(out.stderr))
         }
     }
 
     private struct Output {
         var stdout: Data
         var stderr: Data
+        var status: Int32
+    }
+
+    /// Letzte 500 Zeichen von stderr (Python-Tracebacks enden mit der eigentlichen Ursache).
+    private static func excerpt(_ data: Data) -> String {
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(text.suffix(500))
     }
 
     private func execute(arguments: [String]) async throws -> Output {
@@ -103,7 +113,7 @@ public struct ProcessEngineRunner: EngineRunning {
                 let stdout = outPipe.fileHandleForReading.readDataToEndOfFile()
                 group.wait()
                 process.waitUntilExit()
-                continuation.resume(returning: Output(stdout: stdout, stderr: box.stderr))
+                continuation.resume(returning: Output(stdout: stdout, stderr: box.stderr, status: process.terminationStatus))
             }
         }
     }
