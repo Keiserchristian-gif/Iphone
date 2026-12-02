@@ -551,7 +551,11 @@ const WT = {
   sword: { d: 1, cd: .36, sw: .2, arc: 2.3, range: 82, kb: 230, n: 'Schwert' },
   axe: { d: 1.75, cd: .66, sw: .3, arc: 3.6, range: 92, kb: 380, n: 'Axt' },
   staff: { d: .9, cd: .42, sw: .16, arc: 0, range: 380, kb: 120, n: 'Stab', shot: 620, life: .65 },
-  bow: { d: .8, cd: .4, sw: .14, arc: 0, range: 450, kb: 90, n: 'Bogen', shot: 800, life: .58 },
+  bow: { d: .8, cd: .4, sw: .14, arc: 0, range: 450, kb: 90, n: 'Kurzbogen', shot: 800, life: .58, arrow: 1, tip: 'Ausgewogen: flink und treffsicher' },
+  lbow: { d: .95, cd: .5, sw: .14, arc: 0, range: 560, kb: 110, n: 'Langbogen', shot: 980, life: .62, arrow: 1, cb: 10, tip: 'Große Reichweite, +10 % kritische Treffer' },
+  rbow: { d: .58, cd: .28, sw: .12, arc: 0, range: 400, kb: 70, n: 'Reflexbogen', shot: 820, life: .52, arrow: 1, tip: 'Sehr schnelle Schüsse, ideal für Gift' },
+  xbow: { d: 1.2, cd: .64, sw: .16, arc: 0, range: 480, kb: 200, n: 'Leichte Armbrust', shot: 1150, life: .46, arrow: 1, bolt: 1, pierce: 1, tip: 'Bolzen durchschlagen einen Gegner' },
+  hxbow: { d: 2.15, cd: 1.08, sw: .2, arc: 0, range: 520, kb: 380, n: 'Schwere Armbrust', shot: 1250, life: .46, arrow: 1, bolt: 2, pierce: 9, tip: 'Langsam, durchschlägt alle Gegner in einer Linie und stößt sie zurück' },
   dagger: { d: .64, cd: .22, sw: .1, arc: 1.9, range: 66, kb: 80, n: 'Dolche' }
 };
 const SLOTS = ['waffe', 'helm', 'ruestung', 'ring', 'beine', 'stiefel'];
@@ -560,7 +564,11 @@ const BASE = {
   sword: ['Kurzschwert', 'Langschwert', 'Klinge', 'Runenklinge'],
   axe: ['Handaxt', 'Streitaxt', 'Kriegsaxt', 'Henkersaxt'],
   staff: ['Zauberstab', 'Runenstab', 'Sturmstab', 'Sternenstab'],
-  bow: ['Kurzbogen', 'Langbogen', 'Reflexbogen', 'Runenbogen'],
+  bow: ['Kurzbogen', 'Jagdbogen', 'Kriegsbogen', 'Runenbogen'],
+  lbow: ['Eibenlangbogen', 'Jägerlangbogen', 'Elfenlangbogen', 'Sternenlangbogen'],
+  rbow: ['Hornbogen', 'Reiterbogen', 'Sturmreflexbogen', 'Drachenreflexbogen'],
+  xbow: ['Jagdarmbrust', 'Bolzenarmbrust', 'Kriegsarmbrust', 'Runenarmbrust'],
+  hxbow: ['Schwere Armbrust', 'Belagerungsarmbrust', 'Eisenarbalest', 'Runenarbalest'],
   dagger: ['Dolch', 'Stilett', 'Schattenklinge', 'Runendolch'],
   ruestung: ['Lederwams', 'Kettenhemd', 'Schuppenpanzer', 'Plattenpanzer'],
   helm: ['Lederkappe', 'Eisenhelm', 'Visierhelm', 'Kronhelm'],
@@ -790,7 +798,7 @@ const CLS = {
     { lv: 7, k: 'spalt', n: 'Erdspalter', d: 'Reißt den Boden in einer Linie auf und betäubt.', btn: 'bSpalt', cd: 10, ic: 'spalt' },
     { lv: 9, k: 'blut', n: 'Blutdurst', d: 'Jeder Treffer heilt dich ein wenig.' },
     { lv: 10, k: 'zorn', n: 'Himmelszorn', d: 'Blitze schlagen rund um dich in die Gegner ein.', btn: 'bZorn', cd: 28, ic: 'zorn' }] },
-  jaeger: { n: 'Waldläufer', role: 'Fernkämpfer', d: 'Hält Abstand und spickt Gegner mit Pfeilen. Fallen und ein Rücksprung halten sie fern.', w: ['bow'], hp: .9, dmg: 1, spd: 1.05, ic: { atk: 'j1', dash: 'dash', def: 'j6' }, defN: 'Rücksprung', defD: 'Springt nach hinten und verlangsamt nahe Gegner.', defCd: 5, un: [
+  jaeger: { n: 'Waldläufer', role: 'Fernkämpfer', d: 'Hält Abstand und spickt Gegner mit Pfeilen und Bolzen. Kurz-, Lang- und Reflexbögen, leichte und schwere Armbrüste. Fallen und ein Rücksprung halten Gegner fern.', w: ['bow', 'lbow', 'rbow', 'xbow', 'hxbow'], hp: .9, dmg: 1, spd: 1.05, ic: { atk: 'j1', dash: 'dash', def: 'j6' }, defN: 'Rücksprung', defD: 'Springt nach hinten und verlangsamt nahe Gegner.', defCd: 5, un: [
     { lv: 2, k: 'multi', n: 'Mehrfachschuss', d: 'Fünf Pfeile im Fächer.', btn: 'bWirbel', cd: 5, ic: 'j2' },
     { lv: 3, k: 'gift', n: 'Giftpfeile', d: 'Jeder Pfeil legt eine Giftlage auf, bis zu fünf. Volles Gift verdoppelt fast deinen Schaden.', ic: 'j7' },
     { lv: 4, k: 'falle', n: 'Fangeisen', d: 'Legt eine Falle. Der erste Gegner darin wird betäubt.', btn: 'bSturm', cd: 9, ic: 'j3' },
@@ -1360,8 +1368,8 @@ function tryAttack() {
   const cd = W.cd * (H.atkFin ? 1.45 : 1) * (has('schnell') ? .8 : 1);
   H.atkT = cd; H.atkDur = H.atkAnim = Math.max(W.cd < .3 ? .2 : .3, cd * .92); H.swing = W.sw; H.swingDur = W.sw; H.swingDir = -H.swingDir; H.swingHit = false;
   if (ranged) {
-    H.swingHit = true; const bow = wt === 'bow';
-    shots.push({ x: H.x + Math.cos(H.face) * 24, y: H.y + Math.sin(H.face) * 24, vx: Math.cos(H.face) * W.shot, vy: Math.sin(H.face) * W.shot, life: W.life, dmg: H.dmg, from: 'h', r: bow ? 7 : 9, col: bow ? '#ffe9b0' : R[H.eq.waffe ? H.eq.waffe.r : 0].c, tg: bow ? null : tg, arrow: bow ? 1 : 0 });
+    H.swingHit = true; const bow = !!W.arrow;
+    shots.push({ x: H.x + Math.cos(H.face) * 24, y: H.y + Math.sin(H.face) * 24, vx: Math.cos(H.face) * W.shot, vy: Math.sin(H.face) * W.shot, life: W.life, dmg: H.dmg, from: 'h', r: bow ? 7 : 9, col: bow ? '#ffe9b0' : R[H.eq.waffe ? H.eq.waffe.r : 0].c, tg: bow ? null : tg, arrow: bow ? 1 : 0, bolt: W.bolt || 0, pierce: W.pierce || 0, kb: W.kb, cb: W.cb || 0, hit: W.pierce ? [] : null });
     if (bow) sfx.bow(); else sfx.bolt();
   } else sfx.swing();
 }
@@ -2026,7 +2034,7 @@ function update(dt) {
     else if (LV && propAt(s.x, s.y, 3)) { const pp = propAt(s.x, s.y, 3); if (pp.brk && s.from === 'h') breakProp(pp); s.life = 0; ring(s.x, s.y - 16, s.col, 24, .2); burst(s.x, s.y - 16, 6, '#d8d2c4', undefined, 0, 200); if (s.from === 'e' && !tipCover) { tipCover = true; toast('Deckung: Säulen und Felsen halten Geschosse auf', 3600, '#9fd8ff', true); } }
     if (!s.arrow && parts.length < 400) parts.push({ x: s.x, y: s.y, vx: rnd(-20, 20), vy: rnd(-20, 20), life: .22, max: .22, size: 4, col: s.col });
     if (s.from === 'h') {
-      for (const e of enemies) { if (e.dead) continue; if (Math.hypot(e.x - s.x, e.y - s.y) < e.r + s.r) { if (!s.boom) { const crit = H.critNext || Math.random() * 100 < H.crit; H.critNext = false; hitEnemy(e, s.dmg * (crit ? 2 : 1) * rnd(.9, 1.1), crit, Math.atan2(s.vy, s.vx), 120); if (!e.dead) { if (s.arrow && !s.knife && has('gift')) poisonE(e, H.dmg * .32, 4); if (!s.arrow && has('brand')) dotE(e, H.dmg * .25, 3, '#ff9a4c'); if (s.knife && H.poisonT > 0) poisonE(e, H.dmg * .3, 4); } } s.life = 0; ring(s.x, s.y, s.col, 34, .25); if (!s.arrow && !s.boom) fxAdd({ n: 'fx_arcane', x: s.x, y: s.y, w: 96, max: .28, rot: rnd(0, TAU), spin: 5, s0: .5, s1: 1.15, tint: s.col }); break; } }
+      for (const e of enemies) { if (e.dead) continue; if (Math.hypot(e.x - s.x, e.y - s.y) < e.r + s.r) { if (s.hit && s.hit.includes(e)) continue; if (!s.boom) { const crit = H.critNext || Math.random() * 100 < H.crit + (s.cb || 0); H.critNext = false; hitEnemy(e, s.dmg * (crit ? 2 : 1) * rnd(.9, 1.1), crit, Math.atan2(s.vy, s.vx), s.kb || 120); if (!e.dead) { if (s.arrow && !s.knife && has('gift')) poisonE(e, H.dmg * .32 * .8 / WT[wtype()].d, 4); if (!s.arrow && has('brand')) dotE(e, H.dmg * .25, 3, '#ff9a4c'); if (s.knife && H.poisonT > 0) poisonE(e, H.dmg * .3, 4); } } if (s.hit && s.pierce > 0) { s.hit.push(e); s.pierce--; ring(s.x, s.y, s.col, 26, .2); continue; } s.life = 0; ring(s.x, s.y, s.col, 34, .25); if (!s.arrow && !s.boom) fxAdd({ n: 'fx_arcane', x: s.x, y: s.y, w: 96, max: .28, rot: rnd(0, TAU), spin: 5, s0: .5, s1: 1.15, tint: s.col }); break; } }
       if (s.boom && s.life <= 0 && !s.done) { s.done = 1; boomShot(s); }
     }
     else if (!H.dead && Math.hypot(H.x - s.x, H.y - s.y) < H.r + s.r) { hurtHero(s.dmg, Math.atan2(s.vy, s.vx), { src: s.src, slow: s.slow || 0 }); s.life = 0; if (s.arrow) sfx.arrow && sfx.arrow(); }
@@ -2076,7 +2084,7 @@ const PDEF = {
 };
 const TORCH = { t_torch: [20, 8, 80], t_torchb: [30, 14, 74], t_banner: [44, 14, 0] };   // Breite, Abstand zum Boden, Höhe der Flamme
 const WALL = [];
-const IMGS = ['n_pillar', 'n_stump', 'n_crate', 'n_statue', 'n_boulder', 'fx_boom', 'fx_frost', 'fx_arcane', 'fx_meteor', 'fx_poison', 'fx_light', 'fx_shock', 'fx_shadow', 'w_bow0', 'w_bow1', 'w_bow2', 'w_bow3', 'w_dagger0', 'w_dagger1', 'w_dagger2', 'w_dagger3', 'w_club', 'w_nstaff', 'w_cleaver', 'w_bow', 'trap0', 'trap1', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_ruestung', 'i_helm', 'i_ring', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure', 't_torch', 't_torchb', 't_banner']);
+const IMGS = ['n_pillar', 'n_stump', 'n_crate', 'n_statue', 'n_boulder', 'fx_boom', 'fx_frost', 'fx_arcane', 'fx_meteor', 'fx_poison', 'fx_light', 'fx_shock', 'fx_shadow', 'w_bow0', 'w_bow1', 'w_bow2', 'w_bow3', 'w_dagger0', 'w_dagger1', 'w_dagger2', 'w_dagger3', 'w_club', 'w_nstaff', 'w_cleaver', 'w_bow', 'w_xbow0', 'w_xbow1', 'w_xbow2', 'w_xbow3', 'w_hxbow0', 'w_hxbow1', 'w_hxbow2', 'w_hxbow3', 'trap0', 'trap1', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_ruestung', 'i_helm', 'i_ring', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure', 't_torch', 't_torchb', 't_banner']);
 let assetsReady = false, dirtDecal = null;
 /* lädt ein Bild; schlägt das fehl (Funkloch, Speicherwechsel), wird es noch dreimal versucht */
 function loadImg(src) { const u = ver(src); return new Promise(res => { let n = 0; const go = () => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { if (++n > 3) res(null); else setTimeout(go, [0, 500, 1500, 3500][n]); }; i.src = u; }; go(); }); }
@@ -2095,8 +2103,9 @@ const AFB = { atk2: 'atk', slam: 'atk', cast: 'atk', spin: 'atk', leap: 'run', r
 const HB = {};
 let lookB = null, HHS = null, figKNow = 0;
 const tierOf = it => it ? '' + it.r : 'n';
-const WLEN = { sword: 1.2, axe: 1.22, staff: 1.55, bow: 1.25, dagger: .55 }, WGRIP = { sword: .1, axe: .2, staff: .36, bow: .5, dagger: .2 };
-const wname = it => 'w_' + it.type + Math.min(3, (it.ilvl / 6) | 0);
+const WLEN = { sword: 1.2, axe: 1.22, staff: 1.55, bow: 1.25, lbow: 1.6, rbow: 1.02, xbow: .62, hxbow: .72, dagger: .55 }, WGRIP = { sword: .1, axe: .2, staff: .36, bow: .5, lbow: .5, rbow: .5, xbow: .5, hxbow: .5, dagger: .2 };
+Object.assign(LAY.w, { w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52] });
+const wname = it => 'w_' + (it.type === 'lbow' || it.type === 'rbow' ? 'bow' : it.type) + Math.min(3, (it.ilvl / 6) | 0);
 /* Unterhalb von „Ultra“ reichen kleinere Figuren: sie werden beim Laden verkleinert und brauchen dann weniger als die Hälfte des Speichers. */
 const figK = () => opt.gfx >= 3 ? 1 : .66;
 function fit(img, k, sx, sy, sw, sh) {
@@ -2475,7 +2484,7 @@ function render() {
     for (const c of corpses) { if (c.t > 3.2) continue; const w = KIND[c.kind].w; fo.push({ key: c, spr: base3(c.spr), an: 'die', u: clamp(c.t / .6, 0, 1), loop: 0, x: c.x, y: c.y, face: c.face, sc: c.sc, wtype: '', tint: SPRV[c.spr] ? SPRV[c.spr][1] : '' }); }
     R3D.frame({ W, H: Hh, S, cx: cam.x, cy: cam.y, sx, sy, gfx: opt.gfx, dt: frameDt, paused, hero: { x: H.x, y: H.y, face: H.face, an: hs[0], u: hs[1], loop: hs[2], cls: H.cls, wtype: wtype(), alpha: H.dead && H.deadT > 4 ? 0 : 1 }, foes: fo });
   }
-  for (const s of shots) { if (s.arrow) { const a = Math.atan2(s.vy, s.vx); ctx.strokeStyle = '#3a2a18'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(s.x - Math.cos(a) * 26, s.y - 24 - Math.sin(a) * 26); ctx.lineTo(s.x, s.y - 24); ctx.stroke(); ctx.strokeStyle = s.col; ctx.lineWidth = 1.5; ctx.stroke(); circ(s.x, s.y - 24, 2.5, '#d8dde6'); continue; } glow(s.x, s.y - 20, s.r * 3.2, s.col, .8); circ(s.x, s.y - 20, s.r * .8, s.col); circ(s.x, s.y - 20, s.r * .4, '#ffffff'); }
+  for (const s of shots) { if (s.arrow) { const a = Math.atan2(s.vy, s.vx), al = s.bolt ? 17 : 26; ctx.strokeStyle = '#3a2a18'; ctx.lineWidth = s.bolt ? 3 + s.bolt * 1.5 : 3; ctx.beginPath(); ctx.moveTo(s.x - Math.cos(a) * al, s.y - 24 - Math.sin(a) * al); ctx.lineTo(s.x, s.y - 24); ctx.stroke(); ctx.strokeStyle = s.col; ctx.lineWidth = 1.5; ctx.stroke(); circ(s.x, s.y - 24, 2.5, '#d8dde6'); continue; } glow(s.x, s.y - 20, s.r * 3.2, s.col, .8); circ(s.x, s.y - 20, s.r * .8, s.col); circ(s.x, s.y - 20, s.r * .4, '#ffffff'); }
   if (beams.length) drawBeams();
   for (const p of parts) {
     const t = p.life / p.max;
@@ -2608,7 +2617,7 @@ function drawInv() {
   { const si = setInfo(); if (si.n) h += '<div class="setline" data-id="' + SETSL.map(k => H.eq[k]).find(i => i && i.set === H.cls).id + '"><b>' + SETS[H.cls].n + ' ' + ROM[si.t] + '</b> ' + si.n + ' / 4 angelegt' + (si.n >= 4 ? ' · beide Boni aktiv' : si.n >= 2 ? ' · Bonus für 2 Teile aktiv' : ' · ab 2 Teilen gibt es einen Bonus') + '</div>'; }
   if (sel) {
     const s = itemStats(sel), eqd = H.eq[sel.slot] === sel, cur = itemStats(H.eq[sel.slot]), d = s.score - cur.score, li = [];
-    if (s.dmg) li.push('Schaden ' + s.dmg + ' · ' + WT[sel.type].n); if (s.hp) li.push('+' + s.hp + ' Leben'); if (s.crit) li.push('+' + s.crit + ' % Krit'); if (s.pct) li.push('+' + s.pct + ' % Schaden'); if (s.tempo && sel.slot === 'stiefel') li.push('+' + (s.tempo - sel.aff.reduce((a, q) => a + (q.k === 'tempo' ? q.v : 0), 0)) + ' % Tempo');
+    if (s.dmg) li.push('Schaden ' + s.dmg + ' · ' + WT[sel.type].n); if (sel.type && WT[sel.type].tip) li.push(WT[sel.type].tip); if (s.hp) li.push('+' + s.hp + ' Leben'); if (s.crit) li.push('+' + s.crit + ' % Krit'); if (s.pct) li.push('+' + s.pct + ' % Schaden'); if (s.tempo && sel.slot === 'stiefel') li.push('+' + (s.tempo - sel.aff.reduce((a, q) => a + (q.k === 'tempo' ? q.v : 0), 0)) + ' % Tempo');
     for (const a of sel.aff) li.push('+' + a.v + ' % ' + AFF[a.k].l);
     h += '<div id="detail" style="--rc:' + rcol(sel) + '"><div class="dh"><div class="slot">' + icon(sel) + '</div><div><h3>' + sel.name + (sel.plus ? ' +' + sel.plus : '') + '</h3><div class="sub"><span class="chip rc">' + rname(sel) + '</span><span class="chip">' + SLOTN[sel.slot] + '</span><span class="chip">Stufe ' + sel.ilvl + '</span><span class="chip gold">Kraft ' + s.score + '</span></div></div></div><ul>' + li.map(x => '<li>' + x + '</li>').join('') + '</ul>';
     if (sel.set) h += setHtml(sel);

@@ -77,6 +77,8 @@ function weapon(type) {
   if (type === 'axe') { add(new THREE.CylinderGeometry(.022, .026, 1.0, 6), wood, 0, .38); add(new THREE.BoxGeometry(.24, .22, .02), steel, .12, .76); }
   else if (type === 'staff') { add(new THREE.CylinderGeometry(.022, .028, 1.7, 6), wood, 0, .5); add(new THREE.SphereGeometry(.09, 10, 8), orb, 0, 1.4); }
   else if (type === 'bow') { const t = add(new THREE.TorusGeometry(.5, .02, 5, 14, Math.PI), wood, 0, .1); t.rotation.z = -Math.PI / 2; }
+  else if (type === 'lbow' || type === 'rbow') { const r = type === 'lbow' ? .66 : .4, t = add(new THREE.TorusGeometry(r, .02, 5, 14, Math.PI), wood, 0, .1); t.rotation.z = -Math.PI / 2; }
+  else if (type === 'xbow' || type === 'hxbow') { const k = type === 'hxbow' ? 1.25 : 1; add(new THREE.BoxGeometry(.05 * k, .1 * k, .62 * k), wood, 0, .02, .12 * k); const t = add(new THREE.TorusGeometry(.3 * k, .022 * k, 5, 12, Math.PI * .8), type === 'hxbow' ? steel : wood, 0, .04, .38 * k); t.rotation.x = Math.PI / 2; t.rotation.z = Math.PI * .1; }
   else if (type === 'dagger') { add(new THREE.BoxGeometry(.045, .38, .012), steel, 0, .26); add(new THREE.BoxGeometry(.14, .03, .03), gold, 0, .06); }
   else { add(new THREE.BoxGeometry(.07, 1.0, .016), steel, 0, .6); add(new THREE.BoxGeometry(.3, .045, .045), gold, 0, .09); add(new THREE.CylinderGeometry(.022, .022, .22, 6), wood, 0, -.03); }
   return g;
