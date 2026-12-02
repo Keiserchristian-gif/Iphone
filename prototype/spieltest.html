@@ -233,6 +233,9 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .slot.empty, .slot.ph { border: 1px dashed rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .025); box-shadow: none; }
 .slot.ph { cursor: default; }
 .slot.sel { outline: 2px solid #f0d9a8; outline-offset: 2px; }
+.grid.safe { padding: 8px; border-radius: 16px; background: rgba(242, 201, 76, .06); border: 1px solid rgba(242, 201, 76, .22); }
+.slot .lock { position: absolute; bottom: 3px; right: 4px; width: 11px; height: 9px; border-radius: 2px; background: #f2c94c; }
+.slot .lock::before { content: ''; position: absolute; left: 2px; top: -6px; width: 5px; height: 6px; border: 1.5px solid #f2c94c; border-bottom: 0; border-radius: 4px 4px 0 0; }
 .slot .up { top: 3px; right: 5px; width: 16px; height: 16px; border-radius: 50%; background: #6fd15a; color: #06210b; font-size: 9px; line-height: 16px; text-align: center; }
 #detail { border-radius: 18px; padding: 14px; gap: 10px; border: 1px solid color-mix(in srgb, var(--rc, #555) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--rc, #333) 17%, #15161c), #13141a 62%); box-shadow: 0 10px 28px rgba(0, 0, 0, .45); }
 #detail .dh { display: flex; align-items: center; gap: 12px; }
@@ -595,6 +598,7 @@ const SETS = {
   daemon: { n: 'Aschenschwinge', b2: f => 'Seelenernte heilt ' + Math.round(100 * f) + ' % mehr, +' + Math.round(6 * f) + ' % kritische Treffer', b4: f => 'Dämonengestalt hält ' + Math.round(4 * f) + ' Sekunden länger, Fähigkeiten laden 20 % schneller',
     a2: (B, f) => { B.soul += f; B.crit += Math.round(6 * f); }, a4: (B, f) => { B.form = 4 * f; B.cdr *= .8; } }
 };
+const ilv = it => it.set && it.set === H.cls ? Math.max(it.ilvl, H.lv) : it.ilvl;   // Set-Teile wachsen mit der Stufe des Helden mit
 const setTier = il => clamp(1 + ((il - 1) / 16 | 0), 1, 4);
 const rcol = it => it.set ? SETC : R[it.r].c, rname = it => it.set ? 'Set ' + SETS[it.set].n + ' ' + ROM[it.st] : R[it.r].n;
 function setInfo() {
@@ -705,7 +709,7 @@ const levelAt = () => LV ? ELV : 1, foeLv = d => Math.max(d.lv, H.lv - 2);
 const KEY = 'runenmark-spieltest-v1';
 let uid = 1;
 const DASH_T = .3;
-const H = { rageN: 0, rageT: 0, cryT: 0, trotzT: 0, formT: 0, formTick: 0, veilT: 0, sb: { n: 0, t: 1, hp: 0, cdr: 1, rage: 0, psn: 1, psnHit: 0, crit: 0, critx: 0, back: 0, backHeal: 0, bar: 0, soul: 1, form: 0 }, cls: 'ritter', defCd: 0, hideT: 0, ambT: 0, poisonT: 0, barCd: 0, critNext: false, blocking: false, blockT0: -9, blockFx: 0, kvx: 0, kvy: 0, slowT: 0, hitT: 0, dots: [], pots: 3, potT: 0, deadT: 0, x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
+const H = { rageN: 0, rageT: 0, cryT: 0, trotzT: 0, formT: 0, formTick: 0, veilT: 0, sb: { n: 0, t: 1, hp: 0, cdr: 1, rage: 0, psn: 1, psnHit: 0, crit: 0, critx: 0, back: 0, backHeal: 0, bar: 0, soul: 1, form: 0 }, cls: 'ritter', defCd: 0, hideT: 0, ambT: 0, poisonT: 0, barCd: 0, critNext: false, blocking: false, blockT0: -9, blockFx: 0, kvx: 0, kvy: 0, slowT: 0, hitT: 0, dots: [], pots: 3, potT: 0, deadT: 0, x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, bag: [], stash: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [], fzones = [], beams = [], htraps = [];
 let quietHit = false, chars = {}, clsChosen = false;
 let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
@@ -736,7 +740,7 @@ function makeItem(ilvl, minR, bonus, slot, cap) {
   return it;
 }
 function makeSetItem(ilvl, slot) {
-  const t = setTier(ilvl), mine = [...H.bag, ...SLOTS.map(k => H.eq[k])].filter(i => i && i.set === H.cls && i.st >= t);
+  const t = setTier(ilvl), mine = [...H.bag, ...H.stash, ...SLOTS.map(k => H.eq[k])].filter(i => i && i.set === H.cls && i.st >= t);
   if (!slot) { const miss = SETSL.filter(k => !mine.some(i => i.slot === k)); slot = pick(miss.length ? miss : SETSL); }
   const it = makeItem(ilvl, 3, 0, slot, 3); it.r = t >= 3 ? 4 : 3; it.set = H.cls; it.st = t;
   if (it.r >= 4 && it.aff.length < 2) { const k = pick(Object.keys(AFF).filter(k => !it.aff.some(a => a.k === k))); it.aff.push({ k, v: k === 'tempo' ? 12 : k === 'leech' ? 6 : 22 }); }
@@ -758,7 +762,7 @@ const cmpHtml = it => { const l = cmpList(it); return l.length ? '<span class="d
 function itemStats(it) {
   const s = { dmg: 0, hp: 0, crit: 0, pct: 0, tempo: 0, leech: 0, luck: 0, score: 0 };
   if (!it) return s;
-  const m = R[it.r].m * (1 + .1 * it.plus), L = it.ilvl;
+  const m = R[it.r].m * (1 + .1 * it.plus), L = ilv(it);
   if (it.slot === 'waffe') s.dmg = Math.round((6 + 3 * L) * m * WT[it.type].d);
   if (it.slot === 'ruestung') s.hp = Math.round((24 + 9 * L) * m);
   if (it.slot === 'helm') { s.hp = Math.round((10 + 4 * L) * m); s.crit = Math.round((3 + .25 * L) * Math.sqrt(m)); }
@@ -787,7 +791,7 @@ const XPK = 30, XPE = 1.72, xpNeed = lv => Math.round(XPK * Math.pow(lv, XPE) + 
 function isUpgrade(it) {
   const c = H.eq[it.slot], a = itemStats(it).score, b = itemStats(c).score, sA = it.set === H.cls, sC = !!c && c.set === H.cls;
   if (sA && !sC) return a >= b * .8;
-  if (sC && !sA) return a > b * 1.3;
+  if (sC && !sA) { const n = setInfo().n; return a > b * (n === 2 || n === 4 ? 1.8 : 1.3); }
   if (sA && sC && it.st !== c.st) return it.st > c.st ? a >= b * .8 : a > b * 1.3;
   return a > b;
 }
@@ -962,21 +966,22 @@ function takeItem(it) {
   if (it.set) { shake = Math.max(shake, 10); banner('Set-Teil!', it.name); burst(H.x, H.y, 40, SETC, undefined, 0, 420); }
   else if (it.r >= 4) { shake = Math.max(shake, 10); banner(R[it.r].n + '!', it.name); burst(H.x, H.y, 40, R[it.r].c, undefined, 0, 420); }
   if (isUpgrade(it)) {
-    const el = toast('<i class="gem"></i><span class="tn">' + it.name + '<small>' + rname(it) + ' · Stufe ' + it.ilvl + ' · besser als angelegt</small>' + cmpHtml(it) + '</span><button type="button">Anlegen</button>', 11000, rcol(it));
+    const el = toast('<i class="gem"></i><span class="tn">' + it.name + '<small>' + rname(it) + ' · Stufe ' + ilv(it) + ' · besser als angelegt</small>' + cmpHtml(it) + '</span><button type="button">Anlegen</button>', 11000, rcol(it));
     el.querySelector('button').addEventListener('click', () => { equip(it); el.remove(); });
-  } else if (it.r >= 2) toast('<i class="gem"></i><span class="tn">' + it.name + '<small>' + rname(it) + ' · Stufe ' + it.ilvl + '</small></span>', 2600, rcol(it));
+  } else if (it.r >= 2) toast('<i class="gem"></i><span class="tn">' + it.name + '<small>' + rname(it) + ' · Stufe ' + ilv(it) + '</small></span>', 2600, rcol(it));
   if (H.bag.length > 24) {
     let wi = 0, ws = 1e9; H.bag.forEach((b, i) => { const s = itemStats(b).score; if (!isUpgrade(b) && b.set !== H.cls && s < ws) { ws = s; wi = i; } });
     const out = H.bag.splice(wi, 1)[0]; H.gold += sellValue(out);
   }
   hudDirty = true; save();
 }
+const SAFE = 16;   // Plätze in der sicheren Tasche
 const sellValue = it => Math.max(1, Math.round(itemStats(it).score * .6));
 const upCost = it => Math.round(itemStats(it).score * 1.4 * (it.plus + 1));
 function equip(it) {
-  const i = H.bag.indexOf(it); if (i < 0) return;
+  const i = H.bag.indexOf(it), j = H.stash.indexOf(it); if (i < 0 && j < 0) return;
   const up = isUpgrade(it), before = H.power;
-  H.bag.splice(i, 1); if (H.eq[it.slot]) H.bag.push(H.eq[it.slot]); H.eq[it.slot] = it;
+  if (i >= 0) H.bag.splice(i, 1); else H.stash.splice(j, 1); if (H.eq[it.slot]) H.bag.push(H.eq[it.slot]); H.eq[it.slot] = it;
   const hpPct = H.hp / H.maxHp; recalc(); H.hp = Math.max(1, Math.round(H.maxHp * hpPct)); wantLook();
   sfx.equip(); ring(H.x, H.y, rcol(it), 90, .5); burst(H.x, H.y, 18, rcol(it), undefined, 0, 300);
   const d = H.power - before; if (d) num(H.x, H.y - 34, (d > 0 ? '+' : '') + d + ' Kraft', d > 0 ? '#7dff8f' : '#ff9a9a', 17);
@@ -1145,18 +1150,18 @@ function kill(e) {
   if (K.corpse !== false) corpses.push({ x: e.x, y: e.y, face: e.face, t: 0, sc: (K.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, spr: e.spr, kind: e.kind });
   gainXp(xpFor(e));
   if (has('seele') && !H.dead) { const hl = Math.round(H.maxHp * .03 * H.sb.soul); H.hp = Math.min(H.maxHp, H.hp + hl); burst(e.x, e.y - 24, 9, '#7dffa0', Math.atan2(H.y - e.y, H.x - e.x), .5, 320); glow(H.x, H.y - 30, 40, '#7dffa0', .5); hudDirty = true; }
-  const val = Math.round((2 + e.lv * 1.5) * (isBoss ? 3 : 1));
+  const val = Math.round((2 + e.lv * 1.5) * (isBoss ? 3 : 1) * 1.25);
   if (!e.minion) { const coins = isBoss ? 14 : e.elite ? 5 : (Math.random() < .6 ? 1 : 0) + (Math.random() < .25 ? 1 : 0); for (let i = 0; i < coins; i++) dropGold(e.x, e.y, val); }
   if (isBoss) {
     /* nur Endbosse können Legendäres und Mythisches fallen lassen */
-    dropItem(e.x, e.y, bossItem(e.lv + 2, tier)); dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .5)); if (Math.random() < .6) dropItem(e.x, e.y, makeSetItem(e.lv + 2));
+    dropItem(e.x, e.y, bossItem(e.lv + 2, tier)); if (Math.random() < .35) dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .5)); if (Math.random() < .45) dropItem(e.x, e.y, makeSetItem(e.lv + 2));
     $('bossbar').hidden = true; shake = 18; LV.lock = null; sfx.bossdie();
     burst(e.x, e.y, 80, '#e8e0c8', undefined, 0, 520); ring(e.x, e.y, '#f2b632', 260, .9); fxAdd({ n: 'fx_boom', x: e.x, y: e.y - 30, w: 430, max: .7, a: .9, rot: rnd(0, TAU), s0: .3, s1: 1.1, pw: 1.3 }); fxAdd({ n: 'fx_light', x: e.x, y: e.y + 10, w: 260, max: 1.4, py: .97, s0: .9, s1: 1.2 });
   } else if (!e.minion) {
-    if (K.ai === 'flee') { if (Math.random() < .3) dropItem(e.x, e.y, makeSetItem(e.lv + 2)); dropItem(e.x, e.y, luckyItem(e.lv + 2, 2, .08)); dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .6)); dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .6)); for (let i = 0; i < 14; i++) dropGold(e.x, e.y, val * 2); banner('Beutedieb gefasst', 'Fette Beute'); ring(e.x, e.y, '#f2c94c', 220, .8); shake = Math.max(shake, 12); }
-    else if (e.mini) { if (Math.random() < .2) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); dropItem(e.x, e.y, luckyItem(e.lv + 1, 2, .03)); for (let i = 0; i < 6; i++) dropGold(e.x, e.y, val * 2); banner(e.name, 'besiegt'); shake = Math.max(shake, 14); ring(e.x, e.y, '#f2b632', 200, .7); }
-    else if (e.elite) { if (Math.random() < .6) dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .5)); if (Math.random() < .025) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); }
-    else if (Math.random() < .13 + H.luck / 400) dropItem(e.x, e.y, luckyItem(e.lv + (Math.random() < .3 ? 1 : 0), 0, .003, Math.min(.4, tier * .05)));
+    if (K.ai === 'flee') { if (Math.random() < .3) dropItem(e.x, e.y, makeSetItem(e.lv + 2)); dropItem(e.x, e.y, luckyItem(e.lv + 2, 2, .08)); if (Math.random() < .5) dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .6)); for (let i = 0; i < 14; i++) dropGold(e.x, e.y, val * 2); banner('Beutedieb gefasst', 'Fette Beute'); ring(e.x, e.y, '#f2c94c', 220, .8); shake = Math.max(shake, 12); }
+    else if (e.mini) { if (Math.random() < .15) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); if (Math.random() < .6) dropItem(e.x, e.y, luckyItem(e.lv + 1, 2, .03)); for (let i = 0; i < 6; i++) dropGold(e.x, e.y, val * 2); banner(e.name, 'besiegt'); shake = Math.max(shake, 14); ring(e.x, e.y, '#f2b632', 200, .7); }
+    else if (e.elite) { if (Math.random() < .25) dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .5)); if (Math.random() < .02) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); }
+    else if (Math.random() < .045 + H.luck / 1000) dropItem(e.x, e.y, luckyItem(e.lv + (Math.random() < .3 ? 1 : 0), 1, .003, Math.min(.5, .1 + tier * .05)));
     if (Math.random() < (e.elite ? .5 : .07)) dropOrb(e.x, e.y);
     if (e.elite && LV && H.pots < 3 && Math.random() < .35) { H.pots++; num(e.x, e.y - 50, '+1 Heiltrank', '#ff8a8a', 15); hudDirty = true; }
   }
@@ -1918,7 +1923,7 @@ function breakProp(p) {
   const q = Math.random(), L = ELV, val = Math.round(2 + L * 1.5);
   if (q < .5) for (let k = 0; k < 1 + ((Math.random() * 3) | 0); k++) dropGold(p.x, p.y, val);
   else if (q < .58) dropOrb(p.x, p.y);
-  else if (q < .62) dropItem(p.x, p.y, luckyItem(L, 0, .01, .2));
+  else if (q < .595) dropItem(p.x, p.y, luckyItem(L, 1, .01, .2));
   else if (q < .66 && H.pots < 3) { H.pots++; num(p.x, p.y - 40, '+1 Heiltrank', '#ff8a8a', 15); hudDirty = true; }
 }
 function breakNear(x, y, r) { if (!LV) return; for (const p of LV.props.slice()) if (p.brk && Math.hypot(p.x - x, p.y - 14 - y) < r + 26) breakProp(p); }
@@ -2683,7 +2688,7 @@ function hud() {
   if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + '</small>' + (LV.done ? 'Geschafft' : LV.explore ? exploreText() : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
   const ups = H.bag.filter(isUpgrade).length, b = $('bagn'); b.hidden = !(ups || H.tp); b.textContent = ups || '+';
 }
-const icon = it => '<img src="assets/i_' + (it.type || it.slot) + '.webp" alt=""><span class="il">Lv ' + it.ilvl + '</span>';
+const icon = it => '<img src="assets/i_' + (it.type || it.slot) + '.webp" alt=""><span class="il">Lv ' + ilv(it) + '</span>';
 let sel = null, confirmReset = false, invTab = 'eq';
 function openMenu(tab) { if (!started || H.dead || !$('result').hidden || !$('intro').hidden) return; paused = true; sel = null; confirmReset = false; invTab = tab; sfx.open(); $('levels').hidden = true; $('inv').hidden = false; $('inv').scrollTop = 0; drawInv(); }
 function openInv() { openMenu(H.tp > 0 && !H.bag.some(isUpgrade) ? 'held' : 'eq'); }
@@ -2706,10 +2711,10 @@ function drawInv() {
     const s = itemStats(sel), eqd = H.eq[sel.slot] === sel, cur = itemStats(H.eq[sel.slot]), d = s.score - cur.score, li = [];
     if (s.dmg) li.push('Schaden ' + s.dmg + ' · ' + WT[sel.type].n); if (sel.type && WT[sel.type].tip) li.push(WT[sel.type].tip); if (s.hp) li.push('+' + s.hp + ' Leben'); if (s.crit) li.push('+' + s.crit + ' % Krit'); if (s.pct) li.push('+' + s.pct + ' % Schaden'); if (s.tempo && sel.slot === 'stiefel') li.push('+' + (s.tempo - sel.aff.reduce((a, q) => a + (q.k === 'tempo' ? q.v : 0), 0)) + ' % Tempo');
     for (const a of sel.aff) li.push('+' + a.v + ' % ' + AFF[a.k].l);
-    h += '<div id="detail" style="--rc:' + rcol(sel) + '"><div class="dh"><div class="slot">' + icon(sel) + '</div><div><h3>' + sel.name + (sel.plus ? ' +' + sel.plus : '') + '</h3><div class="sub"><span class="chip rc">' + rname(sel) + '</span><span class="chip">' + SLOTN[sel.slot] + '</span><span class="chip">Stufe ' + sel.ilvl + '</span><span class="chip gold">Kraft ' + s.score + '</span></div></div></div><ul>' + li.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+    h += '<div id="detail" style="--rc:' + rcol(sel) + '"><div class="dh"><div class="slot">' + icon(sel) + '</div><div><h3>' + sel.name + (sel.plus ? ' +' + sel.plus : '') + '</h3><div class="sub"><span class="chip rc">' + rname(sel) + '</span><span class="chip">' + SLOTN[sel.slot] + '</span><span class="chip">Stufe ' + ilv(sel) + '</span><span class="chip gold">Kraft ' + s.score + '</span></div></div></div><ul>' + li.map(x => '<li>' + x + '</li>').join('') + '</ul>';
     if (sel.set) h += setHtml(sel);
     if (eqd) { const c = upCost(sel); h += '<div class="btns"><button class="btn go" type="button" data-a="up"' + (H.gold < c ? ' disabled' : '') + '>Verbessern · ' + c + ' Gold</button></div>'; }
-    else h += '<div class="cmp ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : '') + '">' + (d > 0 ? '▲ +' + d : d < 0 ? '▼ ' + d : '±0') + ' Kraft gegenüber angelegt</div>' + cmpHtml(sel) + '<div class="btns"><button class="btn go" type="button" data-a="eq">Anlegen</button><button class="btn" type="button" data-a="sell">Verkaufen · ' + sellValue(sel) + ' Gold</button></div>';
+    else h += '<div class="cmp ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : '') + '">' + (d > 0 ? '▲ +' + d : d < 0 ? '▼ ' + d : '±0') + ' Kraft gegenüber angelegt</div>' + cmpHtml(sel) + '<div class="btns"><button class="btn go" type="button" data-a="eq">Anlegen</button>' + (H.stash.includes(sel) ? '<button class="btn" type="button" data-a="unsafe"' + (H.bag.length >= 24 ? ' disabled' : '') + '>In die Tasche</button>' : '<button class="btn" type="button" data-a="safe"' + (H.stash.length >= SAFE ? ' disabled' : '') + '>In die sichere Tasche</button><button class="btn" type="button" data-a="sell">Verkaufen · ' + sellValue(sel) + ' Gold</button>') + '</div>';
     h += '</div>';
   }
   h += '<span class="lbl">Tasche · ' + H.bag.length + ' / 24</span>';
@@ -2717,6 +2722,8 @@ function drawInv() {
   if (!H.bag.length) h += '<p class="hint">Noch leer. Besiegte Gegner, Bosse und Schatztruhen lassen Beute fallen, grün markierte Teile sind besser als das, was du trägst.</p>';
   const junk = H.bag.filter(it => !isUpgrade(it) && it.set !== H.cls);
   h += '<div class="btns"><button class="btn" type="button" data-a="junk"' + (junk.length ? '' : ' disabled') + '>Schwächeres verkaufen · ' + junk.reduce((a, it) => a + sellValue(it), 0) + ' Gold</button></div>';
+  h += '<span class="lbl">Sichere Tasche · ' + H.stash.length + ' / ' + SAFE + '</span><div class="grid bag safe">'; for (const it of H.stash.slice().sort((a, b) => itemStats(b).score - itemStats(a).score)) h += '<button type="button" class="slot' + (sel === it ? ' sel' : '') + '" style="--rc:' + rcol(it) + '" data-id="' + it.id + '">' + icon(it) + (isUpgrade(it) ? '<span class="up">▲</span>' : '') + '<span class="lock"></span></button>'; for (let k = H.stash.length; k < SAFE; k++) h += '<div class="slot ph"></div>'; h += '</div>';
+  if (!H.stash.length) h += '<p class="hint">Lege hier Waffen und Set-Teile ab, die du behalten willst. Was in der sicheren Tasche liegt, wird nie verkauft, auch nicht mit „Schwächeres verkaufen“.</p>';
   h += '<p class="hint"><b>Lv</b> auf dem Symbol ist die Stufe des Gegenstands, der grüne Pfeil heißt: besser als angelegt. Seltenheit, aufsteigend: ' + R.map(r => '<b style="color:' + r.c + '">' + r.n + '</b>').join(' · ') + '</p>';
   W.innerHTML = h + '</div>' + foot;
 }
@@ -2724,11 +2731,11 @@ function drawInv() {
 function setHtml(it) {
   const S = SETS[it.set];
   if (it.set !== H.cls) return '<div class="setb"><b>Set ' + S.n + '</b><small>Gehört zum Set der Klasse ' + CLS[it.set].n + ' und wirkt nur für sie.</small></div>';
-  const si = setInfo(), f = SETF[si.n ? si.t : it.st], own = [...H.bag, ...SLOTS.map(k => H.eq[k])].filter(i => i && i.set === H.cls);
+  const si = setInfo(), f = SETF[si.n ? si.t : it.st], own = [...H.bag, ...H.stash, ...SLOTS.map(k => H.eq[k])].filter(i => i && i.set === H.cls);
   let h = '<div class="setb"><b>Set ' + S.n + '</b><div class="setp">';
-  for (const k of SETSL) { const e = H.eq[k] && H.eq[k].set === H.cls ? H.eq[k] : null, b = !e && own.find(i => i.slot === k); h += '<span class="' + (e ? 'on' : b ? 'got' : '') + '">' + SETP[k] + (e ? ' ' + ROM[e.st] + ' ✓' : b ? ' ' + ROM[b.st] + ' · Tasche' : ' · fehlt') + '</span>'; }
+  for (const k of SETSL) { const e = H.eq[k] && H.eq[k].set === H.cls ? H.eq[k] : null, b = !e && own.find(i => i.slot === k); h += '<span class="' + (e ? 'on' : b ? 'got' : '') + '">' + SETP[k] + (e ? ' ' + ROM[e.st] + ' ✓' : b ? ' ' + ROM[b.st] + (H.stash.includes(b) ? ' · sicher' : ' · Tasche') : ' · fehlt') + '</span>'; }
   h += '</div><div class="setbn' + (si.n >= 2 ? ' on' : '') + '"><em>2 Teile</em>' + S.b2(f) + '</div><div class="setbn' + (si.n >= 4 ? ' on' : '') + '"><em>4 Teile</em>' + S.b4(f) + '</div>';
-  return h + '<small>Höhere Set-Stufen (I bis IV) verstärken die Boni. Es zählt die niedrigste angelegte Stufe.</small></div>';
+  return h + '<small>Set-Teile wachsen mit deiner Stufe mit und bleiben so lange stark. Höhere Set-Stufen (I bis IV) verstärken die Boni, es zählt die niedrigste angelegte Stufe.</small></div>';
 }
 function dngHtml() {
   let h = '';
@@ -2767,7 +2774,7 @@ function heldHtml() {
 $('inv').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; sfx.click();
   if (b.classList.contains('lvc')) { if (!b.disabled) enterLevel(+b.dataset.i); return; }
-  if (b.dataset.id) { const id = +b.dataset.id; sel = H.bag.find(i => i.id === id) || SLOTS.map(k => H.eq[k]).find(i => i && i.id === id) || null; confirmReset = false; drawInv(); const dt = $('detail'); if (dt) dt.scrollIntoView({ block: 'nearest' }); return; }
+  if (b.dataset.id) { const id = +b.dataset.id; sel = H.bag.find(i => i.id === id) || H.stash.find(i => i.id === id) || SLOTS.map(k => H.eq[k]).find(i => i && i.id === id) || null; confirmReset = false; drawInv(); const dt = $('detail'); if (dt) dt.scrollIntoView({ block: 'nearest' }); return; }
   const a = b.dataset.a;
   if (a === 'close') return closeInv();
   if (a === 'tab') { invTab = b.dataset.k; sel = null; confirmReset = false; }
@@ -2775,6 +2782,8 @@ $('inv').addEventListener('click', ev => {
   if (a === 'tog') { opt[b.dataset.k] = !opt[b.dataset.k]; applyOpt(); }
   if (a === 'tal' && H.tp > 0) { const k = b.dataset.k, pct = H.hp / H.maxHp; H.tp--; H.tal[k]++; recalc(); H.hp = Math.max(1, Math.round(H.maxHp * pct)); sfx.equip(); }
   if (a === 'eq' && sel) { const it = sel; equip(it); sel = it; }
+  if (a === 'safe' && sel) { const i = H.bag.indexOf(sel); if (i >= 0 && H.stash.length < SAFE) { H.bag.splice(i, 1); H.stash.push(sel); sfx.equip(); } }
+  if (a === 'unsafe' && sel) { const i = H.stash.indexOf(sel); if (i >= 0 && H.bag.length < 24) { H.stash.splice(i, 1); H.bag.push(sel); sfx.equip(); } }
   if (a === 'sell' && sel) { const i = H.bag.indexOf(sel); if (i >= 0) { H.gold += sellValue(sel); H.bag.splice(i, 1); sel = null; sfx.coin(); } }
   if (a === 'up' && sel) { const c = upCost(sel); if (H.gold >= c) { H.gold -= c; sel.plus++; recalc(); sfx.equip(); } }
   if (a === 'junk') { let g = 0; H.bag = H.bag.filter(it => { if (isUpgrade(it) || it.set === H.cls) return true; g += sellValue(it); return false; }); H.gold += g; sel = null; if (g) sfx.coin(); }
@@ -2788,8 +2797,8 @@ $('inv').addEventListener('click', ev => {
 });
 
 /* ---------- Speichern ---------- */
-const packHero = () => ({ lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp });
-function unpackHero(d) { H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = d.bag || []; H.kills = d.kills || 0; H.tal = Object.assign({ str: 0, vit: 0, dex: 0, luck: 0 }, d.tal); H.tp = d.tp === undefined ? Math.max(0, H.lv - 1) : d.tp; }
+const packHero = () => ({ lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, stash: H.stash, kills: H.kills, tal: H.tal, tp: H.tp });
+function unpackHero(d) { H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = d.bag || []; H.stash = d.stash || []; H.kills = d.kills || 0; H.tal = Object.assign({ str: 0, vit: 0, dex: 0, luck: 0 }, d.tal); H.tp = d.tp === undefined ? Math.max(0, H.lv - 1) : d.tp; }
 function setCls(c) { H.cls = c; HM = clsMeta(c); HAN = HM.an; HANS = Object.keys(HAN); SC = 48 / HM.ppm; UNLOCKS = CLS[c].un; H.cd = {}; H.defCd = 0; }
 function newHero(c) { setCls(c); unpackHero({}); const w = makeItem(1, 0, 0, 'waffe'); w.r = 0; w.type = CLS[c].w[0]; w.aff = []; w.name = BASE[w.type][0]; H.eq.waffe = w; }
 /* Sicherung: zweiter Speicherplatz je Held. Er wird nur überschrieben, wenn der Held mindestens so weit ist wie die Sicherung –
@@ -2929,7 +2938,7 @@ function tick(ts) {
   render(); hud(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, get ELV() { return ELV; } };
+window.__rm = { kill, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, get ELV() { return ELV; } };
 })();
 </script>
 <script type="module" src="assets/lib/r3d.js"></script>
