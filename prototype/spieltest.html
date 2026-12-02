@@ -557,7 +557,8 @@ const WT = {
   rbow: { d: .58, cd: .28, sw: .12, arc: 0, range: 400, kb: 70, n: 'Reflexbogen', shot: 820, life: .52, arrow: 1, tip: 'Sehr schnelle Schüsse, ideal für Gift' },
   xbow: { d: 1.2, cd: .64, sw: .16, arc: 0, range: 480, kb: 200, n: 'Leichte Armbrust', shot: 1150, life: .46, arrow: 1, bolt: 1, pierce: 1, tip: 'Bolzen durchschlagen einen Gegner' },
   hxbow: { d: 2.15, cd: 1.08, sw: .2, arc: 0, range: 520, kb: 380, n: 'Schwere Armbrust', shot: 1250, life: .46, arrow: 1, bolt: 2, pierce: 9, tip: 'Langsam, durchschlägt alle Gegner in einer Linie und stößt sie zurück' },
-  dagger: { d: .64, cd: .22, sw: .1, arc: 1.9, range: 66, kb: 80, n: 'Dolche' }
+  dagger: { d: .64, cd: .22, sw: .1, arc: 1.9, range: 66, kb: 80, n: 'Dolche' },
+  glaive: { d: .8, cd: .3, sw: .12, arc: 2.6, range: 84, kb: 140, n: 'Doppelgleven', tip: 'Eine Gleve in jeder Hand. Die Schneiden leuchten in der Farbe der Seltenheit.' }
 };
 const SLOTS = ['waffe', 'helm', 'ruestung', 'ring', 'beine', 'stiefel'];
 const SLOTN = { waffe: 'Waffe', ruestung: 'Rüstung', helm: 'Helm', ring: 'Ring', beine: 'Beine', stiefel: 'Stiefel' };
@@ -571,6 +572,7 @@ const BASE = {
   xbow: ['Jagdarmbrust', 'Bolzenarmbrust', 'Kriegsarmbrust', 'Runenarmbrust'],
   hxbow: ['Schwere Armbrust', 'Belagerungsarmbrust', 'Eisenarbalest', 'Runenarbalest'],
   dagger: ['Dolch', 'Stilett', 'Schattenklinge', 'Runendolch'],
+  glaive: ['Kriegsgleve', 'Sichelgleve', 'Dämonengleve', 'Runengleve'],
   ruestung: ['Lederwams', 'Kettenhemd', 'Schuppenpanzer', 'Plattenpanzer'],
   helm: ['Lederkappe', 'Eisenhelm', 'Visierhelm', 'Kronhelm'],
   ring: ['Kupferring', 'Silberring', 'Siegelring', 'Runenring'],
@@ -589,7 +591,9 @@ const SETS = {
   magier: { n: 'Sternenweber', b2: f => '+' + Math.round(8 * f) + ' % kritische Treffer', b4: f => 'Kritische Treffer richten ' + Math.round(30 * f) + ' % mehr Schaden an, die Arkane Barriere lädt doppelt so schnell',
     a2: (B, f) => { B.crit += Math.round(8 * f); }, a4: (B, f) => { B.critx = .3 * f; B.bar = 1; } },
   schurke: { n: 'Nachtschleier', b2: f => 'Rückentreffer richten ' + Math.round(25 * f) + ' % mehr Schaden an', b4: f => 'Rückentreffer heilen dich, Fähigkeiten laden 25 % schneller',
-    a2: (B, f) => { B.back += .25 * f; }, a4: (B, f) => { B.backHeal = .012; B.cdr *= .75; } }
+    a2: (B, f) => { B.back += .25 * f; }, a4: (B, f) => { B.backHeal = .012; B.cdr *= .75; } },
+  daemon: { n: 'Aschenschwinge', b2: f => 'Seelenernte heilt ' + Math.round(100 * f) + ' % mehr, +' + Math.round(6 * f) + ' % kritische Treffer', b4: f => 'Dämonengestalt hält ' + Math.round(4 * f) + ' Sekunden länger, Fähigkeiten laden 20 % schneller',
+    a2: (B, f) => { B.soul += f; B.crit += Math.round(6 * f); }, a4: (B, f) => { B.form = 4 * f; B.cdr *= .8; } }
 };
 const setTier = il => clamp(1 + ((il - 1) / 16 | 0), 1, 4);
 const rcol = it => it.set ? SETC : R[it.r].c, rname = it => it.set ? 'Set ' + SETS[it.set].n + ' ' + ROM[it.st] : R[it.r].n;
@@ -701,7 +705,7 @@ const levelAt = () => LV ? ELV : 1, foeLv = d => Math.max(d.lv, H.lv - 2);
 const KEY = 'runenmark-spieltest-v1';
 let uid = 1;
 const DASH_T = .3;
-const H = { rageN: 0, rageT: 0, cryT: 0, trotzT: 0, sb: { n: 0, t: 1, hp: 0, cdr: 1, rage: 0, psn: 1, psnHit: 0, crit: 0, critx: 0, back: 0, backHeal: 0, bar: 0 }, cls: 'ritter', defCd: 0, hideT: 0, ambT: 0, poisonT: 0, barCd: 0, critNext: false, blocking: false, blockT0: -9, blockFx: 0, kvx: 0, kvy: 0, slowT: 0, hitT: 0, dots: [], pots: 3, potT: 0, deadT: 0, x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
+const H = { rageN: 0, rageT: 0, cryT: 0, trotzT: 0, formT: 0, formTick: 0, veilT: 0, sb: { n: 0, t: 1, hp: 0, cdr: 1, rage: 0, psn: 1, psnHit: 0, crit: 0, critx: 0, back: 0, backHeal: 0, bar: 0, soul: 1, form: 0 }, cls: 'ritter', defCd: 0, hideT: 0, ambT: 0, poisonT: 0, barCd: 0, critNext: false, blocking: false, blockT0: -9, blockFx: 0, kvx: 0, kvy: 0, slowT: 0, hitT: 0, dots: [], pots: 3, potT: 0, deadT: 0, x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [], fzones = [], beams = [], htraps = [];
 let quietHit = false, chars = {}, clsChosen = false;
 let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
@@ -769,7 +773,7 @@ function recalc() {
   let hp = 0, crit = 0, pct = 0, tempo = 0, leech = 0, luck = 0, score = 0, wd = 5;
   for (const k of SLOTS) { const s = itemStats(H.eq[k]); if (k === 'waffe' && H.eq[k]) wd = s.dmg; hp += s.hp; crit += s.crit; pct += s.pct; tempo += s.tempo; leech += s.leech; luck += s.luck; score += s.score; }
   const tl = H.tal;
-  const C = CLS[H.cls], si = setInfo(), B = H.sb = { n: si.n, t: si.t, hp: 0, cdr: 1, rage: 0, psn: 1, psnHit: 0, crit: 0, critx: 0, back: 0, backHeal: 0, bar: 0 }, SD = SETS[H.cls];
+  const C = CLS[H.cls], si = setInfo(), B = H.sb = { n: si.n, t: si.t, hp: 0, cdr: 1, rage: 0, psn: 1, psnHit: 0, crit: 0, critx: 0, back: 0, backHeal: 0, bar: 0, soul: 1, form: 0 }, SD = SETS[H.cls];
   if (SD && si.n >= 2) SD.a2(B, SETF[si.t]); if (SD && si.n >= 4) SD.a4(B, SETF[si.t]);
   H.maxHp = Math.round((100 + (H.lv - 1) * 12 + hp) * (1 + .06 * tl.vit) * C.hp * (1 + B.hp));
   H.dmg = wd * (1 + pct / 100) * (1 + (H.lv - 1) * .04) * (1 + .04 * tl.str) * C.dmg;
@@ -822,7 +826,15 @@ const CLS = {
     { lv: 5, k: 'flink', n: 'Flinkheit', d: 'Weicht jedem sechsten Treffer aus.', ic: 's8' },
     { lv: 7, k: 'giftkl', n: 'Giftklingen', d: 'Acht Sekunden lang legt jeder Treffer eine Giftlage auf, bis zu fünf.', btn: 'bSpalt', cd: 14, ic: 's4' },
     { lv: 9, k: 'toedlich', n: 'Tödliche Präzision', d: '+15 % kritische Treffer.' },
-    { lv: 10, k: 'tanz', n: 'Todestanz', d: 'Springt blitzschnell von Gegner zu Gegner und sticht sechsmal zu.', btn: 'bZorn', cd: 24, ic: 's5' }] }
+    { lv: 10, k: 'tanz', n: 'Todestanz', d: 'Springt blitzschnell von Gegner zu Gegner und sticht sechsmal zu.', btn: 'bZorn', cd: 24, ic: 's5' }] },
+  daemon: { n: 'Dämonenjäger', role: 'Wirbelnde Klingen', d: 'Eine Doppelgleve in jeder Hand: gleitet durch Gegnerreihen und heilt sich an den Seelen der Besiegten. Die Gleven leuchten in der Farbe ihrer Seltenheit, von Grün bis Gold.', w: ['glaive'], hp: 1, dmg: 1, spd: 1.08, dual: 1, ic: { atk: 'glaive', dash: 'dash', def: 'schleier' }, defN: 'Schleier', defD: 'Fünf Sekunden lang verfehlen dich Gegner bei jedem zweiten Schlag.', defCd: 14, un: [
+    { lv: 2, k: 'gleve', n: 'Gleve werfen', d: 'Wirft eine Gleve, die zwischen bis zu fünf Gegnern hin und her springt.', btn: 'bWirbel', cd: 5, ic: 'gleve' },
+    { lv: 3, k: 'seele', n: 'Seelenernte', d: 'Jeder besiegte Gegner heilt dich um 3 % deines Lebens.', ic: 'seele' },
+    { lv: 4, k: 'dsprung', n: 'Schattensprung', d: 'Gleitet ein gutes Stück nach vorn und trifft jeden Gegner auf dem Weg.', btn: 'bSturm', cd: 7, ic: 'dsprung' },
+    { lv: 5, k: 'jagd', n: 'Jagdfieber', d: 'Du schlägst 10 % schneller zu.' },
+    { lv: 7, k: 'dwirbel', n: 'Klingenwirbel', d: 'Wirbelt über eine Sekunde lang mit beiden Gleven und trifft dabei viermal alles um dich herum.', btn: 'bSpalt', cd: 8, ic: 'dwirbel' },
+    { lv: 9, k: 'haut', n: 'Dämonenhaut', d: 'Du nimmst 12 % weniger Schaden.' },
+    { lv: 10, k: 'gestalt', n: 'Dämonengestalt', d: 'Zehn Sekunden lang wirst du größer, richtest 35 % mehr Schaden an und versengst alle Gegner um dich herum. Beim Verwandeln heilst du dich um ein Fünftel.', btn: 'bZorn', cd: 30, ic: 'gestalt' }] }
 };
 const CLSK = Object.keys(CLS);
 let UNLOCKS = CLS.ritter.un;
@@ -1058,6 +1070,8 @@ function hurtHero(dmg, ang, o) {
   if (!o.dot && H.inv > 0) return;
   if (H.buff && H.buff.k === 'schutz') dmg *= .65;
   if (H.trotzT > 0) dmg *= .3;
+  if (has('haut')) dmg *= .88;
+  if (!o.dot && H.veilT > 0 && Math.random() < .5) { num(H.x, H.y - 46, 'Verfehlt', '#c9a8ff', 13); H.inv = .2; return; }
   if (!o.dot && has('flink') && Math.random() < .17) { num(H.x, H.y - 46, 'Ausgewichen', '#b8a8d8', 13); H.inv = .2; return; }
   if (!o.dot && has('barriere') && H.barCd <= 0) { H.barCd = H.sb.bar ? 10 : 20; H.inv = .3; num(H.x, H.y - 46, 'Barriere', '#7fc4ff', 14); ring(H.x, H.y, '#7fc4ff', 70, .4); sfx.block(); return; }
   if (H.blocking && !o.dot && !o.unblock && Math.abs(angDiff(ang + Math.PI, H.face)) < 1.35) {
@@ -1090,6 +1104,7 @@ function hitEnemy(e, dmg, crit, ang, kb) {
   }
   const B = H.sb;
   if (H.cryT > 0) dmg *= 1.3;
+  if (H.formT > 0) dmg *= 1.35;
   if (B.rage && H.hp < H.maxHp * .5) { dmg *= 1 + B.rage; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .006); }
   if (B.psnHit && e.psn && e.psn.n >= 3) dmg *= 1 + B.psnHit;
   if (crit && B.critx) dmg *= 1 + B.critx;
@@ -1129,6 +1144,7 @@ function kill(e) {
   const isBoss = e.kind === 'boss', tier = LV ? LV.i : 0, D = DIFF[opt.diff] || DIFF[0], K = e.K;
   if (K.corpse !== false) corpses.push({ x: e.x, y: e.y, face: e.face, t: 0, sc: (K.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, spr: e.spr, kind: e.kind });
   gainXp(xpFor(e));
+  if (has('seele') && !H.dead) { const hl = Math.round(H.maxHp * .03 * H.sb.soul); H.hp = Math.min(H.maxHp, H.hp + hl); burst(e.x, e.y - 24, 9, '#7dffa0', Math.atan2(H.y - e.y, H.x - e.x), .5, 320); glow(H.x, H.y - 30, 40, '#7dffa0', .5); hudDirty = true; }
   const val = Math.round((2 + e.lv * 1.5) * (isBoss ? 3 : 1));
   if (!e.minion) { const coins = isBoss ? 14 : e.elite ? 5 : (Math.random() < .6 ? 1 : 0) + (Math.random() < .25 ? 1 : 0); for (let i = 0; i < coins; i++) dropGold(e.x, e.y, val); }
   if (isBoss) {
@@ -1368,7 +1384,7 @@ function tryAttack() {
   H.hideT = 0; H.combo = T - H.lastAtk < W.cd + .5 ? (H.combo + 1) % 3 : 0; H.lastAtk = T;
   H.atkFin = H.combo === 2 && has('kombo') && !ranged;
   H.atkName = H.atkFin ? 'h_slam' : H.combo === 1 && !ranged ? 'h_atk2' : wt === 'staff' && H.cls === 'ritter' ? 'h_cast' : 'h_atk';
-  const cd = W.cd * (H.atkFin ? 1.45 : 1) * (has('schnell') ? .8 : 1) * (CLS[H.cls].dual && !ranged ? .9 : 1) / (1 + H.rageN * .03);
+  const cd = W.cd * (H.atkFin ? 1.45 : 1) * (has('schnell') ? .8 : 1) * (has('jagd') ? .9 : 1) * (CLS[H.cls].dual && !ranged ? .9 : 1) / (1 + H.rageN * .03);
   H.atkT = cd; H.atkDur = H.atkAnim = Math.max(W.cd < .3 ? .2 : .3, cd * .92); H.swing = W.sw; H.swingDur = W.sw; H.swingDir = -H.swingDir; H.swingHit = false;
   if (ranged) {
     H.swingHit = true; const bow = !!W.arrow;
@@ -1529,7 +1545,40 @@ function defRauch() {
   for (const e of enemies) { if (e.dead) continue; if (e.kind === 'boss') { e.stun = Math.max(e.stun, .8); continue; } e.aggro = false; e.st = 'idle'; e.tele = null; e.vx = e.vy = 0; e.t = rnd(1, 2); }
   if (LV) for (const G of LV.allGroups) G.pull = false; num(H.x, H.y - 46, 'Verschwunden', '#b8a8d8', 14); sfx.dash();
 }
-const SK = { wirbel: skWirbel, sturm: skSturm, spalt: skSpalt, zorn: skZorn, multi: skMulti, falle: skFalle, durch: skDurch, hagel: skHagel, feuer: skFeuer, kette: skKette, blizzard: skBlizzard, meteor: skMeteor, schritt: skSchritt, faecher: skFaecher, giftkl: skGiftkl, tanz: skTanz, doppel: skDoppel, ruf: skRuf };
+/* Dämonenjäger */
+const GLC = ['#c8d0dc', '#4ccb5a', '#3d9bff', '#b06cf5', '#f0453f', '#f2b632'];
+const glvCol = () => GLC[H.eq.waffe && H.eq.waffe.type === 'glaive' ? Math.min(5, H.eq.waffe.r) : 0];
+const wglow = w => w.type === 'glaive' ? (w.r > 0 ? GLC[Math.min(5, w.r)] : null) : w.r > 0 ? R[w.r].c : null;
+function skGleve() {
+  const tg = nearest(460); if (!tg) { H.cd.gleve = .5; return; }
+  H.face = Math.atan2(tg.y - H.y, tg.x - H.x); castAct('h_atk2', .3, .3); sfx.swingh();
+  const col = glvCol(), wn = H.eq.waffe ? wname(H.eq.waffe) : 'w_glaive0', seen = new Set();
+  const hop = (i, cur, px, py, mul) => {
+    if (!cur || cur.dead || i >= 5) return; seen.add(cur);
+    beam(px, py, cur.x, cur.y - 28, col, 3); fxAdd({ n: wn, x: cur.x, y: cur.y - 28, w: 96, max: .24, spin: 24, s0: .9, s1: 1, add: false, tint: col });
+    const crit = Math.random() * 100 < H.crit; hitEnemy(cur, H.dmg * mul * (crit ? 2 : 1) * rnd(.9, 1.1), crit, Math.atan2(cur.y - py, cur.x - px), 90);
+    let nx = null, bd = 280; for (const e of enemies) { if (e.dead || seen.has(e)) continue; const d = Math.hypot(e.x - cur.x, e.y - cur.y); if (d < bd) { bd = d; nx = e; } }
+    const x = cur.x, y = cur.y - 28; after(.12, () => hop(i + 1, nx, x, y, mul * .9));
+  };
+  after(.1, () => hop(0, tg, H.x, H.y - 28, 1.8));
+}
+function skDsprung() {
+  let a = H.face; if (Math.hypot(inp.mx, inp.my) > .2) a = Math.atan2(inp.my, inp.mx); else { const tg = nearest(360); if (tg) a = Math.atan2(tg.y - H.y, tg.x - H.x); }
+  const to = reach(H.x + Math.cos(a) * 320, H.y + Math.sin(a) * 320), seen = new Set(), col = glvCol();
+  H.face = a; smoke(H.x, H.y); H.leap = { x0: H.x, y0: H.y, x1: to.x, y1: to.y, t: 0, dur: .4 }; H.inv = Math.max(H.inv, .55); H.atkT = .4; sfx.dash();
+  for (let i = 1; i <= 6; i++) after(i * .065, () => { const n = aoe(H.x, H.y, 78, 1.5, 170, 0, seen); if (n) sfx.swing(); fxAdd({ n: 'fx_shadow', x: H.x, y: H.y - 22, w: 120, max: .35, rot: rnd(0, TAU), s0: .6, s1: 1, tint: col }); });
+}
+function skDwirbel() {
+  H.act = { n: 'h_spin', t: 0, dur: 1.1, move: .8 }; H.atkT = 1.1; sfx.skill(); const col = glvCol();
+  for (let i = 0; i < 4; i++) after(.12 + i * .26, () => { if (H.dead) return; aoe(H.x, H.y, 155, 1.0, 200, 0); fxAdd({ n: 'fx_ring', x: H.x, y: H.y - 14, w: 340, max: .3, s0: .4, s1: 1.05, spin: 18, tint: col, follow: 1 }); shake = Math.max(shake, 7); sfx.swingh(); });
+}
+function skGestalt() {
+  H.formT = 10 + H.sb.form; H.formTick = .3; const hl = Math.round(H.maxHp * .2); H.hp = Math.min(H.maxHp, H.hp + hl); castAct('h_slam', .5, 0);
+  flashA = Math.max(flashA, .3); ring(H.x, H.y, '#7dff5a', 260, .6); fxAdd({ n: 'fx_boom', x: H.x, y: H.y - 30, w: 380, max: .6, rot: rnd(0, TAU), s0: .3, s1: 1.1, tint: '#7dff5a' });
+  burst(H.x, H.y, 40, '#9dff6a', undefined, 0, 480); num(H.x, H.y - 64, 'Dämonengestalt', '#9dff6a', 20); num(H.x, H.y - 40, '+' + hl, '#7dff8f', 15); shake = Math.max(shake, 14); zp = Math.max(zp, .06); sfx.summon(); hudDirty = true;
+}
+function defSchleier() { H.veilT = 5; smoke(H.x, H.y); ring(H.x, H.y, '#a070ff', 110, .5); num(H.x, H.y - 46, 'Schleier', '#c9a8ff', 16); sfx.dash(); }
+const SK = { wirbel: skWirbel, gleve: skGleve, dsprung: skDsprung, dwirbel: skDwirbel, gestalt: skGestalt, sturm: skSturm, spalt: skSpalt, zorn: skZorn, multi: skMulti, falle: skFalle, durch: skDurch, hagel: skHagel, feuer: skFeuer, kette: skKette, blizzard: skBlizzard, meteor: skMeteor, schritt: skSchritt, faecher: skFaecher, giftkl: skGiftkl, tanz: skTanz, doppel: skDoppel, ruf: skRuf };
 function defTrotz() {
   H.trotzT = 4; ring(H.x, H.y, '#ff6a3c', 120, .5); fxAdd({ n: 'fx_ring', x: H.x, y: H.y - 14, w: 300, max: .45, s0: .3, s1: 1.05, spin: 6, tint: '#ff6a3c', follow: 1 });
   burst(H.x, H.y, 20, '#ffb08a', undefined, 0, 360); num(H.x, H.y - 50, 'Trotz', '#ff8a5c', 18); sfx.block(); shake = Math.max(shake, 6);
@@ -1555,7 +1604,7 @@ function skRuf() {
   let n = 0; for (const e of enemies) { if (e.dead || Math.hypot(e.x - H.x, e.y - H.y) > 330) continue; e.stun = Math.max(e.stun, e.kind === 'boss' ? .6 : 1.8); e.aggro = true; n++; }
   num(H.x, H.y - 56, 'Schlachtruf', '#ff7a5c', 19); if (n) num(H.x, H.y - 80, n + ' eingeschüchtert', '#ffb08a', 13); shake = Math.max(shake, 12); zp = Math.max(zp, .05);
 }
-const DEF = { ritter: defTrotz, jaeger: defRueck, magier: defNova, schurke: defRauch };
+const DEF = { ritter: defTrotz, jaeger: defRueck, magier: defNova, schurke: defRauch, daemon: defSchleier };
 function useSkill(k) {
   const u = UNLOCKS.find(u => u.k === k); if (!u || !SK[k] || H.lv < u.lv || H.cd[k] > 0 || busy()) return;
   H.cd[k] = u.cd * (has('geist') ? .8 : 1) * H.sb.cdr; H.hideT = 0; hudDirty = true; SK[k]();
@@ -1805,7 +1854,7 @@ function startLevel(i) {
   wantTheme(def.b);
   LV.total = enemies.length; BOSS.x = LV.end.x; BOSS.y = LV.end.y; boss.alive = true;
   const ms = Math.min(168 / Math.max(1, x1 - x0), 216 / Math.max(1, y1 - y0)); LV.mm = { s: ms, ox: 96 - (x0 + x1) / 2 * ms, oy: 120 - (y0 + y1) / 2 * ms };
-  H.x = 0; H.y = 120; H.face = -Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = zoneOf(def); H.combo = 0; for (const k in H.cd) H.cd[k] = 0; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.pots = 3; H.potT = 0; H.deadT = 0; if (H.buff) { H.buff = null; recalc(); H.hp = H.maxHp; } H.defCd = 0; H.hideT = 0; H.ambT = 0; H.poisonT = 0; H.rageN = 0; H.rageT = 0; H.cryT = 0; H.trotzT = 0; H.critNext = false; fzones = []; beams = []; htraps = [];
+  H.x = 0; H.y = 120; H.face = -Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = zoneOf(def); H.combo = 0; for (const k in H.cd) H.cd[k] = 0; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.pots = 3; H.potT = 0; H.deadT = 0; if (H.buff) { H.buff = null; recalc(); H.hp = H.maxHp; } H.defCd = 0; H.hideT = 0; H.ambT = 0; H.poisonT = 0; H.rageN = 0; H.rageT = 0; H.cryT = 0; H.trotzT = 0; H.formT = 0; H.veilT = 0; H.critNext = false; fzones = []; beams = []; htraps = [];
   cam.x = H.x; cam.y = H.y; $('bossbar').hidden = true; hudDirty = true;
 }
 /* Punkt auf dem Hauptweg ein Stück voraus und die Wegstrecke bis zum nächsten Ziel */
@@ -2015,7 +2064,7 @@ function update(dt) {
   if (H.kvx || H.kvy) { H.x += H.kvx * dt; H.y += H.kvy * dt; const f = Math.exp(-8 * dt); H.kvx *= f; H.kvy *= f; if (Math.abs(H.kvx) + Math.abs(H.kvy) < 4) H.kvx = H.kvy = 0; }
   if (H.act) { H.act.t += dt; if (H.act.t >= H.act.dur) H.act = null; }
   if (!H.leap) collide(H, H.r);
-  for (const k in H.cd) H.cd[k] -= dt; H.luftCd -= dt; if (H.rageT > 0) { H.rageT -= dt; if (H.rageT <= 0) H.rageN = 0; } if (H.cryT > 0) H.cryT -= dt; if (H.trotzT > 0) { H.trotzT -= dt; if (H.trotzT <= 0 && !H.dead) { const hl = Math.round(H.maxHp * .15); H.hp = Math.min(H.maxHp, H.hp + hl); num(H.x, H.y - 50, '+' + hl, '#7dff8f', 16); ring(H.x, H.y, '#7dff8f', 110, .5); sfx.heal(); } } H.slowT -= dt; H.hitT -= dt; H.defCd -= dt; H.hideT -= dt; H.ambT -= dt; H.poisonT -= dt; H.barCd -= dt;
+  for (const k in H.cd) H.cd[k] -= dt; H.luftCd -= dt; if (H.rageT > 0) { H.rageT -= dt; if (H.rageT <= 0) H.rageN = 0; } if (H.cryT > 0) H.cryT -= dt; if (H.veilT > 0) H.veilT -= dt; if (H.formT > 0) { H.formT -= dt; H.formTick -= dt; if (H.formTick <= 0 && !H.dead) { H.formTick = .5; quietHit = true; aoe(H.x, H.y, 135, .3, 40, 0); quietHit = false; } if (H.formT <= 0) hudDirty = true; } if (H.trotzT > 0) { H.trotzT -= dt; if (H.trotzT <= 0 && !H.dead) { const hl = Math.round(H.maxHp * .15); H.hp = Math.min(H.maxHp, H.hp + hl); num(H.x, H.y - 50, '+' + hl, '#7dff8f', 16); ring(H.x, H.y, '#7dff8f', 110, .5); sfx.heal(); } } H.slowT -= dt; H.hitT -= dt; H.defCd -= dt; H.hideT -= dt; H.ambT -= dt; H.poisonT -= dt; H.barCd -= dt;
   if (H.buff) { H.buff.t -= dt; const sec = Math.ceil(H.buff.t); if (sec !== H.buff.s) { H.buff.s = sec; hudDirty = true; } if (H.buff.t <= 0) { H.buff = null; recalc(); hudDirty = true; } }
   heroFx(dt);
   if (H.potT > 0 && !H.dead) { H.potT -= dt; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .2 * dt); hudDirty = true; }
@@ -2114,7 +2163,7 @@ const PDEF = {
 };
 const TORCH = { t_torch: [20, 8, 80], t_torchb: [30, 14, 74], t_banner: [44, 14, 0] };   // Breite, Abstand zum Boden, Höhe der Flamme
 const WALL = [];
-const IMGS = ['n_pillar', 'n_stump', 'n_crate', 'n_statue', 'n_boulder', 'fx_boom', 'fx_frost', 'fx_arcane', 'fx_meteor', 'fx_poison', 'fx_light', 'fx_shock', 'fx_shadow', 'w_bow0', 'w_bow1', 'w_bow2', 'w_bow3', 'w_dagger0', 'w_dagger1', 'w_dagger2', 'w_dagger3', 'w_club', 'w_nstaff', 'w_cleaver', 'w_bow', 'w_xbow0', 'w_xbow1', 'w_xbow2', 'w_xbow3', 'w_hxbow0', 'w_hxbow1', 'w_hxbow2', 'w_hxbow3', 'trap0', 'trap1', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_ruestung', 'i_helm', 'i_ring', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure', 't_torch', 't_torchb', 't_banner']);
+const IMGS = ['n_pillar', 'n_stump', 'n_crate', 'n_statue', 'n_boulder', 'fx_boom', 'fx_frost', 'fx_arcane', 'fx_meteor', 'fx_poison', 'fx_light', 'fx_shock', 'fx_shadow', 'w_bow0', 'w_bow1', 'w_bow2', 'w_bow3', 'w_dagger0', 'w_dagger1', 'w_dagger2', 'w_dagger3', 'w_club', 'w_nstaff', 'w_cleaver', 'w_bow', 'w_xbow0', 'w_xbow1', 'w_xbow2', 'w_xbow3', 'w_hxbow0', 'w_hxbow1', 'w_hxbow2', 'w_hxbow3', 'w_glaive0', 'w_glaive1', 'w_glaive2', 'w_glaive3', 'w_glaive4', 'w_glaive5', 'trap0', 'trap1', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_glaive', 'i_ruestung', 'i_helm', 'i_ring', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure', 't_torch', 't_torchb', 't_banner']);
 let assetsReady = false, dirtDecal = null;
 /* lädt ein Bild; schlägt das fehl (Funkloch, Speicherwechsel), wird es noch dreimal versucht */
 function loadImg(src) { const u = ver(src); return new Promise(res => { let n = 0; const go = () => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { if (++n > 3) res(null); else setTimeout(go, [0, 500, 1500, 3500][n]); }; i.src = u; }; go(); }); }
@@ -2133,9 +2182,9 @@ const AFB = { atk2: 'atk', slam: 'atk', cast: 'atk', spin: 'atk', leap: 'run', r
 const HB = {};
 let lookB = null, HHS = null, figKNow = 0;
 const tierOf = it => it ? '' + it.r : 'n';
-const WLEN = { sword: 1.2, axe: 1.22, staff: 1.55, bow: 1.25, lbow: 1.6, rbow: 1.02, xbow: .62, hxbow: .72, dagger: .55 }, WGRIP = { sword: .1, axe: .2, staff: .36, bow: .5, lbow: .5, rbow: .5, xbow: .5, hxbow: .5, dagger: .2 };
-Object.assign(LAY.w, { w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52] });
-const wname = it => 'w_' + (it.type === 'lbow' || it.type === 'rbow' ? 'bow' : it.type) + Math.min(3, (it.ilvl / 6) | 0);
+const WLEN = { glaive: 1.05, sword: 1.2, axe: 1.22, staff: 1.55, bow: 1.25, lbow: 1.6, rbow: 1.02, xbow: .62, hxbow: .72, dagger: .55 }, WGRIP = { glaive: .5, sword: .1, axe: .2, staff: .36, bow: .5, lbow: .5, rbow: .5, xbow: .5, hxbow: .5, dagger: .2 };
+Object.assign(LAY.w, { w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52], w_glaive0: [300, 227, .5], w_glaive1: [300, 227, .5], w_glaive2: [300, 227, .5], w_glaive3: [300, 227, .5], w_glaive4: [300, 227, .5], w_glaive5: [300, 227, .5] });
+const wname = it => it.type === 'glaive' ? 'w_glaive' + Math.min(5, it.r) : 'w_' + (it.type === 'lbow' || it.type === 'rbow' ? 'bow' : it.type) + Math.min(3, (it.ilvl / 6) | 0);
 /* Unterhalb von „Ultra“ reichen kleinere Figuren: sie werden beim Laden verkleinert und brauchen dann weniger als die Hälfte des Speichers. */
 const figK = () => opt.gfx >= 3 ? 1 : .66;
 function fit(img, k, sx, sy, sw, sh) {
@@ -2189,14 +2238,14 @@ function heroDraw(c, an, col, row, x, y, k) {
   { const set = lookB && HB[lookB]; let g = 0; while (set && !set.im[an] && g++ < 4) an = AFB[an] || 'idle'; }
   const a = HAN[an], b = lookB && HB[lookB] && HB[lookB].im[an]; if (!b) return false; col = Math.min(col, a[0] - 1);
   const r = a[1] === 1 ? 0 : row, idx = r * a[0] + col, x0 = x - a[2] / 2 * k, y0 = y - (a[2] / 2 + HM.ay) * k, tr = HM.trk[an][idx], w = H.eq.waffe;
-  const tl = CLS[H.cls].dual && HM.pre === 'hb' && window.TRKL && TRKL[an] && TRKL[an][idx];
-  if (w && tl && !tl[4]) weaponDraw(c, wname(w), w.type, tl, x0, y0, k, w.r > 0 ? R[w.r].c : null);
-  if (w && !tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, w.r > 0 ? R[w.r].c : null);
+  const TL = HM.trkl || (HM.pre === 'hb' && window.TRKL), tl = CLS[H.cls].dual && TL && TL[an] && TL[an][idx];
+  if (w && tl && !tl[4]) weaponDraw(c, wname(w), w.type, tl, x0, y0, k, wglow(w));
+  if (w && !tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, wglow(w));
   figFrame(c, b, a, HM.off[an], col, row, x, y, k);
   const hi = HM.helm && HHS && (HHS.im[an] || (HHS.old && HHS.old[an]));
   if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], q = hi.k || 1; cell(c, hi, col * hc * q, r * hc * q, hc * q, x0 + o[0] * k, y0 + o[1] * k, hc * k); }
-  if (w && tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, w.r > 0 ? R[w.r].c : null);
-  if (w && tl && tl[4]) weaponDraw(c, wname(w), w.type, tl, x0, y0, k, w.r > 0 ? R[w.r].c : null);
+  if (w && tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, wglow(w));
+  if (w && tl && tl[4]) weaponDraw(c, wname(w), w.type, tl, x0, y0, k, wglow(w));
   return true;
 }
 /* Gegner: je Art ein eigener Satz Bögen. Fünf gerenderte Richtungen, die übrigen drei gespiegelt. */
@@ -2363,12 +2412,15 @@ function drawHero() {
   else { an = 'idle'; col = Math.floor(T * 5) % HAN.idle[0]; }
   ctx.globalAlpha = !H.dead && H.inv > 0 && H.dashT <= 0 && !H.leap && Math.sin(T * 50) > 0 ? .5 : 1;
   if (H.hideT > 0 && !H.dead) ctx.globalAlpha = .4;
-  if (!heroDraw(ctx, an, col, row, H.x, H.y, SC)) circ(H.x, H.y - 18, 15, '#b9c2cf');
+  if (H.veilT > 0 && !H.dead) ctx.globalAlpha = Math.min(ctx.globalAlpha, .6 + .15 * Math.sin(T * 9));
+  if (!heroDraw(ctx, an, col, row, H.x, H.y, SC * (H.formT > 0 ? 1.3 : 1))) circ(H.x, H.y - 18, 15, '#b9c2cf');
   ctx.globalAlpha = 1;
   if (H.dead) return;
   if (H.poisonT > 0) glow(H.x + Math.cos(H.face) * 26, H.y - 30, 18, '#8be04a', .7);
   if (H.eq.ring) { const a = T * 3.2; glow(H.x + Math.cos(a) * 22, H.y - 30 + Math.sin(a) * 8, 9 + H.eq.ring.r * 1.6, R[H.eq.ring.r].c, .9); }
   if (H.trotzT > 0) { ctx.strokeStyle = 'rgba(255,110,60,' + (.45 + .35 * Math.sin(T * 12)) + ')'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(H.x, H.y - 4, 40, 20, 0, 0, TAU); ctx.stroke(); }
+  if (H.formT > 0) { glow(H.x, H.y - 36, 96 + Math.sin(T * 9) * 8, '#6aff4a', .45); if (!paused && parts.length < 360 && Math.random() < .7) parts.push({ x: H.x + rnd(-24, 24), y: H.y - rnd(0, 56), vx: rnd(-20, 20), vy: rnd(-130, -60), life: .5, max: .5, size: rnd(3, 6), col: Math.random() < .5 ? '#9dff6a' : '#3fd02a', soft: true, a: .85 }); }
+  if (H.veilT > 0) glow(H.x, H.y - 30, 58, '#a070ff', .35 + .1 * Math.sin(T * 7));
   if (H.cryT > 0 || H.rageN >= 5) glow(H.x, H.y - 30, 60, H.cryT > 0 ? '#ff5a3c' : '#c0392b', .25 + .04 * H.rageN);
   if (H.blocking) { ctx.strokeStyle = 'rgba(160,205,255,' + (H.blockFx > 0 ? 1 : .8) + ')'; ctx.lineWidth = H.blockFx > 0 ? 6 : 4; ctx.beginPath(); ctx.ellipse(H.x, H.y - 30, 36, 28, 0, H.face - 1.1, H.face + 1.1); ctx.stroke(); }
   if (H.slowT > 0) glow(H.x, H.y - 6, 34, '#7fd0ff', .5);

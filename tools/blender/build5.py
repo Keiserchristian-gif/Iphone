@@ -53,6 +53,7 @@ if sys.argv[1] == 'render':
                 if 'zone' in C: s['zone'] = C['zone']
                 if os.environ.get('DRY'): s['dry'] = True
                 sets.append(s)
+                if C.get('dual'): sets.append(dict(s, name=s['name'] + '_L', hand='left', dry=True))   # Spur der linken Hand für die zweite Waffe
             blender('C_' + cn, sets); continue
         if what == 'hero' or what.startswith('hero:'):
             only = what.split(':')[1].split(',') if ':' in what else list(HERO)
@@ -217,6 +218,8 @@ for w in what:
         if not os.path.exists(os.path.join(LAY, name, 'r0_c0.png')): continue
         info = json.load(open(os.path.join(LAY, name, 'set.json'))); cell = info['cell']; B = load(name); tk = track(name)
         if an == 'die': B = B[2 * cell:3 * cell]; tk = tk[2 * info['cols']:3 * info['cols']]
+        if os.path.exists(os.path.join(LAY, name + '_L', 'track.json')):
+            tl = track(name + '_L'); cm.setdefault('trkl', {})[an] = tl[2 * info['cols']:3 * info['cols']] if an == 'die' else tl
         rows, cols, bx = boxes(B[..., 3], cell, 4); bc = small_for(bx, cell)
         cm['an'][an] = [cols, rows, cell, bc]; sh, offs = pack(B, cell, bc, bx, rows, cols); cm['off'][an] = offs; cm['trk'][an] = tk
         for t in TIERS: total += save(finish(dye(sh, t, C['dye']) if 'dye' in C else recolor(sh, t, cloth=not (t[0] == 'n' and C.get('keepn')), hue=tuple(C.get('hue', (338, 18))), smin=C.get('smin', .42), steel_s=C.get('steel_s'))), 'c_%s%s_%s' % (cn, t[0], an))

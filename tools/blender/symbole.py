@@ -188,7 +188,85 @@ def s_trotz():
     sparks(14, 0, 0, 2.4, [(1, .6, .2), (1, .9, .6)])
     finish(sc, 'i_trotz')
 
-ALL = {'doppel': s_doppel, 'rausch': s_rausch, 'ruf': s_ruf, 'trotz': s_trotz}
+
+# ---------------- Dämonenjäger ----------------
+def quad(p0, c, p2, n=10): return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p2[1]) for t in [i / n for i in range(n + 1)]]
+def cslab(pts, th, m, name='k'):
+    # flache Form aus einem Umriss als gefüllte Kurve (sauber auch bei Einbuchtungen), zur Kamera gedreht
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'; cu.extrude = th; cu.bevel_depth = th * .6; cu.bevel_resolution = 2
+    sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1); sp.use_cyclic_u = True
+    for p, (x, y) in zip(sp.points, pts): p.co = (x, y, 0, 1)
+    o = bpy.data.objects.new(name, cu); bpy.context.collection.objects.link(o); o.rotation_euler = (math.pi / 2, 0, 0); cu.materials.append(m); return o
+OUTER = quad((.14, -.07), (.66, -.1), (.66, .48)); INNER = quad((.66, .48), (.4, .06), (.14, .1))
+GBLADE = OUTER[:4] + [(.4, -.17)] + OUTER[4:] + INNER[1:]
+GEDGE = OUTER[2:] + [(x - .045 * (1 - i / 8), y + .02) for i, (x, y) in enumerate(reversed(OUTER[2:]))]
+def glaive(glow, k=2.4):
+    st = M('gstahl', (.26, .28, .33), .5, .35); lea = LEATHER(); gd = GOLD(); g = E('gk', glow, 1.3); o = []
+    for sx in (1, -1):
+        sg = lambda P: [(sx * x * k, sx * y * k) for x, y in P]
+        o.append(cslab(sg(GBLADE), .035, st)); e = cslab(sg(GEDGE), .045, g); e.location.y = -.02; o.append(e)
+    o.append(cyl((-.32, 0, 0), (.32, 0, 0), .07, lea)); o += [cyl((x - .03, 0, 0), (x + .03, 0, 0), .085, gd) for x in (-.32, -.1, .1, .32)]
+    return o
+FEL = (.35, 1, .25)
+def s_gleve():
+    sc = reset(11); backdrop((.3, .95, .2), (.03, .25, .04), (.1, 0))
+    group(glaive(FEL, 1.75), (0, 0, 0), (0, math.radians(-28), 0), 1.0)
+    for i in range(6): streak(arcpts(.15, .1, 1.75 + i * .1, math.radians(100 + i * 25), math.radians(190 + i * 25), -1.0), .035 - i * .003, E('t%d' % i, (.45, 1, .3), 1.8 - i * .15))
+    streak([(-2.2, -1.1, -1.3), (-1.4, -1.1, -.75), (-.6, -1.1, -.25)], .05, E('spur', (.5, 1, .35), 1.6), both=False)
+    sparks(18, .2, .1, 2, [(.5, 1, .3), (.8, 1, .5)])
+    finish(sc, 'i_gleve')
+def s_dwirbel():
+    sc = reset(13); backdrop((.2, .85, .3), (.02, .2, .06), (0, 0))
+    group(glaive(FEL, 1.7), (0, 0, 0), (0, math.radians(35), 0), 1.0); group(glaive(FEL, 1.7), (0, .3, 0), (0, math.radians(-55), 0), .9)
+    for i in range(3):
+        a0 = i * math.tau / 3
+        streak(arcpts(0, 0, 1.75, a0, a0 + math.radians(100), -1.0), .06, E('w%d' % i, (.45, 1, .35), 1.8)); streak(arcpts(0, 0, 1.55, a0 + .3, a0 + math.radians(80), -1.05), .025, E('v%d' % i, (.7, 1, .6), 2.2))
+    sparks(18, 0, 0, 2.1, [(.5, 1, .3), (.8, 1, .5)])
+    finish(sc, 'i_dwirbel')
+def s_dsprung():
+    sc = reset(15); backdrop((.6, .25, 1), (.12, .03, .25), (.4, .4))
+    for i in range(3):
+        g = group(glaive(FEL, 1.2), (-1.25 + i * .6, .6, -1.0 + i * .55), (0, math.radians(-30 - i * 40), 0), .8)
+        gm = E('geist%d' % i, (.45, .25, .8), .5 + i * .25)
+        for c in g.children: c.data.materials[0] = gm
+    group(glaive(FEL, 1.25), (.75, -.2, .75), (0, math.radians(-150), 0), 1.0)
+    for i in range(4): streak([(-2.2, -1.0, -1.7 + i * .2), (-.9, -1.0, -.75 + i * .14), (.45, -1.0, .35 + i * .1)], .045 - i * .008, E('a%d' % i, (.7, .4, 1), 1.8), both=False)
+    sparks(16, .3, .2, 2, [(.7, .5, 1), (.5, 1, .35)])
+    finish(sc, 'i_dsprung')
+def s_seele():
+    sc = reset(17); backdrop((.15, .8, .65), (.02, .18, .16), (0, 0))
+    for i in range(7):
+        a = i / 7 * math.tau; pts = [(math.cos(a + t * 2.2) * (1.9 - t * 1.6), -1.0, math.sin(a + t * 2.2) * (1.9 - t * 1.6)) for t in [j / 14 for j in range(15)]]
+        streak(pts, .06, E('s%d' % i, (.35, 1, .75), 1.6), both=False)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.42, location=(0, -1.1, 0)); obj(bpy.context.object, E('kern', (.6, 1, .85), 3))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.62, location=(0, -1.0, 0)); obj(bpy.context.object, E('hof', (.3, 1, .7), 1.2))
+    sparks(22, 0, 0, 2.1, [(.6, 1, .85), (.9, 1, .95)])
+    finish(sc, 'i_seele')
+def s_gestalt():
+    sc = reset(19); backdrop((.45, .95, .15), (.1, .2, .0), (0, .1))
+    skin = E('haut', (.06, .03, .08), .25); horn = M('horn', (.06, .045, .04), 0, .45); eye = E('auge', (.5, 1, .3), 6)
+    parts = []
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.85, location=(0, 0, -.1)); h = bpy.context.object; h.scale = (1, .9, 1.12); bpy.ops.object.shade_smooth(); parts.append(obj(h, skin))
+    for sx in (-1, 1):
+        P = lambda t: (sx * (.5 + .75 * t), -.1 + .3 * t, .5 + .8 * math.sin(t * 1.5) - .2 * t * t)
+        for k in range(10): parts.append(cyl(P(k / 10), P((k + 1) / 10), .22 * (1 - k / 10) ** .9 + .02, horn, 14, .22 * (1 - (k + 1) / 10) ** .9 + .02))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.13, location=(sx * .33, -.78, .05)); e = bpy.context.object; e.scale = (1.5, .6, .7); parts.append(obj(e, eye))
+    group(parts, (0, 0, -.35), (0, 0, 0), 1.0, tilt=0)
+    for i in range(9):
+        x = random.uniform(-1.7, 1.7); streak([(x, .8, -2.1), (x + random.uniform(-.25, .25), .8, -1.0), (x + random.uniform(-.3, .3), .8, .2 + random.random() * 1.2)], .09, E('f%d' % i, (.4, 1, .2), 1.7), both=False)
+    sparks(18, 0, .3, 2.1, [(.6, 1, .3), (.9, 1, .5)])
+    finish(sc, 'i_gestalt')
+def s_schleier():
+    sc = reset(21); backdrop((.55, .25, .9), (.1, .02, .2), (0, 0))
+    for i in range(16):
+        x = -1.9 + i * .25; ph = random.random() * 6
+        streak([(x + .18 * math.sin(ph + z * 1.7), -.8 - (i % 3) * .1, z) for z in [-2.2 + j * .3 for j in range(16)]], .09 + .04 * (i % 2), E('v%d' % i, (.5, .3, .9), .5 + .35 * (i % 3)), taper=True)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.95, location=(0, -1.2, .05)); h = bpy.context.object; h.scale = (1, .3, 1.15); obj(h, E('kapuze', (.05, .02, .08), .3))
+    for sx in (-1, 1): bpy.ops.mesh.primitive_uv_sphere_add(radius=.14, location=(sx * .34, -1.55, .12)); o = bpy.context.object; o.scale = (1.6, 1, .55); obj(o, E('auge', (.5, 1, .3), 6))
+    sparks(14, 0, 0, 2, [(.7, .5, 1), (.5, 1, .35)])
+    finish(sc, 'i_schleier')
+
+ALL = {'doppel': s_doppel, 'rausch': s_rausch, 'ruf': s_ruf, 'trotz': s_trotz, 'gleve': s_gleve, 'dwirbel': s_dwirbel, 'dsprung': s_dsprung, 'seele': s_seele, 'gestalt': s_gestalt, 'schleier': s_schleier}
 for k, f in ALL.items():
     if ONLY and k not in ONLY: continue
     f(); print('ICON', k, flush=True)

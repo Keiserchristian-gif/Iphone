@@ -19,7 +19,7 @@ const loader = new GLTFLoader(), texLoader = new THREE.TextureLoader(), WHITE = 
 /* Zeitfenster (Sekunden) der Bewegungen: dieselben Ausschnitte, aus denen auch die bisherigen Bilder stammen */
 const WIN = { atk: [.5, .96], atk2: [.9, 1.5], slam: [.95, 1.7], spin: [.36, 1.22], cast: [1.2, 2.4], bow: [0, 1.1], roll: [.3, 1.45], leap: [1.62, 2.66], hit: [.15, .8], s_die: [1.3, 2.6], block: [.3, 1.55], roar: [1.0, 3.7], s_atk: [.5, .96], stance: [0, 1.6] };
 const HEIGHT = { knight: 2.2, skel: 2.1, ghoul: 1.9, mage: 2.2, rogue: 2.12, archer: 2.16 };   // etwas überlebensgroß, damit die Figuren auf dem Telefon gut zu erkennen sind
-const HERO = { ritter: ['knight', {}], jaeger: ['archer', { atk: 'bow', atk2: 'bow' }], magier: ['mage', { atk: 'cast', atk2: 'cast' }], schurke: ['rogue', {}] };
+const HERO = { ritter: ['knight', {}], jaeger: ['archer', { atk: 'bow', atk2: 'bow' }], magier: ['mage', { atk: 'cast', atk2: 'cast' }], schurke: ['rogue', {}], daemon: ['dh', {}] };
 const FOE = { skel: ['skel', { atk: 's_atk', idle: 's_idle', run: 's_run' }], ghoul: ['ghoul', { idle: 's_idle' }] };
 const MAXLONG = [900, 1000, 1300, 1700];   // längste Bildkante der 3D-Fläche je Grafikstufe
 
@@ -79,6 +79,7 @@ function weapon(type) {
   else if (type === 'bow') { const t = add(new THREE.TorusGeometry(.5, .02, 5, 14, Math.PI), wood, 0, .1); t.rotation.z = -Math.PI / 2; }
   else if (type === 'lbow' || type === 'rbow') { const r = type === 'lbow' ? .66 : .4, t = add(new THREE.TorusGeometry(r, .02, 5, 14, Math.PI), wood, 0, .1); t.rotation.z = -Math.PI / 2; }
   else if (type === 'xbow' || type === 'hxbow') { const k = type === 'hxbow' ? 1.25 : 1; add(new THREE.BoxGeometry(.05 * k, .1 * k, .62 * k), wood, 0, .02, .12 * k); const t = add(new THREE.TorusGeometry(.3 * k, .022 * k, 5, 12, Math.PI * .8), type === 'hxbow' ? steel : wood, 0, .04, .38 * k); t.rotation.x = Math.PI / 2; t.rotation.z = Math.PI * .1; }
+  else if (type === 'glaive') { add(new THREE.CylinderGeometry(.02, .02, .34, 6), wood, 0, 0); for (const s of [1, -1]) { const b = add(new THREE.TorusGeometry(.2, .026, 4, 12, Math.PI * .7), steel, .1 * s, .16 * s); b.rotation.z = s > 0 ? 0 : Math.PI; } }
   else if (type === 'dagger') { add(new THREE.BoxGeometry(.045, .38, .012), steel, 0, .26); add(new THREE.BoxGeometry(.14, .03, .03), gold, 0, .06); }
   else { add(new THREE.BoxGeometry(.07, 1.0, .016), steel, 0, .6); add(new THREE.BoxGeometry(.3, .045, .045), gold, 0, .09); add(new THREE.CylinderGeometry(.022, .022, .22, 6), wood, 0, -.03); }
   return g;
@@ -89,6 +90,8 @@ function makeEnt(modelName, hTarget, wtype, tint) {
   if (tint) inst.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(tint)); } });
   let hand = null; inst.traverse(o => { if (o.isBone && /right_?hand$/i.test(o.name)) hand = o; });
   if (hand && wtype) { root.updateMatrixWorld(true); const ws = hand.getWorldScale(new THREE.Vector3()), w = weapon(wtype); w.scale.setScalar(1 / ws.x); hand.add(w); }
+  /* Doppelgleven: auch in der linken Hand eine */
+  if (wtype === 'glaive') { let lh = null; inst.traverse(o => { if (o.isBone && /left_?hand$/i.test(o.name)) lh = o; }); if (lh) { const ws = lh.getWorldScale(new THREE.Vector3()), w = weapon(wtype); w.scale.setScalar(1 / ws.x); lh.add(w); } }
   const e = { root, inst, model: modelName, mixer: new THREE.AnimationMixer(inst), acts: {}, cur: null, prev: null, fade: 1, k };
   world.add(root); return e;
 }
