@@ -1,4 +1,4 @@
-// Krieger: zwei Waffen im Bild, Trotz, Blutrausch, Doppelhieb, Schlachtruf
+// Krieger: zwei Waffen im Bild, Blutrausch, Klingenwirbel, Schlachtruf (betäubt), Doppelhieb, Ausweichrolle
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
 const ROOT = '/home/user/Iphone/prototype', OUT = process.argv[2] || __dirname;
@@ -10,23 +10,20 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEHL ') + m); if
   await new Promise(r => srv.listen(0, r)); const port = srv.address().port; const b = await chromium.launch(); const errs = [];
   const p = await b.newPage({ viewport: { width: 700, height: 420 }, deviceScaleFactor: 2, hasTouch: true }); p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.goto('http://127.0.0.1:' + port + '/'); await p.waitForFunction(() => !document.getElementById('start').disabled); await p.click('#start'); await p.waitForTimeout(300);
-  const info = await p.evaluate(() => { const r = window.__rm, H = r.H; r.chooseCls('ritter'); r.prog.max = 99; while (H.lv < 12) r.gainXp(1e5); const w = r.makeItem(14, 0, 0, 'waffe'); w.r = 3; w.type = 'axe'; H.bag.push(w); r.equip(w); r.enterLevel(5); r.enemies.length = 0; r.LV.lock = null; return { n: r.CLS.ritter.n, trkl: !!window.TRKL && Object.keys(window.TRKL).length, def: r.CLS.ritter.defN }; });
-  ok(info.n === 'Krieger' && info.trkl >= 10 && info.def === 'Trotz', 'Krieger mit Spur der linken Hand und Trotz · ' + JSON.stringify(info));
+  const info = await p.evaluate(() => { const r = window.__rm, H = r.H; r.chooseCls('ritter'); r.prog.max = 99; while (H.lv < 12) r.gainXp(1e5); const w = r.makeItem(14, 0, 0, 'waffe'); w.r = 3; w.type = 'axe'; H.bag.push(w); r.equip(w); r.enterLevel(5); r.enemies.length = 0; r.LV.lock = null; return { n: r.CLS.ritter.n, trkl: !!window.TRKL && Object.keys(window.TRKL).length, def: r.CLS.ritter.escN, btns: r.CLS.ritter.un.filter(u => u.btn).length }; });
+  ok(info.n === 'Krieger' && info.trkl >= 10 && info.def === 'Ausweichrolle' && info.btns === 3, 'Krieger mit Spur der linken Hand, drei Fähigkeiten und Ausweichrolle · ' + JSON.stringify(info));
   // Bilder: laufen, schlagen, wirbeln
   for (const [nm, f] of [['run', 'r.inp.mx = 1; r.inp.my = 0;'], ['atk', 'r.inp.mx = 0; r.inp.atk = true;'], ['idle', 'r.inp.atk = false;']]) {
     await p.evaluate(f => { const r = window.__rm; eval(f); }, f); await p.waitForTimeout(nm === 'atk' ? 250 : 700); await p.screenshot({ path: OUT + '/wr_' + nm + '.png' });
   }
-  // Trotz: Schaden um 70 % kleiner
-  const tr = await p.evaluate(() => { const r = window.__rm, H = r.H; H.inv = 0; H.hp = H.maxHp; const h0 = H.hp; r.hurtHero(100, 0, { unblock: 1 }); const d0 = h0 - H.hp; H.inv = 0; H.defCd = 0; r.useDef(); H.hp = H.maxHp; r.hurtHero(100, 0, { unblock: 1 }); const d1 = H.maxHp - H.hp; return { d0, d1, t: H.trotzT }; });
-  ok(tr.t > 3 && tr.d1 < tr.d0 * .4, 'Trotz senkt den Schaden · ' + JSON.stringify(tr));
   // Blutrausch und Doppelhieb, Schlachtruf
   const sk = await p.evaluate(async () => { const r = window.__rm, H = r.H; H.inv = 1e9; r.enemies.length = 0; const es = []; for (let i = 0; i < 3; i++) { const e = r.spawnEnemy('skel', H.x + 60 + i * 10, H.y + (i - 1) * 30, 12, false); e.maxHp = e.hp = 1e9; e.dmg = 0; e.aggro = true; es.push(e); }
     H.face = 0; r.inp.mx = r.inp.my = 0; r.inp.atk = true; await new Promise(res => setTimeout(res, 2500)); r.inp.atk = false; const rage = H.rageN;
-    await new Promise(res => setTimeout(res, 400)); const hp0 = es.map(e => e.hp); H.cd.doppel = 0; r.useSkill('doppel'); await new Promise(res => setTimeout(res, 600)); const dd = es.map((e, i) => hp0[i] - e.hp); const stun = es.filter(e => e.stun > 0).length;
-    H.cd.ruf = 0; r.useSkill('ruf'); await new Promise(res => setTimeout(res, 300)); return { rage, dd: dd.map(Math.round), stun, cry: H.cryT, hit: Math.round(H.dmg) }; });
+    for (let k = 0; k < 40 && (H.act || H.leap || H.dashT > 0); k++) await new Promise(res => setTimeout(res, 50)); await new Promise(res => setTimeout(res, 300)); H.face = 0; es.forEach((e, i) => { e.x = H.x + 60; e.y = H.y + (i - 1) * 30; e.kx = e.ky = 0; e.stun = 1; }); const hp0 = es.map(e => e.hp); H.cd.doppel = 0; r.useSkill('doppel'); await new Promise(res => setTimeout(res, 600)); const dd = es.map((e, i) => hp0[i] - e.hp); 
+    for (let k = 0; k < 40 && (H.act || H.leap || H.dashT > 0); k++) await new Promise(res => setTimeout(res, 50)); es.forEach(e => e.stun = 0); H.cd.ruf = 0; r.useSkill('ruf'); await new Promise(res => setTimeout(res, 300)); const stun = es.filter(e => e.stun > 0).length; return { rage, dd: dd.map(Math.round), stun, cry: H.cryT, hit: Math.round(H.dmg) }; });
   ok(sk.rage >= 3, 'Blutrausch baut sich auf · ' + sk.rage);
-  ok(sk.dd.every(v => v > sk.hit * 3) && sk.stun >= 2, 'Doppelhieb trifft alle vorn und betäubt · ' + JSON.stringify(sk));
-  ok(sk.cry > 7, 'Schlachtruf wirkt');
+  ok(sk.dd.every(v => v > sk.hit * 3), 'Doppelhieb trifft alle vorn · ' + JSON.stringify(sk));
+  ok(sk.cry > 7 && sk.stun >= 3, 'Schlachtruf betäubt alle und stärkt · ' + JSON.stringify(sk));
   await p.screenshot({ path: OUT + '/wr_ruf.png' });
   ok(!errs.length, 'keine Fehler · ' + errs.slice(0, 3).join(' | '));
   await b.close(); srv.close(); console.log(bad ? bad + ' FEHLER' : 'alles ok'); process.exit(bad ? 1 : 0);

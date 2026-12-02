@@ -25,10 +25,10 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   // Fähigkeiten mit Flugzeit: Position laufend verfolgen, jeder Teilschritt muss frei sein
   // ohne Gegner: sonst verriegelt das Spiel den Raum und holt den Helden zwischen zwei Versuchen dorthin zurück
   const flug = async (name, cls, lv, act, n, ms, mitGegnern) => { await setup(cls, lv); if (!mitGegnern) await p.evaluate(() => { const r = window.__rm; r.enemies.length = 0; r.LV.lock = null; }); let f = 0, ex = null;
-    for (let i = 0; i < n; i++) { await p.evaluate(act => { const r = window.__rm; r.LV.lock = null; const [x, y] = window.__stell(); window.__spur = [[x, y]]; window.__iv = setInterval(() => window.__spur.push([r.H.x, r.H.y]), 16); if (act === 'def') r.useDef(); else r.useSkill(act); }, act); await p.waitForTimeout(ms);
+    for (let i = 0; i < n; i++) { await p.evaluate(act => { const r = window.__rm; r.LV.lock = null; const [x, y] = window.__stell(); window.__spur = [[x, y]]; window.__iv = setInterval(() => window.__spur.push([r.H.x, r.H.y]), 16); if (act === 'def') { r.H.dashCd = 0; r.doDash(); } else r.useSkill(act); }, act); await p.waitForTimeout(ms);
       const bad1 = await p.evaluate(() => { clearInterval(window.__iv); const s = window.__spur; for (let k = 1; k < s.length; k++) if (!window.__frei(s[k - 1][0], s[k - 1][1], s[k][0], s[k][1])) return [s[0].map(Math.round), s[k].map(Math.round)]; return null; }); if (bad1) { f++; ex = ex || bad1; } }
     ok(name, n, f, ex); };
-  await flug('Ritter Sturmangriff', 'ritter', 5, 'sturm', 40, 520);
+  await flug('Dämonenjäger Schattensprung', 'daemon', 5, 'def', 40, 400);
   await flug('Waldläufer Rücksprung', 'jaeger', 5, 'def', 40, 400);
   await flug('Schurke Todestanz', 'schurke', 5, 'tanz', 25, 1150, true);
   console.log('errors', errs.slice(0, 3), bad ? bad + ' FEHLER' : 'alles ok'); await b.close(); srv.close(); process.exit(bad || errs.length ? 1 : 0);
