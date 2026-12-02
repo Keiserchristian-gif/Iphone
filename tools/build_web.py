@@ -27,6 +27,9 @@ lay = open(os.path.join(ROOT, 'assets', 'layers.js'), encoding='utf8').read()
 tag = '<script src="assets/layers.js"></script>'
 assert src.count(tag) == 1
 src = src.replace(tag, '<script>window.BUILD = "' + BUILD + '"; window.AV = ' + json.dumps({k: v for k, v in ver.items() if k != 'assets/layers.js'}, separators=(',', ':')) + ';\n' + lay.strip() + '</script>')
+# ebenso die Spur der linken Hand (zweite Waffe des Kriegers)
+tag2 = '<script src="assets/trkl.js"></script>'
+if tag2 in src: src = src.replace(tag2, '<script>' + open(os.path.join(ROOT, 'assets', 'trkl.js'), encoding='utf8').read().strip() + '</script>')
 
 index = '''<!doctype html>
 <html lang="de">
