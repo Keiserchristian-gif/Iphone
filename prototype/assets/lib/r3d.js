@@ -143,16 +143,19 @@ R.enter = function (LV, opts) {
   { const pos = [], nor = [], uv = [], idx = []; for (const q of LV.rects) { const i = pos.length / 3, x0 = q.x * U, x1 = (q.x + q.w) * U, z0 = q.y * U, z1 = (q.y + q.h) * U; pos.push(x0, 0, z1, x1, 0, z1, x1, 0, z0, x0, 0, z0); for (let k = 0; k < 4; k++) nor.push(0, 1, 0); for (const p of [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]) uv.push(p[0] / (320 * U), -p[1] / (320 * U)); idx.push(i, i + 1, i + 2, i, i + 2, i + 3); }
     const m = new THREE.Mesh(geo(pos, nor, uv, idx), floorMat()); m.receiveShadow = true; statics.add(m); }
   // Mauern: Nord- und Seitenwände hoch, die Südwand niedrig, damit sie den Raum nicht verdeckt
-  { const pos = [], nor = [], uv = [], idx = [], ts = 192 * U, Tk = G.CAP * U, HI = 2.7, LO = .5;
-    for (const q of LV.walls.top) box(pos, nor, uv, idx, (q[0] - (q[3] ? G.CAP : 0)) * U, (q[1] + (q[4] ? G.CAP : 0)) * U, 0, HI, q[2] * U - Tk, q[2] * U, ts);
+  { const pos = [], nor = [], uv = [], idx = [], ts = 192 * U, Tk = G.CAP * U, HI = 2.1, LO = .45, cap = [[], [], [], []];
+    // Mauerkronen dunkel abgesetzt: von schräg oben ist so klar zu sehen, wo Mauer aufhört und Boden anfängt
+    const crown = (x0, x1, y, z0, z1) => box(cap[0], cap[1], cap[2], cap[3], x0 - .04, x1 + .04, y, y + .08, z0 - .04, z1 + .04, ts);
+    for (const q of LV.walls.top) { box(pos, nor, uv, idx, (q[0] - (q[3] ? G.CAP : 0)) * U, (q[1] + (q[4] ? G.CAP : 0)) * U, 0, HI, q[2] * U - Tk, q[2] * U, ts); crown((q[0] - (q[3] ? G.CAP : 0)) * U, (q[1] + (q[4] ? G.CAP : 0)) * U, HI, q[2] * U - Tk, q[2] * U); }
     for (const q of LV.walls.bot) box(pos, nor, uv, idx, (q[0] - (q[3] ? G.CAP : 0)) * U, (q[1] + (q[4] ? G.CAP : 0)) * U, 0, LO, q[2] * U, q[2] * U + Tk, ts);
-    for (const q of LV.walls.left) box(pos, nor, uv, idx, q[2] * U - Tk, q[2] * U, 0, HI, q[0] * U, q[1] * U, ts);
-    for (const q of LV.walls.right) box(pos, nor, uv, idx, q[2] * U, q[2] * U + Tk, 0, HI, q[0] * U, q[1] * U, ts);
+    for (const q of LV.walls.left) { box(pos, nor, uv, idx, q[2] * U - Tk, q[2] * U, 0, HI, q[0] * U, q[1] * U, ts); crown(q[2] * U - Tk, q[2] * U, HI, q[0] * U, q[1] * U); }
+    for (const q of LV.walls.right) { box(pos, nor, uv, idx, q[2] * U, q[2] * U + Tk, 0, HI, q[0] * U, q[1] * U, ts); crown(q[2] * U, q[2] * U + Tk, HI, q[0] * U, q[1] * U); }
     // Pfeiler und Stümpfe als echte Körper
     for (const o of LV.props) { const k = (o.k || 1) * 1.25, x = o.x * U, z = o.y * U;
       if (o.n === 'n_pillar') { box(pos, nor, uv, idx, x - .65 * k, x + .65 * k, 0, .4 * k, z - .65 * k, z + .65 * k, ts); box(pos, nor, uv, idx, x - .47 * k, x + .47 * k, .4 * k, 2.9 * k, z - .47 * k, z + .47 * k, ts); box(pos, nor, uv, idx, x - .62 * k, x + .62 * k, 2.9 * k, 3.22 * k, z - .62 * k, z + .62 * k, ts); }
       if (o.n === 'n_stump') { box(pos, nor, uv, idx, x - .65 * k, x + .65 * k, 0, .4 * k, z - .65 * k, z + .65 * k, ts); box(pos, nor, uv, idx, x - .47 * k, x + .47 * k, .4 * k, 1.25 * k, z - .47 * k, z + .47 * k, ts); box(pos, nor, uv, idx, x + .8 * k, x + 1.3 * k, 0, .38 * k, z + .2 * k, z + .62 * k, ts); box(pos, nor, uv, idx, x - 1.2 * k, x - .85 * k, 0, .28 * k, z + .5 * k, z + .82 * k, ts); } }
-    const m = new THREE.Mesh(geo(pos, nor, uv, idx), new THREE.MeshLambertMaterial({ map: tex('assets/dw7.jpg', 1), color: 0x9a9eb2 })); m.castShadow = true; m.receiveShadow = true; statics.add(m); }
+    const m = new THREE.Mesh(geo(pos, nor, uv, idx), new THREE.MeshLambertMaterial({ map: tex('assets/dw7.jpg', 1), color: 0x8a8ea2 })); m.castShadow = true; m.receiveShadow = true; statics.add(m);
+    const mc = new THREE.Mesh(geo(cap[0], cap[1], cap[2], cap[3]), new THREE.MeshLambertMaterial({ map: tex('assets/dw7.jpg', 1), color: 0x34343f })); statics.add(mc); }
   // Fackeln an der Nordwand
   for (const t of LV.torches) { const n = t.n || G.torch, d = G.TORCH[n]; if (!d) continue; const img = G.SPR[n]; if (!img) continue; const w = d[0] * U * 1.5, h = w * img.h / img.w;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex('assets/' + n + '.webp'), transparent: true, alphaTest: .3 })); m.position.set(t.x * U, 1.05 + h / 2, t.y * U + .03); statics.add(m);

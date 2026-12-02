@@ -539,7 +539,7 @@ const WT = {
   axe: { d: 1.75, cd: .66, sw: .3, arc: 3.6, range: 92, kb: 380, n: 'Axt' },
   staff: { d: .9, cd: .42, sw: .16, arc: 0, range: 380, kb: 120, n: 'Stab', shot: 620, life: .65 },
   bow: { d: .8, cd: .4, sw: .14, arc: 0, range: 450, kb: 90, n: 'Bogen', shot: 800, life: .58 },
-  dagger: { d: .56, cd: .22, sw: .1, arc: 1.9, range: 66, kb: 80, n: 'Dolche' }
+  dagger: { d: .64, cd: .22, sw: .1, arc: 1.9, range: 66, kb: 80, n: 'Dolche' }
 };
 const SLOTS = ['waffe', 'ruestung', 'helm', 'ring'];
 const SLOTN = { waffe: 'Waffe', ruestung: 'Rüstung', helm: 'Helm', ring: 'Ring' };
@@ -657,7 +657,7 @@ const levelAt = () => LV ? ELV : 1, foeLv = d => Math.max(d.lv, H.lv - 2);
 const KEY = 'runenmark-spieltest-v1';
 let uid = 1;
 const DASH_T = .3;
-const H = { cls: 'ritter', defCd: 0, hideT: 0, poisonT: 0, barCd: 0, critNext: false, blocking: false, blockT0: -9, blockFx: 0, kvx: 0, kvy: 0, slowT: 0, hitT: 0, dots: [], pots: 3, potT: 0, deadT: 0, x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
+const H = { cls: 'ritter', defCd: 0, hideT: 0, ambT: 0, poisonT: 0, barCd: 0, critNext: false, blocking: false, blockT0: -9, blockFx: 0, kvx: 0, kvy: 0, slowT: 0, hitT: 0, dots: [], pots: 3, potT: 0, deadT: 0, x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [], fzones = [], beams = [], htraps = [];
 let quietHit = false, chars = {}, clsChosen = false;
 let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
@@ -740,7 +740,7 @@ const CLS = {
     { lv: 10, k: 'zorn', n: 'Himmelszorn', d: 'Blitze schlagen rund um dich in die Gegner ein.', btn: 'bZorn', cd: 28, ic: 'zorn' }] },
   jaeger: { n: 'Waldläufer', role: 'Fernkämpfer', d: 'Hält Abstand und spickt Gegner mit Pfeilen. Fallen und ein Rücksprung halten sie fern.', w: ['bow'], hp: .9, dmg: 1, spd: 1.05, ic: { atk: 'j1', dash: 'dash', def: 'j6' }, defN: 'Rücksprung', defD: 'Springt nach hinten und verlangsamt nahe Gegner.', defCd: 5, un: [
     { lv: 2, k: 'multi', n: 'Mehrfachschuss', d: 'Fünf Pfeile im Fächer.', btn: 'bWirbel', cd: 5, ic: 'j2' },
-    { lv: 3, k: 'gift', n: 'Giftpfeile', d: 'Pfeile vergiften: zusätzlicher Schaden über Zeit.', ic: 'j7' },
+    { lv: 3, k: 'gift', n: 'Giftpfeile', d: 'Jeder Pfeil legt eine Giftlage auf, bis zu fünf. Volles Gift verdoppelt fast deinen Schaden.', ic: 'j7' },
     { lv: 4, k: 'falle', n: 'Fangeisen', d: 'Legt eine Falle. Der erste Gegner darin wird betäubt.', btn: 'bSturm', cd: 9, ic: 'j3' },
     { lv: 5, k: 'adler', n: 'Adlerauge', d: '+12 % kritische Treffer.', ic: 'j8' },
     { lv: 7, k: 'durch', n: 'Durchschuss', d: 'Ein mächtiger Pfeil durchschlägt alle Gegner in einer Linie und betäubt sie kurz.', btn: 'bSpalt', cd: 10, ic: 'j5' },
@@ -754,12 +754,12 @@ const CLS = {
     { lv: 7, k: 'blizzard', n: 'Eissturm', d: 'Eine Fläche, die Gegner verlangsamt und vier Sekunden lang trifft.', btn: 'bSpalt', cd: 12, ic: 'm4' },
     { lv: 9, k: 'geist', n: 'Geistesblitz', d: 'Fähigkeiten laden ein Fünftel schneller.' },
     { lv: 10, k: 'meteor', n: 'Meteor', d: 'Schlägt nach kurzer Zeit gewaltig ein und betäubt.', btn: 'bZorn', cd: 26, ic: 'm5' }] },
-  schurke: { n: 'Schurke', role: 'Hinterhalt', d: 'Blitzschnelle Dolche, viele kritische Treffer und Angriffe aus dem Rücken. Lebt von Bewegung.', w: ['dagger'], hp: .95, dmg: 1, spd: 1.12, ic: { atk: 's1', dash: 'dash', def: 's6' }, defN: 'Rauchbombe', defD: 'Gegner verlieren dich drei Sekunden aus den Augen. Dein nächster Treffer ist kritisch.', defCd: 12, un: [
+  schurke: { n: 'Schurke', role: 'Hinterhalt', d: 'Blitzschnelle Dolche und Rückentreffer: nach Ausweichrolle, Schattenschritt und Rauchbombe zählt jeder Stich als Treffer in den Rücken, ebenso gegen betäubte Gegner.', w: ['dagger'], hp: .95, dmg: 1, spd: 1.12, ic: { atk: 's1', dash: 'dash', def: 's6' }, defN: 'Rauchbombe', defD: 'Gegner verlieren dich drei Sekunden aus den Augen. Dein nächster Treffer ist kritisch.', defCd: 12, un: [
     { lv: 2, k: 'schritt', n: 'Schattenschritt', d: 'Taucht hinter dem nächsten Gegner auf und betäubt ihn.', btn: 'bWirbel', cd: 7, ic: 's2' },
-    { lv: 3, k: 'hinterhalt', n: 'Hinterhalt', d: 'Treffer in den Rücken richten 60 % mehr Schaden an.', ic: 's7' },
+    { lv: 3, k: 'hinterhalt', n: 'Hinterhalt', d: 'Rückentreffer richten 90 % mehr Schaden an statt 35 %.', ic: 's7' },
     { lv: 4, k: 'faecher', n: 'Klingenfächer', d: 'Wirft Messer in alle Richtungen.', btn: 'bSturm', cd: 7, ic: 's3' },
     { lv: 5, k: 'flink', n: 'Flinkheit', d: 'Weicht jedem sechsten Treffer aus.', ic: 's8' },
-    { lv: 7, k: 'giftkl', n: 'Giftklingen', d: 'Acht Sekunden lang vergiftet jeder Treffer.', btn: 'bSpalt', cd: 14, ic: 's4' },
+    { lv: 7, k: 'giftkl', n: 'Giftklingen', d: 'Acht Sekunden lang legt jeder Treffer eine Giftlage auf, bis zu fünf.', btn: 'bSpalt', cd: 14, ic: 's4' },
     { lv: 9, k: 'toedlich', n: 'Tödliche Präzision', d: '+15 % kritische Treffer.' },
     { lv: 10, k: 'tanz', n: 'Todestanz', d: 'Springt blitzschnell von Gegner zu Gegner und sticht sechsmal zu.', btn: 'bZorn', cd: 24, ic: 's5' }] }
 };
@@ -1264,6 +1264,7 @@ function updEnemy(e, dt) {
   curFoe = e;
   const K = e.K, dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx), isBoss = e.kind === 'boss';
   e.flash = Math.max(0, e.flash - dt); e.wob += dt; e.t2 -= dt; e.t3 -= dt; if (e.slowT > 0) e.slowT -= dt;
+  if (e.psn) { const q = e.psn; q.t -= dt; q.tick -= dt; if (q.tick <= 0) { q.tick = .5; const dm = Math.max(1, Math.round(q.dps1 * q.n * .5)); e.hp -= dm; e.flash = .05; e.aggro = true; num(e.x, e.y - e.r - 8, dm + (q.n > 1 ? ' ×' + q.n : ''), '#8be04a', 12 + q.n); if (e.hp <= 0) { kill(e); return; } } if (q.t <= 0) e.psn = null; }
   if (e.dot) { const q = e.dot; q.t -= dt; q.tick -= dt; if (q.tick <= 0) { q.tick = .5; const dm = Math.max(1, Math.round(q.dps * .5)); e.hp -= dm; e.flash = .05; e.aggro = true; num(e.x, e.y - e.r - 8, '' + dm, q.col, 12); if (e.hp <= 0) { kill(e); return; } } if (q.t <= 0) e.dot = null; }
   e.x += e.kx * dt; e.y += e.ky * dt; const kd = Math.exp(-9 * dt); e.kx *= kd; e.ky *= kd;
   if (e.stun > 0) { e.stun -= dt; e.tele = null; e.vx = e.vy = 0; if (e.st === 'wind' || e.st === 'act') { e.st = 'cd'; e.t = .3; } return; }
@@ -1314,8 +1315,8 @@ function meleeHit() {
     if (e.dead) continue;
     const dx = e.x - H.x, dy = e.y - H.y, d = Math.hypot(dx, dy); if (d > range + e.r) continue;
     const a = Math.atan2(dy, dx); if (Math.abs(angDiff(a, H.face)) > arc / 2 && d > H.r + e.r + 8) continue;
-    const back = wtype() === 'dagger' && Math.abs(angDiff(e.face, H.face)) < 1.15, crit = H.critNext || Math.random() * 100 < H.crit + (back ? 15 : 0); H.critNext = false;
-    hitEnemy(e, H.dmg * (fin ? 1.9 : 1) * (back ? (has('hinterhalt') ? 1.6 : 1.25) : 1) * (crit ? 2 : 1) * rnd(.9, 1.1), crit, a, W.kb * (fin ? 1.8 : 1)); if (back) num(e.x, e.y - e.r - 34, 'Rücken', '#ffb02e', 12); if (!e.dead && H.poisonT > 0) dotE(e, H.dmg * .35, 4, '#8be04a'); n++;
+    const back = wtype() === 'dagger' && (H.ambT > 0 || e.stun > 0 || Math.abs(angDiff(e.face, H.face)) < 1.75), crit = H.critNext || Math.random() * 100 < H.crit + (back ? 20 : 0); H.critNext = false;
+    hitEnemy(e, H.dmg * (fin ? 1.9 : 1) * (back ? (has('hinterhalt') ? 1.9 : 1.35) : 1) * (crit ? 2 : 1) * rnd(.9, 1.1), crit, a, W.kb * (fin ? 1.8 : 1)); if (back) num(e.x, e.y - e.r - 34, 'Rücken', '#ffb02e', 12); if (!e.dead && H.poisonT > 0) poisonE(e, H.dmg * .35, 4); n++;
   }
   fxAdd({ n: 'fx_slash', x: H.x + Math.cos(H.face) * 30, y: H.y - 22 + Math.sin(H.face) * 30, w: range * (fin ? 2.6 : 2.15), max: fin ? .3 : .2, rot: H.face, fy: H.swingDir, spin: H.swingDir * 1.6, s0: .78, s1: 1.15, tint: wcol() });
   breakNear(H.x + Math.cos(H.face) * range * .6, H.y + Math.sin(H.face) * range * .6, range * .55);
@@ -1329,7 +1330,7 @@ function doDash() {
   if (H.dashCd > 0 || H.dead || H.act || H.leap) return;
   let a = H.face; if (Math.hypot(inp.mx, inp.my) > .2) a = Math.atan2(inp.my, inp.mx);
   if (CLS[H.cls].blink) { const to = reach(H.x + Math.cos(a) * 250, H.y + Math.sin(a) * 250); ring(H.x, H.y, '#b48cff', 60, .35); burst(H.x, H.y - 20, 16, '#c9a8ff', undefined, 0, 260); ghosts.push({ x: H.x, y: H.y, face: H.face, life: .3 }); fxAdd({ n: 'fx_arcane', x: H.x, y: H.y - 4, w: 150, max: .4, spin: -5, s0: 1, s1: .3 }); H.x = to.x; H.y = to.y; collide(H, H.r); ring(H.x, H.y, '#b48cff', 60, .35); fxAdd({ n: 'fx_arcane', x: H.x, y: H.y - 4, w: 150, max: .4, spin: 5, s0: .3, s1: 1 }); H.face = a; H.dashCd = 2.2; H.inv = Math.max(H.inv, .35); sfx.bolt(); return; }
-  H.face = a; H.dashT = DASH_T; H.dashCd = 1.5; H.inv = Math.max(H.inv, DASH_T + .1); H.dvx = Math.cos(a) * 640; H.dvy = Math.sin(a) * 640; H.atkAnim = 0; sfx.dash();
+  H.face = a; H.dashT = DASH_T; H.dashCd = 1.5; if (H.cls === 'schurke') H.ambT = 1.6; H.inv = Math.max(H.inv, DASH_T + .1); H.dvx = Math.cos(a) * 640; H.dvy = Math.sin(a) * 640; H.atkAnim = 0; sfx.dash();
 }
 function usePotion() {
   if (H.dead || H.pots <= 0 || H.hp >= H.maxHp || H.potT > 0) return;
@@ -1393,6 +1394,8 @@ function hShot(a, o) { shots.push(Object.assign({ x: H.x + Math.cos(a) * 24, y: 
 function fzone(x, y, r, life, o) { fzones.push(Object.assign({ x, y, r, life, max: life, tick: 0, every: .45, mul: .4, col: '#ffb04a' }, o)); }
 function beam(x0, y0, x1, y1, col, w) { beams.push({ x0, y0, x1, y1, col, w: w || 4, life: .24, max: .24 }); }
 function dotE(e, dps, t, col) { if (!e.dot || e.dot.dps <= dps) e.dot = { dps, t, tick: .5, col }; else e.dot.t = Math.max(e.dot.t, t); }
+/* Gift: stapelbar. Jeder Treffer legt eine Lage auf (höchstens fünf) und frischt die Dauer auf. */
+function poisonE(e, dps1, t) { const q = e.psn || (e.psn = { n: 0, dps1: 0, t: 0, tick: .5 }); q.n = Math.min(5, q.n + 1); q.dps1 = Math.max(q.dps1, dps1); q.t = Math.max(q.t, t); }
 function aimPoint(range) { const tg = nearest(range); if (tg) { H.face = Math.atan2(tg.y - H.y, tg.x - H.x); return { x: tg.x, y: tg.y }; } const o = { x: H.x + Math.cos(H.face) * 240, y: H.y + Math.sin(H.face) * 240 }; wclamp(o, 10); return o; }
 function smoke(x, y) { fxAdd({ n: 'fx_shadow', x, y: y - 22, w: 180, max: .5, rot: rnd(0, TAU), spin: -3, s0: .45, s1: 1.1 }); for (let i = 0; i < 14 && parts.length < 400; i++) parts.push({ x: x + rnd(-14, 14), y: y - rnd(0, 40), vx: rnd(-60, 60), vy: rnd(-70, 10), life: .6, max: .6, size: rnd(8, 15), col: '#4a4458', soft: true, a: .5 }); }
 /* Waldläufer */
@@ -1438,7 +1441,7 @@ function skSchritt() {
   const tg = nearestSeen(440); smoke(H.x, H.y);
   if (tg) { const to = reach(tg.x - Math.cos(tg.face) * (tg.r + 30), tg.y - Math.sin(tg.face) * (tg.r + 30)); H.x = to.x; H.y = to.y; H.face = Math.atan2(tg.y - H.y, tg.x - H.x); tg.stun = Math.max(tg.stun, tg.kind === 'boss' ? .5 : 1.4); num(tg.x, tg.y - 70, 'Betäubt', '#ffe27a', 14); }
   else { const to = reach(H.x + Math.cos(H.face) * 220, H.y + Math.sin(H.face) * 220); H.x = to.x; H.y = to.y; }
-  collide(H, H.r); smoke(H.x, H.y); H.critNext = true; H.inv = Math.max(H.inv, .3); H.atkT = 0; sfx.dash();
+  collide(H, H.r); smoke(H.x, H.y); H.critNext = true; H.ambT = 2.2; H.inv = Math.max(H.inv, .3); H.atkT = 0; sfx.dash();
 }
 function skFaecher() { castAct('h_spin', .4, .6); sfx.swingh(); for (let i = 0; i < 14; i++) { const a = H.face + i * TAU / 14; hShot(a, { arrow: 1, knife: 1, dmg: H.dmg * 1.7, life: .34, vx: Math.cos(a) * 700, vy: Math.sin(a) * 700 }); } shake = Math.max(shake, 6); }
 function skGiftkl() { H.poisonT = 8; ring(H.x, H.y, '#8be04a', 90, .5); fxAdd({ n: 'fx_poison', x: H.x, y: H.y - 24, w: 220, max: .55, rot: rnd(0, TAU), s0: .35, s1: 1.05 }); num(H.x, H.y - 46, 'Giftklingen', '#8be04a', 14); sfx.slime(); }
@@ -1453,7 +1456,7 @@ function skTanz() {
   });
 }
 function defRauch() {
-  smoke(H.x, H.y); smoke(H.x + 20, H.y + 10); smoke(H.x - 20, H.y - 6); H.hideT = 3; H.critNext = true;
+  smoke(H.x, H.y); smoke(H.x + 20, H.y + 10); smoke(H.x - 20, H.y - 6); H.hideT = 3; H.ambT = 3; H.critNext = true;
   for (const e of enemies) { if (e.dead) continue; if (e.kind === 'boss') { e.stun = Math.max(e.stun, .8); continue; } e.aggro = false; e.st = 'idle'; e.tele = null; e.vx = e.vy = 0; e.t = rnd(1, 2); }
   if (LV) for (const G of LV.allGroups) G.pull = false; num(H.x, H.y - 46, 'Verschwunden', '#b8a8d8', 14); sfx.dash();
 }
@@ -1708,7 +1711,7 @@ function startLevel(i) {
   wantTheme(def.b);
   LV.total = enemies.length; BOSS.x = LV.end.x; BOSS.y = LV.end.y; boss.alive = true;
   const ms = Math.min(168 / Math.max(1, x1 - x0), 216 / Math.max(1, y1 - y0)); LV.mm = { s: ms, ox: 96 - (x0 + x1) / 2 * ms, oy: 120 - (y0 + y1) / 2 * ms };
-  H.x = 0; H.y = 120; H.face = -Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = zoneOf(def); H.combo = 0; for (const k in H.cd) H.cd[k] = 0; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.pots = 3; H.potT = 0; H.deadT = 0; if (H.buff) { H.buff = null; recalc(); H.hp = H.maxHp; } H.defCd = 0; H.hideT = 0; H.poisonT = 0; H.critNext = false; fzones = []; beams = []; htraps = [];
+  H.x = 0; H.y = 120; H.face = -Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = zoneOf(def); H.combo = 0; for (const k in H.cd) H.cd[k] = 0; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.pots = 3; H.potT = 0; H.deadT = 0; if (H.buff) { H.buff = null; recalc(); H.hp = H.maxHp; } H.defCd = 0; H.hideT = 0; H.ambT = 0; H.poisonT = 0; H.critNext = false; fzones = []; beams = []; htraps = [];
   cam.x = H.x; cam.y = H.y; $('bossbar').hidden = true; hudDirty = true;
 }
 /* Punkt auf dem Hauptweg ein Stück voraus und die Wegstrecke bis zum nächsten Ziel */
@@ -1918,7 +1921,7 @@ function update(dt) {
   if (H.kvx || H.kvy) { H.x += H.kvx * dt; H.y += H.kvy * dt; const f = Math.exp(-8 * dt); H.kvx *= f; H.kvy *= f; if (Math.abs(H.kvx) + Math.abs(H.kvy) < 4) H.kvx = H.kvy = 0; }
   if (H.act) { H.act.t += dt; if (H.act.t >= H.act.dur) H.act = null; }
   if (!H.leap) collide(H, H.r);
-  for (const k in H.cd) H.cd[k] -= dt; H.luftCd -= dt; H.slowT -= dt; H.hitT -= dt; H.defCd -= dt; H.hideT -= dt; H.poisonT -= dt; H.barCd -= dt;
+  for (const k in H.cd) H.cd[k] -= dt; H.luftCd -= dt; H.slowT -= dt; H.hitT -= dt; H.defCd -= dt; H.hideT -= dt; H.ambT -= dt; H.poisonT -= dt; H.barCd -= dt;
   if (H.buff) { H.buff.t -= dt; const sec = Math.ceil(H.buff.t); if (sec !== H.buff.s) { H.buff.s = sec; hudDirty = true; } if (H.buff.t <= 0) { H.buff = null; recalc(); hudDirty = true; } }
   heroFx(dt);
   if (H.potT > 0 && !H.dead) { H.potT -= dt; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .2 * dt); hudDirty = true; }
@@ -1967,7 +1970,7 @@ function update(dt) {
     else if (LV && propAt(s.x, s.y, 3)) { const pp = propAt(s.x, s.y, 3); if (pp.brk && s.from === 'h') breakProp(pp); s.life = 0; ring(s.x, s.y - 16, s.col, 24, .2); burst(s.x, s.y - 16, 6, '#d8d2c4', undefined, 0, 200); if (s.from === 'e' && !tipCover) { tipCover = true; toast('Deckung: Säulen und Felsen halten Geschosse auf', 3600, '#9fd8ff', true); } }
     if (!s.arrow && parts.length < 400) parts.push({ x: s.x, y: s.y, vx: rnd(-20, 20), vy: rnd(-20, 20), life: .22, max: .22, size: 4, col: s.col });
     if (s.from === 'h') {
-      for (const e of enemies) { if (e.dead) continue; if (Math.hypot(e.x - s.x, e.y - s.y) < e.r + s.r) { if (!s.boom) { const crit = H.critNext || Math.random() * 100 < H.crit; H.critNext = false; hitEnemy(e, s.dmg * (crit ? 2 : 1) * rnd(.9, 1.1), crit, Math.atan2(s.vy, s.vx), 120); if (!e.dead) { if (s.arrow && !s.knife && has('gift')) dotE(e, H.dmg * .22, 3, '#8be04a'); if (!s.arrow && has('brand')) dotE(e, H.dmg * .25, 3, '#ff9a4c'); if (s.knife && H.poisonT > 0) dotE(e, H.dmg * .3, 4, '#8be04a'); } } s.life = 0; ring(s.x, s.y, s.col, 34, .25); if (!s.arrow && !s.boom) fxAdd({ n: 'fx_arcane', x: s.x, y: s.y, w: 96, max: .28, rot: rnd(0, TAU), spin: 5, s0: .5, s1: 1.15, tint: s.col }); break; } }
+      for (const e of enemies) { if (e.dead) continue; if (Math.hypot(e.x - s.x, e.y - s.y) < e.r + s.r) { if (!s.boom) { const crit = H.critNext || Math.random() * 100 < H.crit; H.critNext = false; hitEnemy(e, s.dmg * (crit ? 2 : 1) * rnd(.9, 1.1), crit, Math.atan2(s.vy, s.vx), 120); if (!e.dead) { if (s.arrow && !s.knife && has('gift')) poisonE(e, H.dmg * .32, 4); if (!s.arrow && has('brand')) dotE(e, H.dmg * .25, 3, '#ff9a4c'); if (s.knife && H.poisonT > 0) poisonE(e, H.dmg * .3, 4); } } s.life = 0; ring(s.x, s.y, s.col, 34, .25); if (!s.arrow && !s.boom) fxAdd({ n: 'fx_arcane', x: s.x, y: s.y, w: 96, max: .28, rot: rnd(0, TAU), spin: 5, s0: .5, s1: 1.15, tint: s.col }); break; } }
       if (s.boom && s.life <= 0 && !s.done) { s.done = 1; boomShot(s); }
     }
     else if (!H.dead && Math.hypot(H.x - s.x, H.y - s.y) < H.r + s.r) { hurtHero(s.dmg, Math.atan2(s.vy, s.vx), { src: s.src, slow: s.slow || 0 }); s.life = 0; if (s.arrow) sfx.arrow && sfx.arrow(); }
