@@ -16,7 +16,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   await p.goto('http://127.0.0.1:' + port + '/'); await p.waitForFunction(() => !document.getElementById('start').disabled); await p.click('#start'); await p.waitForTimeout(300);
   const res = await p.evaluate(cls => {
     const r = window.__rm, H = r.H, rows = []; r.opt.r3d = false; r.prog.max = 99; r.chooseCls(cls);
-    const gear = (L, rr) => { for (const slot of ['waffe', 'ruestung', 'helm', 'ring']) { const it = r.makeItem(L, 0, 0, slot); it.r = rr; it.plus = 0; it.aff = []; if (slot === 'waffe') it.type = r.CLS[cls].w[0]; H.bag.push(it); r.equip(it); } H.bag.length = 0; };
+    const gear = (L, rr) => { for (const slot of r.SLOTS) { const it = r.makeItem(L, 0, 0, slot); it.r = rr; it.plus = 0; it.aff = []; if (slot === 'waffe') it.type = r.CLS[cls].w[0]; H.bag.push(it); r.equip(it); } H.bag.length = 0; };
     const mobs = () => r.enemies.filter(e => e.kind !== 'boss' && !e.elite && e.K.dmg > 0), avg = (a, f) => a.reduce((s, e) => s + f(e), 0) / a.length;
     let last = 0, n = 0;
     for (let i = 0; i < 60; i++) {
@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
       for (const e of r.enemies) r.gainXp(r.xpFor(e)); r.gainXp(Math.round(r.xpNeed(H.lv) * .15));   // alles besiegt, Dungeon abgeschlossen
     }
     // stark ausgerüsteter Held (mythisch, je +5) im zehnten Dungeon: Albtraum muss trotzdem fordern
-    r.opt.diff = 0; r.enterLevel(9); for (const slot of ['waffe', 'ruestung', 'helm', 'ring']) { const it = r.makeItem(r.ELV + 3, 0, 0, slot); it.r = 5; it.plus = 5; it.aff = []; if (slot === 'waffe') it.type = r.CLS[cls].w[0]; H.bag.push(it); r.equip(it); } H.bag.length = 0;
+    r.opt.diff = 0; r.enterLevel(9); for (const slot of r.SLOTS) { const it = r.makeItem(r.ELV + 3, 0, 0, slot); it.r = 5; it.plus = 5; it.aff = []; if (slot === 'waffe') it.type = r.CLS[cls].w[0]; H.bag.push(it); r.equip(it); } H.bag.length = 0;
     const hitG = r.heroHit(), stark = [0, 2].map(d => { r.opt.diff = d; r.enterLevel(9); const es = mobs(); return { kill: avg(es, e => e.maxHp / e.K.hp) / hitG, die: H.maxHp / avg(es, e => e.dmg / e.K.dmg) }; });
     // Schwierigkeit mitten im Dungeon umstellen: lebende Gegner müssen sofort stärker werden
     r.opt.diff = 0; r.enterLevel(3); const e0 = r.enemies[0], hp0 = e0.maxHp, d0 = e0.dmg; let sofort = null;

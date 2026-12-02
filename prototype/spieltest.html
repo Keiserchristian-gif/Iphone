@@ -440,6 +440,19 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 @media (orientation: landscape) and (max-height: 560px) and (min-width: 1000px) {
   .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+.dollrow .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.dollrow .slot .il { top: 4px; left: 4px; height: 17px; padding: 0 5px; font-size: 10px; line-height: 16px; }
+@media (orientation: landscape) and (max-height: 560px) { .dollrow .grid { grid-template-columns: repeat(3, minmax(0, 60px)); } }
+.setline { margin: 8px 0 2px; padding: 8px 11px; border-radius: 10px; border: 1px solid color-mix(in srgb, #37e0c0 55%, transparent); background: rgba(55, 224, 192, .08); color: var(--muted); font-size: 12.5px; cursor: pointer; }
+.setline b { color: #37e0c0; }
+.setb { border-top: 1px solid rgba(255, 255, 255, .08); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.setb > b { color: #37e0c0; font-size: 14px; }
+.setb small { color: var(--muted); font-size: 11px; }
+.setp { display: flex; flex-wrap: wrap; gap: 5px; }
+.setp span { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9px; background: rgba(255, 255, 255, .05); color: var(--muted); }
+.setp span.got { color: #b9e8de; } .setp span.on { color: #0d1512; background: #37e0c0; }
+.setbn { font-size: 12.5px; color: var(--muted); opacity: .75; } .setbn em { font-style: normal; font-weight: 800; margin-right: 6px; color: var(--text); }
+.setbn.on { opacity: 1; color: #bff5e9; } .setbn.on em { color: #37e0c0; }
 </style>
 
 <div id="app">
@@ -541,8 +554,8 @@ const WT = {
   bow: { d: .8, cd: .4, sw: .14, arc: 0, range: 450, kb: 90, n: 'Bogen', shot: 800, life: .58 },
   dagger: { d: .64, cd: .22, sw: .1, arc: 1.9, range: 66, kb: 80, n: 'Dolche' }
 };
-const SLOTS = ['waffe', 'ruestung', 'helm', 'ring'];
-const SLOTN = { waffe: 'Waffe', ruestung: 'Rüstung', helm: 'Helm', ring: 'Ring' };
+const SLOTS = ['waffe', 'helm', 'ruestung', 'ring', 'beine', 'stiefel'];
+const SLOTN = { waffe: 'Waffe', ruestung: 'Rüstung', helm: 'Helm', ring: 'Ring', beine: 'Beine', stiefel: 'Stiefel' };
 const BASE = {
   sword: ['Kurzschwert', 'Langschwert', 'Klinge', 'Runenklinge'],
   axe: ['Handaxt', 'Streitaxt', 'Kriegsaxt', 'Henkersaxt'],
@@ -551,8 +564,30 @@ const BASE = {
   dagger: ['Dolch', 'Stilett', 'Schattenklinge', 'Runendolch'],
   ruestung: ['Lederwams', 'Kettenhemd', 'Schuppenpanzer', 'Plattenpanzer'],
   helm: ['Lederkappe', 'Eisenhelm', 'Visierhelm', 'Kronhelm'],
-  ring: ['Kupferring', 'Silberring', 'Siegelring', 'Runenring']
+  ring: ['Kupferring', 'Silberring', 'Siegelring', 'Runenring'],
+  beine: ['Lederhose', 'Kettenbeinlinge', 'Schuppenbeinschutz', 'Plattenbeinschienen'],
+  stiefel: ['Lederstiefel', 'Eisenstiefel', 'Schienenstiefel', 'Runenstiefel']
 };
+/* Sets: je Klasse ein Set aus Helm, Rüstung, Beinen und Stiefeln. Zwei und vier angelegte Teile schalten Boni frei.
+   Sets gibt es in vier Stufen (nach Gegenstandsstufe), höhere Stufen verstärken die Boni. Gezählt wird die niedrigste angelegte Stufe. */
+const SETSL = ['helm', 'ruestung', 'beine', 'stiefel'], SETC = '#37e0c0', ROM = ['', 'I', 'II', 'III', 'IV'], SETF = [1, 1, 1.3, 1.6, 2];
+const SETP = { helm: 'Helm', ruestung: 'Harnisch', beine: 'Beinschutz', stiefel: 'Stiefel' };
+const SETS = {
+  ritter: { n: 'Sturmbrecher', b2: f => 'Fähigkeiten laden 20 % schneller, +' + Math.round(8 * f) + ' % Leben', b4: f => 'Raserei: unter halbem Leben ' + Math.round(20 * f) + ' % mehr Schaden, jeder Treffer heilt dich ein wenig',
+    a2: (B, f) => { B.cdr *= .8; B.hp += .08 * f; }, a4: (B, f) => { B.rage = .2 * f; } },
+  jaeger: { n: 'Wildpfad', b2: f => 'Gift wirkt ' + Math.round(40 * f) + ' % stärker', b4: f => 'Gegen Gegner mit drei oder mehr Giftlagen ' + Math.round(20 * f) + ' % mehr Schaden, Fähigkeiten laden 20 % schneller',
+    a2: (B, f) => { B.psn += .4 * f; }, a4: (B, f) => { B.psnHit = .2 * f; B.cdr *= .8; } },
+  magier: { n: 'Sternenweber', b2: f => '+' + Math.round(8 * f) + ' % kritische Treffer', b4: f => 'Kritische Treffer richten ' + Math.round(30 * f) + ' % mehr Schaden an, die Arkane Barriere lädt doppelt so schnell',
+    a2: (B, f) => { B.crit += Math.round(8 * f); }, a4: (B, f) => { B.critx = .3 * f; B.bar = 1; } },
+  schurke: { n: 'Nachtschleier', b2: f => 'Rückentreffer richten ' + Math.round(25 * f) + ' % mehr Schaden an', b4: f => 'Rückentreffer heilen dich, Fähigkeiten laden 25 % schneller',
+    a2: (B, f) => { B.back += .25 * f; }, a4: (B, f) => { B.backHeal = .012; B.cdr *= .75; } }
+};
+const setTier = il => clamp(1 + ((il - 1) / 16 | 0), 1, 4);
+const rcol = it => it.set ? SETC : R[it.r].c, rname = it => it.set ? 'Set ' + SETS[it.set].n + ' ' + ROM[it.st] : R[it.r].n;
+function setInfo() {
+  const l = SETSL.map(k => H.eq[k]).filter(i => i && i.set === H.cls);
+  return { n: l.length, t: l.length ? Math.min(...l.map(i => i.st)) : 1 };
+}
 const AFF = { tempo: { n: 'der Eile', l: 'Tempo' }, leech: { n: 'des Blutes', l: 'Lebensraub' }, luck: { n: 'des Glücks', l: 'Beuteglück' } };
 /* Themen: Boden, Mauer, Licht und Kulissen je Dungeon-Art */
 const THEMES = [
@@ -657,7 +692,7 @@ const levelAt = () => LV ? ELV : 1, foeLv = d => Math.max(d.lv, H.lv - 2);
 const KEY = 'runenmark-spieltest-v1';
 let uid = 1;
 const DASH_T = .3;
-const H = { cls: 'ritter', defCd: 0, hideT: 0, ambT: 0, poisonT: 0, barCd: 0, critNext: false, blocking: false, blockT0: -9, blockFx: 0, kvx: 0, kvy: 0, slowT: 0, hitT: 0, dots: [], pots: 3, potT: 0, deadT: 0, x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
+const H = { sb: { n: 0, t: 1, hp: 0, cdr: 1, rage: 0, psn: 1, psnHit: 0, crit: 0, critx: 0, back: 0, backHeal: 0, bar: 0 }, cls: 'ritter', defCd: 0, hideT: 0, ambT: 0, poisonT: 0, barCd: 0, critNext: false, blocking: false, blockT0: -9, blockFx: 0, kvx: 0, kvy: 0, slowT: 0, hitT: 0, dots: [], pots: 3, potT: 0, deadT: 0, x: 0, y: 110, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [], fzones = [], beams = [], htraps = [];
 let quietHit = false, chars = {}, clsChosen = false;
 let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
@@ -678,13 +713,21 @@ function rollR(minR, bonus, cap) {
   return minR;
 }
 function makeItem(ilvl, minR, bonus, slot, cap) {
-  slot = slot || pick(['waffe', 'waffe', 'ruestung', 'helm', 'ring']);
+  slot = slot || pick(['waffe', 'waffe', 'ruestung', 'helm', 'ring', 'beine', 'stiefel']);
   const r = rollR(Math.min(minR || 0, cap === undefined ? 3 : cap), bonus || 0, cap === undefined ? 3 : cap), it = { id: uid++, slot, r, ilvl: Math.max(1, ilvl), plus: 0, aff: [] };
   if (slot === 'waffe') it.type = pick(CLS[H.cls].w);
   const keys = Object.keys(AFF), n = r >= 4 ? 2 : r >= 2 ? 1 : 0;
   while (it.aff.length < n) { const k = pick(keys); if (!it.aff.some(a => a.k === k)) it.aff.push({ k, v: k === 'tempo' ? 4 + r * 2 : k === 'leech' ? 2 + r : 6 + r * 4 }); }
   const b = BASE[it.type || slot];
   it.name = b[Math.min(3, (it.ilvl / 6) | 0)] + (it.aff[0] ? ' ' + AFF[it.aff[0].k].n : '');
+  return it;
+}
+function makeSetItem(ilvl, slot) {
+  const t = setTier(ilvl), mine = [...H.bag, ...SLOTS.map(k => H.eq[k])].filter(i => i && i.set === H.cls && i.st >= t);
+  if (!slot) { const miss = SETSL.filter(k => !mine.some(i => i.slot === k)); slot = pick(miss.length ? miss : SETSL); }
+  const it = makeItem(ilvl, 3, 0, slot, 3); it.r = t >= 3 ? 4 : 3; it.set = H.cls; it.st = t;
+  if (it.r >= 4 && it.aff.length < 2) { const k = pick(Object.keys(AFF).filter(k => !it.aff.some(a => a.k === k))); it.aff.push({ k, v: k === 'tempo' ? 12 : k === 'leech' ? 6 : 22 }); }
+  it.name = SETS[H.cls].n + '-' + SETP[slot] + ' ' + ROM[t];
   return it;
 }
 /* Glücksfund: selten steckt in besonderer Beute etwas Legendäres. Mythisches gibt es weiterhin nur bei Endbossen. */
@@ -706,6 +749,8 @@ function itemStats(it) {
   if (it.slot === 'waffe') s.dmg = Math.round((6 + 3 * L) * m * WT[it.type].d);
   if (it.slot === 'ruestung') s.hp = Math.round((24 + 9 * L) * m);
   if (it.slot === 'helm') { s.hp = Math.round((10 + 4 * L) * m); s.crit = Math.round((3 + .25 * L) * Math.sqrt(m)); }
+  if (it.slot === 'beine') s.hp = Math.round((14 + 5 * L) * m);
+  if (it.slot === 'stiefel') { s.hp = Math.round((8 + 3 * L) * m); s.tempo = Math.round(3 + 2 * m); }
   if (it.slot === 'ring') s.pct = Math.round((4 + .6 * L) * m);
   for (const a of it.aff) s[a.k] += a.v;
   s.score = Math.round((10 + 5 * L) * m + it.aff.length * (4 + L));
@@ -715,17 +760,24 @@ function recalc() {
   let hp = 0, crit = 0, pct = 0, tempo = 0, leech = 0, luck = 0, score = 0, wd = 5;
   for (const k of SLOTS) { const s = itemStats(H.eq[k]); if (k === 'waffe' && H.eq[k]) wd = s.dmg; hp += s.hp; crit += s.crit; pct += s.pct; tempo += s.tempo; leech += s.leech; luck += s.luck; score += s.score; }
   const tl = H.tal;
-  const C = CLS[H.cls];
-  H.maxHp = Math.round((100 + (H.lv - 1) * 12 + hp) * (1 + .06 * tl.vit) * C.hp);
+  const C = CLS[H.cls], si = setInfo(), B = H.sb = { n: si.n, t: si.t, hp: 0, cdr: 1, rage: 0, psn: 1, psnHit: 0, crit: 0, critx: 0, back: 0, backHeal: 0, bar: 0 }, SD = SETS[H.cls];
+  if (SD && si.n >= 2) SD.a2(B, SETF[si.t]); if (SD && si.n >= 4) SD.a4(B, SETF[si.t]);
+  H.maxHp = Math.round((100 + (H.lv - 1) * 12 + hp) * (1 + .06 * tl.vit) * C.hp * (1 + B.hp));
   H.dmg = wd * (1 + pct / 100) * (1 + (H.lv - 1) * .04) * (1 + .04 * tl.str) * C.dmg;
-  H.crit = Math.min(80, 5 + crit + 2 * tl.dex + (has('adler') ? 12 : 0) + (has('toedlich') ? 15 : 0)); H.speed = 235 * (1 + Math.min(40, tempo) / 100) * C.spd; H.leech = leech + (has('blut') ? 3 : 0); H.luck = luck + 6 * tl.luck;
+  H.crit = Math.min(80, 5 + crit + B.crit + 2 * tl.dex + (has('adler') ? 12 : 0) + (has('toedlich') ? 15 : 0)); H.speed = 235 * (1 + Math.min(40, tempo) / 100) * C.spd; H.leech = leech + (has('blut') ? 3 : 0); H.luck = luck + 6 * tl.luck;
   if (H.buff) { if (H.buff.k === 'macht') H.dmg *= 1.35; if (H.buff.k === 'eile') H.speed *= 1.25; if (H.buff.k === 'gier') H.luck += 50; }
   H.power = score + H.lv * 10 + (tl.str + tl.vit + tl.dex + tl.luck) * 8;
   if (H.hp > H.maxHp) H.hp = H.maxHp;
 }
 const wtype = () => H.eq.waffe ? H.eq.waffe.type : CLS[H.cls].w[0];
 const XPK = 30, XPE = 1.72, xpNeed = lv => Math.round(XPK * Math.pow(lv, XPE) + 20);
-const isUpgrade = it => itemStats(it).score > itemStats(H.eq[it.slot]).score;
+function isUpgrade(it) {
+  const c = H.eq[it.slot], a = itemStats(it).score, b = itemStats(c).score, sA = it.set === H.cls, sC = !!c && c.set === H.cls;
+  if (sA && !sC) return a >= b * .8;
+  if (sC && !sA) return a > b * 1.3;
+  if (sA && sC && it.st !== c.st) return it.st > c.st ? a >= b * .8 : a > b * 1.3;
+  return a > b;
+}
 
 /* ---------- Stufenpfad und Talente ---------- */
 /* ---------- Charaktere: jede Klasse hat eigene Waffen, Werte, Verteidigung und Fähigkeiten ---------- */
@@ -885,15 +937,15 @@ function dropGold(x, y, amt) { const a = rnd(0, TAU), v = rnd(60, 170); loot.pus
 function dropOrb(x, y) { loot.push({ t: 'orb', x, y, vx: rnd(-60, 60), vy: rnd(-60, 60), z: 0, vz: 200, age: 0 }); }
 function takeItem(it) {
   H.bag.push(it); sfx.pickup(it.r);
-  ring(H.x, H.y, R[it.r].c, 60 + it.r * 14, .45);
-  if (it.r >= 4) { shake = Math.max(shake, 10); banner(R[it.r].n + '!', it.name); burst(H.x, H.y, 40, R[it.r].c, undefined, 0, 420); }
-  const d = itemStats(it).score - itemStats(H.eq[it.slot]).score;
-  if (d > 0) {
-    const el = toast('<i class="gem"></i><span class="tn">' + it.name + '<small>' + R[it.r].n + ' · Stufe ' + it.ilvl + ' · besser als angelegt</small>' + cmpHtml(it) + '</span><button type="button">Anlegen</button>', 11000, R[it.r].c);
+  ring(H.x, H.y, rcol(it), 60 + it.r * 14, .45);
+  if (it.set) { shake = Math.max(shake, 10); banner('Set-Teil!', it.name); burst(H.x, H.y, 40, SETC, undefined, 0, 420); }
+  else if (it.r >= 4) { shake = Math.max(shake, 10); banner(R[it.r].n + '!', it.name); burst(H.x, H.y, 40, R[it.r].c, undefined, 0, 420); }
+  if (isUpgrade(it)) {
+    const el = toast('<i class="gem"></i><span class="tn">' + it.name + '<small>' + rname(it) + ' · Stufe ' + it.ilvl + ' · besser als angelegt</small>' + cmpHtml(it) + '</span><button type="button">Anlegen</button>', 11000, rcol(it));
     el.querySelector('button').addEventListener('click', () => { equip(it); el.remove(); });
-  } else if (it.r >= 2) toast('<i class="gem"></i><span class="tn">' + it.name + '<small>' + R[it.r].n + ' · Stufe ' + it.ilvl + '</small></span>', 2600, R[it.r].c);
+  } else if (it.r >= 2) toast('<i class="gem"></i><span class="tn">' + it.name + '<small>' + rname(it) + ' · Stufe ' + it.ilvl + '</small></span>', 2600, rcol(it));
   if (H.bag.length > 24) {
-    let wi = 0, ws = 1e9; H.bag.forEach((b, i) => { const s = itemStats(b).score; if (!isUpgrade(b) && s < ws) { ws = s; wi = i; } });
+    let wi = 0, ws = 1e9; H.bag.forEach((b, i) => { const s = itemStats(b).score; if (!isUpgrade(b) && b.set !== H.cls && s < ws) { ws = s; wi = i; } });
     const out = H.bag.splice(wi, 1)[0]; H.gold += sellValue(out);
   }
   hudDirty = true; save();
@@ -905,7 +957,7 @@ function equip(it) {
   const up = isUpgrade(it), before = H.power;
   H.bag.splice(i, 1); if (H.eq[it.slot]) H.bag.push(H.eq[it.slot]); H.eq[it.slot] = it;
   const hpPct = H.hp / H.maxHp; recalc(); H.hp = Math.max(1, Math.round(H.maxHp * hpPct)); wantLook();
-  sfx.equip(); ring(H.x, H.y, R[it.r].c, 90, .5); burst(H.x, H.y, 18, R[it.r].c, undefined, 0, 300);
+  sfx.equip(); ring(H.x, H.y, rcol(it), 90, .5); burst(H.x, H.y, 18, rcol(it), undefined, 0, 300);
   const d = H.power - before; if (d) num(H.x, H.y - 34, (d > 0 ? '+' : '') + d + ' Kraft', d > 0 ? '#7dff8f' : '#ff9a9a', 17);
   if (up) questEvent('equip', 1);
   hudDirty = true; save();
@@ -962,7 +1014,7 @@ const DIFF = [{ n: 'Normal', hp: 1, dmg: 1, xp: 1, sp: 1, gx: 0 }, { n: 'Schwer'
 function refHero(L) {
   const m = L < 5 ? 1.25 + .35 * (L - 1) / 4 : L < 14 ? 1.6 + .5 * (L - 5) / 9 : 2.1 + .3 * clamp((L - 14) / 46, 0, 1), tp = (L - 1) / 2;
   const crit = Math.min(80, 5 + (3 + .25 * L) * Math.sqrt(m));
-  return { hit: (6 + 3 * L) * m * (1 + (4 + .6 * L) * m / 100) * (1 + (L - 1) * .04) * (1 + .04 * tp) * (1 + crit / 100), hp: (100 + (L - 1) * 12 + (34 + 13 * L) * m) * (1 + .06 * tp) };
+  return { hit: (6 + 3 * L) * m * (1 + (4 + .6 * L) * m / 100) * (1 + (L - 1) * .04) * (1 + .04 * tp) * (1 + crit / 100), hp: (100 + (L - 1) * 12 + (56 + 21 * L) * m) * (1 + .06 * tp) };
 }
 const foeHp = lv => refHero(lv).hit * 4, foeDmg = lv => refHero(lv).hp / (13.5 - 2.5 * clamp((lv - 1) / 9, 0, 1));
 /* Wie stark der Held wirklich zuschlägt und aushält, im Vergleich zum Durchschnittshelden seiner Stufe.
@@ -997,7 +1049,7 @@ function hurtHero(dmg, ang, o) {
   if (!o.dot && H.inv > 0) return;
   if (H.buff && H.buff.k === 'schutz') dmg *= .65;
   if (!o.dot && has('flink') && Math.random() < .17) { num(H.x, H.y - 46, 'Ausgewichen', '#b8a8d8', 13); H.inv = .2; return; }
-  if (!o.dot && has('barriere') && H.barCd <= 0) { H.barCd = 20; H.inv = .3; num(H.x, H.y - 46, 'Barriere', '#7fc4ff', 14); ring(H.x, H.y, '#7fc4ff', 70, .4); sfx.block(); return; }
+  if (!o.dot && has('barriere') && H.barCd <= 0) { H.barCd = H.sb.bar ? 10 : 20; H.inv = .3; num(H.x, H.y - 46, 'Barriere', '#7fc4ff', 14); ring(H.x, H.y, '#7fc4ff', 70, .4); sfx.block(); return; }
   if (H.blocking && !o.dot && !o.unblock && Math.abs(angDiff(ang + Math.PI, H.face)) < 1.35) {
     const perfect = T - H.blockT0 < .3, src = o.src || curFoe; H.blockFx = .25; sfx.block();
     fxAdd({ n: 'fx_hit', x: H.x + Math.cos(H.face) * 26, y: H.y - 30, w: perfect ? 160 : 90, max: .16, rot: rnd(0, TAU), s0: .5, s1: 1.2, tint: '#9fc4ff' }); burst(H.x + Math.cos(H.face) * 24, H.y - 20, 8, '#cfe2ff', H.face, 1, 300);
@@ -1026,6 +1078,10 @@ function hitEnemy(e, dmg, crit, ang, kb) {
   if (e.K.ai === 'shield' && e.stun <= 0 && (e.st === 'chase' || e.st === 'idle') && Math.abs(angDiff(ang + Math.PI, e.face)) < 1.15) {
     dmg *= .2; kb *= .2; num(e.x, e.y - e.r - 26, 'Geblockt', '#c9d6e6', 13); sfx.block(); fxAdd({ n: 'fx_hit', x: e.x + Math.cos(e.face) * 22, y: e.y - 30, w: 80, max: .12, rot: rnd(0, TAU), s0: .5, s1: 1.1, tint: '#9fc4ff' });
   }
+  const B = H.sb;
+  if (B.rage && H.hp < H.maxHp * .5) { dmg *= 1 + B.rage; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .006); }
+  if (B.psnHit && e.psn && e.psn.n >= 3) dmg *= 1 + B.psnHit;
+  if (crit && B.critx) dmg *= 1 + B.critx;
   dmg = Math.max(1, Math.round(dmg)); e.hp -= dmg; e.flash = .12; e.aggro = true;
   const k = kb * e.kb * (e.kind === 'boss' ? .1 : e.elite ? .5 : 1); e.kx += Math.cos(ang) * k; e.ky += Math.sin(ang) * k;
   if (e.kind !== 'boss' && !e.elite && !e.K.heavy && e.st === 'wind' && Math.random() < .4) { e.st = 'cd'; e.t = .4; e.tele = null; }
@@ -1066,13 +1122,13 @@ function kill(e) {
   if (!e.minion) { const coins = isBoss ? 14 : e.elite ? 5 : (Math.random() < .6 ? 1 : 0) + (Math.random() < .25 ? 1 : 0); for (let i = 0; i < coins; i++) dropGold(e.x, e.y, val); }
   if (isBoss) {
     /* nur Endbosse können Legendäres und Mythisches fallen lassen */
-    dropItem(e.x, e.y, bossItem(e.lv + 2, tier)); dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .5));
+    dropItem(e.x, e.y, bossItem(e.lv + 2, tier)); dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .5)); if (Math.random() < .6) dropItem(e.x, e.y, makeSetItem(e.lv + 2));
     $('bossbar').hidden = true; shake = 18; LV.lock = null; sfx.bossdie();
     burst(e.x, e.y, 80, '#e8e0c8', undefined, 0, 520); ring(e.x, e.y, '#f2b632', 260, .9); fxAdd({ n: 'fx_boom', x: e.x, y: e.y - 30, w: 430, max: .7, a: .9, rot: rnd(0, TAU), s0: .3, s1: 1.1, pw: 1.3 }); fxAdd({ n: 'fx_light', x: e.x, y: e.y + 10, w: 260, max: 1.4, py: .97, s0: .9, s1: 1.2 });
   } else if (!e.minion) {
-    if (K.ai === 'flee') { dropItem(e.x, e.y, luckyItem(e.lv + 2, 2, .08)); dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .6)); dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .6)); for (let i = 0; i < 14; i++) dropGold(e.x, e.y, val * 2); banner('Beutedieb gefasst', 'Fette Beute'); ring(e.x, e.y, '#f2c94c', 220, .8); shake = Math.max(shake, 12); }
-    else if (e.mini) { dropItem(e.x, e.y, luckyItem(e.lv + 1, 2, .03)); for (let i = 0; i < 6; i++) dropGold(e.x, e.y, val * 2); banner(e.name, 'besiegt'); shake = Math.max(shake, 14); ring(e.x, e.y, '#f2b632', 200, .7); }
-    else if (e.elite) { if (Math.random() < .6) dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .5)); }
+    if (K.ai === 'flee') { if (Math.random() < .3) dropItem(e.x, e.y, makeSetItem(e.lv + 2)); dropItem(e.x, e.y, luckyItem(e.lv + 2, 2, .08)); dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .6)); dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .6)); for (let i = 0; i < 14; i++) dropGold(e.x, e.y, val * 2); banner('Beutedieb gefasst', 'Fette Beute'); ring(e.x, e.y, '#f2c94c', 220, .8); shake = Math.max(shake, 12); }
+    else if (e.mini) { if (Math.random() < .2) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); dropItem(e.x, e.y, luckyItem(e.lv + 1, 2, .03)); for (let i = 0; i < 6; i++) dropGold(e.x, e.y, val * 2); banner(e.name, 'besiegt'); shake = Math.max(shake, 14); ring(e.x, e.y, '#f2b632', 200, .7); }
+    else if (e.elite) { if (Math.random() < .6) dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .5)); if (Math.random() < .025) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); }
     else if (Math.random() < .13 + H.luck / 400) dropItem(e.x, e.y, luckyItem(e.lv + (Math.random() < .3 ? 1 : 0), 0, .003, Math.min(.4, tier * .05)));
     if (Math.random() < (e.elite ? .5 : .07)) dropOrb(e.x, e.y);
     if (e.elite && LV && H.pots < 3 && Math.random() < .35) { H.pots++; num(e.x, e.y - 50, '+1 Heiltrank', '#ff8a8a', 15); hudDirty = true; }
@@ -1316,7 +1372,7 @@ function meleeHit() {
     const dx = e.x - H.x, dy = e.y - H.y, d = Math.hypot(dx, dy); if (d > range + e.r) continue;
     const a = Math.atan2(dy, dx); if (Math.abs(angDiff(a, H.face)) > arc / 2 && d > H.r + e.r + 8) continue;
     const back = wtype() === 'dagger' && (H.ambT > 0 || e.stun > 0 || Math.abs(angDiff(e.face, H.face)) < 1.75), crit = H.critNext || Math.random() * 100 < H.crit + (back ? 20 : 0); H.critNext = false;
-    hitEnemy(e, H.dmg * (fin ? 1.9 : 1) * (back ? (has('hinterhalt') ? 1.9 : 1.35) : 1) * (crit ? 2 : 1) * rnd(.9, 1.1), crit, a, W.kb * (fin ? 1.8 : 1)); if (back) num(e.x, e.y - e.r - 34, 'Rücken', '#ffb02e', 12); if (!e.dead && H.poisonT > 0) poisonE(e, H.dmg * .35, 4); n++;
+    hitEnemy(e, H.dmg * (fin ? 1.9 : 1) * (back ? (has('hinterhalt') ? 1.9 : 1.35) + H.sb.back : 1) * (crit ? 2 : 1) * rnd(.9, 1.1), crit, a, W.kb * (fin ? 1.8 : 1)); if (back) { num(e.x, e.y - e.r - 34, 'Rücken', '#ffb02e', 12); if (H.sb.backHeal) H.hp = Math.min(H.maxHp, H.hp + H.maxHp * H.sb.backHeal); } if (!e.dead && H.poisonT > 0) poisonE(e, H.dmg * .35, 4); n++;
   }
   fxAdd({ n: 'fx_slash', x: H.x + Math.cos(H.face) * 30, y: H.y - 22 + Math.sin(H.face) * 30, w: range * (fin ? 2.6 : 2.15), max: fin ? .3 : .2, rot: H.face, fy: H.swingDir, spin: H.swingDir * 1.6, s0: .78, s1: 1.15, tint: wcol() });
   breakNear(H.x + Math.cos(H.face) * range * .6, H.y + Math.sin(H.face) * range * .6, range * .55);
@@ -1395,7 +1451,7 @@ function fzone(x, y, r, life, o) { fzones.push(Object.assign({ x, y, r, life, ma
 function beam(x0, y0, x1, y1, col, w) { beams.push({ x0, y0, x1, y1, col, w: w || 4, life: .24, max: .24 }); }
 function dotE(e, dps, t, col) { if (!e.dot || e.dot.dps <= dps) e.dot = { dps, t, tick: .5, col }; else e.dot.t = Math.max(e.dot.t, t); }
 /* Gift: stapelbar. Jeder Treffer legt eine Lage auf (höchstens fünf) und frischt die Dauer auf. */
-function poisonE(e, dps1, t) { const q = e.psn || (e.psn = { n: 0, dps1: 0, t: 0, tick: .5 }); q.n = Math.min(5, q.n + 1); q.dps1 = Math.max(q.dps1, dps1); q.t = Math.max(q.t, t); }
+function poisonE(e, dps1, t) { const q = e.psn || (e.psn = { n: 0, dps1: 0, t: 0, tick: .5 }); q.n = Math.min(5, q.n + 1); q.dps1 = Math.max(q.dps1, dps1 * H.sb.psn); q.t = Math.max(q.t, t); }
 function aimPoint(range) { const tg = nearest(range); if (tg) { H.face = Math.atan2(tg.y - H.y, tg.x - H.x); return { x: tg.x, y: tg.y }; } const o = { x: H.x + Math.cos(H.face) * 240, y: H.y + Math.sin(H.face) * 240 }; wclamp(o, 10); return o; }
 function smoke(x, y) { fxAdd({ n: 'fx_shadow', x, y: y - 22, w: 180, max: .5, rot: rnd(0, TAU), spin: -3, s0: .45, s1: 1.1 }); for (let i = 0; i < 14 && parts.length < 400; i++) parts.push({ x: x + rnd(-14, 14), y: y - rnd(0, 40), vx: rnd(-60, 60), vy: rnd(-70, 10), life: .6, max: .6, size: rnd(8, 15), col: '#4a4458', soft: true, a: .5 }); }
 /* Waldläufer */
@@ -1464,7 +1520,7 @@ const SK = { wirbel: skWirbel, sturm: skSturm, spalt: skSpalt, zorn: skZorn, mul
 const DEF = { jaeger: defRueck, magier: defNova, schurke: defRauch };
 function useSkill(k) {
   const u = UNLOCKS.find(u => u.k === k); if (!u || !SK[k] || H.lv < u.lv || H.cd[k] > 0 || busy()) return;
-  H.cd[k] = u.cd * (has('geist') ? .8 : 1); H.hideT = 0; hudDirty = true; SK[k]();
+  H.cd[k] = u.cd * (has('geist') ? .8 : 1) * H.sb.cdr; H.hideT = 0; hudDirty = true; SK[k]();
 }
 function useDef() { const C = CLS[H.cls]; if (!DEF[H.cls] || H.defCd > 0 || busy()) return; H.defCd = C.defCd; DEF[H.cls](); }
 /* freundliche Flächen (Feuer, Eissturm, Pfeilhagel, Meteor), Lichtstrahlen und Fallen des Helden */
@@ -2064,7 +2120,7 @@ function wantHelm() {
   if (!HM.helm) { HHS = { key: 'ohne', im: {}, p: Promise.resolve() }; return HHS.p; }
   const t = H.eq.helm ? H.eq.helm.r + 1 : 0, k = figK(), key = t + '|' + k; if (HHS && HHS.key === key) return HHS.p;
   const set = { key, im: {} }; HHS = HHS && HHS.im ? Object.assign(set, { old: HHS.im }) : set;
-  set.p = Promise.all(HANS.map(a => loadImg(AS + 'hh_' + a + '.webp').then(img => { if (!img) return null; const rows = HAN[a][1], hc = LAY.hc; return fit(img, k, 0, t * rows * hc, img.naturalWidth, rows * hc); }).then(im => { set.im[a] = im; }))).then(() => { set.old = null; });
+  set.p = Promise.all(HANS.map(a => loadImg(AS + 'hh_' + a + '.webp').then(img => { if (!img) return null; if (!HAN[a]) return null; const rows = HAN[a][1], hc = LAY.hc; return fit(img, k, 0, t * rows * hc, img.naturalWidth, rows * hc); }).then(im => { set.im[a] = im; }))).then(() => { set.old = null; });
   return set.p;
 }
 function wantLook() { return Promise.all([wantBody(), wantHelm()]); }
@@ -2404,7 +2460,7 @@ function render() {
     if (l.t === 'gold') { circ(l.x, y, 6, '#8a5c0a'); circ(l.x, y - 1, 5, '#f2c94c'); circ(l.x - 1.5, y - 2.5, 1.6, '#fff3c0'); }
     else if (l.t === 'orb') { glow(l.x, y, 22, '#ff3c3c', .7); circ(l.x, y, 7, '#c0392b'); circ(l.x - 2, y - 2, 2, '#ffb0b0'); }
     else {
-      const c = R[l.it.r].c, hgt = 80 + l.it.r * 32;
+      const c = rcol(l.it), hgt = 80 + l.it.r * 32;
       if (l.z <= 0) { const g = ctx.createLinearGradient(0, l.y, 0, l.y - hgt); g.addColorStop(0, c + 'ee'); g.addColorStop(1, c + '00'); ctx.fillStyle = g; const bw = 5 + l.it.r * 1.8; ctx.fillRect(l.x - bw / 2, l.y - hgt, bw, hgt); glow(l.x, l.y, 32 + l.it.r * 6 + Math.sin(T * 5) * 3, c, .6); }
       const by = y - 4 - Math.sin(T * 4 + l.x) * 2; if (!spr('i_' + (l.it.type || l.it.slot), l.x, by, 24, .5, .5)) circ(l.x, by, 8, c);
       if (l.z <= 0 && isUpgrade(l.it)) { ctx.font = '900 15px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,8,12,.85)'; ctx.strokeText('▲', l.x, by - 20); ctx.fillStyle = '#7dff8f'; ctx.fillText('▲', l.x, by - 20); }
@@ -2547,24 +2603,36 @@ function drawInv() {
   h += '<div class="stats"><div class="stat"><small>Leben</small><b>' + H.maxHp + '</b></div><div class="stat"><small>Schaden</small><b>' + Math.round(H.dmg) + '</b></div><div class="stat"><small>Krit</small><b>' + H.crit + ' %</b></div><div class="stat"><small>Tempo</small><b>' + Math.round(H.speed / 2.35) + ' %</b></div><div class="stat"><small>Lebensraub</small><b>' + H.leech + ' %</b></div><div class="stat"><small>Beuteglück</small><b>' + H.luck + ' %</b></div></div>';
   if (invTab === 'held') { W.innerHTML = h + heldHtml() + '</div>' + foot; return; }
   h += '<span class="lbl">Angelegt</span><div class="dollrow"><canvas id="doll" width="300" height="300"></canvas><div class="grid">';
-  for (const k of SLOTS) { const it = H.eq[k]; h += it ? '<button type="button" class="slot' + (sel === it ? ' sel' : '') + '" style="--rc:' + R[it.r].c + '" data-id="' + it.id + '">' + icon(it) + (it.plus ? '<span class="pl">+' + it.plus + '</span>' : '') + '</button>' : '<div class="slot empty"><span class="sn">' + SLOTN[k] + '</span></div>'; }
+  for (const k of SLOTS) { const it = H.eq[k]; h += it ? '<button type="button" class="slot' + (sel === it ? ' sel' : '') + '" style="--rc:' + rcol(it) + '" data-id="' + it.id + '">' + icon(it) + (it.plus ? '<span class="pl">+' + it.plus + '</span>' : '') + '</button>' : '<div class="slot empty"><span class="sn">' + SLOTN[k] + '</span></div>'; }
   h += '</div></div>';
+  { const si = setInfo(); if (si.n) h += '<div class="setline" data-id="' + SETSL.map(k => H.eq[k]).find(i => i && i.set === H.cls).id + '"><b>' + SETS[H.cls].n + ' ' + ROM[si.t] + '</b> ' + si.n + ' / 4 angelegt' + (si.n >= 4 ? ' · beide Boni aktiv' : si.n >= 2 ? ' · Bonus für 2 Teile aktiv' : ' · ab 2 Teilen gibt es einen Bonus') + '</div>'; }
   if (sel) {
     const s = itemStats(sel), eqd = H.eq[sel.slot] === sel, cur = itemStats(H.eq[sel.slot]), d = s.score - cur.score, li = [];
-    if (s.dmg) li.push('Schaden ' + s.dmg + ' · ' + WT[sel.type].n); if (s.hp) li.push('+' + s.hp + ' Leben'); if (s.crit) li.push('+' + s.crit + ' % Krit'); if (s.pct) li.push('+' + s.pct + ' % Schaden');
+    if (s.dmg) li.push('Schaden ' + s.dmg + ' · ' + WT[sel.type].n); if (s.hp) li.push('+' + s.hp + ' Leben'); if (s.crit) li.push('+' + s.crit + ' % Krit'); if (s.pct) li.push('+' + s.pct + ' % Schaden'); if (s.tempo && sel.slot === 'stiefel') li.push('+' + (s.tempo - sel.aff.reduce((a, q) => a + (q.k === 'tempo' ? q.v : 0), 0)) + ' % Tempo');
     for (const a of sel.aff) li.push('+' + a.v + ' % ' + AFF[a.k].l);
-    h += '<div id="detail" style="--rc:' + R[sel.r].c + '"><div class="dh"><div class="slot">' + icon(sel) + '</div><div><h3>' + sel.name + (sel.plus ? ' +' + sel.plus : '') + '</h3><div class="sub"><span class="chip rc">' + R[sel.r].n + '</span><span class="chip">' + SLOTN[sel.slot] + '</span><span class="chip">Stufe ' + sel.ilvl + '</span><span class="chip gold">Kraft ' + s.score + '</span></div></div></div><ul>' + li.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+    h += '<div id="detail" style="--rc:' + rcol(sel) + '"><div class="dh"><div class="slot">' + icon(sel) + '</div><div><h3>' + sel.name + (sel.plus ? ' +' + sel.plus : '') + '</h3><div class="sub"><span class="chip rc">' + rname(sel) + '</span><span class="chip">' + SLOTN[sel.slot] + '</span><span class="chip">Stufe ' + sel.ilvl + '</span><span class="chip gold">Kraft ' + s.score + '</span></div></div></div><ul>' + li.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+    if (sel.set) h += setHtml(sel);
     if (eqd) { const c = upCost(sel); h += '<div class="btns"><button class="btn go" type="button" data-a="up"' + (H.gold < c ? ' disabled' : '') + '>Verbessern · ' + c + ' Gold</button></div>'; }
     else h += '<div class="cmp ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : '') + '">' + (d > 0 ? '▲ +' + d : d < 0 ? '▼ ' + d : '±0') + ' Kraft gegenüber angelegt</div>' + cmpHtml(sel) + '<div class="btns"><button class="btn go" type="button" data-a="eq">Anlegen</button><button class="btn" type="button" data-a="sell">Verkaufen · ' + sellValue(sel) + ' Gold</button></div>';
     h += '</div>';
   }
   h += '<span class="lbl">Tasche · ' + H.bag.length + ' / 24</span>';
-  h += '<div class="grid bag">'; for (const it of H.bag.slice().sort((a, b) => itemStats(b).score - itemStats(a).score)) h += '<button type="button" class="slot' + (sel === it ? ' sel' : '') + '" style="--rc:' + R[it.r].c + '" data-id="' + it.id + '">' + icon(it) + (isUpgrade(it) ? '<span class="up">▲</span>' : '') + '</button>'; for (let k = H.bag.length; k < 24; k++) h += '<div class="slot ph"></div>'; h += '</div>';
+  h += '<div class="grid bag">'; for (const it of H.bag.slice().sort((a, b) => itemStats(b).score - itemStats(a).score)) h += '<button type="button" class="slot' + (sel === it ? ' sel' : '') + '" style="--rc:' + rcol(it) + '" data-id="' + it.id + '">' + icon(it) + (isUpgrade(it) ? '<span class="up">▲</span>' : '') + '</button>'; for (let k = H.bag.length; k < 24; k++) h += '<div class="slot ph"></div>'; h += '</div>';
   if (!H.bag.length) h += '<p class="hint">Noch leer. Besiegte Gegner, Bosse und Schatztruhen lassen Beute fallen, grün markierte Teile sind besser als das, was du trägst.</p>';
-  const junk = H.bag.filter(it => !isUpgrade(it));
+  const junk = H.bag.filter(it => !isUpgrade(it) && it.set !== H.cls);
   h += '<div class="btns"><button class="btn" type="button" data-a="junk"' + (junk.length ? '' : ' disabled') + '>Schwächeres verkaufen · ' + junk.reduce((a, it) => a + sellValue(it), 0) + ' Gold</button></div>';
   h += '<p class="hint"><b>Lv</b> auf dem Symbol ist die Stufe des Gegenstands, der grüne Pfeil heißt: besser als angelegt. Seltenheit, aufsteigend: ' + R.map(r => '<b style="color:' + r.c + '">' + r.n + '</b>').join(' · ') + '</p>';
   W.innerHTML = h + '</div>' + foot;
+}
+/* Set-Übersicht im Gegenstand: welche Teile gesammelt und angelegt sind, welche Boni wirken */
+function setHtml(it) {
+  const S = SETS[it.set];
+  if (it.set !== H.cls) return '<div class="setb"><b>Set ' + S.n + '</b><small>Gehört zum Set der Klasse ' + CLS[it.set].n + ' und wirkt nur für sie.</small></div>';
+  const si = setInfo(), f = SETF[si.n ? si.t : it.st], own = [...H.bag, ...SLOTS.map(k => H.eq[k])].filter(i => i && i.set === H.cls);
+  let h = '<div class="setb"><b>Set ' + S.n + '</b><div class="setp">';
+  for (const k of SETSL) { const e = H.eq[k] && H.eq[k].set === H.cls ? H.eq[k] : null, b = !e && own.find(i => i.slot === k); h += '<span class="' + (e ? 'on' : b ? 'got' : '') + '">' + SETP[k] + (e ? ' ' + ROM[e.st] + ' ✓' : b ? ' ' + ROM[b.st] + ' · Tasche' : ' · fehlt') + '</span>'; }
+  h += '</div><div class="setbn' + (si.n >= 2 ? ' on' : '') + '"><em>2 Teile</em>' + S.b2(f) + '</div><div class="setbn' + (si.n >= 4 ? ' on' : '') + '"><em>4 Teile</em>' + S.b4(f) + '</div>';
+  return h + '<small>Höhere Set-Stufen (I bis IV) verstärken die Boni. Es zählt die niedrigste angelegte Stufe.</small></div>';
 }
 function dngHtml() {
   let h = '';
@@ -2613,7 +2681,7 @@ $('inv').addEventListener('click', ev => {
   if (a === 'eq' && sel) { const it = sel; equip(it); sel = it; }
   if (a === 'sell' && sel) { const i = H.bag.indexOf(sel); if (i >= 0) { H.gold += sellValue(sel); H.bag.splice(i, 1); sel = null; sfx.coin(); } }
   if (a === 'up' && sel) { const c = upCost(sel); if (H.gold >= c) { H.gold -= c; sel.plus++; recalc(); sfx.equip(); } }
-  if (a === 'junk') { let g = 0; H.bag = H.bag.filter(it => { if (isUpgrade(it)) return true; g += sellValue(it); return false; }); H.gold += g; sel = null; if (g) sfx.coin(); }
+  if (a === 'junk') { let g = 0; H.bag = H.bag.filter(it => { if (isUpgrade(it) || it.set === H.cls) return true; g += sellValue(it); return false; }); H.gold += g; sel = null; if (g) sfx.coin(); }
   if (a === 'reset') confirmReset = true;
   if (a === 'reset0') confirmReset = false;
   if (a === 'cls') { showCls(); return; }
@@ -2625,7 +2693,7 @@ $('inv').addEventListener('click', ev => {
 
 /* ---------- Speichern ---------- */
 const packHero = () => ({ lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp });
-function unpackHero(d) { H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null }, d.eq); H.bag = d.bag || []; H.kills = d.kills || 0; H.tal = Object.assign({ str: 0, vit: 0, dex: 0, luck: 0 }, d.tal); H.tp = d.tp === undefined ? Math.max(0, H.lv - 1) : d.tp; }
+function unpackHero(d) { H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = d.bag || []; H.kills = d.kills || 0; H.tal = Object.assign({ str: 0, vit: 0, dex: 0, luck: 0 }, d.tal); H.tp = d.tp === undefined ? Math.max(0, H.lv - 1) : d.tp; }
 function setCls(c) { H.cls = c; HM = clsMeta(c); HAN = HM.an; HANS = Object.keys(HAN); SC = 48 / HM.ppm; UNLOCKS = CLS[c].un; H.cd = {}; H.defCd = 0; }
 function newHero(c) { setCls(c); unpackHero({}); const w = makeItem(1, 0, 0, 'waffe'); w.r = 0; w.type = CLS[c].w[0]; w.aff = []; w.name = BASE[w.type][0]; H.eq.waffe = w; }
 /* Sicherung: zweiter Speicherplatz je Held. Er wird nur überschrieben, wenn der Held mindestens so weit ist wie die Sicherung –
@@ -2765,7 +2833,7 @@ function tick(ts) {
   render(); hud(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { roomAt, cmpList, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, get ELV() { return ELV; } };
+window.__rm = { roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, get ELV() { return ELV; } };
 })();
 </script>
 <script type="module" src="assets/lib/r3d.js"></script>
