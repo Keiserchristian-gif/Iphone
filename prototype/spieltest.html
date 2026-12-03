@@ -996,12 +996,12 @@ const QUESTS = [
   { t: 'Lege ein besseres Teil an', k: 'equip', n: 1, gold: 20, minR: 0 },
   { t: 'Erreiche Stufe 3', k: 'level', n: 3, gold: 50, minR: 1 },
   { t: 'Erreiche die Ertrunkene Gruft', k: 'zone', n: 1, gold: 60, minR: 2 },
-  { t: 'Besiege den Knochenkönig', k: 'boss', n: 1, gold: 200, minR: 3 }
+  { t: 'Besiege einen Dungeonherrn', k: 'boss', n: 1, gold: 200, minR: 3 }
 ];
 function curQuest() {
   if (quest.i < QUESTS.length) return QUESTS[quest.i];
   const j = quest.i - QUESTS.length, n = 15 + j * 5;
-  return j % 3 === 2 ? { t: 'Besiege den Knochenkönig erneut', k: 'boss', n: 1, gold: 150 + j * 60, minR: 3 } : j % 3 === 1 ? { t: 'Erreiche Stufe ' + (H.lv + 2), k: 'level', n: questLv(), gold: 80 + j * 30, minR: 2 } : { t: 'Besiege ' + n + ' Gegner', k: 'kill', n, gold: 60 + j * 25, minR: 2 };
+  return j % 3 === 2 ? { t: 'Besiege erneut einen Dungeonherrn', k: 'boss', n: 1, gold: 150 + j * 60, minR: 3 } : j % 3 === 1 ? { t: 'Erreiche Stufe ' + (H.lv + 2), k: 'level', n: questLv(), gold: 80 + j * 30, minR: 2 } : { t: 'Besiege ' + n + ' Gegner', k: 'kill', n, gold: 60 + j * 25, minR: 2 };
 }
 function questLv() { if (!quest.lvGoal) quest.lvGoal = H.lv + 2; return quest.lvGoal; }
 function questEvent(k, n) {
@@ -2758,6 +2758,7 @@ function mapDraw(m, s, ox, oy, mk) {
   for (const G of LV.allGroups) {
     const R = G.room, x = X(R.cx), y = Y(R.cy); if (!R.seen) continue;
     if (R.type === 'side') { const sp = R.sp, dn = sp === 'schrein' ? R.shrine.used : sp === 'arena' ? R.arena.done : R.chest.open && (!R.chest2 || R.chest2.open); m.fillStyle = dn ? '#6b6250' : sp === 'fluch' ? '#b06aff' : sp === 'schrein' ? '#6fd8ff' : sp === 'arena' ? '#ff7043' : '#f2c94c'; m.fillRect(x - 6 * mk, y - 5 * mk, 12 * mk, 10 * mk); m.strokeStyle = '#1a1408'; m.lineWidth = 1.5; m.strokeRect(x - 6 * mk, y - 5 * mk, 12 * mk, 10 * mk); continue; }
+    if (R.type === 'stairs') { const q2 = 10 * mk; m.fillStyle = G.cleared ? '#9fd8ff' : '#e0392b'; m.beginPath(); m.moveTo(x - q2, y - q2 * .7); m.lineTo(x + q2, y - q2 * .7); m.lineTo(x, y + q2 * .8); m.closePath(); m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.5; m.stroke(); continue; }   // Treppe: Dreieck nach unten
     if (G.cleared) { m.fillStyle = '#5fae4b'; m.beginPath(); m.arc(x, y, 6 * mk, 0, TAU); m.fill(); continue; }
     if (!LV.explore && LV.groups[nx] === G && !LV.done) { m.strokeStyle = '#ffe2a0'; m.lineWidth = 3; m.beginPath(); m.arc(x, y, 14 + 4 * Math.sin(performance.now() / 170), 0, TAU); m.stroke(); }
     const q = (R.type === 'boss' || R.type === 'stairs' ? 11 : R.type === 'mini' || R.type === 'seal' ? 8 : 0) * mk; m.fillStyle = R.type === 'seal' ? '#b48cff' : q ? '#e0392b' : '#b3261e'; m.beginPath();
