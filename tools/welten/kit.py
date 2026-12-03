@@ -42,7 +42,9 @@ def pbr(tex, scale, tint=(1, 1, 1), bump=1.3, rough_add=0.0):
     MC[key] = m; return m
 def flat(name, col, rough=.7, metal=0.0):
     m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal; return m
+AUS = False   # gelöschte Fassung einer Lichtquelle: keine Flammen, kein Leuchten
 def emis(name, col, strength):
+    if AUS: return flat(name + '_aus', (.035, .03, .026), .85)
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*col, 1); e.inputs[1].default_value = strength
     out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(e.outputs[0], out.inputs[0]); return m
 EISEN = flat('eisen', (.09, .07, .055), .72, .6)
@@ -78,6 +80,7 @@ def modell(name, height=None, rot=0, s=None, loc=(0, 0, 0), tilt=(0, 0)):
     lo, hi = bounds(new); k = s or height / (hi.z - lo.z); root.scale = (k, k, k); root.rotation_euler = (tilt[0], tilt[1], rot); lo, hi = bounds(new)
     root.location = (loc[0] - (lo.x + hi.x) / 2, loc[1] - (lo.y + hi.y) / 2, loc[2] - lo.z); return [root] + new
 def flamme(loc, h):
+    if AUS: return []
     a = emis('fa', (1, .32, .05), 4); b = emis('fb', (1, .72, .3), 9)
     return [cyl(loc, h * .28, h, a, 12, 0), cyl(loc, h * .14, h * .62, b, 12, 0)]
 def ast(p, d, l, r, tiefe, mat, teile):
@@ -243,11 +246,11 @@ def s_pillar():
     return o + truemmer(S, 4, .9, 8, (.15, .3))
 def s_brazier():
     o = modell('stone_fire_pit', s=1.0); bpy.context.view_layer.update(); lo, hi = bounds(o); z = hi.z - .12; r = (hi.x - lo.x) * .3
-    g = nass_decal('k', glut, r * 2.4, r * 2.4, 3.3)[0]; g.location.z = z - .02; o.append(g)
+    if not AUS: g = nass_decal('k', glut, r * 2.4, r * 2.4, 3.3)[0]; g.location.z = z - .02; o.append(g)
     K = flat('kohle2', (.03, .025, .02), .9)
     for k in range(6): a = k / 6 * math.tau + random.uniform(-.4, .4); d = random.uniform(r * .3, r * .75); o.append(box((math.cos(a) * d, math.sin(a) * d, z + .01), (.13, .1, .08), K, (random.random(), random.random(), random.random()), .02))
     a = emis('fa2', (1, .3, .04), 1.8); b = emis('fb2', (1, .55, .18), 3)
-    for x, y, h in [(0, 0, .3), (.12, .06, .2)]: o += [cyl((x, y, z), h * .3, h, a, 12, 0), cyl((x, y, z), h * .14, h * .6, b, 12, 0)]
+    for x, y, h in ([] if AUS else [(0, 0, .3), (.12, .06, .2)]): o += [cyl((x, y, z), h * .3, h, a, 12, 0), cyl((x, y, z), h * .14, h * .6, b, 12, 0)]
     return o
 def s_rack():
     H_ = HOLZ(); o = [box((-.7, 0, .8), (.14, .14, 1.6), H_), box((.7, 0, .8), (.14, .14, 1.6), H_), box((0, 0, 1.45), (1.7, .12, .12), H_), box((0, 0, .5), (1.7, .1, .1), H_)]
@@ -280,7 +283,26 @@ def glut(seed):
 def s_lava(): return nass_decal('l', glut, 3.2, 2.0, 6.1)
 def s_lava2(): return nass_decal('l', glut, 2.4, 1.6, 8.3)
 
-JOBS = {n: f for n, f in globals().items() if n[:2] in ('k_', 'g_', 'h_', 's_') and callable(f)}
+def aus(f):
+    def g():
+        global AUS
+        AUS = True
+        try: return f()
+        finally: AUS = False
+    return g
+k_candles_aus, g_cage_aus, h_lantern_aus, s_brazier_aus = aus(k_candles), aus(g_cage), aus(h_lantern), aus(s_brazier)
+def x_stairs():
+    """Treppe in die Tiefe: Steinrahmen, Stufen fuehren in einen dunklen Schacht"""
+    S = pbr('castle_brick_broken_06', 1.0, (.5, .48, .46)); D = flat('tiefe', (.004, .004, .005), 1.0); o = []
+    bw, bl = 1.7, 2.6
+    o += [box((0, bl / 2 + .2, .12), (bw + .8, .4, .24), S), box((-(bw / 2 + .2), 0, .12), (.4, bl + .8, .24), S), box((bw / 2 + .2, 0, .12), (.4, bl + .8, .24), S)]
+    for k in range(9):
+        z = -.18 * k; y = -bl / 2 + .15 + k * .28; d = .6 + k * .06
+        o.append(box((0, y, z - .09), (bw, .3, .18), flat('stufe%d' % k, tuple(max(.006, .16 * (1 - k / 8.5) ** 1.6) for _ in range(3)), .9)))
+        for sx in (-1, 1): o.append(box((sx * (bw / 2 + .05), y, z / 2 - .1), (.1, .3, -z + .2), D))
+    o.append(box((0, bl / 2 + .05, -1.0), (bw, .1, 2.0), D)); o.append(box((0, .4, -1.75), (bw, bl, .1), D))
+    return o
+JOBS = {n: f for n, f in globals().items() if n[:2] in ('k_', 'g_', 'h_', 's_', 'x_') and callable(f)}
 meta = json.load(open(os.path.join(OUT, 'kit.json'))) if os.path.exists(os.path.join(OUT, 'kit.json')) else {}
 for name, make in JOBS.items():
     if NUR and name not in NUR: continue

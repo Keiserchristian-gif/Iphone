@@ -1685,9 +1685,11 @@ function reach(x1, y1) {
 function nearestSeen(range) { let b = null, bd = range; for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x - H.x, e.y - H.y) - e.r; if (d < bd && reach(e.x, e.y).full) { bd = d; b = e; } } return b; }
 function inWalk(x, y) { for (const R of LV.rects) if (x >= R.x && x <= R.x + R.w && y >= R.y && y <= R.y + R.h) return true; return false; }
 const seesHero = e => { const R = e.room; return !R || (H.x > R.x - 50 && H.x < R.x + R.w + 50 && H.y > R.y - 50 && H.y < R.y + R.h + 50); };
-function startLevel(i) {
-  ELV = foeLv(LEVELS[i]);
-  const def = LEVELS[i], th = def.mod === 'finster' ? Object.assign({}, THEMES[def.b], { dark: Math.min(.72, THEMES[def.b].dark + .2) }) : THEMES[def.b], r = mulberry(4242 + i * 7919), rects = [], rooms = [], pts = [{ x: 0, y: 0 }], used = new Set();
+/* fl = Ebene (0 bis NFL-1), keep = Stand aus der Ebene darüber (Zeit, Gegnerzahl); auf der untersten Ebene wartet der Boss */
+const NFL = 3;
+function startLevel(i, fl = 0, keep = null) {
+  ELV = foeLv(LEVELS[i]) + fl;
+  const def = LEVELS[i], th = def.mod === 'finster' ? Object.assign({}, THEMES[def.b], { dark: Math.min(.72, THEMES[def.b].dark + .2) }) : THEMES[def.b], r = mulberry(4242 + i * 7919 + fl * 104729), bossFl = fl === NFL - 1, rects = [], rooms = [], pts = [{ x: 0, y: 0 }], used = new Set();
   const room = (gx, gy, w, h, type, ord) => { const R = { x: gx * CW - w / 2, y: -gy * CH - h / 2, w, h, cx: gx * CW, cy: -gy * CH, gx, gy, room: true, type, ord, seen: false }; used.add(gx + ',' + gy); rooms.push(R); rects.push(R); return R; };
   const link = (A, B) => {
     if (A.gx === B.gx) { const top = A.cy < B.cy ? A : B, bot = top === A ? B : A; rects.push({ x: A.cx - COR / 2, y: top.y + top.h - EXT, w: COR, h: bot.y - top.y - top.h + EXT * 2, seen: false }); }
@@ -1695,7 +1697,7 @@ function startLevel(i) {
     const c = rects[rects.length - 1]; c.cor = true; (A.adj = A.adj || []).push({ R: B, c }); (B.adj = B.adj || []).push({ R: A, c });
   };
   /* Hauptweg je nach Form des Dungeons: Zellen [gx, gy, Index des Raums davor (−1 = Eingang)] */
-  let N = def.rooms, labSeal = []; const lay = layOf(i), cells = [];
+  let N = Math.max(4, Math.round(def.rooms * (bossFl ? .6 : .5))), labSeal = []; const lay = bossFl ? layOf(i) : LAYS[(i + fl * 2) % LAYS.length], cells = [];
   if (lay === 'schlange') { let x = 0, y = 1, dir = 1, run = 1; cells.push([0, 1, -1]); for (let n = 1; n < N; n++) { if (run < 3) { x += dir; run++; } else { y++; dir = -dir; run = 1; } cells.push([x, y, n - 1]); } }
   else if (lay === 'spirale') { const S = [[0, 1], [0, 2], [0, 3], [1, 3], [2, 3], [3, 3], [3, 2], [3, 1], [2, 1], [1, 1], [1, 2], [2, 2]]; for (let n = 0; n < N; n++) cells.push([S[n][0], S[n][1], n - 1]); }
   else if (lay === 'kreuz') { const wl = N >= 8 ? 2 : 1; cells.push([0, 1, -1]); for (const sd of [-1, 1]) for (let k = 1; k <= wl; k++) cells.push([sd * k, 1, k === 1 ? 0 : cells.length - 1]); for (let y = 2; cells.length < N; y++) cells.push([0, y, y === 2 ? 0 : cells.length - 1]); }
@@ -1718,8 +1720,8 @@ function startLevel(i) {
   const ent = room(0, 0, 520, 440, 'entry', 0), main = [], par = [], path = [{ x: 0, y: 0 }], pidx = [0];
   cells.forEach((c, k) => {
     const last = k === N - 1, hub = lay === 'kreuz' && k === 0, small = lay === 'lab' && !last && k > 0 && !seal.includes(k) && r() < .26;   // kleine Kreuzungen lockern das Labyrinth auf
-    const w = last ? 840 : hub ? 760 : small ? 340 : 520 + ((r() * 4) | 0) * 80, h = last ? 700 : hub ? 580 : small ? 320 : 440 + ((r() * 3) | 0) * 70;
-    const nr = room(c[0], c[1], w, h, last ? 'boss' : seal.includes(k) ? 'seal' : 'pack', k + 1), from = c[2] < 0 ? ent : main[c[2]];
+    const w = last ? (bossFl ? 840 : 680) : hub ? 760 : small ? 340 : 520 + ((r() * 4) | 0) * 80, h = last ? (bossFl ? 700 : 580) : hub ? 580 : small ? 320 : 440 + ((r() * 3) | 0) * 70;
+    const nr = room(c[0], c[1], w, h, last ? (bossFl ? 'boss' : 'stairs') : seal.includes(k) ? 'seal' : 'pack', k + 1), from = c[2] < 0 ? ent : main[c[2]];
     nr.small = small; link(from, nr); nr.cor = rects[rects.length - 1]; main.push(nr); par.push(c[2]); pts.push({ x: nr.cx, y: nr.cy });
     /* liegt der Raum davor in einem Seitenflügel, führt der Weg erst dorthin zurück, wo der neue Raum abzweigt */
     if (k) { let x = k - 1; while (x !== c[2] && x >= 0) { x = par[x]; const q = x < 0 ? ent : main[x]; path.push({ x: q.cx, y: q.cy }); } }
@@ -1727,7 +1729,7 @@ function startLevel(i) {
   });
   /* Querverbindungen machen aus dem Baum ein Netz mit Rundwegen */
   if (lay === 'lab') for (let a = 0; a < N - 1; a++) for (let b2 = a + 1; b2 < N - 1; b2++) { const A = main[a], B = main[b2]; if (seal.includes(a) || seal.includes(b2) || par[b2] === a || par[a] === b2) continue; if (Math.abs(A.gx - B.gx) + Math.abs(A.gy - B.gy) === 1 && r() < .3) link(A, B); }
-  if (def.mini) { let m = main.findIndex((R, k) => k >= Math.ceil(N / 2) - 1 && R.type === 'pack' && !R.small && !(lay === 'kreuz' && k === 0)); if (m < 0) m = main.findIndex((R, k) => R.type === 'pack' && k > 0 && !R.small); if (m < 0) m = main.findIndex((R, k) => R.type === 'pack' && k > 0); if (m >= 0) main[m].type = 'mini'; }
+  if (def.mini && fl === 1) { let m = main.findIndex((R, k) => k >= Math.ceil(N / 2) - 1 && R.type === 'pack' && !R.small && !(lay === 'kreuz' && k === 0)); if (m < 0) m = main.findIndex((R, k) => R.type === 'pack' && k > 0 && !R.small); if (m < 0) m = main.findIndex((R, k) => R.type === 'pack' && k > 0); if (m >= 0) main[m].type = 'mini'; }
   /* ein Raum des Hauptwegs ist ein Hinterhalt: er wirkt leer, bis man in seiner Mitte steht */
   { const pk = main.filter((R, k) => R.type === 'pack' && k >= 2 && R.w < 760 && !R.small); if (i >= 2 && pk.length) pk[(r() * pk.length) | 0].amb = true; }
   /* Nischen: manche Räume bekommen Seitenarme und werden zum Kreuz oder Riegel */
@@ -1736,18 +1738,18 @@ function startLevel(i) {
     A.alc = true; A.par = R; A.seen = false; rects.push(A); R.nook = A;
   }
   /* Nebenräume mit Besonderheiten */
-  const SPL = i === 0 ? ['schatz'] : ['schatz', 'schrein', 'fluch', 'arena'].concat(def.mini ? ['tresor'] : []);
+  const SPL = i === 0 ? ['schatz'] : ['schatz', 'schrein', 'fluch', 'arena'].concat(def.mini && fl === 1 ? ['tresor'] : []);
   for (let k = SPL.length - 1; k > 0; k--) { const j = (r() * (k + 1)) | 0, t = SPL[k]; SPL[k] = SPL[j]; SPL[j] = t; }
   let spN = 0;
   const side = (A, gx2, gy2, sp) => { sp = sp || SPL[spN++ % SPL.length]; const big = sp === 'arena', S = room(gx2, gy2, big ? 540 : 400, big ? 440 : 340, 'side', A.ord); S.sp = sp; link(A, S); S.cor = rects[rects.length - 1]; return S; };
   if (lay === 'ring') { const al = N >= 8 ? 3 : 2, arm = ['schatz', 'schrein', 'fluch']; let prev = main[0]; for (let k = 1; k <= al; k++) prev = side(prev, 1, k, arm[(k + i) % 3]); link(prev, main[al + 1]); }
   for (let k = 0; k < (lay === 'lab' ? 3 + Math.min(3, (i / 8) | 0) : (def.side || 0) + (i >= 2 && lay !== 'ring' ? 1 : 0)); k++) {
-    const cand = main.filter(R => R.type !== 'boss'); let done = false;
+    const cand = main.filter(R => R.type !== 'boss' && R.type !== 'stairs'); let done = false;
     for (let t = 0; t < 12 && !done && cand.length; t++) { const A = cand[(r() * cand.length) | 0], sx = r() < .5 ? -1 : 1; for (const dx of [sx, -sx]) if (!done && !used.has((A.gx + dx) + ',' + A.gy)) { side(A, A.gx + dx, A.gy); done = true; } }
   }
   /* Geheimkammer: ein verschütteter Gang, den man erst freischlagen muss */
   let secret = null;
-  if (lay === 'lab') { const cand = main.filter(R => R.type !== 'boss'); for (let t = 0; t < 16 && !secret && cand.length; t++) { const A = cand[(r() * cand.length) | 0], d = [[1, 0], [-1, 0], [0, 1], [0, -1]][(r() * 4) | 0], nx = A.gx + d[0], ny = A.gy + d[1]; if (ny >= 1 && !used.has(nx + ',' + ny)) secret = side(A, nx, ny, 'geheim'); } }
+  if (lay === 'lab') { const cand = main.filter(R => R.type !== 'boss' && R.type !== 'stairs'); for (let t = 0; t < 16 && !secret && cand.length; t++) { const A = cand[(r() * cand.length) | 0], d = [[1, 0], [-1, 0], [0, 1], [0, -1]][(r() * 4) | 0], nx = A.gx + d[0], ny = A.gy + d[1]; if (ny >= 1 && !used.has(nx + ',' + ny)) secret = side(A, nx, ny, 'geheim'); } }
   /* Mauern: jede Kante eines Rechtecks, soweit kein anderes Rechteck daran anschließt */
   const walls = { top: [], bot: [], left: [], right: [] };
   const sub = (a0, a1, cuts) => { cuts.sort((p, q) => p[0] - q[0]); const out = []; let c0 = a0; for (const c of cuts) { if (c[0] > c0) out.push([c0, Math.min(c[0], a1)]); c0 = Math.max(c0, c[1]); if (c0 >= a1) break; } if (c0 < a1) out.push([c0, a1]); return out.filter(o => o[1] - o[0] > 1); };
@@ -1763,11 +1765,11 @@ function startLevel(i) {
     for (const q of sub(A.y, ay1, lc)) walls.left.push([q[0], q[1], A.x, q[0] === A.y]);
     for (const q of sub(A.y, ay1, rc)) walls.right.push([q[0], q[1], ax1, q[0] === A.y]);
   }
-  LV = { i, def, th, pts, path, pidx, lay, explore: lay === 'lab', cpR: null, bars: [], key: false, seal: null, rects, rooms, walls, traps: [], gates: [], lock: null, props: [], torches: [], chests: [], groups: [], allGroups: [], end: pts[pts.length - 1], cp: 0, next: 0, t: 0, killed: 0, total: 0, gold: 0, done: false, leader: null, adds: false, first: prog.max <= i, rec: false };
+  LV = { i, fl, nfl: NFL, stairs: null, desc: false, def, th, pts, path, pidx, lay, explore: lay === 'lab', cpR: null, bars: [], key: false, seal: null, rects, rooms, walls, traps: [], gates: [], lock: null, props: [], torches: [], chests: [], groups: [], allGroups: [], end: pts[pts.length - 1], cp: 0, next: 0, t: 0, killed: 0, total: 0, gold: 0, done: false, leader: null, adds: false, first: prog.max <= i, rec: false };
   enemies = []; loot = []; shots = []; fx = []; decals = []; corpses = []; timers = []; parts = []; nums = []; ghosts = []; hazards = []; zones = [];
   /* Kulissen */
   const P = (n, x, y, k, extra) => { const o = Object.assign({ n, x, y, k: k || 1 }, extra); LV.props.push(o); return o; };
-  const deco = () => th.deco[(r() * th.deco.length) | 0], FIRE = th.fire || FIRE, BRK = th.brk || BRK, RUB = th.rub || RUB, RUNE = th.rune || RUNE;
+  const deco = () => th.deco[(r() * th.deco.length) | 0], FIRE = th.fire || 'd_brazier', BRK = th.brk || 'a_crates', RUB = th.rub || 'd_rubble', RUNE = th.rune || 'fd_rune';
   for (const R of rooms) {
     const hw = R.w / 2, hh = R.h / 2, cx = R.cx, cy = R.cy;
     if (R.type === 'entry') {
@@ -1775,6 +1777,7 @@ function startLevel(i) {
       else { P(FIRE, cx - 150, cy + 160); P(FIRE, cx + 150, cy + 160); P('d_bones', cx + 165, cy - 110); P(deco(), cx - hw + 75, cy - hh + 90); }
       continue;
     }
+    if (R.type === 'stairs') { P('x_stairs', cx, cy - 40, 1.1); for (const sx of [-1, 1]) for (const sy of [-1, 1]) { P(th.pil, cx + sx * 240, cy + sy * 190 + 20, .9); P(FIRE, cx + sx * (hw - 44), cy + sy * (hh - 62) + 34); } continue; }
     if (R.type === 'boss') { for (const sx of [-1, 1]) for (const sy of [-1, 1]) { P(th.pil, cx + sx * 310, cy + sy * 235 + 30); if (!th.out) P(FIRE, cx + sx * (hw - 44), cy + sy * (hh - 62) + 34); } continue; }
     if (R.type === 'side') {
       const chest = (x, y, o) => { const c = Object.assign({ x, y, open: false, G: null, R }, o); c.p = P('d_chest', x, y); LV.chests.push(c); return c; };
@@ -1813,7 +1816,7 @@ function startLevel(i) {
     if (q.alc) continue;
     if (q.room) { if (tier >= 1 && q.type === 'pack' && r() < Math.min(.7, .3 + tier * .04) + (def.mod === 'fallen' ? .3 : 0)) for (const sx of [-1, 1]) LV.traps.push({ x: q.cx + sx * (q.w * .5 - 150) * (.5 + r() * .5), y: q.cy + (r() - .5) * (q.h - 220), o: r() * 3.2 }); continue; }
     const vert = q.w === COR;
-    if (q.x < BR.x + BR.w && q.x + q.w > BR.x && q.y < BR.y + BR.h && q.y + q.h > BR.y) LV.gates.push(vert ? { x: q.x, y: (q.y < BR.y ? BR.y : BR.y + BR.h) - 8, w: COR, h: 16 } : { x: (q.x < BR.x ? BR.x : BR.x + BR.w) - 8, y: q.y, w: 16, h: COR });
+    if (BR && q.x < BR.x + BR.w && q.x + q.w > BR.x && q.y < BR.y + BR.h && q.y + q.h > BR.y) LV.gates.push(vert ? { x: q.x, y: (q.y < BR.y ? BR.y : BR.y + BR.h) - 8, w: COR, h: 16 } : { x: (q.x < BR.x ? BR.x : BR.x + BR.w) - 8, y: q.y, w: 16, h: COR });
     else if (tier >= 1 && r() < Math.min(.85, .5 + tier * .05) + (def.mod === 'fallen' ? .15 : 0)) { const cx = q.x + q.w / 2, cy = q.y + q.h / 2, o = r() * 3.2; for (const k of [-1, 1]) LV.traps.push(vert ? { x: cx + k * 40, y: cy, o } : { x: cx, y: cy + k * 40, o }); }
   }
   /* Sperren: Siegeltor vor dem Weg zum Boss (Kreuzgewölbe), Gitter vor dem Tresor */
@@ -1836,6 +1839,8 @@ function startLevel(i) {
       const B = def.boss, b = add('boss', R.cx, R.cy - 40, ELV + 1, false), f = Math.min(1, def.bs);
       b.spr = B.spr; b.name = B.n; b.kit = B.kit; b.sum = B.sum; b.w = B.w; b.vs = B.vs; b.maxHp = b.hp = Math.round(b.maxHp * (def.bs > 1 ? 1 + (def.bs - 1) * .15 : def.bs)); b.dmg *= .55 + .45 * f; b.r = 19 * B.vs * ((SPRV[B.spr] ? SPRV[B.spr][0] : B.spr) === 'ogre' ? 1.5 : 1); LV.leader = b;
       if (tier >= 1) { add(pool[0], R.cx - 200, R.cy + 70, lv, false); add(pool[0], R.cx + 200, R.cy + 70, lv, false); }
+    } else if (R.type === 'stairs') {
+      const m = add(pool[(r() * pool.length) | 0], R.cx, R.cy + 70, ELV + 1, true); m.mini = true; m.name = 'Wächter der Tiefe'; m.maxHp = m.hp = Math.round(m.maxHp * 1.7); m.vs = 1.22; m.r *= 1.12; pack(4 + Math.min(3, tier * .5), R.cx, R.cy + 20, 110, 220);
     } else if (R.type === 'mini') {
       const m = add(def.mini.kind, R.cx, R.cy - 20, ELV + 1, true); m.mini = true; m.name = def.mini.n; m.maxHp = m.hp = Math.round(m.maxHp * 1.8); m.vs = 1.25; m.r *= 1.15; pack(3, R.cx, R.cy, 120, 180);
     } else if (R.type === 'seal') {
@@ -1860,10 +1865,13 @@ function startLevel(i) {
   }
   /* manchmal schleicht ein Beutedieb durch den Dungeon */
   if (i >= 1 && Math.random() < .25) { const pk = main.filter((R, k) => R.type === 'pack' && k >= 1 && !R.amb); if (pk.length) { const R = pick(pk), t = spawnEnemy('dieb', R.cx + rnd(-80, 80), R.cy - R.h / 2 + 90, ELV + 1, false); t.room = null; t.g = null; t.label = 'Beutedieb'; } }
+  if (!bossFl) { const SR = rooms.find(R => R.type === 'stairs'); LV.stairs = { x: SR.cx, y: SR.cy - 40, R: SR }; LV.leader = { stair: true, dead: false, aggro: false, room: SR, x: SR.cx, y: SR.cy, name: 'Treppe' }; }
   wantTheme(def.b);
-  LV.total = enemies.length; BOSS.x = LV.end.x; BOSS.y = LV.end.y; boss.alive = true;
+  LV.total = enemies.length + (keep ? keep.total : 0); if (keep) { LV.killed = keep.killed; LV.t = keep.t; LV.first = keep.first; } BOSS.x = LV.end.x; BOSS.y = LV.end.y; boss.alive = true;
   const ms = Math.min(168 / Math.max(1, x1 - x0), 216 / Math.max(1, y1 - y0)); LV.mm = { s: ms, ox: 96 - (x0 + x1) / 2 * ms, oy: 120 - (y0 + y1) / 2 * ms };
+  const kp = keep && { hp: H.hp, pots: H.pots, buff: H.buff };
   H.x = 0; H.y = 120; H.face = -Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = zoneOf(def); H.combo = 0; for (const k in H.cd) H.cd[k] = 0; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.pots = 3; H.potT = 0; H.deadT = 0; if (H.buff) { H.buff = null; recalc(); H.hp = H.maxHp; } H.defCd = 0; H.hideT = 0; H.ambT = 0; H.poisonT = 0; H.rageN = 0; H.rageT = 0; H.cryT = 0; H.trotzT = 0; H.formT = 0; H.veilT = 0; H.critNext = false; fzones = []; beams = []; htraps = [];
+  if (kp) { if (kp.buff) { H.buff = kp.buff; recalc(); } H.hp = Math.min(H.maxHp, kp.hp); H.pots = kp.pots; }
   cam.x = H.x; cam.y = H.y; $('bossbar').hidden = true; hudDirty = true;
 }
 /* Punkt auf dem Hauptweg ein Stück voraus und die Wegstrecke bis zum nächsten Ziel */
@@ -1894,7 +1902,7 @@ function exploreText() {
   const S = LV.seal, b = LV.leader;
   if (b.aggro && !b.dead) return 'Besiege ' + LV.def.boss.n;
   if (S && !S.bar.open) return 'Finde die Siegelwächter · ' + S.rooms.filter(R => R.G.cleared).length + ' von ' + S.rooms.length;
-  return 'Das Bosstor ist offen · finde ' + LV.def.boss.n;
+  return b.stair ? 'Der Weg ist frei · finde die Treppe in die Tiefe' : 'Das Bosstor ist offen · finde ' + LV.def.boss.n;
 }
 function openChest(c) {
   c.open = true; c.p.n = 'd_chest_open'; const L = ELV, x = c.x, y = c.y + 34; let gold = 9, msg = 'Schatztruhe geöffnet';
@@ -1982,6 +1990,18 @@ function levelTick(dt) {
     else tp.hit = tp.snd = false;
   }
   if (!LV.done && b.dead) { LV.done = true; finishLevel(); }
+  const st = LV.stairs;
+  if (st && !LV.desc && !H.dead && Math.abs(H.x - st.x) < 70 && Math.abs(H.y - st.y) < 80) {
+    if (st.R.G.list.some(e => !e.dead)) { if (T - (st.hintT || -9) > 5) { st.hintT = T; toast('Die Wächter der Tiefe versperren die Treppe', 2600, '#ff7043', true); } }
+    else descend();
+  }
+}
+/* Treppe hinab: neue Ebene, Leben, Tränke und Segen bleiben */
+function descend() {
+  LV.desc = true; H.inv = Math.max(H.inv, 2); sfx.gate(); shake = Math.max(shake, 6); flashA = Math.max(flashA, .2);
+  banner('Ebene ' + (LV.fl + 2) + ' von ' + LV.nfl, LV.fl + 2 === LV.nfl ? 'Ganz unten wartet ' + LV.def.boss.n : 'Es geht tiefer hinab');
+  const keep = { t: LV.t, killed: LV.killed, total: LV.total, first: LV.first }, i = LV.i, fl = LV.fl + 1;
+  after(1.1, () => enterLevel(i, fl, keep));
 }
 function finishLevel() {
   const def = LV.def, e = LV.leader, t = Math.max(1, Math.round(LV.t)); LV.gold = 40 + ELV * 25; H.gold += LV.gold; gainXp(Math.round(xpNeed(H.lv) * .15));
@@ -2040,12 +2060,12 @@ function showLevels() {
   wmSel = Math.min(prog.max, LEVELS.length - 1); drawWorld(); wmCenter(false); setTimeout(() => wmCenter(false), 60);
   if (window.R3D && opt.gfx > 0) R3D.warm({ ver, cls: H.cls });
 }
-function enterLevel(i) {
-  initAudio(); startLevel(i); running = true; wantSprites(); if (!(lookB && HB[lookB])) wantLook();
+function enterLevel(i, fl = 0, keep = null) {
+  initAudio(); startLevel(i, fl, keep); running = true; wantSprites(); if (!(lookB && HB[lookB])) wantLook();
   const need = LV.need = new Set(enemies.map(e => e.spr)); need.add('skel'); if (LV.def.boss.sum) need.add(KIND[LV.def.boss.sum].spr);
   for (const k in FS) if (!need.has(k)) delete FS[k];
   need.forEach(wantFoe);
-  $('levels').hidden = true; $('result').hidden = true; $('inv').hidden = true; $('dead').hidden = true; paused = false; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; banner(LV.def.n, 'Dungeon ' + (i + 1) + ' · ' + LV.th.n + (LV.def.mod ? ' · ' + MODS[LV.def.mod][0] : '')); }
+  $('levels').hidden = true; $('result').hidden = true; $('inv').hidden = true; $('dead').hidden = true; paused = false; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; if (fl) banner('Ebene ' + (fl + 1) + ' von ' + NFL, LV.def.n + (fl === NFL - 1 ? ' · ' + LV.def.boss.n + ' wartet' : '')); else banner(LV.def.n, 'Dungeon ' + (i + 1) + ' · ' + LV.th.n + (LV.def.mod ? ' · ' + MODS[LV.def.mod][0] : '') + ' · 3 Ebenen'); }
 
 /* ---------- Welt-Update ---------- */
 function update(dt) {
@@ -2159,7 +2179,7 @@ const AS = 'assets/';
 const SPR = {}, GND = [];
 let SC = 48 / window.LAY.ppm;   // 48 Welt-Einheiten pro Meter, Sprites haben 80 Pixel pro Meter
 const PDEF = {
-  /* Welten-Bausatz */ k_pillar: { w: 71, py: 0.85, solid: 29, tall: 1, sh: 36 }, k_pew: { w: 109, py: 0.81, posts: [[-42, 0, 12], [-21, 0, 12], [0, 0, 12], [21, 0, 12], [42, 0, 12]], sh: 54 }, k_pew2: { w: 117, py: 0.39, solid: 32, sh: 58 }, k_altar: { w: 145, py: 0.71, posts: [[-36, 0, 36], [36, 0, 36]], sh: 72, light: 1, lc: '#ffb35c', lr: 140, la: 0.55, ly: 64 }, k_statue: { w: 98, py: 0.77, solid: 41, tall: 1, sh: 49 }, k_candles: { w: 61, py: 0.78, solid: 20, sh: 30, light: 1, lc: '#ffb35c', lr: 120, la: 0.55, ly: 66 }, k_shelf: { w: 65, py: 0.87, posts: [[-18, 0, 14], [0, 0, 14], [18, 0, 14]], tall: 1, sh: 32 }, k_rubble: { w: 73, py: 0.52, solid: 31, sh: 36 }, k_rune: { w: 188, flat: 1, light: 1, lc: '#ff3a2a', lr: 90, la: 0.45, ly: 0 }, g_pillar: { w: 68, py: 0.85, solid: 30, tall: 1, sh: 34 }, g_sarc: { w: 121, py: 0.71, posts: [[-31, 0, 29], [0, 0, 29], [31, 0, 29]], sh: 60 }, g_sarc_open: { w: 152, py: 0.48, posts: [[-37, 0, 39], [37, 0, 39]], sh: 76, light: 1, lc: '#5cff7a', lr: 105, la: 0.5, ly: 76 }, g_roots: { w: 106, py: 0.68, solid: 42, sh: 53 }, g_barrel: { w: 79, py: 0.6, solid: 35, sh: 40 }, g_cage: { w: 70, py: 0.89, solid: 10, tall: 1, sh: 35, light: 1, lc: '#6fff8a', lr: 125, la: 0.5, ly: 79 }, g_rubble: { w: 75, py: 0.5, solid: 32, sh: 38 }, g_puddle: { w: 82, flat: 1 }, g_puddle2: { w: 57, flat: 1 }, h_tree1: { w: 120, py: 0.88, solid: 16, tall: 1, sh: 60 }, h_tree2: { w: 116, py: 0.9, solid: 14, tall: 1, sh: 58 }, h_tree3: { w: 187, py: 0.86, solid: 18, tall: 1, sh: 94 }, h_grave1: { w: 49, py: 0.36, solid: 20, sh: 24 }, h_grave2: { w: 51, py: 0.41, solid: 21, tall: 1, sh: 26 }, h_grave3: { w: 81, py: 0.25, solid: 34, sh: 40 }, h_lantern: { w: 33, py: 0.96, solid: 8, tall: 1, sh: 16, light: 1, lc: '#ffbe6a', lr: 140, la: 0.6, ly: 79 }, h_stump: { w: 88, py: 0.5, solid: 43, sh: 44 }, h_angel: { w: 90, py: 0.78, solid: 48, tall: 1, sh: 45 }, h_coffin: { w: 101, py: 0.7, posts: [[-30, 0, 20], [0, 0, 20], [30, 0, 20]], sh: 50 }, h_mound: { w: 39, flat: 1 }, s_pillar: { w: 91, py: 0.81, solid: 33, tall: 1, sh: 46 }, s_brazier: { w: 70, py: 0.64, solid: 29, sh: 35, light: 1, lc: '#ff7a2c', lr: 150, la: 0.65, ly: 21 }, s_rack: { w: 88, py: 0.71, posts: [[-24, 0, 20], [0, 0, 20], [24, 0, 20]], tall: 1, sh: 44 }, s_anvil: { w: 63, py: 0.63, solid: 18, sh: 32 }, s_boulder: { w: 66, py: 0.61, solid: 28, sh: 33 }, s_trophy: { w: 33, py: 0.89, solid: 10, tall: 1, sh: 16 }, s_barrel: { w: 80, py: 0.68, solid: 33, sh: 40 }, s_lava: { w: 65, flat: 1, light: 1, lc: '#ff5a1c', lr: 135, la: 0.55, ly: 0 }, s_lava2: { w: 62, flat: 1, light: 1, lc: '#ff5a1c', lr: 115, la: 0.55, ly: 0 },
+  /* Welten-Bausatz */ k_pillar: { w: 71, py: 0.85, solid: 29, tall: 1, sh: 36 }, k_pew: { w: 109, py: 0.81, posts: [[-42, 0, 12], [-21, 0, 12], [0, 0, 12], [21, 0, 12], [42, 0, 12]], sh: 54 }, k_pew2: { w: 117, py: 0.39, solid: 32, sh: 58 }, k_altar: { w: 145, py: 0.71, posts: [[-36, 0, 36], [36, 0, 36]], sh: 72, light: 1, lc: '#ffb35c', lr: 140, la: 0.55, ly: 64 }, k_statue: { w: 98, py: 0.77, solid: 41, tall: 1, sh: 49 }, k_candles: { w: 61, py: 0.78, solid: 20, sh: 30, light: 1, lc: '#ffb35c', lr: 120, la: 0.55, ly: 66 }, k_shelf: { w: 65, py: 0.87, posts: [[-18, 0, 14], [0, 0, 14], [18, 0, 14]], tall: 1, sh: 32 }, k_rubble: { w: 73, py: 0.52, solid: 31, sh: 36 }, k_rune: { w: 188, flat: 1, light: 1, lc: '#ff3a2a', lr: 90, la: 0.45, ly: 0 }, g_pillar: { w: 68, py: 0.85, solid: 30, tall: 1, sh: 34 }, g_sarc: { w: 121, py: 0.71, posts: [[-31, 0, 29], [0, 0, 29], [31, 0, 29]], sh: 60 }, g_sarc_open: { w: 152, py: 0.48, posts: [[-37, 0, 39], [37, 0, 39]], sh: 76, light: 1, lc: '#5cff7a', lr: 105, la: 0.5, ly: 76 }, g_roots: { w: 106, py: 0.68, solid: 42, sh: 53 }, g_barrel: { w: 79, py: 0.6, solid: 35, sh: 40 }, g_cage: { w: 70, py: 0.89, solid: 10, tall: 1, sh: 35, light: 1, lc: '#6fff8a', lr: 125, la: 0.5, ly: 79 }, g_rubble: { w: 75, py: 0.5, solid: 32, sh: 38 }, g_puddle: { w: 82, flat: 1 }, g_puddle2: { w: 57, flat: 1 }, h_tree1: { w: 120, py: 0.88, solid: 16, tall: 1, sh: 60 }, h_tree2: { w: 116, py: 0.9, solid: 14, tall: 1, sh: 58 }, h_tree3: { w: 187, py: 0.86, solid: 18, tall: 1, sh: 94 }, h_grave1: { w: 49, py: 0.36, solid: 20, sh: 24 }, h_grave2: { w: 51, py: 0.41, solid: 21, tall: 1, sh: 26 }, h_grave3: { w: 81, py: 0.25, solid: 34, sh: 40 }, h_lantern: { w: 33, py: 0.96, solid: 8, tall: 1, sh: 16, light: 1, lc: '#ffbe6a', lr: 140, la: 0.6, ly: 79 }, h_stump: { w: 88, py: 0.5, solid: 43, sh: 44 }, h_angel: { w: 90, py: 0.78, solid: 48, tall: 1, sh: 45 }, h_coffin: { w: 101, py: 0.7, posts: [[-30, 0, 20], [0, 0, 20], [30, 0, 20]], sh: 50 }, h_mound: { w: 39, flat: 1 }, s_pillar: { w: 91, py: 0.81, solid: 33, tall: 1, sh: 46 }, s_brazier: { w: 70, py: 0.64, solid: 29, sh: 35, light: 1, lc: '#ff7a2c', lr: 150, la: 0.65, ly: 22 }, s_rack: { w: 88, py: 0.71, posts: [[-24, 0, 20], [0, 0, 20], [24, 0, 20]], tall: 1, sh: 44 }, s_anvil: { w: 63, py: 0.63, solid: 18, sh: 32 }, s_boulder: { w: 66, py: 0.61, solid: 28, sh: 33 }, s_trophy: { w: 33, py: 0.89, solid: 10, tall: 1, sh: 16 }, s_barrel: { w: 80, py: 0.68, solid: 33, sh: 40 }, s_lava: { w: 65, flat: 1, light: 1, lc: '#ff5a1c', lr: 135, la: 0.55, ly: 0 }, s_lava2: { w: 62, flat: 1, light: 1, lc: '#ff5a1c', lr: 115, la: 0.55, ly: 0 }, k_candles_aus: { w: 61, py: 0.77, solid: 21, sh: 30 }, g_cage_aus: { w: 70, py: 0.89, solid: 10, tall: 1, sh: 35 }, h_lantern_aus: { w: 33, py: 0.96, solid: 8, tall: 1, sh: 16 }, s_brazier_aus: { w: 70, py: 0.64, solid: 29, sh: 35 }, x_stairs: { w: 121, flat: 1 },
   a_oak: { w: 300, py: .95, solid: 22, tall: 1, sh: 110 }, a_beech: { w: 210, py: .97, solid: 16, tall: 1, sh: 80 }, a_fir: { w: 190, py: .96, solid: 18, tall: 1, sh: 80 }, a_bush: { w: 120, py: .9, solid: 28, sh: 55 },
   a_boulder: { w: 150, py: .86, solid: 50, sh: 70 }, a_rocks: { w: 130, py: .85, solid: 40, sh: 60 }, a_columns: { w: 130, py: .92, solid: 38, tall: 1, sh: 60 }, a_stump: { w: 110, py: .82, solid: 28, sh: 50 },
   a_arch: { w: 230, py: .93, tall: 1, sh: 90, posts: [[-82, -8, 28], [82, -8, 28]] }, a_wall: { w: 230, py: .9, sh: 90, posts: [[-72, -10, 34], [0, -10, 34], [72, -10, 34]] },
@@ -2502,7 +2522,7 @@ function render() {
   if (th.out) { tiles(true); ctx.fillStyle = 'rgba(4,9,3,.78)'; ctx.fillRect(cam.x - hw, cam.y - hh, hw * 2, hh * 2); }
   ctx.save(); ctx.beginPath(); for (const R of vis) ctx.rect(R.x, R.y, R.w, R.h); ctx.clip(); tiles(false);
   { const er = LV.rooms[0]; glow(er.cx, er.y + er.h, 150, '#ffe2b0', .4); }
-  if (!th.out && Math.abs(cam.x - BOSS.x) < hw + 300 && Math.abs(cam.y - BOSS.y) < hh + 300) { ctx.globalAlpha = .85; spr('arena', BOSS.x, BOSS.y + 10, 600, .5, .5); ctx.globalAlpha = 1; if (!LV.leader.dead) glow(BOSS.x, BOSS.y + 10, 190, '#ff5a2c', .2 + .08 * Math.sin(T * 3)); }
+  if (!th.out && !LV.leader.stair && Math.abs(cam.x - BOSS.x) < hw + 300 && Math.abs(cam.y - BOSS.y) < hh + 300) { ctx.globalAlpha = .85; spr('arena', BOSS.x, BOSS.y + 10, 600, .5, .5); ctx.globalAlpha = 1; if (!LV.leader.dead) glow(BOSS.x, BOSS.y + 10, 190, '#ff5a2c', .2 + .08 * Math.sin(T * 3)); }
   for (const q of LV.walls.top) ctx.drawImage(ao[0], q[0], q[2], q[1] - q[0], 56);
   for (const q of LV.walls.bot) ctx.drawImage(ao[1], q[0], q[2] - 26, q[1] - q[0], 26);
   for (const q of LV.walls.left) ctx.drawImage(ao[2], q[2], q[0], 26, q[1] - q[0]);
@@ -2657,7 +2677,7 @@ function mapDraw(m, s, ox, oy, mk) {
     if (R.type === 'side') { const sp = R.sp, dn = sp === 'schrein' ? R.shrine.used : sp === 'arena' ? R.arena.done : R.chest.open && (!R.chest2 || R.chest2.open); m.fillStyle = dn ? '#6b6250' : sp === 'fluch' ? '#b06aff' : sp === 'schrein' ? '#6fd8ff' : sp === 'arena' ? '#ff7043' : '#f2c94c'; m.fillRect(x - 6 * mk, y - 5 * mk, 12 * mk, 10 * mk); m.strokeStyle = '#1a1408'; m.lineWidth = 1.5; m.strokeRect(x - 6 * mk, y - 5 * mk, 12 * mk, 10 * mk); continue; }
     if (G.cleared) { m.fillStyle = '#5fae4b'; m.beginPath(); m.arc(x, y, 6 * mk, 0, TAU); m.fill(); continue; }
     if (!LV.explore && LV.groups[nx] === G && !LV.done) { m.strokeStyle = '#ffe2a0'; m.lineWidth = 3; m.beginPath(); m.arc(x, y, 14 + 4 * Math.sin(performance.now() / 170), 0, TAU); m.stroke(); }
-    const q = (R.type === 'boss' ? 11 : R.type === 'mini' || R.type === 'seal' ? 8 : 0) * mk; m.fillStyle = R.type === 'seal' ? '#b48cff' : q ? '#e0392b' : '#b3261e'; m.beginPath();
+    const q = (R.type === 'boss' || R.type === 'stairs' ? 11 : R.type === 'mini' || R.type === 'seal' ? 8 : 0) * mk; m.fillStyle = R.type === 'seal' ? '#b48cff' : q ? '#e0392b' : '#b3261e'; m.beginPath();
     if (q) { m.moveTo(x, y - q); m.lineTo(x + q, y); m.lineTo(x, y + q); m.lineTo(x - q, y); m.closePath(); } else m.arc(x, y, (R.small ? 4.5 : 6.5) * mk, 0, TAU);
     m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.5; m.stroke();
   }
@@ -2688,7 +2708,7 @@ function hud() {
   $('potn').textContent = H.pots; $('bPot').classList.toggle('locked', !H.pots);
   $('lv').textContent = H.lv; $('hpf').style.width = clamp(H.hp / H.maxHp * 100, 0, 100) + '%'; $('hpt').textContent = Math.ceil(H.hp) + ' / ' + H.maxHp;
   $('xpf').style.width = clamp(H.xp / xpNeed(H.lv) * 100, 0, 100) + '%'; $('pow').textContent = H.power; $('gold').textContent = H.gold;
-  if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + '</small>' + (LV.done ? 'Geschafft' : LV.explore ? exploreText() : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
+  if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + ' · EBENE ' + (LV.fl + 1) + '/' + LV.nfl + '</small>' + (LV.done ? 'Geschafft' : LV.explore ? exploreText() : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'stairs' ? 'Besiege die Wächter der Tiefe und steig hinab' : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
   const ups = H.bag.filter(isUpgrade).length, b = $('bagn'); b.hidden = !(ups || H.tp); b.textContent = ups || '+';
 }
 const icon = it => '<img src="assets/i_' + (it.type || it.slot) + '.webp" alt=""><span class="il">Lv ' + ilv(it) + '</span>';
@@ -2941,7 +2961,7 @@ function tick(ts) {
   render(); hud(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { kill, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { kill, descend, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->

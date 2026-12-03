@@ -1,4 +1,5 @@
 // Bilder aus jeder der vier Welten: Eingang, ein großer Raum, Bossraum. Prüft auch, dass jede Requisite ein Bild hat.
+// Je Welt: Ebene 1 mit Treppenraum, Ebene 3 mit Bossraum.
 // node welten_check.js [ausgabe-ordner]
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
@@ -17,7 +18,9 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
     await p.waitForTimeout(1500);
     const big = await p.evaluate(() => { const r = window.__rm, L = r.LV; const R = L.rooms.filter(R => R.type === 'pack').sort((a, b) => b.w * b.h - a.w * a.h)[0] || L.rooms[1]; r.H.x = R.cx; r.H.y = R.cy + 60; return R.type; });
     await p.waitForTimeout(1200); await p.screenshot({ path: OUT + '/w_' + tag + '_raum.png' });
-    await p.evaluate(() => { const r = window.__rm, L = r.LV, R = L.rooms.find(R => R.type === 'boss'); r.H.x = R.cx; r.H.y = R.cy + 120; });
+    await p.evaluate(() => { const r = window.__rm, L = r.LV, R = L.rooms.find(R => R.type === 'stairs'); r.H.x = R.cx; r.H.y = R.cy + 150; });
+    await p.waitForTimeout(1200); await p.screenshot({ path: OUT + '/w_' + tag + '_treppe.png' });
+    await p.evaluate(lv => { const r = window.__rm; r.enterLevel(lv, 2); r.H.inv = 1e9; for (const e of r.enemies) { e.sp = 0; e.dmg = 0; } const L = r.LV, R = L.rooms.find(R => R.type === 'boss'); r.H.x = R.cx; r.H.y = R.cy + 120; }, lv);
     await p.waitForTimeout(1200); await p.screenshot({ path: OUT + '/w_' + tag + '_boss.png' });
   }
   console.log('errors', errs.slice(0, 3), bad ? bad + ' FEHLER' : 'alles ok'); await b.close(); srv.close(); process.exit(bad || errs.length ? 1 : 0);

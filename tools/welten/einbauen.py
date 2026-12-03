@@ -9,7 +9,7 @@ PX = 160 / 48      # Bildpunkte je Welt-Einheit
 m = json.load(open(os.path.join(KIT, 'kit.json')))
 
 HOCH = {'k_pillar', 'k_statue', 'k_shelf', 'g_pillar', 'g_cage', 'h_tree1', 'h_tree2', 'h_tree3', 'h_lantern', 'h_angel', 'h_grave2', 's_pillar', 's_trophy', 's_rack'}
-FLACH = {'k_rune', 'g_puddle', 'g_puddle2', 'h_mound', 's_lava', 's_lava2'}
+FLACH = {'k_rune', 'g_puddle', 'g_puddle2', 'h_mound', 's_lava', 's_lava2', 'x_stairs'}
 LICHT = {   # Farbe, Reichweite, Stärke
     'k_candles': ('#ffb35c', 120, .55), 'k_altar': ('#ffb35c', 140, .55), 'k_rune': ('#ff3a2a', 90, .45),
     'g_cage': ('#6fff8a', 125, .5), 'g_sarc_open': ('#5cff7a', 105, .5),
@@ -22,16 +22,16 @@ zeilen = []
 for n in NAMEN:
     d = m[n]; im = Image.open(os.path.join(KIT, n + '.png')); bb = im.getbbox(); c = im.crop(bb)
     c.save(os.path.join(ASS, n + '.webp'), quality=88, method=6)
-    w = round(c.width / PX); e = {'w': w}
+    w = round(c.width / PX); e = {'w': w}; b0 = n[:-4] if n.endswith('_aus') else n   # gelöschte Feuer stehen wie ihr Gegenstück
     if n in FLACH: e['flat'] = 1
     else:
         e['py'] = round((d['anker_y'] - bb[1]) / c.height, 2)
         b, t = d['breite_m'] * 48, d['tiefe_m'] * 48
-        if n in STAMM: e['solid'] = STAMM[n]
+        if b0 in STAMM: e['solid'] = STAMM[b0]
         elif b > t * 1.8:   # längliche Dinge (Bänke, Särge) bekommen mehrere Pfosten statt eines Kreises
             k = math.ceil(b / t); r = round(t * .5); e['posts'] = [[round(-b / 2 + r + i * (b - 2 * r) / max(1, k - 1)), 0, r] for i in range(k)]
         else: e['solid'] = round(min(b, t) * .42)
-        if n in HOCH: e['tall'] = 1
+        if b0 in HOCH: e['tall'] = 1
         e['sh'] = round(w * .5)
     if n in LICHT:
         lc, lr, la = LICHT[n]; e.update(light=1, lc=lc, lr=lr, la=la, ly=0 if n in FLACH else round(min(d['hoehe_m'], 2.2) * 48 * .75))
