@@ -312,7 +312,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 /* ---------- Weltkarte ---------- */
 #levels { position: absolute; inset: 0; z-index: 5; background: #0a0b10; overflow: hidden; }
 /* die Karte wird immer ganz gezeigt: wmCenter() rechnet sie so groß, dass alle Orte zwischen Kopfzeile und Infokarte passen; dahinter füllt eine verschwommene Kopie den Rest des Bildschirms */
-#wmScroll { position: absolute; inset: 0; overflow: hidden; touch-action: none; background: #14110b; }
+#wmScroll { position: absolute; inset: 0; overflow: hidden; overflow: clip; touch-action: none; background: #14110b; }
 #wmBg { position: absolute; inset: -40px; background: #14110b center / cover no-repeat; filter: blur(22px) brightness(.5) saturate(.95); }
 #wmMap { position: absolute; left: 0; top: 0; width: 390px; aspect-ratio: 1376 / 2039; }
 #wmImg { display: block; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; }
@@ -2415,6 +2415,7 @@ function wmCenter() {
   W = Math.max(180, W); const H = W / WM_A;
   const place = (want, view, size, lo, hi, a, b) => { let v = want; if (size >= view) v = clamp(v, view - size, 0); return clamp(v, lo + pad - a * size, hi - pad - b * size); };
   const x = place(vw / 2 - (WM_X[0] + WM_X[1]) / 2 * W, vw, W, 0, vw, WM_X[0], WM_X[1]), y = place((top + bot) / 2 - (WM_Y[0] + WM_Y[1]) / 2 * H, vh, H, top, bot, WM_Y[0], WM_Y[1]);
+  sc.scrollLeft = sc.scrollTop = 0;
   m.style.width = W.toFixed(1) + 'px'; m.style.left = x.toFixed(1) + 'px'; m.style.top = y.toFixed(1) + 'px';
   $('levels').style.setProperty('--ns', clamp(W * .06, 22, 34).toFixed(1) + 'px'); $('levels').style.setProperty('--lf', clamp(W * .024, 9, 14).toFixed(1) + 'px');
 }
