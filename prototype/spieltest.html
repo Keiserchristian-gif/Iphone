@@ -278,6 +278,17 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .lbl.akt { margin: 16px 2px 0; font-family: var(--display); font-size: 13px; letter-spacing: .1em; text-transform: none; color: #f0c66a; }
 .clsc.on { border-color: rgba(217, 164, 65, .8); box-shadow: 0 6px 20px rgba(217, 164, 65, .14); }
 .clsc > img { border-radius: 16px; border: 1.5px solid rgba(240, 217, 168, .6); }
+/* Charakterwahl kompakt: kleines Bild, Beschreibung höchstens zwei Zeilen, Fähigkeiten klein daneben */
+.clsc { padding: 9px 11px; gap: 10px; border-radius: 14px; align-items: center; min-height: 0; }
+.clsc > img { width: 46px; height: 46px; border-radius: 11px; }
+.clsc .rt b { font-size: 15px; }
+.clsc .rt b i { font-size: 11px; }
+.clsc .rt small { font-size: 11.5px; line-height: 1.32; margin: 2px 0 5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.clsc .sk { gap: 4px; }
+.clsc .sk img { width: 22px; height: 22px; border-radius: 5px; }
+.clsc .xpl { font-size: 12px; align-self: flex-start; }
+#clsSel .hint { font-size: 12.5px; margin: 4px 0 8px; }
+#clsSel .sheetin { gap: 8px; }
 .row, .opt { border-radius: 14px; background: linear-gradient(165deg, rgba(255, 255, 255, .065), rgba(255, 255, 255, .02)); border: 1px solid rgba(255, 255, 255, .06); }
 .row .lvb { border-radius: 12px; border: 0; background: rgba(255, 255, 255, .07); }
 .row.on .lvb { background: rgba(217, 164, 65, .2); color: #f0c66a; }
@@ -1185,7 +1196,7 @@ function bossItem(ilvl, tier) {
   const r = q < my ? 5 : q < my + lg ? 4 : Math.min(3, 1 + (tier >> 1) + (Math.random() < .35 ? 1 : 0));
   const it = makeItem(ilvl, r, 0, null, 5); it.r = Math.max(it.r, r); return it;
 }
-function setTele(e, type, T0, o) { e.st = 'wind'; e.t = T0 * (hasAff(e, 'rasend') ? .78 : 1); e.tele = Object.assign({ type, T: e.t }, o); e.hitDone = false; }
+function setTele(e, type, T0, o) { e.st = 'wind'; e.t = T0 * 1.2 * (hasAff(e, 'rasend') ? .78 : 1);   /* etwas mehr Zeit zum Ausweichen */ e.tele = Object.assign({ type, T: e.t }, o); e.hitDone = false; }
 function dash(e, sp, t, cd, o) { e.st = 'act'; e.t = t; e.T = t; e.vx = Math.cos(e.aim) * sp; e.vy = Math.sin(e.aim) * sp; e.cdT = cd; e.hitO = o || null; e.hitDone = false; }
 const frostO = e => hasAff(e, 'frost') || e.K.frost ? { slow: 2 } : null;
 /* was ein Gegner tut, während er auf den Helden zugeht */
@@ -1359,7 +1370,7 @@ function champTick(e, dt, d) {
   if (hasAff(e, 'schild')) { e.sh -= dt; if (e.sh < -2.6) e.sh = rnd(3.5, 5.5); }
 }
 function updEnemy(e, dt) {
-  curFoe = e;
+  curFoe = e; e.lagHp = Math.max(e.hp / e.maxHp, (e.lagHp === undefined ? 1 : e.lagHp) - dt * .7);
   const K = e.K, dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx), isBoss = e.kind === 'boss';
   e.flash = Math.max(0, e.flash - dt); e.wob += dt; e.t2 -= dt; e.t3 -= dt; if (e.slowT > 0) e.slowT -= dt;
   if (e.psn) { const q = e.psn; q.t -= dt; q.tick -= dt; if (q.tick <= 0) { q.tick = .5; const dm = Math.max(1, Math.round(q.dps1 * q.n * .5)); e.hp -= dm; e.flash = .05; e.aggro = true; num(e.x, e.y - e.r - 8, dm + (q.n > 1 ? ' ×' + q.n : ''), '#8be04a', 12 + q.n); if (e.hp <= 0) { kill(e); return; } } if (q.t <= 0) e.psn = null; }
@@ -1376,7 +1387,11 @@ function updEnemy(e, dt) {
   if (e.elite && !isBoss) champTick(e, dt, d);
   const sl = e.slowT > 0 ? .5 : 1, move = (ang, sp) => { e.x += Math.cos(ang) * sp * sl * dt; e.y += Math.sin(ang) * sp * sl * dt; };
   if (isBoss) return bossAI(e, dt, d, a, move);
-  if (e.st === 'chase') { e.face = a; CHASE[K.ai](e, d, a, dt, move); }
+  if (e.st === 'chase') {
+    const df = angDiff(a, e.face), rate = (K.heavy ? 3.2 : 5.5) * (e.slowT > 0 ? .5 : 1) * dt; e.face += clamp(df, -rate, rate);
+    if (d < 170 && Math.abs(df) > .85 && !K.fly) { e.turnT = (e.turnT || 0) + dt; move(a, e.sp * .25); if (e.turnT > 1.2) e.face = a; }   // dreht sich erst zum Helden um
+    else { e.turnT = 0; CHASE[K.ai](e, d, a, dt, move); }
+  }
   else if (e.st === 'wind') { e.t -= dt; if (e.tele && e.tele.snipe && e.t > .35) e.aim = a; e.face = e.aim || a; if (e.t <= 0) { const tl = e.tele; e.tele = null; FIRE[K.ai](e, tl, d, a); } }
   else if (e.st === 'act') actStep(e, dt, d, a);
   else if (e.st === 'cd') { e.t -= dt; if (e.t <= 0) e.st = 'chase'; }
@@ -1435,7 +1450,8 @@ function doDash() {
   let a = H.face; const stick = Math.hypot(inp.mx, inp.my) > .2; if (stick) a = Math.atan2(inp.my, inp.mx);
   const C = CLS[H.cls]; if (C.esc === 'rueck') { defRueck(stick ? a : undefined); H.dashCd = C.escCd; return; } if (C.esc === 'dsprung') { skDsprung(); H.dashCd = C.escCd; return; }
   if (CLS[H.cls].blink) { const to = reach(H.x + Math.cos(a) * 250, H.y + Math.sin(a) * 250); ring(H.x, H.y, '#b48cff', 60, .35); burst(H.x, H.y - 20, 16, '#c9a8ff', undefined, 0, 260); ghosts.push({ x: H.x, y: H.y, face: H.face, life: .3 }); fxAdd({ n: 'fx_arcane', x: H.x, y: H.y - 4, w: 150, max: .4, spin: -5, s0: 1, s1: .3 }); H.x = to.x; H.y = to.y; collide(H, H.r); ring(H.x, H.y, '#b48cff', 60, .35); fxAdd({ n: 'fx_arcane', x: H.x, y: H.y - 4, w: 150, max: .4, spin: 5, s0: .3, s1: 1 }); H.face = a; H.dashCd = 2.2; H.inv = Math.max(H.inv, .35); sfx.bolt(); return; }
-  H.face = a; H.dashT = DASH_T; H.dashCd = 1.5; if (H.cls === 'schurke') H.ambT = 1.6; H.inv = Math.max(H.inv, DASH_T + .1); H.dvx = Math.cos(a) * 640; H.dvy = Math.sin(a) * 640; H.atkAnim = 0; sfx.dash();
+  H.face = a; H.dashT = DASH_T; H.dashCd = 1.15; if (H.cls === 'schurke') H.ambT = 1.6; H.inv = Math.max(H.inv, DASH_T + .15); H.dvx = Math.cos(a) * 740; H.dvy = Math.sin(a) * 740;
+  if (enemies.some(e => !e.dead && e.st === 'wind' && e.tele && e.t < .4 && Math.hypot(e.x - H.x, e.y - H.y) < 260)) { H.critNext = true; H.dashCd = .5; num(H.x, H.y - 70, 'Ausgewichen!', '#9fe8ff', 17); ring(H.x, H.y, '#9fe8ff', 90, .35); }   // im letzten Moment ausgewichen: nächster Treffer kritisch H.atkAnim = 0; sfx.dash();
 }
 function usePotion() {
   if (H.dead || H.pots <= 0 || H.hp >= H.maxHp || H.potT > 0) return;
@@ -1667,7 +1683,9 @@ const CW = 1040, CH = 900, COR = 170, EXT = 80, WH = 96, CAP = 22;
 const mmss = t => Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2);
 /* hält einen Kreis innerhalb der begehbaren Fläche (Summe aller Rechtecke) */
 function wclamp(o, r) {
-  if (!LV) return; let bx = o.x, by = o.y, bd = 1e18;
+  if (!LV) return;
+  if (LV.cave) { for (let k = 0; k < 4; k++) { const d = caveD(o.x, o.y); if (d >= r) return; const gx = caveD(o.x + 6, o.y) - caveD(o.x - 6, o.y), gy = caveD(o.x, o.y + 6) - caveD(o.x, o.y - 6), l = Math.hypot(gx, gy); if (l < 1e-4) return; o.x += gx / l * (r - d + .5); o.y += gy / l * (r - d + .5); } return; }
+  let bx = o.x, by = o.y, bd = 1e18;
   for (const R of LV.rects) {
     const x0 = R.x + r, x1 = R.x + R.w - r, y0 = R.y + r, y1 = R.y + R.h - r; if (x1 < x0 || y1 < y0) continue;
     const cx = o.x < x0 ? x0 : o.x > x1 ? x1 : o.x, cy = o.y < y0 ? y0 : o.y > y1 ? y1 : o.y, d = (cx - o.x) * (cx - o.x) + (cy - o.y) * (cy - o.y);
@@ -1694,7 +1712,124 @@ function reach(x1, y1) {
 }
 /* nächster Gegner, zu dem der Weg frei ist (kein Ziel hinter einer Mauer) */
 function nearestSeen(range) { let b = null, bd = range; for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x - H.x, e.y - H.y) - e.r; if (d < bd && reach(e.x, e.y).full) { bd = d; b = e; } } return b; }
-function inWalk(x, y) { for (const R of LV.rects) if (x >= R.x && x <= R.x + R.w && y >= R.y && y <= R.y + R.h) return true; return false; }
+function inWalk(x, y) { if (LV.cave) { const n = caveI(x, y); return n >= 0 && LV.cave.m[n] === 1; } for (const R of LV.rects) if (x >= R.x && x <= R.x + R.w && y >= R.y && y <= R.y + R.h) return true; return false; }
+/* ---------- Höhlen ----------
+   Die begehbare Fläche liegt als Raster vor (CG Welt-Einheiten je Zelle). Räume werden zu Höhlen mit unregelmäßigem Rand,
+   Nischen und Felsinseln, Gänge zu gewundenen Tunneln. Zum Kollidieren dient ein Abstandsfeld (wie weit bis zur Felswand),
+   zum Zeichnen ein geglätteter Umriss. Die Rechtecke der Räume bleiben als Rahmen für Gruppen, Sicht und Karte erhalten. */
+const CG = 20;
+function caveBuild(L, r, rough) {
+  const rects = L.rects; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const q of rects) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x + q.w); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y + q.h); }
+  x0 -= 400; y0 -= 400; x1 += 400; y1 += 400;
+  const nx = Math.ceil((x1 - x0) / CG), ny = Math.ceil((y1 - y0) / CG), N = nx * ny, m = new Uint8Array(N), own = new Int16Array(N).fill(-1);
+  const C = { ox: x0, oy: y0, nx, ny, m, own }; L.cave = C;
+  const cell = (fx0, fy0, fx1, fy1, f) => { const a = Math.max(0, Math.floor((fx0 - x0) / CG)), b = Math.min(nx - 1, Math.ceil((fx1 - x0) / CG)), c = Math.max(0, Math.floor((fy0 - y0) / CG)), d = Math.min(ny - 1, Math.ceil((fy1 - y0) / CG)); for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) f(i, j, x0 + (i + .5) * CG, y0 + (j + .5) * CG, j * nx + i); };
+  const wave = () => { const p = [r() * TAU, r() * TAU, r() * TAU, r() * TAU]; return a => Math.sin(a * 2 + p[0]) * .35 + Math.sin(a * 3 + p[1]) * .3 + Math.sin(a * 5 + p[2]) * .22 + Math.sin(a * 9 + p[3]) * .13; };
+  /* Räume und Nischen: abgerundete Form mit welligem Rand */
+  const blob = (k, cx, cy, hw, hh, p, rg) => { const nz = wave(); cell(cx - hw, cy - hh, cx + hw, cy + hh, (i, j, x, y, n) => { const u = (x - cx) / hw, v = (y - cy) / hh, q = Math.pow(Math.pow(Math.abs(u), p) + Math.pow(Math.abs(v), p), 1 / p); if (q < 1 - rg * (.55 + .45 * nz(Math.atan2(v, u)))) { m[n] = 1; if (own[n] < 0) own[n] = k; } }); };
+  /* Röhre zwischen zwei Punkten: verbindet Nischen und Buchten sicher mit ihrer Höhle */
+  const tube = (k, ax, ay, bx, by, w) => { const L2 = (bx - ax) ** 2 + (by - ay) ** 2 || 1; cell(Math.min(ax, bx) - w, Math.min(ay, by) - w, Math.max(ax, bx) + w, Math.max(ay, by) + w, (i, j, x, y, n) => { const t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L2, 0, 1); if (Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t) < w) { m[n] = 1; if (own[n] < 0) own[n] = k; } }); };
+  rects.forEach((q, k) => {
+    if (q.room) {
+      const hw = q.w / 2, hh = q.h / 2;
+      if (q.type === 'boss') { blob(k, q.cx, q.cy, hw, hh, 3.2, rough * .6); return; }
+      /* Höhle aus mehreren überlappenden Kammern: ein großer Kern und seitliche Ausläufer */
+      blob(k, q.cx, q.cy, hw * .86, hh * .86, 2.4, rough * .7);
+      const nl = q.type === 'entry' ? 1 : 2 + (r() * 2 | 0), a0 = r() * TAU;
+      for (let t = 0; t < nl; t++) { const a = a0 + t * TAU / nl + (r() - .5) * 1.1, f = .44 + r() * .2; blob(k, q.cx + Math.cos(a) * hw * .5, q.cy + Math.sin(a) * hh * .5, hw * f, hh * f, 2, rough); }
+    } else if (q.alc) { const cx = q.x + q.w / 2, cy = q.y + q.h / 2; blob(k, cx, cy, q.w / 2 + 20, q.h / 2 + 20, 2.2, rough); if (q.par) tube(k, cx, cy, cx + (q.par.cx - cx) * .55, cy + (q.par.cy - cy) * .55, Math.min(q.w, q.h) * .32 + 20); }
+  });
+  /* Gänge: Tunnel mit wechselnder Breite, schlängeln sich, liegen aber an Enden und Mitte (Tore, Gitter, Fallen) genau auf der Achse */
+  rects.forEach((q, k) => {
+    if (q.room || q.alc) return; const vert = q.w < q.h, s0 = (vert ? q.y : q.x) - 170, s1 = (vert ? q.y + q.h : q.x + q.w) + 170, c0 = vert ? q.x + q.w / 2 : q.y + q.h / 2, len = s1 - s0, A = rough * COR * 1.3 * (r() < .5 ? -1 : 1), ph = r() * TAU, wide = COR / 2;
+    cell(vert ? c0 - wide - Math.abs(A) - 40 : s0, vert ? s0 : c0 - wide - Math.abs(A) - 40, vert ? c0 + wide + Math.abs(A) + 40 : s1, vert ? s1 : c0 + wide + Math.abs(A) + 40, (i, j, x, y, n) => {
+      const t = ((vert ? y : x) - s0) / len, off = A * Math.sin(TAU * t), hwid = wide * (.8 + .32 * Math.abs(Math.sin(Math.PI * t * 3 + ph)) * (Math.abs(t - .5) > .12 ? 1 : 0)) + (t < .15 || t > .85 ? 24 : 0);
+      if (Math.abs((vert ? x : y) - c0 - off) < hwid) { m[n] = 1; if (own[n] < 0) own[n] = k; }
+    });
+  });
+  /* Ausbuchtungen an den Höhlenwänden, wo daneben Platz ist */
+  const free = (bx0, by0, bx1, by1, self) => rects.every(q => q === self || q.par === self || bx1 < q.x - 90 || bx0 > q.x + q.w + 90 || by1 < q.y - 90 || by0 > q.y + q.h + 90);
+  rects.forEach((q, k) => {
+    if (!q.room || q.type === 'boss' || q.type === 'entry') return;
+    for (let t = 0; t < 2; t++) {
+      const side = (r() * 4) | 0, along = (r() < .5 ? -1 : 1) * (.42 + r() * .3), bw = 120 + r() * 120, bd = 90 + r() * 110;
+      const px = side < 2 ? q.cx + along * q.w / 2 : side === 2 ? q.x - bd * .5 : q.x + q.w + bd * .5, py = side < 2 ? (side === 0 ? q.y - bd * .5 : q.y + q.h + bd * .5) : q.cy + along * q.h / 2;
+      const hw2 = side < 2 ? bw / 2 : bd / 2 + 40, hh2 = side < 2 ? bd / 2 + 40 : bw / 2;
+      if (free(px - hw2, py - hh2, px + hw2, py + hh2, q)) { blob(k, px, py, hw2, hh2, 2, rough * 1.2); tube(k, px, py, px + (q.cx - px) * .5, py + (q.cy - py) * .5, Math.min(hw2, hh2) * .6); }
+    }
+  });
+  /* glätten: einzelne Zacken und Löcher verschwinden */
+  const m2 = m.slice();
+  for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const n = j * nx + i; let c = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) c += m[n + b * nx + a]; if (m[n] && c <= 3) m2[n] = 0; else if (!m[n] && c >= 6) { m2[n] = 1; own[n] = own[n - 1] >= 0 ? own[n - 1] : own[n + 1] >= 0 ? own[n + 1] : own[n - nx] >= 0 ? own[n - nx] : own[n + nx]; } }
+  m.set(m2);
+  for (let it = 0; it < 6; it++) for (let n = nx; n < N - nx; n++) if (m[n] && own[n] < 0) own[n] = own[n - 1] >= 0 ? own[n - 1] : own[n + 1] >= 0 ? own[n + 1] : own[n - nx] >= 0 ? own[n - nx] : own[n + nx];
+  caveField(C);
+  /* Kulissen, Truhen und Gegner, die jetzt im Fels stünden, rücken zur Raummitte */
+  const inside = (o, need) => caveD(o.x, o.y) >= need;
+  const pull = (o, need) => { if (inside(o, need)) return; const R = roomAt(o.x, o.y); for (let k = 1; k <= 40; k++) { const f = k / 40; const x = o.x + (R.cx - o.x) * f, y = o.y + (R.cy - o.y) * f; if (caveD(x, y) >= need) { o.x = x; o.y = y; return; } } o.x = R.cx; o.y = R.cy; };
+  for (const c of L.chests) { pull(c, 34); if (c.p) { c.p.x = c.x; c.p.y = c.y; } }
+  for (const o of L.props) { if (L.chests.some(c => c.p === o) || o.shr) continue; const d = PDEF[o.n]; pull(o, d.flat ? 10 : Math.min(40, (d.solid || 16) * (o.k || 1) * .8 + 6)); }
+  for (const e of enemies) { pull(e, e.r + 4); e.hx = e.x; e.hy = e.y; }
+  /* Felsinseln in großen Höhlen, abseits der Wege zwischen den Eingängen */
+  for (const q of L.rooms) {
+    if (q.type !== 'pack' || q.w < 600 || r() < .3) continue;
+    for (let t = 0; t < 2; t++) {
+      const u = (r() < .5 ? -1 : 1) * (.3 + r() * .3), v = (r() < .5 ? -1 : 1) * (.3 + r() * .3), x = q.cx + u * q.w / 2, y = q.cy + v * q.h / 2, rad = 40 + r() * 34;
+      if (caveD(x, y) < rad + 60) continue;
+      if (L.props.some(o => Math.hypot(o.x - x, o.y - y) < rad + 90) || enemies.some(e => Math.hypot(e.x - x, e.y - y) < rad + 70) || L.traps.some(o => Math.hypot(o.x - x, o.y - y) < rad + 70)) continue;
+      const nz = wave(); cell(x - rad - 20, y - rad - 20, x + rad + 20, y + rad + 20, (i, j, cx, cy, n) => { const a = Math.atan2(cy - y, cx - x); if (Math.hypot(cx - x, cy - y) < rad * (1 + .3 * nz(a))) m[n] = 0; });
+    }
+  }
+  caveField(C); caveShape(C);
+  /* Fackeln an den Nordwänden der Höhle */
+  L.torches = []; let acc = 120;
+  for (const s of C.segs) { if (!s[4]) { acc = Math.max(acc, 120); continue; } const l = Math.hypot(s[2] - s[0], s[3] - s[1]); acc += l; if (acc > 330 && Math.abs(s[3] - s[1]) < l * .4) { acc = 0; const t = { x: (s[0] + s[2]) / 2, y: (s[1] + s[3]) / 2 }; t.rc = rects[own[caveI(t.x, t.y + 30)]] || null; L.torches.push(t); } }
+}
+const caveI = (x, y) => { const C = LV.cave, i = Math.floor((x - C.ox) / CG), j = Math.floor((y - C.oy) / CG); return i < 0 || j < 0 || i >= C.nx || j >= C.ny ? -1 : j * C.nx + i; };
+/* Abstandsfeld: positiv im Begehbaren (Abstand zur Wand), negativ im Fels */
+function caveField(C) {
+  const { nx, ny, m } = C, N = nx * ny, din = new Float32Array(N), dout = new Float32Array(N), BIG = 1e6, D = CG * 1.4142;
+  for (let n = 0; n < N; n++) { din[n] = m[n] ? BIG : 0; dout[n] = m[n] ? 0 : BIG; }
+  for (const d of [din, dout]) {
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const n = j * nx + i; let v = d[n]; if (!v) continue; if (i > 0) v = Math.min(v, d[n - 1] + CG); if (j > 0) { v = Math.min(v, d[n - nx] + CG); if (i > 0) v = Math.min(v, d[n - nx - 1] + D); if (i < nx - 1) v = Math.min(v, d[n - nx + 1] + D); } d[n] = v; }
+    for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const n = j * nx + i; let v = d[n]; if (!v) continue; if (i < nx - 1) v = Math.min(v, d[n + 1] + CG); if (j < ny - 1) { v = Math.min(v, d[n + nx] + CG); if (i < nx - 1) v = Math.min(v, d[n + nx + 1] + D); if (i > 0) v = Math.min(v, d[n + nx - 1] + D); } d[n] = v; }
+  }
+  const f = C.f = new Float32Array(N); for (let n = 0; n < N; n++) f[n] = m[n] ? Math.min(din[n], 4000) - CG / 2 : -(Math.min(dout[n], 4000) - CG / 2);
+}
+function caveD(x, y) {
+  const C = LV.cave, gx = (x - C.ox) / CG - .5, gy = (y - C.oy) / CG - .5, i = Math.floor(gx), j = Math.floor(gy);
+  if (i < 0 || j < 0 || i >= C.nx - 1 || j >= C.ny - 1) return -999;
+  const a = gx - i, b = gy - j, n = j * C.nx + i, f = C.f;
+  return (f[n] * (1 - a) + f[n + 1] * a) * (1 - b) + (f[n + C.nx] * (1 - a) + f[n + C.nx + 1] * a) * b;
+}
+/* Umriss: Kanten zwischen Fels und Boden zu Schleifen verbinden, dann zweimal Ecken abschneiden */
+function caveShape(C) {
+  const { nx, ny, m, ox, oy } = C, W = (i, j) => i >= 0 && j >= 0 && i < nx && j < ny && m[j * nx + i] === 1, next = new Map(), key = (i, j) => j * (nx + 1) + i;
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    // Kante oben an Zelle (i,j): Boden unten, Fels oben -> von rechts nach links; usw. (Boden liegt immer links der Laufrichtung)
+    if (i < nx && W(i, j) && !W(i, j - 1)) next.set(key(i + 1, j), key(i, j));
+    if (i < nx && !W(i, j) && W(i, j - 1)) next.set(key(i, j), key(i + 1, j));
+    if (j < ny && W(i, j) && !W(i - 1, j)) next.set(key(i, j), key(i, j + 1));
+    if (j < ny && !W(i, j) && W(i - 1, j)) next.set(key(i, j + 1), key(i, j));
+  }
+  const loops = [], seen = new Set();
+  for (const s of next.keys()) {
+    if (seen.has(s)) continue; const pts = []; let k = s, g = 0;
+    while (!seen.has(k) && g++ < 200000) { seen.add(k); pts.push([ox + (k % (nx + 1)) * CG, oy + Math.floor(k / (nx + 1)) * CG]); k = next.get(k); if (k === undefined) break; }
+    if (pts.length > 3) loops.push(pts);
+  }
+  const path = new Path2D(), segs = [];
+  for (let p of loops) {
+    /* Treppenstufen des Rasters weg: Kantenmitten nehmen, dann mehrfach mit den Nachbarn mitteln */
+    { const n = p.length; let q = p.map((A, a) => { const B = p[(a + 1) % n]; return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; }); for (let it = 0; it < 4; it++) q = q.map((A, a) => { const P0 = q[(a - 2 + n) % n], P1 = q[(a - 1 + n) % n], P3 = q[(a + 1) % n], P4 = q[(a + 2) % n]; return [(P0[0] + P1[0] * 2 + A[0] * 2 + P3[0] * 2 + P4[0]) / 8, (P0[1] + P1[1] * 2 + A[1] * 2 + P3[1] * 2 + P4[1]) / 8]; }); p = q; }
+    for (let it = 0; it < 1; it++) { const q = []; for (let a = 0; a < p.length; a++) { const A = p[a], B = p[(a + 1) % p.length]; q.push([A[0] * .75 + B[0] * .25, A[1] * .75 + B[1] * .25], [A[0] * .25 + B[0] * .75, A[1] * .25 + B[1] * .75]); } p = q; }
+    const s2 = []; for (let a = 0; a < p.length; a += 2) s2.push(p[a]); p = s2;   // weniger Punkte, die Kurve bleibt rund
+    path.moveTo(p[0][0], p[0][1]); for (let a = 1; a < p.length; a++) path.lineTo(p[a][0], p[a][1]); path.closePath();
+    for (let a = 0; a < p.length; a++) { const A = p[a], B = p[(a + 1) % p.length], mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2; segs.push([A[0], A[1], B[0], B[1], B[0] < A[0] - .5 && W(Math.floor((mx - ox) / CG), Math.floor((my + 12 - oy) / CG)) ? 1 : 0]); }
+  }
+  C.path = path; C.segs = segs; C.mm = null;
+}
 const seesHero = e => { const R = e.room; return !R || (H.x > R.x - 50 && H.x < R.x + R.w + 50 && H.y > R.y - 50 && H.y < R.y + R.h + 50); };
 /* fl = Ebene (0 bis NFL-1), keep = Stand aus der Ebene darüber (Zeit, Gegnerzahl); auf der untersten Ebene wartet der Boss */
 const NFL = 3;
@@ -1874,6 +2009,7 @@ function startLevel(i, fl = 0, keep = null) {
   for (const c of LV.circles) { const G = c.R.G; if (!G) continue; const e = spawnEnemy('necro', c.x, c.y - 70, ELV + 1, false); e.room = c.R; e.g = G; G.list.push(e); e.name = 'Kreispriester'; c.priest = e; }
   for (const w of LV.wisps) { w.tx = w.x; w.ty = w.y; }
   for (const o of LV.props) { if (th.feat === 'sumpf' && o.n === 'g_sarc' && r() < .65) o.sarc = 1; if (th.feat === 'graeber' && /^h_grave/.test(o.n) && r() < .4 && roomAt(o.x, o.y) !== rooms[0]) o.rise = 1; }
+  LV.cave = null; if (th.look) caveBuild(LV, r, { kreis: .12, sumpf: .17, graeber: .2, lava: .22 }[th.feat] || .15);
   LV.pools = th.feat === 'sumpf' ? LV.props.filter(o => o.n.startsWith('g_puddle')) : th.feat === 'lava' ? LV.props.filter(o => o.n.startsWith('s_lava')) : [];
   if (th.look) for (const e of enemies) { if (e.kind === 'boss') { e.maxHp = e.hp = Math.round(e.maxHp * .74); e.dmg *= 1.1; continue; }   /* der Boss steht drei Ebenen tief und ist dort schon stärker */ e.maxHp = e.hp = Math.round(e.maxHp * 1.25); e.dmg *= 1.18; }
   if (def.mod) for (const e of enemies) {
@@ -2114,6 +2250,36 @@ const WMP = [[0.14, 0.925], [0.32, 0.947], [0.50, 0.925], [0.68, 0.947], [0.86, 
   [0.32, 0.212], [0.50, 0.190], [0.68, 0.212], [0.86, 0.190], [0.77, 0.070], [0.59, 0.092], [0.41, 0.070], [0.23, 0.092]];
 const WML = [[.50, .985, 'Aschenkathedrale'], [.50, .748, 'Ertrunkene Gruft'], [.50, .503, 'Totenhain'], [.50, .258, 'Schlackenschlund']];
 let wmSel = -1;
+/* Höhle zeichnen: Boden im Umriss, weiche Schatten am Rand, Felskante rundum, an Nordwänden die Felswand nach oben */
+let caveFace = null;
+function caveDraw(hw, hh, tiles) {
+  const C = LV.cave, th = LV.th, wimg = WALL[th.wall];
+  if (wimg && (!caveFace || caveFace.src !== wimg)) { const c = document.createElement('canvas'), q = wimg.width; c.width = q; c.height = q / 2; c.getContext('2d').drawImage(wimg, 0, 0, q, q / 2, 0, 0, q, q / 2); const c2 = document.createElement('canvas'); c2.width = q; c2.height = q; const g2 = c2.getContext('2d'); g2.drawImage(wimg, 0, 0); g2.fillStyle = 'rgba(0,0,0,.8)'; g2.fillRect(0, 0, q, q); caveFace = { src: wimg, pat: ctx.createPattern(c, 'repeat'), rock: ctx.createPattern(c2, 'repeat'), k: WH / (q / 2) }; }
+  /* gewachsener Fels rund um die Höhle statt leerer Schwärze */
+  if (caveFace) { const P = new Path2D(); P.rect(cam.x - hw - 20, cam.y - hh - 20, hw * 2 + 40, hh * 2 + 40); P.addPath(C.path); ctx.save(); ctx.clip(P, 'evenodd'); caveFace.rock.setTransform(new DOMMatrix([.55, 0, 0, .55, 0, 0])); ctx.fillStyle = caveFace.rock; ctx.fillRect(cam.x - hw - 20, cam.y - hh - 20, hw * 2 + 40, hh * 2 + 40); ctx.restore(); }
+  ctx.save(); ctx.clip(C.path, 'evenodd'); tiles(true);
+  { const er = LV.rooms[0]; glow(er.cx, er.cy + 60, 170, '#ffe2b0', .4); }
+  if (!LV.leader.stair && Math.abs(cam.x - BOSS.x) < hw + 300 && Math.abs(cam.y - BOSS.y) < hh + 300) { ctx.globalAlpha = .85; spr('arena', BOSS.x, BOSS.y + 10, 600, .5, .5); ctx.globalAlpha = 1; if (!LV.leader.dead) glow(BOSS.x, BOSS.y + 10, 190, '#ff5a2c', .2 + .08 * Math.sin(T * 3)); }
+  for (const o of LV.props) { const d = PDEF[o.n]; if (d.flat && Math.abs(o.x - cam.x) < hw + 60 && Math.abs(o.y - cam.y) < hh + 60) spr(o.n, o.x, o.y, d.w * o.k, .5, .5); }
+  ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.34)'; ctx.lineWidth = 90; ctx.stroke(C.path); ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 34; ctx.stroke(C.path);
+  ctx.restore();
+  /* Felskante rundum */
+  ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 26; ctx.stroke(C.path); ctx.strokeStyle = th.cap; ctx.lineWidth = 14; ctx.stroke(C.path); ctx.strokeStyle = th.capHi; ctx.globalAlpha = .55; ctx.lineWidth = 3; ctx.stroke(C.path); ctx.globalAlpha = 1;
+  /* Felswände: Vorderseite der Nordwände, mit der Mauer-Textur der Welt */
+  const x0 = cam.x - hw - 40, x1 = cam.x + hw + 40, y0 = cam.y - hh - 40, y1 = cam.y + hh + WH + 40;
+  ctx.beginPath(); const tops = [];
+  for (const s of C.segs) {
+    if (!s[4] || Math.max(s[0], s[2]) < x0 || Math.min(s[0], s[2]) > x1 || Math.max(s[1], s[3]) < y0 || Math.min(s[1], s[3]) > y1) continue;
+    ctx.moveTo(s[0], s[1] + 2); ctx.lineTo(s[2], s[3] + 2); ctx.lineTo(s[2], s[3] - WH); ctx.lineTo(s[0], s[1] - WH); ctx.closePath(); tops.push(s);
+  }
+  if (tops.length) {
+    if (caveFace) { caveFace.pat.setTransform(new DOMMatrix([caveFace.k, 0, 0, caveFace.k, 0, -WH])); ctx.fillStyle = caveFace.pat; } else ctx.fillStyle = th.cap;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fill();
+    /* Schatten am Fuß der Wand und Kante oben */
+    ctx.beginPath(); for (const s of tops) { ctx.moveTo(s[0], s[1] - WH); ctx.lineTo(s[2], s[3] - WH); } ctx.strokeStyle = th.cap; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.stroke(); ctx.strokeStyle = th.capHi; ctx.globalAlpha = .7; ctx.lineWidth = 2.5; ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+  }
+}
 function drawWorld() {
   const C = CLS[H.cls], last = ACTS.map((A, k) => (ACTS[k + 1] ? ACTS[k + 1][0] : LEVELS.length) - 1);
   let h = ''; for (const L of WML) h += '<span class="wl" style="left:' + L[0] * 100 + '%;top:' + L[1] * 100 + '%">' + L[2] + '</span>';
@@ -2176,6 +2342,7 @@ function update(dt) {
   if (H.flameT > 0 && !H.dead) { H.flameT -= dt; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .012 * dt); const sec = Math.ceil(H.flameT); if (sec !== H.flameS) { H.flameS = sec; hudDirty = true; } }
   if (H.buff) { H.buff.t -= dt; const sec = Math.ceil(H.buff.t); if (sec !== H.buff.s) { H.buff.s = sec; hudDirty = true; } if (H.buff.t <= 0) { H.buff = null; recalc(); hudDirty = true; } }
   heroFx(dt);
+  H.lagHp = Math.max(H.hp / H.maxHp, (H.lagHp === undefined ? 1 : H.lagHp) - dt * .5);
   if (H.potT > 0 && !H.dead) { H.potT -= dt; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .2 * dt); hudDirty = true; }
   for (const o of H.dots) { o.t -= dt; o.tick -= dt; if (o.tick <= 0) { o.tick = .5; hurtHero(o.dps * .5, 0, { dot: 1, col: o.col }); } }
   if (H.dots.length) H.dots = H.dots.filter(o => o.t > 0 && !H.dead);
@@ -2507,6 +2674,15 @@ function heroAnim3() {
   if (H.moving > .1) return ['run', H.walk * .12, 1];
   return ['idle', -1, 1];
 }
+/* Lebensbalken mit dunklem Rahmen; der helle Rest zeigt kurz an, wie viel gerade verloren ging */
+function bar(x, y, w, h, f, lag, c) {
+  f = clamp(f, 0, 1); lag = clamp(Math.max(lag, f), 0, 1); const x0 = x - w / 2;
+  ctx.fillStyle = 'rgba(6,6,8,.82)'; ctx.fillRect(x0 - 2, y - 2, w + 4, h + 4);
+  ctx.fillStyle = 'rgba(70,70,70,.55)'; ctx.fillRect(x0, y, w, h);
+  if (lag > f) { ctx.fillStyle = 'rgba(255,240,220,.85)'; ctx.fillRect(x0 + w * f, y, w * (lag - f), h); }
+  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); ctx.fillStyle = g; ctx.fillRect(x0, y, w * f, h);
+  ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x0, y, w * f, Math.max(1, h * .3));
+}
 function drawHero() {
   const row = dirIdx(H.face);
   if (H.buff && !H.dead) glow(H.x, H.y - 6, 50 + Math.sin(T * 6) * 4, BUFF[H.buff.k][2], .5);
@@ -2526,6 +2702,7 @@ function drawHero() {
   if (!heroDraw(ctx, an, col, row, H.x, H.y, SC * (H.formT > 0 ? 1.3 : 1))) circ(H.x, H.y - 18, 15, '#b9c2cf');
   ctx.globalAlpha = 1;
   if (H.dead) return;
+  { const f = H.hp / H.maxHp, low = f < .3 && Math.sin(T * 10) > 0; bar(H.x, H.y - 118 * SC / (48 / 80), 70, 8, f, H.lagHp === undefined ? f : H.lagHp, low ? ['#ff6a5a', '#b81d12'] : ['#5df07a', '#1e9a3c']); }   // eigener Lebensbalken: grün
   if (H.poisonT > 0) glow(H.x + Math.cos(H.face) * 26, H.y - 30, 18, '#8be04a', .7);
   if (H.eq.ring) { const a = T * 3.2; glow(H.x + Math.cos(a) * 22, H.y - 30 + Math.sin(a) * 8, 9 + H.eq.ring.r * 1.6, R[H.eq.ring.r].c, .9); }
   if (H.trotzT > 0) { ctx.strokeStyle = 'rgba(255,110,60,' + (.45 + .35 * Math.sin(T * 12)) + ')'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(H.x, H.y - 4, 40, 20, 0, 0, TAU); ctx.stroke(); }
@@ -2568,7 +2745,7 @@ function drawEnemy(e) {
   if (K.ai === 'shield' && e.stun <= 0 && (e.st === 'chase' || e.st === 'idle') && e.aggro) { ctx.strokeStyle = 'rgba(160,200,255,.75)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(e.x, e.y - 30, 34, 26, 0, e.face - 1.05, e.face + 1.05); ctx.stroke(); }
   if (e.stun > 0) { for (let i = 0; i < 3; i++) { const a = T * 6 + i * 2.1; circ(e.x + Math.cos(a) * 14, y - (K.top || 84) * sc + Math.sin(a) * 5, 3, '#ffe27a'); } }
   const top = y - (K.top || 84) * sc - 6;
-  if (e.hp < e.maxHp && !boss) { const bw = Math.max(34, e.r * 2.6); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(e.x - bw / 2 - 1, top - 1, bw + 2, 6); ctx.fillStyle = e.elite ? '#f2b632' : '#c0392b'; ctx.fillRect(e.x - bw / 2, top, bw * clamp(e.hp / e.maxHp, 0, 1), 4); }
+  if ((e.hp < e.maxHp || e.aggro) && !boss) bar(e.x, top - 2, Math.max(46, e.r * 3), 6, e.hp / e.maxHp, e.lagHp === undefined ? 1 : e.lagHp, e.elite ? ['#ffb23c', '#c26a10'] : ['#ff4a3a', '#a3120c']);   // Gegner: rot, Elite: orange
   const label = e.label ? e.label : e.mini ? e.name : e.affix && e.aggro ? AFFIX[e.affix].n + (e.aff2 ? ', ' + AFFIX[e.aff2].n.toLowerCase() : '') + ' ' + K.n : !boss && e.aggro && e.lv > H.lv + 2 ? 'Stufe ' + e.lv : '';
   if (label) { ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,8,12,.85)'; ctx.strokeText(label, e.x, top - 7); ctx.fillStyle = e.mini || e.label ? '#f2c94c' : e.affix ? AFFIX[e.affix].c : '#ff6b6b'; ctx.fillText(label, e.x, top - 7); }
 }
@@ -2602,6 +2779,7 @@ function render() {
   if (!r3) {
   /* draußen: abgedunkelter Wald rund um den Hof; drinnen: nur die Räume selbst */
   if (th.out) { tiles(true); ctx.fillStyle = 'rgba(4,9,3,.78)'; ctx.fillRect(cam.x - hw, cam.y - hh, hw * 2, hh * 2); }
+  if (LV.cave) caveDraw(hw, hh, tiles); else {
   ctx.save(); ctx.beginPath(); for (const R of vis) ctx.rect(R.x, R.y, R.w, R.h); ctx.clip(); tiles(false);
   { const er = LV.rooms[0]; glow(er.cx, er.y + er.h, 150, '#ffe2b0', .4); }
   if (!th.out && !LV.leader.stair && Math.abs(cam.x - BOSS.x) < hw + 300 && Math.abs(cam.y - BOSS.y) < hh + 300) { ctx.globalAlpha = .85; spr('arena', BOSS.x, BOSS.y + 10, 600, .5, .5); ctx.globalAlpha = 1; if (!LV.leader.dead) glow(BOSS.x, BOSS.y + 10, 190, '#ff5a2c', .2 + .08 * Math.sin(T * 3)); }
@@ -2626,6 +2804,7 @@ function render() {
   for (const q of LV.walls.left) { const up = q[3] ? WH + CAP : 0; if (!far(q[2] - CAP, q[0] - up, CAP, q[1] - q[0] + up)) capV(q[2] - CAP, q[0] - up, q[1] - q[0] + up); }
   for (const q of LV.walls.right) { const up = q[3] ? WH + CAP : 0; if (!far(q[2], q[0] - up, CAP, q[1] - q[0] + up)) capV(q[2], q[0] - up, q[1] - q[0] + up); }
   for (const q of LV.walls.bot) { const e0 = q[3] ? CAP : 0, e1 = q[4] ? CAP : 0; if (!far(q[0] - e0, q[2], q[1] - q[0] + e0 + e1, CAP)) capH(q[0] - e0, q[2], q[1] - q[0] + e0 + e1); }
+  }
   for (const t of LV.torches) {
     if (Math.abs(t.x - cam.x) > hw + 60 || t.y < cam.y - hh || t.y - WH > cam.y + hh) continue;
     const n = t.n || th.torch, d = TORCH[n]; spr(n, t.x, t.y - d[1], d[0], .5, 1); if (!t.n) { glow(t.x, t.y - d[2], 44 + Math.sin(T * 11 + t.x) * 5, th.lc, .85); glow(t.x + Math.sin(T * 17 + t.x) * 2, t.y - d[2] - 6, 16 + Math.sin(T * 23 + t.x) * 4, '#fff2c0', .8); if (!paused && parts.length < 320 && Math.random() < .07) parts.push({ x: t.x + rnd(-3, 3), y: t.y - d[2] - 4, vx: rnd(-10, 10), vy: rnd(-70, -30), life: .8, max: .8, size: rnd(1.5, 3), col: th.lc, a: .9 }); }
@@ -2749,12 +2928,31 @@ function render() {
   drawMini();
 }
 /* Karte: zeigt nur, was schon erkundet ist; unerforschte Abzweigungen sind als dunkle Stummel angedeutet */
+/* Karte in der Höhle: das Raster als kleines Bild, nur was schon gesehen wurde; neu gebaut, sobald mehr entdeckt ist */
+function caveMini(stub) {
+  const C = LV.cave, rs = LV.rects; let k = 0; for (const R of rs) if (R.seen) k++; k = k * 1000 + stub.size;
+  if (C.mm && C.mm.k === k) return C.mm.cv;
+  const cv2 = C.mm ? C.mm.cv : document.createElement('canvas'); cv2.width = C.nx; cv2.height = C.ny;
+  const g = cv2.getContext('2d'), im = g.createImageData(C.nx, C.ny), d = im.data, st = new Uint8Array(rs.length);
+  for (let i = 0; i < rs.length; i++) st[i] = rs[i].seen ? 1 : stub.has(rs[i]) ? 2 : 0;
+  const vis = new Uint8Array(C.nx * C.ny);
+  for (let n = 0; n < vis.length; n++) if (C.m[n] && C.own[n] >= 0) vis[n] = st[C.own[n]];
+  for (let j = 1; j < C.ny - 1; j++) for (let i = 1; i < C.nx - 1; i++) {
+    const n = j * C.nx + i, o = n * 4, v = vis[n];
+    if (v === 1) { d[o] = 194; d[o + 1] = 163; d[o + 2] = 108; d[o + 3] = 255; }
+    else if (v === 2) { d[o] = 132; d[o + 1] = 118; d[o + 2] = 92; d[o + 3] = 150; }
+    else if (vis[n - 1] === 1 || vis[n + 1] === 1 || vis[n - C.nx] === 1 || vis[n + C.nx] === 1) { d[o + 3] = 160; }
+  }
+  g.putImageData(im, 0, 0); C.mm = { k, cv: cv2 }; return cv2;
+}
 function mapDraw(m, s, ox, oy, mk) {
   const X = x => ox + x * s, Y = y => oy + y * s, nx = LV.next < 0 ? LV.groups.length - 1 : LV.next, stub = new Set();
   for (const R of LV.rooms) if (R.seen) for (const e of R.adj || []) if (!e.c.seen) stub.add(e.c);
+  if (LV.cave) { const C = LV.cave; m.imageSmoothingEnabled = true; m.drawImage(caveMini(stub), X(C.ox), Y(C.oy), C.nx * CG * s, C.ny * CG * s); } else {
   m.fillStyle = 'rgba(0,0,0,.6)'; for (const R of LV.rects) if (R.seen) m.fillRect(X(R.x) - 2.5, Y(R.y) - 2.5, R.w * s + 5, R.h * s + 5);
   m.fillStyle = 'rgba(132,118,92,.6)'; for (const c of stub) m.fillRect(X(c.x), Y(c.y), c.w * s, c.h * s);
   m.fillStyle = '#c2a36c'; for (const R of LV.rects) if (R.seen) m.fillRect(X(R.x), Y(R.y), R.w * s, R.h * s);
+  }
   for (const G of LV.allGroups) {
     const R = G.room, x = X(R.cx), y = Y(R.cy); if (!R.seen) continue;
     if (R.type === 'side') { const sp = R.sp, dn = sp === 'schrein' ? R.shrine.used : sp === 'arena' ? R.arena.done : R.chest.open && (!R.chest2 || R.chest2.open); m.fillStyle = dn ? '#6b6250' : sp === 'fluch' ? '#b06aff' : sp === 'schrein' ? '#6fd8ff' : sp === 'arena' ? '#ff7043' : '#f2c94c'; m.fillRect(x - 6 * mk, y - 5 * mk, 12 * mk, 10 * mk); m.strokeStyle = '#1a1408'; m.lineWidth = 1.5; m.strokeRect(x - 6 * mk, y - 5 * mk, 12 * mk, 10 * mk); continue; }
