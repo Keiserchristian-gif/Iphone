@@ -531,7 +531,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     <div class="card">
       <h1>RUNENMARK</h1>
       <p>Vier Helden, 38 Dungeons und eine Welt voller Untoter. Erkunde verzweigte Gewölbe, brich die Siegel und stelle dich dem Boss.</p>
-      <p><b>Links ziehen</b> zum Laufen, <b>rechts halten</b> zum Angreifen. Weiche roten Warnflächen aus und nutze Säulen als Deckung. Hoch oder quer: halte das Telefon, wie du magst.</p>
+      <p><b>Links ziehen</b> zum Laufen, <b>rechts halten</b> zum Angreifen. Weiche roten Warnflächen aus (violetten unbedingt!) und nutze Säulen als Deckung. Hoch oder quer: halte das Telefon, wie du magst.</p>
       <button class="big" id="start" type="button" disabled>Lädt …</button>
     </div>
   </div>
@@ -1045,7 +1045,8 @@ function gainXp(n) {
 }
 
 /* ---------- Gegner ---------- */
-const DIFF = [{ n: 'Normal', hp: 1, dmg: 1, xp: 1, sp: 1, gx: 0 }, { n: 'Schwer', hp: 1.7, dmg: 1.6, xp: 1.2, sp: 1.05, gx: .5 }, { n: 'Albtraum', hp: 2.6, dmg: 2.3, xp: 1.4, sp: 1.12, gx: .65 }];
+/* brk: Chance, dass ein Treffer den Angriff eines Gegners unterbricht · dr: Anteil der Gruppen mit einem Verheerer · dp: Wucht eines violetten Angriffs (Anteil am Leben des Helden) */
+const DIFF = [{ n: 'Normal', hp: 1, dmg: 1, xp: 1, sp: 1, gx: 0, brk: .4, dr: .25, dp: .24 }, { n: 'Schwer', hp: 1.7, dmg: 2.2, xp: 1.2, sp: 1.05, gx: .5, brk: .2, dr: .45, dp: .4 }, { n: 'Albtraum', hp: 2.6, dmg: 3.1, xp: 1.4, sp: 1.12, gx: .65, brk: .1, dr: .6, dp: .55 }];
 /* Der Held wird mit Stufe, Talenten und Ausrüstung viel schneller stärker als jede feste Kurve.
    Deshalb richten sich Leben und Schaden der Gegner nach einem Durchschnittshelden ihrer Stufe (Ausrüstung dieser Stufe,
    Talente halb Stärke, halb Leben): ein gewöhnlicher Gegner hält dann auf jeder Stufe etwa vier Treffer aus. */
@@ -1130,7 +1131,7 @@ function hitEnemy(e, dmg, crit, ang, kb) {
   if (crit && B.critx) dmg *= 1 + B.critx;
   dmg = Math.max(1, Math.round(dmg)); e.hp -= dmg; e.flash = .12; e.aggro = true;
   const k = kb * e.kb * (e.kind === 'boss' ? .1 : e.elite ? .5 : 1); e.kx += Math.cos(ang) * k; e.ky += Math.sin(ang) * k; if (k > 40) e.kbT = T;
-  if (e.kind !== 'boss' && !e.elite && !e.K.heavy && e.st === 'wind' && Math.random() < .4) { e.st = 'cd'; e.t = .4; e.tele = null; }
+  if (e.kind !== 'boss' && !e.elite && !e.K.heavy && e.st === 'wind' && Math.random() < (DIFF[opt.diff] || DIFF[0]).brk) { e.st = 'cd'; e.t = .4; e.tele = null; }
   num(e.x, e.y - e.r - 8, crit ? dmg + '!' : '' + dmg, crit ? '#ffb02e' : '#ffffff', crit ? 24 : 16);
   burst(e.x, e.y, crit ? 14 : 7, crit ? '#ffd166' : '#ffffff', ang, .8, crit ? 380 : 260);
   fxAdd({ n: 'fx_hit', x: e.x, y: e.y - 26, w: crit ? 180 : 105, max: crit ? .2 : .14, rot: rnd(0, TAU), s0: .5, s1: 1.2 }); if (crit) zp = Math.max(zp, .035);
@@ -1369,6 +1370,48 @@ function champTick(e, dt, d) {
   if (hasAff(e, 'blink')) { e.bt -= dt; if (e.bt <= 0) { e.bt = rnd(4, 6.5); if (d > 150 && d < 650 && !H.dead) { const an = rnd(0, TAU), nx = H.x + Math.cos(an) * 95, ny = H.y + Math.sin(an) * 75; if (inWalk(nx, ny) && !barAt(nx, ny)) { burst(e.x, e.y - 20, 14, '#c77dff', undefined, 0, 300); e.x = nx; e.y = ny; wclamp(e, e.r); burst(e.x, e.y - 20, 14, '#c77dff', undefined, 0, 300); ring(e.x, e.y, '#c77dff', 70, .4); e.st = 'cd'; e.t = .35; } } } }
   if (hasAff(e, 'schild')) { e.sh -= dt; if (e.sh < -2.6) e.sh = rnd(3.5, 5.5); }
 }
+/* Verheerer: holen zu einem violetten Flächenangriff aus, der nicht geblockt werden kann und schwer trifft.
+   Ausweichen (Rolle, Sprung) oder aus der Fläche laufen ist Pflicht. */
+const DREAD_C = '#b35cff';
+function dreadIn(e, tl, pad) {
+  pad = pad === undefined ? H.r * .5 : pad;
+  if (tl.type === 'line') { const ca = Math.cos(e.aim), sa = Math.sin(e.aim), dx = H.x - e.x, dy = H.y - e.y, al = dx * ca + dy * sa; return al > -30 && al < tl.len && Math.abs(-dx * sa + dy * ca) < tl.w + pad; }
+  return tl.cs.some(c => Math.hypot(H.x - c.x, H.y - c.y) < c.r + pad);
+}
+function dreadStart(e, d, a) {
+  const fast = opt.diff === 2 ? .88 : 1, v = d < 190 ? pick(['nova', 'nova', 'line', 'regen']) : pick(['regen', 'line', 'regen']);
+  e.st = 'dread'; e.aim = a; e.face = a; e.vx = e.vy = 0;
+  if (v === 'nova') { e.t = 1.45 * fast; e.tele = { type: 'circle', dread: 1, T: e.t, cs: [{ x: e.x, y: e.y, r: 195 }], self: 1 }; }
+  else if (v === 'line') { e.t = 1.4 * fast; e.tele = { type: 'line', dread: 1, T: e.t, len: 640, w: 58 }; }
+  else {   /* Seelenregen: drei Einschläge, einer genau auf dem Helden, zwei daneben in Laufrichtung */
+    const mv = Math.hypot(inp.mx, inp.my) > .2 ? Math.atan2(inp.my, inp.mx) : rnd(0, TAU), cs = [{ x: H.x, y: H.y, r: 135 }];
+    for (const k of [-1, 1]) { const an = mv + k * rnd(.5, 1.1), dd = rnd(170, 230); cs.push({ x: H.x + Math.cos(an) * dd, y: H.y + Math.sin(an) * dd, r: 115 }); }
+    e.t = 1.35 * fast; e.tele = { type: 'circle', dread: 1, T: e.t, cs };
+  }
+  e.tele.k = v; ring(e.x, e.y - 30, DREAD_C, 60, .45); sfx.summon();
+  if (!opt.dreadTip) { opt.dreadTip = 1; toast('<span class="tn">Violette Angriffe!<small>Verheerer schlagen mit voller Wucht zu. Nicht blockbar – rolle oder lauf aus der Fläche.</small></span>', 6000, DREAD_C); }
+}
+function dreadFire(e, tl) {
+  e.tele = null; e.st = 'cd'; e.t = 1.2; e.anA = tl.type === 'line' ? 'atk' : e.anA;
+  const hit = dreadIn(e, tl, H.r * .3);
+  if (tl.type === 'line') {
+    const ca = Math.cos(e.aim), sa = Math.sin(e.aim);
+    for (let k = 0; k <= 8; k++) { const x = e.x + ca * tl.len * k / 8, y = e.y + sa * tl.len * k / 8; burst(x, y - 10, 5, '#d9a3ff', undefined, 0, 260); }
+    fxAdd({ n: 'fx_slash', x: e.x + ca * tl.len * .5, y: e.y - 16 + sa * tl.len * .5, w: tl.len * 1.1, max: .3, rot: e.aim, s0: .9, s1: 1.1, tint: DREAD_C });
+  } else for (const c of tl.cs) { fxAdd({ n: 'fx_ring', x: c.x, y: c.y, w: c.r * 2.3, max: .4, s0: .3, s1: 1.05, spin: 5, tint: DREAD_C }); fxAdd({ n: 'fx_shadow', x: c.x, y: c.y - 10, w: c.r * 1.8, max: .45, s0: .5, s1: 1.1 }); burst(c.x, c.y - 10, 16, '#d9a3ff', undefined, 0, 380); decal('fx_crack', c.x, c.y, c.r * 1.2, rnd(0, TAU), 2.5); }
+  shake = Math.max(shake, 12); sfx.boom();
+  if (hit) hurtHero(H.maxHp * (DIFF[opt.diff] || DIFF[0]).dp, Math.atan2(H.y - e.y, H.x - e.x), { unblock: true, src: e, kb: 320 });
+}
+function dreadTick(e, dt, d, a) {
+  if (e.st === 'dread') {
+    const tl = e.tele; if (!tl) { e.st = 'cd'; e.t = .5; return true; }
+    e.t -= dt; if (tl.type === 'line' && e.t > .45) e.aim = a;   /* zielt nach, bis kurz vor dem Schlag */
+    e.face = e.aim; if (e.t <= 0) dreadFire(e, tl); return true;
+  }
+  if (e.st !== 'chase') return false;
+  e.dT -= dt; if (e.dT > 0 || d > 470 || H.dead || H.hideT > 0 || !seesHero(e)) return false;
+  e.dT = rnd(5.5, 8.5) * (opt.diff === 2 ? .85 : 1); dreadStart(e, d, a); return true;
+}
 function updEnemy(e, dt) {
   curFoe = e; e.lagHp = Math.max(e.hp / e.maxHp, (e.lagHp === undefined ? 1 : e.lagHp) - dt * .7);
   const K = e.K, dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx), isBoss = e.kind === 'boss';
@@ -1376,7 +1419,7 @@ function updEnemy(e, dt) {
   if (e.psn) { const q = e.psn; q.t -= dt; q.tick -= dt; if (q.tick <= 0) { q.tick = .5; const dm = Math.max(1, Math.round(q.dps1 * q.n * .5)); e.hp -= dm; e.flash = .05; e.aggro = true; num(e.x, e.y - e.r - 8, dm + (q.n > 1 ? ' ×' + q.n : ''), '#8be04a', 12 + q.n); if (e.hp <= 0) { kill(e); return; } } if (q.t <= 0) e.psn = null; }
   if (e.dot) { const q = e.dot; q.t -= dt; q.tick -= dt; if (q.tick <= 0) { q.tick = .5; const dm = Math.max(1, Math.round(q.dps * .5)); e.hp -= dm; e.flash = .05; e.aggro = true; num(e.x, e.y - e.r - 8, '' + dm, q.col, 12); if (e.hp <= 0) { kill(e); return; } } if (q.t <= 0) e.dot = null; }
   e.x += e.kx * dt; e.y += e.ky * dt; const kd = Math.exp(-9 * dt); e.kx *= kd; e.ky *= kd;
-  if (e.stun > 0) { e.stun -= dt; e.tele = null; e.vx = e.vy = 0; if (e.st === 'wind' || e.st === 'act') { e.st = 'cd'; e.t = .3; } return; }
+  if (e.stun > 0) { e.stun -= dt; e.tele = null; e.vx = e.vy = 0; if (e.st === 'wind' || e.st === 'act' || e.st === 'dread') { e.st = 'cd'; e.t = .3; } return; }
   if (!e.aggro) {
     if (d < (isBoss ? 420 : 340) && !H.dead && H.hideT <= 0 && seesHero(e)) { e.aggro = true; if (K.cry && Math.random() < .5) sfx[K.cry](); }
     else { e.t -= dt; if (e.t <= 0) { e.t = rnd(1.5, 3.5); e.face = Math.hypot(e.x - e.hx, e.y - e.hy) > 110 ? Math.atan2(e.hy - e.y, e.hx - e.x) : rnd(0, TAU); e.wander = Math.random() < .6; } if (e.wander && !isBoss) { e.x += Math.cos(e.face) * e.sp * .3 * dt; e.y += Math.sin(e.face) * e.sp * .3 * dt; } return; }
@@ -1386,6 +1429,7 @@ function updEnemy(e, dt) {
   if (!isBoss && e.room && !e.minion && d > 560 && Math.hypot(H.x - e.hx, H.y - e.hy) > 1250) { e.aggro = false; e.st = 'idle'; e.tele = null; e.x = e.hx; e.y = e.hy; e.hp = e.maxHp; return; }
   if (e.elite && !isBoss) champTick(e, dt, d);
   const sl = e.slowT > 0 ? .5 : 1, move = (ang, sp) => { e.x += Math.cos(ang) * sp * sl * dt; e.y += Math.sin(ang) * sp * sl * dt; };
+  if (e.dread && !isBoss && dreadTick(e, dt, d, a)) return;
   if (isBoss) return bossAI(e, dt, d, a, move);
   if (e.st === 'chase') {
     const df = angDiff(a, e.face), rate = (K.heavy ? 3.2 : 5.5) * (e.slowT > 0 ? .5 : 1) * dt; e.face += clamp(df, -rate, rate);
@@ -1451,7 +1495,7 @@ function doDash() {
   const C = CLS[H.cls]; if (C.esc === 'rueck') { defRueck(stick ? a : undefined); H.dashCd = C.escCd; return; } if (C.esc === 'dsprung') { skDsprung(); H.dashCd = C.escCd; return; }
   if (CLS[H.cls].blink) { const to = reach(H.x + Math.cos(a) * 250, H.y + Math.sin(a) * 250); ring(H.x, H.y, '#b48cff', 60, .35); burst(H.x, H.y - 20, 16, '#c9a8ff', undefined, 0, 260); ghosts.push({ x: H.x, y: H.y, face: H.face, life: .3 }); fxAdd({ n: 'fx_arcane', x: H.x, y: H.y - 4, w: 150, max: .4, spin: -5, s0: 1, s1: .3 }); H.x = to.x; H.y = to.y; collide(H, H.r); ring(H.x, H.y, '#b48cff', 60, .35); fxAdd({ n: 'fx_arcane', x: H.x, y: H.y - 4, w: 150, max: .4, spin: 5, s0: .3, s1: 1 }); H.face = a; H.dashCd = 2.2; H.inv = Math.max(H.inv, .35); sfx.bolt(); return; }
   H.face = a; H.dashT = DASH_T; H.dashCd = 1.15; if (H.cls === 'schurke') H.ambT = 1.6; H.inv = Math.max(H.inv, DASH_T + .15); H.dvx = Math.cos(a) * 740; H.dvy = Math.sin(a) * 740;
-  if (enemies.some(e => !e.dead && e.st === 'wind' && e.tele && e.t < .4 && Math.hypot(e.x - H.x, e.y - H.y) < 260)) { H.critNext = true; H.dashCd = .5; num(H.x, H.y - 70, 'Ausgewichen!', '#9fe8ff', 17); ring(H.x, H.y, '#9fe8ff', 90, .35); }   /* im letzten Moment ausgewichen: nächster Treffer kritisch */ H.atkAnim = 0; sfx.dash();
+  if (enemies.some(e => !e.dead && e.tele && e.t < .4 && (e.st === 'wind' ? Math.hypot(e.x - H.x, e.y - H.y) < 260 : e.st === 'dread' && dreadIn(e, e.tele, 40)))) { H.critNext = true; H.dashCd = .5; num(H.x, H.y - 70, 'Ausgewichen!', '#9fe8ff', 17); ring(H.x, H.y, '#9fe8ff', 90, .35); }   /* im letzten Moment ausgewichen: nächster Treffer kritisch */ H.atkAnim = 0; sfx.dash();
 }
 function usePotion() {
   if (H.dead || H.pots <= 0 || H.hp >= H.maxHp || H.potT > 0) return;
@@ -2070,6 +2114,14 @@ function startLevel(i, fl = 0, keep = null) {
     if (def.mod === 'riesen') { e.vs *= 1.2; e.r *= 1.15; e.sp *= .92; e.maxHp = e.hp = Math.round(e.maxHp * 1.35); }
     if (def.mod === 'eile') e.sp *= 1.2;
   }
+  /* Verheerer: Wächter immer, Champions oft, sonst ein Teil der Gruppen (je nach Schwierigkeit) */
+  { const DD = DIFF[opt.diff] || DIFF[0], mk = (e, big) => { e.dread = 1; e.dT = rnd(2.5, 4.5); e.maxHp = e.hp = Math.round(e.maxHp * (big ? 1.15 : 1.5)); e.vs *= big ? 1.05 : 1.14; e.r *= 1.06; };
+    for (const G of LV.allGroups) {
+      if (!G.list.length || G.room.type === 'boss') continue;
+      const m = G.list.find(e => e.mini); if (m) { mk(m, true); continue; }
+      const ch = G.list.find(e => e.elite); if (ch && Math.random() < .5) { mk(ch, true); continue; }
+      if (Math.random() < DD.dr) { const c = G.list.filter(e => !e.elite && !e.minion && e.K.dmg > 0 && e.name !== 'Kreispriester'); if (c.length) mk(pick(c), false); }
+    } }
   /* manchmal schleicht ein Beutedieb durch den Dungeon */
   if (i >= 1 && Math.random() < .25) { const pk = main.filter((R, k) => R.type === 'pack' && k >= 1 && !R.amb); if (pk.length) { const R = pick(pk), t = spawnEnemy('dieb', R.cx + rnd(-80, 80), R.cy - R.h / 2 + 90, ELV + 1, false); t.room = null; t.g = null; t.label = 'Beutedieb'; } }
   if (!bossFl) { const SR = rooms.find(R => R.type === 'stairs'); LV.stairs = { x: SR.cx, y: SR.cy - 40, R: SR }; LV.leader = { stair: true, dead: false, aggro: false, room: SR, x: SR.cx, y: SR.cy, name: 'Treppe' }; }
@@ -2779,18 +2831,20 @@ function foeAnim(e) {
     const k = tl.k, an = tl.type === 'circle' ? pickA('slam', 'atk', 'cast') : tl.type === 'glow' || tl.type === 'aim' ? pickA('cast', 'atk') : tl.type === 'line' && (e.pounce || k === 'charge') ? pickA('leap', 'roar', 'atk') : pickA('atk', 'cast');
     e.anA = an; return [an, (1 - e.t / tl.T) * .55, 0];
   }
+  if (e.st === 'dread' && tl) { const an = tl.type === 'line' ? pickA('atk', 'cast') : pickA('cast', 'slam', 'roar', 'atk'); e.anA = an; return [an, (1 - e.t / tl.T) * .6, 0]; }
   if (e.st === 'act') { if (e.vx || e.vy) return e.anA === 'leap' ? ['leap', .55 + (1 - e.t / e.T) * .45, 0] : ['run', e.wob * 2.2, 1]; return [e.anA || pickA('atk', 'cast'), .55 + (1 - e.t / (e.T || .2)) * .45, 0]; }
   if (e.st === 'cd' && e.anA && !e.K.fly && e.t < .5) return [e.anA, 1, 0];
   if (e.aggro || e.wander) return ['run', e.wob * (e.K.runRate || 1.3), 1];
   return [pickA('idle', 'run'), e.wob * .5, 1];
 }
 function drawEnemy(e) {
-  const K = e.K, boss = e.kind === 'boss', sc = (K.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, wind = e.st === 'wind', act = e.st === 'act';
+  const K = e.K, boss = e.kind === 'boss', sc = (K.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, wind = e.st === 'wind' || e.st === 'dread', act = e.st === 'act';
   const row = dirIdx(wind || act ? e.aim || e.face : e.face), A = foeAnim(e), MA = LAY.foe[sprOf(e.spr)].an; if (!MA[A[0]]) { A[0] = MA.atk && e.st !== 'chase' ? 'atk' : 'run'; e.anA = null; }
   const M = MA[A[0]], n = M[0];
   const col = A[2] ? Math.floor(A[1] * n) % n : Math.min(n - 1, Math.floor(clamp(A[1], 0, .999) * n));
   const hov = K.fly ? 26 + Math.sin(e.wob * 3) * 6 : 0, y = e.y - hov, w = e.w || K.w;
   if (e.affix) { glow(e.x, e.y - 10, e.r + 44, AFFIX[e.affix].c, .42 + .15 * Math.sin(T * 6)); if (e.aff2) glow(e.x, e.y - 10, e.r + 26, AFFIX[e.aff2].c, .35 + .15 * Math.sin(T * 5 + 2)); if (e.sh < 0 && hasAff(e, 'schild')) glow(e.x, e.y - 24, e.r + 62, '#fff6c8', .55 + .2 * Math.sin(T * 12)); } else if (e.mini) glow(e.x, e.y - 10, e.r + 48, '#f2b632', .42 + .15 * Math.sin(T * 6));
+  if (e.dread) glow(e.x, e.y - 10, e.r + (e.st === 'dread' ? 70 : 40), DREAD_C, (e.st === 'dread' ? .6 : .36) + .14 * Math.sin(T * (e.st === 'dread' ? 14 : 5)));
   if (boss) glow(e.x, e.y - 30, 150 + e.ph * 20, e.ph === 2 ? '#ff2c2c' : '#ff5a2c', .3 + .12 * Math.sin(T * 5));
   if (K.glow) glow(e.x, y - 26 * sc, 46 * sc + Math.sin(T * 10 + e.wob) * 5, K.glow, .75);
   if (K.fly && !paused && parts.length < 320 && Math.random() < .5) parts.push({ x: e.x + rnd(-9, 9), y: y - 44 + rnd(-8, 8), vx: rnd(-16, 16), vy: rnd(-90, -40), life: .45, max: .45, size: rnd(3, 6), col: K.frost ? '#bfe6ff' : Math.random() < .5 ? '#ffb04a' : '#ff6a1c', soft: true, a: .8 });
@@ -2801,12 +2855,31 @@ function drawEnemy(e) {
   if (K.ai === 'shield' && e.stun <= 0 && (e.st === 'chase' || e.st === 'idle') && e.aggro) { ctx.strokeStyle = 'rgba(160,200,255,.75)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(e.x, e.y - 30, 34, 26, 0, e.face - 1.05, e.face + 1.05); ctx.stroke(); }
   if (e.stun > 0) { for (let i = 0; i < 3; i++) { const a = T * 6 + i * 2.1; circ(e.x + Math.cos(a) * 14, y - (K.top || 84) * sc + Math.sin(a) * 5, 3, '#ffe27a'); } }
   const top = y - (K.top || 84) * sc - 6;
-  if ((e.hp < e.maxHp || e.aggro) && !boss) bar(e.x, top - 2, Math.max(46, e.r * 3), 6, e.hp / e.maxHp, e.lagHp === undefined ? 1 : e.lagHp, e.elite ? ['#ffb23c', '#c26a10'] : ['#ff4a3a', '#a3120c']);   // Gegner: rot, Elite: orange
-  const label = e.label ? e.label : e.mini ? e.name : e.affix && e.aggro ? AFFIX[e.affix].n + (e.aff2 ? ', ' + AFFIX[e.aff2].n.toLowerCase() : '') + ' ' + K.n : !boss && e.aggro && e.lv > H.lv + 2 ? 'Stufe ' + e.lv : '';
-  if (label) { ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,8,12,.85)'; ctx.strokeText(label, e.x, top - 7); ctx.fillStyle = e.mini || e.label ? '#f2c94c' : e.affix ? AFFIX[e.affix].c : '#ff6b6b'; ctx.fillText(label, e.x, top - 7); }
+  if ((e.hp < e.maxHp || e.aggro) && !boss) bar(e.x, top - 2, Math.max(46, e.r * 3), 6, e.hp / e.maxHp, e.lagHp === undefined ? 1 : e.lagHp, e.dread ? ['#c77dff', '#6a1fb0'] : e.elite ? ['#ffb23c', '#c26a10'] : ['#ff4a3a', '#a3120c']);   // Gegner: rot, Elite: orange, Verheerer: violett
+  const label = e.label ? e.label : e.mini ? e.name : e.dread && e.aggro ? 'Verheerer' + (e.affix ? ' · ' + AFFIX[e.affix].n : '') : e.affix && e.aggro ? AFFIX[e.affix].n + (e.aff2 ? ', ' + AFFIX[e.aff2].n.toLowerCase() : '') + ' ' + K.n : !boss && e.aggro && e.lv > H.lv + 2 ? 'Stufe ' + e.lv : '';
+  if (label) { ctx.font = '800 11px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,8,12,.85)'; ctx.strokeText(label, e.x, top - 7); ctx.fillStyle = e.mini || e.label ? '#f2c94c' : e.dread ? '#d9a3ff' : e.affix ? AFFIX[e.affix].c : '#ff6b6b'; ctx.fillText(label, e.x, top - 7); }
+  if (e.st === 'dread') { const p = 1 - e.t / (e.tele ? e.tele.T : 1), yy = top - (label ? 22 : 8) - Math.sin(T * 12) * 3; ctx.font = '900 ' + Math.round(22 + 8 * p) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(20,0,30,.9)'; ctx.strokeText('!', e.x, yy); ctx.fillStyle = '#e2b8ff'; ctx.fillText('!', e.x, yy); }
+}
+function drawDread(e, tl, p) {
+  const pu = .5 + .5 * Math.sin(T * 16), fill = 'rgba(140,40,255,' + (.16 + .12 * p) + ')', core = 'rgba(175,70,255,' + (.3 + .2 * p) + ')', edge = 'rgba(225,160,255,' + (.65 + .35 * pu) + ')';
+  ctx.save(); ctx.lineWidth = 3 + 2 * p;
+  if (tl.type === 'line') {
+    const hw = tl.w; ctx.translate(e.x, e.y); ctx.rotate(e.aim);
+    ctx.fillStyle = fill; ctx.fillRect(0, -hw, tl.len, hw * 2); ctx.fillStyle = core; ctx.fillRect(0, -hw, tl.len * p, hw * 2);
+    ctx.strokeStyle = edge; ctx.strokeRect(0, -hw, tl.len, hw * 2);
+    ctx.fillStyle = 'rgba(235,190,255,' + (.35 + .4 * pu) + ')'; for (let x = 60 + (T * 260) % 90; x < tl.len - 20; x += 90) { ctx.beginPath(); ctx.moveTo(x, -hw * .45); ctx.lineTo(x + 24, 0); ctx.lineTo(x, hw * .45); ctx.lineTo(x + 8, 0); ctx.closePath(); ctx.fill(); }
+  } else for (const c of tl.cs) {
+    const x = tl.self ? e.x : c.x, y = tl.self ? e.y : c.y; if (tl.self) { c.x = x; c.y = y; }
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, c.r, 0, TAU); ctx.fill();
+    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(x, y, c.r * p, 0, TAU); ctx.fill();
+    ctx.strokeStyle = edge; ctx.beginPath(); ctx.arc(x, y, c.r, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(235,190,255,' + (.25 + .35 * pu) + ')'; ctx.lineWidth = 2; ctx.setLineDash([12, 10]); ctx.beginPath(); ctx.arc(x, y, c.r * .72, T * 2, T * 2 + TAU); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 3 + 2 * p;
+  }
+  ctx.restore();
 }
 function drawTele(e) {
   const tl = e.tele; if (!tl) return; const p = clamp(1 - e.t / tl.T, 0, 1);
+  if (tl.dread) return drawDread(e, tl, p);
   ctx.fillStyle = 'rgba(235,50,40,.2)'; ctx.strokeStyle = 'rgba(255,90,70,.8)'; ctx.lineWidth = 2;
   if (tl.type === 'circle') { const x = tl.self ? e.x : tl.x, y = tl.self ? e.y : tl.y; if (tl.col) { ctx.fillStyle = 'rgba(90,170,255,.18)'; ctx.strokeStyle = 'rgba(140,200,255,.8)'; } ctx.beginPath(); ctx.arc(x, y, tl.r, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = tl.col ? 'rgba(90,170,255,.28)' : 'rgba(235,50,40,.3)'; ctx.beginPath(); ctx.arc(x, y, tl.r * p, 0, TAU); ctx.fill(); }
   else if (tl.type === 'cone') { ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, tl.r, e.aim - tl.arc / 2, e.aim + tl.arc / 2); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(235,50,40,.3)'; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, tl.r * p, e.aim - tl.arc / 2, e.aim + tl.arc / 2); ctx.closePath(); ctx.fill(); }
@@ -3299,7 +3372,7 @@ function tick(ts) {
   render(); hud(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { kill, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { kill, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->
