@@ -15,10 +15,10 @@ def flaeche(tex, rep, tint, hell, relief, sat=.8, size=1024):
     t = np.tile(c, (rep, rep, 1)); return Image.fromarray((np.clip(t, 0, 1) * 255).astype(np.uint8)).resize((size, size), Image.LANCZOS)
 # (Boden, Wiederholungen, Farbe, Helligkeit, Relief, Saettigung) und (Mauer, ...) je Welt
 WELTEN = [
-    ('monastery_stone_floor', 2, (1.0, .95, .9), 1.55, 1.3, .7, 'church_bricks_02', (1.0, .94, .9), 1.9, 1.3),       # 8 Aschenkathedrale
-    ('mossy_cobblestone', 2, (.72, .84, .7), 1.15, 1.4, .8, 'mossy_stone_wall', (.9, 1.0, .9), 1.9, 1.35),          # 9 Ertrunkene Gruft
-    ('leaves_forest_ground', 2, (.95, .92, .9), 1.35, 1.2, .7, 'stacked_stone_wall', (.92, .95, 1.0), 1.9, 1.3),      # 10 Totenhain
-    ('burned_ground_01', 2, (1.05, .9, .82), 1.4, 1.4, .85, 'rock_wall_08', (1.0, .9, .85), 1.9, 1.4),           # 11 Schlackenschlund
+    ('monastery_stone_floor', 2, (.97, .94, .92), 1.12, 1.3, .55, 'church_bricks_02', (1.0, .94, .9), 1.9, 1.3),       # 8 Aschenkathedrale
+    ('rock_tile_floor', 2, (.66, .76, .68), .88, 1.35, .5, 'mossy_stone_wall', (.9, 1.0, .9), 1.9, 1.35),          # 9 Ertrunkene Gruft
+    ('forest_ground_04', 2, (.88, .9, .95), .92, 1.25, .5, 'stacked_stone_wall', (.92, .95, 1.0), 1.9, 1.3),      # 10 Totenhain
+    ('burned_ground_01', 2, (1.05, .9, .82), 1.25, 1.4, .85, 'rock_wall_08', (1.0, .9, .85), 1.9, 1.4),           # 11 Schlackenschlund
 ]
 for k, (bt, rep, tint, hell, rel, sat, wt, wtint, whell, wrel) in enumerate(WELTEN):
     i = 8 + k

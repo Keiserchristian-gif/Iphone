@@ -45,7 +45,7 @@ def flat(name, col, rough=.7, metal=0.0):
 def emis(name, col, strength):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*col, 1); e.inputs[1].default_value = strength
     out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(e.outputs[0], out.inputs[0]); return m
-EISEN = flat('eisen', (.07, .065, .06), .45, .85)
+EISEN = flat('eisen', (.09, .07, .055), .72, .6)
 
 # ---------------------------------------------------------------- Formen
 def box(loc, size, mat, rot=(0, 0, 0), bevel=.03):
@@ -104,7 +104,7 @@ def nass_decal(name, mat_fn, sx, sy, seed):
     o.data.materials.append(mat_fn(seed)); return [o]
 def maske(nt, seed, scale=1.6, rad=.5):
     """Alphamaske: Rauschen minus Abstand zur Mitte, ergibt eine ausgefranste Insel"""
-    tc = nt.nodes.new('ShaderNodeTexCoord'); no = nt.nodes.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = scale; no.inputs['Detail'].default_value = 6; no.inputs['W'].default_value = seed; no.noise_dimensions = '4D'
+    tc = nt.nodes.new('ShaderNodeTexCoord'); no = nt.nodes.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = scale; no.inputs['Detail'].default_value = 6; no.noise_dimensions = '4D'; no.inputs[1].default_value = seed
     nt.links.new(tc.outputs['Generated'], no.inputs['Vector'])
     vm = nt.nodes.new('ShaderNodeVectorMath'); vm.operation = 'DISTANCE'; vm.inputs[1].default_value = (.5, .5, .5); nt.links.new(tc.outputs['Generated'], vm.inputs[0])
     sub = nt.nodes.new('ShaderNodeMath'); sub.operation = 'SUBTRACT'; nt.links.new(no.outputs['Fac'], sub.inputs[0]); mu = nt.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = 1.1 / rad; nt.links.new(vm.outputs['Value'], mu.inputs[0]); nt.links.new(mu.outputs[0], sub.inputs[1])
@@ -138,7 +138,7 @@ def k_pew2():
     return [root] + o
 def k_altar():
     S = pbr('castle_brick_broken_06', 1.1, (.58, .55, .52)); o = [box((0, 0, .12), (3.0, 1.5, .24), S), box((0, 0, .72), (2.4, .95, .96), S)]
-    TUCH = flat('tuch', (.3, .02, .03), .85); o.append(box((0, -.48, .8), (1.3, .02, .74), TUCH, bevel=0)); o.append(box((0, 0, 1.205), (2.5, 1.02, .02), TUCH, bevel=0))
+    TUCH = flat('tuch', (.11, .008, .012), .9); o.append(box((0, -.48, .8), (1.3, .02, .74), TUCH, bevel=0)); o.append(box((0, 0, 1.205), (2.5, 1.02, .02), TUCH, bevel=0))
     W = flat('wachs', (.8, .72, .6), .5)
     for i, (x, y, h) in enumerate([(-1.0, .2, .3), (-.75, -.1, .2), (-.45, .25, .38), (.5, .22, .34), (.8, -.05, .22), (1.05, .25, .28), (0, .3, .45)]):
         o.append(cyl((x, y, 1.22), .05, h, W, 10)); o += flamme((x, y, 1.22 + h), .1)
@@ -178,17 +178,17 @@ def g_pillar():
 def sarg(offen=False):
     S = pbr('stacked_stone_wall', 1.2, (.5, .54, .48)); o = [box((0, 0, .1), (2.5, 1.2, .2), S), box((0, 0, .55), (2.3, 1.05, .8), S)]
     if offen:
-        o.append(box((0, 0, .96), (2.1, .85, .04), emis('gift', (.25, 1, .4), 4), bevel=0)); o.append(box((.55, -.62, .5), (2.4, 1.15, .16), S, (-.2, .9, .25)))
+        o.append(box((0, 0, .96), (2.1, .85, .04), flat('innen', (.012, .016, .012), .95), bevel=0)); o.append(box((.55, -.62, .5), (2.4, 1.15, .16), S, (-.2, .9, .25)))
     else:
         o.append(box((0, 0, 1.03), (2.45, 1.15, .16), S)); o.append(box((0, 0, 1.15), (1.4, .14, .06), S)); o.append(box((-.4, 0, 1.15), (.14, .6, .06), S))
     return o
 def g_sarc(): return sarg()
 def g_sarc_open(): return sarg(True)
 def g_roots(): return modell('root_cluster_01', s=.55, rot=.3)
-def g_barrel(): return modell('wine_barrel_01', s=1.15, rot=.5, loc=(-.4, 0, 0)) + modell('Barrel_01', s=1.1, rot=1.4, loc=(.45, .2, 0)) + modell('wine_barrel_01', s=1.0, rot=.2, loc=(.1, -.45, 0), tilt=(1.5, 0))
+def g_barrel(): return modell('wine_barrel_01', s=1.15, rot=.5, loc=(-.4, 0, 0)) + modell('wooden_crate_01', s=1.0, rot=1.4, loc=(.55, .3, 0)) + modell('wine_barrel_01', s=1.0, rot=.2, loc=(.1, -.45, 0), tilt=(1.5, 0))
 def g_cage():
-    o = [cyl((0, 0, 0), .07, 2.6, EISEN, 10), box((0, 0, .06), (.5, .5, .12), EISEN), box((.32, 0, 2.55), (.7, .06, .06), EISEN, bevel=0)]
-    o += modell('caged_hanging_light', .75, 0, loc=(.6, 0, 1.75)); o.append(kugel((.6, 0, 2.05), .11, emis('glimm', (.4, 1, .55), 18))); return o
+    HOLZ = pbr('wood_trunk_wall', .6, (.55, .5, .45)); o = [box((0, 0, 1.3), (.16, .16, 2.6), HOLZ), box((0, 0, .15), (.55, .55, .3), STEIN_G()), box((.32, 0, 2.52), (.8, .12, .12), HOLZ)]
+    o += modell('caged_hanging_light', .75, 0, loc=(.6, 0, 1.75)); o.append(kugel((.6, 0, 2.05), .11, emis('glimm', (.3, 1, .45), 5))); return o
 def g_rubble(): return truemmer(STEIN_G(), 8, .7, 5) + modell('rock_moss_set_01', s=.12, rot=1, loc=(.3, .1, 0))
 def wasser(seed):
     m = bpy.data.materials.new('wasser'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.02, .035, .03, 1); b.inputs['Roughness'].default_value = .05
@@ -198,7 +198,12 @@ def g_puddle(): return nass_decal('p', wasser, 3.0, 2.0, 1.7)
 def g_puddle2(): return nass_decal('p', wasser, 2.2, 1.6, 4.2)
 
 # ---------------------------------------------------------------- Totenhain
-RINDE = lambda: pbr('wood_trunk_wall', 1.6, (.38, .34, .3), 1.8)
+def RINDE():
+    m = bpy.data.materials.new('rinde'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .92
+    g = nt.nodes.new('ShaderNodeNewGeometry'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (9, 9, 1.4); nt.links.new(g.outputs['Position'], mp.inputs['Vector'])
+    no = nt.nodes.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 3; no.inputs['Detail'].default_value = 8; no.inputs['Distortion'].default_value = .6; nt.links.new(mp.outputs['Vector'], no.inputs['Vector'])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); e = cr.color_ramp.elements; e[0].position = .35; e[0].color = (.012, .01, .009, 1); e[1].position = .7; e[1].color = (.09, .08, .07, 1); nt.links.new(no.outputs['Fac'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    bu = nt.nodes.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = .9; nt.links.new(no.outputs['Fac'], bu.inputs['Height']); nt.links.new(bu.outputs['Normal'], b.inputs['Normal']); return m
 GRAB = lambda: pbr('rock_wall_08', 1.3, (.5, .5, .5), 1.6)
 def h_tree1(): return baum(5.5, RINDE(), 11)
 def h_tree2(): return baum(4.6, RINDE(), 23)
@@ -206,14 +211,13 @@ def h_tree3(): return baum(6.2, RINDE(), 37, 5)
 def huegel(S):
     return kugel((0, -.95, -.05), 1, pbr('forest_ground_04', .8, (.5, .45, .4)), (.5, .95, .16))
 def h_grave1():
-    S = GRAB(); o = [box((0, 0, .55), (.8, .2, 1.1), S, bevel=.02)]; c = cyl((0, 0, .9), .4, .2, S, 24, rot=(math.pi / 2, 0, 0)); c.location = (0, 0, 1.1); o.append(c)
-    o.append(box((0, -.02, .05), (1.0, .4, .1), S)); o.append(huegel(S)); return o
+    S = GRAB(); o = [box((0, 0, .6), (.8, .22, 1.2), S, (0, .05, 0), .1), box((0, -.02, .05), (1.0, .4, .1), S)]; o.append(huegel(S)); return o
 def h_grave2():
     S = GRAB(); o = [box((0, 0, .75), (.2, .2, 1.5), S), box((0, 0, 1.12), (.8, .2, .2), S), box((0, 0, .08), (.6, .45, .16), S), huegel(S)]
     for q in o[:3]: q.rotation_euler = (0, .12, 0)
     return o
 def h_grave3():
-    S = GRAB(); o = [box((0, 0, .45), (.9, .22, .9), S, (0, -.32, .15), .02), box((-.6, -.4, .06), (.4, .3, .1), S, (0, 0, .8)), huegel(S)]; return o
+    S = GRAB(); o = [box((0, 0, .3), (.8, .22, .6), S, (0, 0, .1), .03), box((.05, -.95, .2), (.95, 1.75, .14), S, (.05, .04, .06), .02), box((-.55, -1.9, .06), (.35, .25, .1), S, (0, 0, .8)), huegel(S)]; return o
 def h_lantern():
     H_ = pbr('wood_trunk_wall', 2.5, (.4, .32, .26)); o = [box((0, 0, 1.2), (.14, .14, 2.4), H_, bevel=.01), box((.25, 0, 2.3), (.6, .1, .1), H_, bevel=.01)]
     o += modell('Lantern_01', s=2.2, loc=(.46, 0, 1.6)); o.append(kugel((.46, 0, 1.82), .07, emis('licht', (1, .6, .25), 22))); return o
@@ -233,33 +237,45 @@ def h_mound(): return nass_decal('e', erde, 1.4, 2.4, 2.9)
 # ---------------------------------------------------------------- Schlackenschlund
 FELS = lambda: pbr('dark_rock', .9, (.42, .36, .33), 1.8)
 def s_pillar():
-    S = FELS(); bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=.85, radius2=.3, depth=4.2, location=(0, 0, 2.1)); o = bpy.context.object; o.data.materials.append(S)
-    bpy.ops.object.modifier_add(type='SUBSURF'); o.modifiers[-1].levels = 2
-    tx = bpy.data.textures.new('n', 'CLOUDS'); tx.noise_scale = .6; d = o.modifiers.new('d', 'DISPLACE'); d.texture = tx; d.strength = .35
-    return [o] + truemmer(S, 5, .8, 8, (.2, .35))
+    S = pbr('volcanic_rock_tiles', .9, (.55, .48, .44), 1.6); o = []
+    for x, y, h, r in [(0, 0, 3.6, .42), (.62, .2, 2.5, .36), (-.5, .3, 2.0, .34), (.2, -.48, 1.3, .32), (-.25, -.42, .7, .3)]:
+        c = cyl((x, y, 0), r, h, S, 6); c.rotation_euler = (random.uniform(-.04, .04), random.uniform(-.04, .04), random.uniform(0, 1)); o.append(c)
+    return o + truemmer(S, 4, .9, 8, (.15, .3))
 def s_brazier():
-    o = []
-    for k in range(3):
-        a = k / 3 * math.tau; o.append(cyl((math.cos(a) * .3, math.sin(a) * .3, 0), .04, 1.0, EISEN, 8, rot=(math.sin(a) * .25, -math.cos(a) * .25, 0)))
-    o.append(cyl((0, 0, .9), .25, .32, EISEN, 20, .55)); o.append(cyl((0, 0, 1.16), .48, .04, emis('kohle', (1, .25, .03), 6), 20))
-    o += flamme((0, 0, 1.18), .75); o += flamme((.15, .1, 1.18), .45); return o
-def s_rack(): return modell('worn_metal_rack', s=1.1) + modell('ornate_medieval_mace', s=1.4, loc=(.6, -.3, 0), tilt=(1.5, 0))
+    o = modell('stone_fire_pit', s=1.0); bpy.context.view_layer.update(); lo, hi = bounds(o); z = hi.z - .12; r = (hi.x - lo.x) * .3
+    g = nass_decal('k', glut, r * 2.4, r * 2.4, 3.3)[0]; g.location.z = z - .02; o.append(g)
+    K = flat('kohle2', (.03, .025, .02), .9)
+    for k in range(6): a = k / 6 * math.tau + random.uniform(-.4, .4); d = random.uniform(r * .3, r * .75); o.append(box((math.cos(a) * d, math.sin(a) * d, z + .01), (.13, .1, .08), K, (random.random(), random.random(), random.random()), .02))
+    a = emis('fa2', (1, .3, .04), 1.8); b = emis('fb2', (1, .55, .18), 3)
+    for x, y, h in [(0, 0, .3), (.12, .06, .2)]: o += [cyl((x, y, z), h * .3, h, a, 12, 0), cyl((x, y, z), h * .14, h * .6, b, 12, 0)]
+    return o
+def s_rack():
+    H_ = HOLZ(); o = [box((-.7, 0, .8), (.14, .14, 1.6), H_), box((.7, 0, .8), (.14, .14, 1.6), H_), box((0, 0, 1.45), (1.7, .12, .12), H_), box((0, 0, .5), (1.7, .1, .1), H_)]
+    o += modell('kite_shield', s=1.0, loc=(-.35, -.12, .25), tilt=(-.25, 0)) + modell('kite_shield', s=1.0, loc=(.4, -.12, .25), tilt=(-.25, 0))
+    o += modell('ornate_medieval_mace', s=1.3, loc=(.9, -.3, 0), tilt=(1.45, .2)); return o
 def s_anvil():
     o = modell('tree_stump_01', s=.55); bpy.context.view_layer.update(); lo, hi = bounds(o[1:]); z = hi.z
-    o += [box((0, 0, z + .12), (.75, .3, .24), EISEN), box((0, 0, z + .3), (1.1, .4, .14), EISEN), box((.6, 0, z + .32), (.3, .18, .08), EISEN)]; return o
+    AM = flat('amboss', (.03, .028, .026), .45, .9); o += [box((0, 0, z + .12), (.75, .3, .24), AM), box((0, 0, z + .3), (1.1, .4, .14), AM), box((.6, 0, z + .32), (.3, .18, .08), AM)]; return o
 def s_boulder(): return modell('namaqualand_boulder_02', s=.6, rot=.5)
 def s_trophy():
-    o = [cyl((0, 0, 0), .07, 2.4, EISEN, 10), box((0, 0, .06), (.5, .5, .12), EISEN)] + modell('bull_head', s=2.2, rot=math.pi, loc=(0, -.12, 1.9))
+    o = [box((0, 0, 1.2), (.18, .18, 2.4), HOLZ()), box((0, 0, .15), (.6, .6, .3), FELS())] + modell('bull_head', s=2.2, rot=math.pi, loc=(0, -.12, 1.9))
     for k in range(6):
         bpy.ops.mesh.primitive_torus_add(major_radius=.07, minor_radius=.018, location=(.1, -.05, 2.2 - k * .12)); t = bpy.context.object; t.rotation_euler = (0, 1.57 * (k % 2), 0); t.data.materials.append(EISEN); o.append(t)
     return o
-def s_barrel(): return modell('barrel_03', s=1.1, rot=.3, loc=(-.35, 0, 0)) + modell('barrel_03', s=1.0, rot=1.9, loc=(.4, .25, 0))
+def s_barrel(): return modell('wine_barrel_01', s=1.1, rot=2.2, loc=(.35, 0, 0)) + modell('wine_barrel_01', s=1.0, rot=.4, loc=(-.45, -.2, 0), tilt=(1.5, 0)) + modell('wooden_crate_01', s=.8, rot=.7, loc=(-.2, .55, 0))
 def glut(seed):
+    """Lavariss: duenne gluehende Adern zwischen dunkler Schlackenkruste, Rand ausgefranst"""
     m = bpy.data.materials.new('glut'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); out = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission')
-    tc = nt.nodes.new('ShaderNodeNewGeometry'); vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.feature = 'DISTANCE_TO_EDGE'; vo.inputs['Scale'].default_value = 2.2; nt.links.new(tc.outputs['Position'], vo.inputs['Vector'])
-    cr = nt.nodes.new('ShaderNodeValToRGB'); e = cr.color_ramp.elements; e[0].position = 0; e[0].color = (1, .5, .1, 1); e[1].position = .1; e[1].color = (.02, .003, 0, 1); x = e.new(.03); x.color = (.9, .12, .01, 1)
-    nt.links.new(vo.outputs['Distance'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], em.inputs['Color']); em.inputs['Strength'].default_value = 3
-    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(maske(nt, seed, 1.8, .5), mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0]); m.blend_method = 'BLEND'
+    tc = nt.nodes.new('ShaderNodeNewGeometry'); no = nt.nodes.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 1.2; no.inputs['Detail'].default_value = 3; nt.links.new(tc.outputs['Position'], no.inputs['Vector'])
+    vm = nt.nodes.new('ShaderNodeVectorMath'); vm.operation = 'MULTIPLY_ADD'; vm.inputs[1].default_value = (.45, .45, .45); nt.links.new(no.outputs['Color'], vm.inputs[0]); nt.links.new(tc.outputs['Position'], vm.inputs[2])
+    vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.feature = 'DISTANCE_TO_EDGE'; vo.inputs['Scale'].default_value = 3.4; nt.links.new(vm.outputs[0], vo.inputs['Vector'])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); e = cr.color_ramp.elements; e[0].position = 0; e[0].color = (1, .6, .16, 1); e[1].position = .07; e[1].color = (.25, .02, 0, 1); x = e.new(.022); x.color = (1, .2, .02, 1)
+    nt.links.new(vo.outputs['Distance'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], em.inputs['Color']); em.inputs['Strength'].default_value = 2.6
+    kr = nt.nodes.new('ShaderNodeBsdfPrincipled'); kr.inputs['Base Color'].default_value = (.035, .026, .022, 1); kr.inputs['Roughness'].default_value = .95
+    n2 = nt.nodes.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 9; n2.inputs['Detail'].default_value = 8; nt.links.new(tc.outputs['Position'], n2.inputs['Vector']); bu = nt.nodes.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = .8; nt.links.new(n2.outputs['Fac'], bu.inputs['Height']); nt.links.new(bu.outputs['Normal'], kr.inputs['Normal'])
+    r2 = nt.nodes.new('ShaderNodeMapRange'); r2.inputs['From Min'].default_value = .035; r2.inputs['From Max'].default_value = .075; nt.links.new(vo.outputs['Distance'], r2.inputs['Value'])
+    m1 = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(r2.outputs[0], m1.inputs[0]); nt.links.new(em.outputs[0], m1.inputs[1]); nt.links.new(kr.outputs[0], m1.inputs[2])
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(maske(nt, seed, 1.8, .5), mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(m1.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0]); m.blend_method = 'BLEND'
     return m
 def s_lava(): return nass_decal('l', glut, 3.2, 2.0, 6.1)
 def s_lava2(): return nass_decal('l', glut, 2.4, 1.6, 8.3)

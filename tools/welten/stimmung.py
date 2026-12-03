@@ -89,6 +89,7 @@ def baum(loc, h, mat, tiefe=4):
     for pl in o.data.polygons: pl.use_smooth = True
     return o
 def fig(model, loc, height, rot, frame=None, scale=None):
+    if O.get('karte'): return []   # Kartenbild: Ort ohne Figuren
     """Figur laden, in einer Bewegungsphase einfrieren und auf den Boden stellen."""
     r, n = gltf(os.path.join(GLB, model)); arm = next((o for o in n if o.type == 'ARMATURE'), None)
     skinned = [o for o in n if o.type == 'MESH' and any(m.type == 'ARMATURE' for m in o.modifiers)] or [o for o in n if o.type == 'MESH']
