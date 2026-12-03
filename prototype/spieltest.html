@@ -2257,14 +2257,17 @@ function caveDraw(hw, hh, tiles) {
   if (wimg && (!caveFace || caveFace.src !== wimg)) { const c = document.createElement('canvas'), q = wimg.width; c.width = q; c.height = q / 2; c.getContext('2d').drawImage(wimg, 0, 0, q, q / 2, 0, 0, q, q / 2); const c2 = document.createElement('canvas'); c2.width = q; c2.height = q; const g2 = c2.getContext('2d'); g2.drawImage(wimg, 0, 0); g2.fillStyle = 'rgba(0,0,0,.8)'; g2.fillRect(0, 0, q, q); caveFace = { src: wimg, pat: ctx.createPattern(c, 'repeat'), rock: ctx.createPattern(c2, 'repeat'), k: WH / (q / 2) }; }
   /* gewachsener Fels rund um die Höhle statt leerer Schwärze */
   if (caveFace) { const P = new Path2D(); P.rect(cam.x - hw - 20, cam.y - hh - 20, hw * 2 + 40, hh * 2 + 40); P.addPath(C.path); ctx.save(); ctx.clip(P, 'evenodd'); caveFace.rock.setTransform(new DOMMatrix([.55, 0, 0, .55, 0, 0])); ctx.fillStyle = caveFace.rock; ctx.fillRect(cam.x - hw - 20, cam.y - hh - 20, hw * 2 + 40, hh * 2 + 40); ctx.restore(); }
+  /* nur die Randstücke im Bild nachziehen: der ganze Umriss wäre auf dem Handy zu teuer */
+  const vx0 = cam.x - hw - 60, vx1 = cam.x + hw + 60, vy0 = cam.y - hh - 60, vy1 = cam.y + hh + WH + 60, edge = new Path2D();
+  for (const s of C.segs) if (Math.max(s[0], s[2]) > vx0 && Math.min(s[0], s[2]) < vx1 && Math.max(s[1], s[3]) > vy0 && Math.min(s[1], s[3]) < vy1) { edge.moveTo(s[0], s[1]); edge.lineTo(s[2], s[3]); }
   ctx.save(); ctx.clip(C.path, 'evenodd'); tiles(true);
   { const er = LV.rooms[0]; glow(er.cx, er.cy + 60, 170, '#ffe2b0', .4); }
   if (!LV.leader.stair && Math.abs(cam.x - BOSS.x) < hw + 300 && Math.abs(cam.y - BOSS.y) < hh + 300) { ctx.globalAlpha = .85; spr('arena', BOSS.x, BOSS.y + 10, 600, .5, .5); ctx.globalAlpha = 1; if (!LV.leader.dead) glow(BOSS.x, BOSS.y + 10, 190, '#ff5a2c', .2 + .08 * Math.sin(T * 3)); }
   for (const o of LV.props) { const d = PDEF[o.n]; if (d.flat && Math.abs(o.x - cam.x) < hw + 60 && Math.abs(o.y - cam.y) < hh + 60) spr(o.n, o.x, o.y, d.w * o.k, .5, .5); }
-  ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.34)'; ctx.lineWidth = 90; ctx.stroke(C.path); ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 34; ctx.stroke(C.path);
+  ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.34)'; ctx.lineWidth = 90; ctx.stroke(edge); ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 34; ctx.stroke(edge);
   ctx.restore();
   /* Felskante rundum */
-  ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 26; ctx.stroke(C.path); ctx.strokeStyle = th.cap; ctx.lineWidth = 14; ctx.stroke(C.path); ctx.strokeStyle = th.capHi; ctx.globalAlpha = .55; ctx.lineWidth = 3; ctx.stroke(C.path); ctx.globalAlpha = 1;
+  ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 26; ctx.stroke(edge); ctx.strokeStyle = th.cap; ctx.lineWidth = 14; ctx.stroke(edge); ctx.strokeStyle = th.capHi; ctx.globalAlpha = .55; ctx.lineWidth = 3; ctx.stroke(edge); ctx.globalAlpha = 1; ctx.lineCap = 'butt';
   /* Felswände: Vorderseite der Nordwände, mit der Mauer-Textur der Welt */
   const x0 = cam.x - hw - 40, x1 = cam.x + hw + 40, y0 = cam.y - hh - 40, y1 = cam.y + hh + WH + 40;
   ctx.beginPath(); const tops = [];
