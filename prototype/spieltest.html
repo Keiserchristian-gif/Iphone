@@ -605,7 +605,7 @@ function setInfo() {
   const l = SETSL.map(k => H.eq[k]).filter(i => i && i.set === H.cls);
   return { n: l.length, t: l.length ? Math.min(...l.map(i => i.st)) : 1 };
 }
-const AFF = { tempo: { n: 'der Eile', l: 'Tempo' }, leech: { n: 'des Blutes', l: 'Lebensraub' }, luck: { n: 'des Glücks', l: 'Beuteglück' } };
+const AFF = { tempo: { n: 'der Eile', l: 'Tempo' }, leech: { n: 'des Blutes', l: 'Lebensraub' }, luck: { n: 'des Glücks', l: 'Beuteglück' }, licht: { n: 'des Lichts', l: 'Lichtradius' } };
 /* Themen: Boden, Mauer, Licht und Kulissen je Dungeon-Art */
 const THEMES = [
   { n: 'Ruine', dust: '#8a7a58', voidc: '#10180c', cap: '#6f6a5a', capHi: '#938c78', wall: 0, out: 1, dark: .2, warm: .13, torch: null, lc: '#ff9a3c', pil: 'a_columns', deco: ['a_boulder', 'a_rocks', 'a_stump', 'd_statue', 'd_rubble', 'a_bush'] },
@@ -765,7 +765,7 @@ function cmpList(it) {
 }
 const cmpHtml = it => { const l = cmpList(it); return l.length ? '<span class="dl">' + l.map(q => '<i class="' + (q[1] > 0 ? 'p' : 'n') + '">' + q[0] + ' ' + (q[1] > 0 ? '+' : '−') + Math.abs(q[1]) + q[2] + '</i>').join('') + '</span>' : ''; };
 function itemStats(it) {
-  const s = { dmg: 0, hp: 0, crit: 0, pct: 0, tempo: 0, leech: 0, luck: 0, score: 0 };
+  const s = { dmg: 0, hp: 0, crit: 0, pct: 0, tempo: 0, leech: 0, luck: 0, licht: 0, score: 0 };
   if (!it) return s;
   const m = R[it.r].m * (1 + .1 * it.plus), L = ilv(it);
   if (it.slot === 'waffe') s.dmg = Math.round((6 + 3 * L) * m * WT[it.type].d);
@@ -779,8 +779,9 @@ function itemStats(it) {
   return s;
 }
 function recalc() {
-  let hp = 0, crit = 0, pct = 0, tempo = 0, leech = 0, luck = 0, score = 0, wd = 5;
-  for (const k of SLOTS) { const s = itemStats(H.eq[k]); if (k === 'waffe' && H.eq[k]) wd = s.dmg; hp += s.hp; crit += s.crit; pct += s.pct; tempo += s.tempo; leech += s.leech; luck += s.luck; score += s.score; }
+  let hp = 0, crit = 0, pct = 0, tempo = 0, leech = 0, luck = 0, licht = 0, score = 0, wd = 5;
+  for (const k of SLOTS) { const s = itemStats(H.eq[k]); if (k === 'waffe' && H.eq[k]) wd = s.dmg; hp += s.hp; crit += s.crit; pct += s.pct; tempo += s.tempo; leech += s.leech; luck += s.luck; licht += s.licht; score += s.score; }
+  H.light = Math.min(60, licht);
   const tl = H.tal;
   const C = CLS[H.cls], si = setInfo(), B = H.sb = { n: si.n, t: si.t, hp: 0, cdr: 1, rage: 0, psn: 1, psnHit: 0, crit: 0, critx: 0, back: 0, backHeal: 0, bar: 0, soul: 1, form: 0 }, SD = SETS[H.cls];
   if (SD && si.n >= 2) SD.a2(B, SETF[si.t]); if (SD && si.n >= 4) SD.a4(B, SETF[si.t]);
@@ -1110,6 +1111,7 @@ function hitEnemy(e, dmg, crit, ang, kb) {
   const B = H.sb;
   if (H.cryT > 0) dmg *= 1.3;
   if (H.formT > 0) dmg *= 1.35;
+  if (H.flameT > 0) dmg *= 1.2;
   if (B.rage && H.hp < H.maxHp * .5) { dmg *= 1 + B.rage; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .006); }
   if (B.psnHit && e.psn && e.psn.n >= 3) dmg *= 1 + B.psnHit;
   if (crit && B.critx) dmg *= 1 + B.critx;
@@ -1769,7 +1771,7 @@ function startLevel(i, fl = 0, keep = null) {
   enemies = []; loot = []; shots = []; fx = []; decals = []; corpses = []; timers = []; parts = []; nums = []; ghosts = []; hazards = []; zones = [];
   /* Kulissen */
   const P = (n, x, y, k, extra) => { const o = Object.assign({ n, x, y, k: k || 1 }, extra); LV.props.push(o); return o; };
-  const deco = () => th.deco[(r() * th.deco.length) | 0], FIRE = th.fire || 'd_brazier', BRK = th.brk || 'a_crates', RUB = th.rub || 'd_rubble', RUNE = th.rune || 'fd_rune';
+  const deco = () => th.deco[(r() * th.deco.length) | 0], FIRE = th.fire ? (PDEF[th.fire + '_aus'] ? th.fire + '_aus' : th.fire) : 'd_brazier', BRK = th.brk || 'a_crates', RUB = th.rub || 'd_rubble', RUNE = th.rune || 'fd_rune';
   for (const R of rooms) {
     const hw = R.w / 2, hh = R.h / 2, cx = R.cx, cy = R.cy;
     if (R.type === 'entry') {
@@ -1866,11 +1868,13 @@ function startLevel(i, fl = 0, keep = null) {
   /* manchmal schleicht ein Beutedieb durch den Dungeon */
   if (i >= 1 && Math.random() < .25) { const pk = main.filter((R, k) => R.type === 'pack' && k >= 1 && !R.amb); if (pk.length) { const R = pick(pk), t = spawnEnemy('dieb', R.cx + rnd(-80, 80), R.cy - R.h / 2 + 90, ELV + 1, false); t.room = null; t.g = null; t.label = 'Beutedieb'; } }
   if (!bossFl) { const SR = rooms.find(R => R.type === 'stairs'); LV.stairs = { x: SR.cx, y: SR.cy - 40, R: SR }; LV.leader = { stair: true, dead: false, aggro: false, room: SR, x: SR.cx, y: SR.cy, name: 'Treppe' }; }
+  LV.fires = LV.props.filter(o => o.n.endsWith('_aus')).length; LV.lit = 0;
   wantTheme(def.b);
   LV.total = enemies.length + (keep ? keep.total : 0); if (keep) { LV.killed = keep.killed; LV.t = keep.t; LV.first = keep.first; } BOSS.x = LV.end.x; BOSS.y = LV.end.y; boss.alive = true;
   const ms = Math.min(168 / Math.max(1, x1 - x0), 216 / Math.max(1, y1 - y0)); LV.mm = { s: ms, ox: 96 - (x0 + x1) / 2 * ms, oy: 120 - (y0 + y1) / 2 * ms };
-  const kp = keep && { hp: H.hp, pots: H.pots, buff: H.buff };
+  const kp = keep && { hp: H.hp, pots: H.pots, buff: H.buff, flameT: H.flameT || 0 };
   H.x = 0; H.y = 120; H.face = -Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = zoneOf(def); H.combo = 0; for (const k in H.cd) H.cd[k] = 0; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.pots = 3; H.potT = 0; H.deadT = 0; if (H.buff) { H.buff = null; recalc(); H.hp = H.maxHp; } H.defCd = 0; H.hideT = 0; H.ambT = 0; H.poisonT = 0; H.rageN = 0; H.rageT = 0; H.cryT = 0; H.trotzT = 0; H.formT = 0; H.veilT = 0; H.critNext = false; fzones = []; beams = []; htraps = [];
+  H.flameT = kp ? kp.flameT : 0;
   if (kp) { if (kp.buff) { H.buff = kp.buff; recalc(); } H.hp = Math.min(H.maxHp, kp.hp); H.pots = kp.pots; }
   cam.x = H.x; cam.y = H.y; $('bossbar').hidden = true; hudDirty = true;
 }
@@ -1990,11 +1994,20 @@ function levelTick(dt) {
     else tp.hit = tp.snd = false;
   }
   if (!LV.done && b.dead) { LV.done = true; finishLevel(); }
+  if (!H.dead) for (const o of LV.props) if (o.n.endsWith('_aus') && Math.abs(H.x - o.x) < 78 && Math.abs(H.y - o.y) < 70) ignite(o);
   const st = LV.stairs;
   if (st && !LV.desc && !H.dead && Math.abs(H.x - st.x) < 70 && Math.abs(H.y - st.y) < 80) {
     if (st.R.G.list.some(e => !e.dead)) { if (T - (st.hintT || -9) > 5) { st.hintT = T; toast('Die Wächter der Tiefe versperren die Treppe', 2600, '#ff7043', true); } }
     else descend();
   }
+}
+/* Feuer entzünden: der Raum wird hell, der Held bekommt den Flammensegen; brennen alle Feuer der Ebene, gibt es Beute */
+function ignite(o) {
+  o.n = o.n.slice(0, -4); LV.lit++; if (o.rc) o.rc.seen = true; H.flameT = 25; hudDirty = true;
+  burst(o.x, o.y - 30, 16, '#ffb35c', -Math.PI / 2, 1.4, 280); fxAdd({ n: 'fx_light', x: o.x, y: o.y, w: 220, max: .8, py: .97, s0: .6, s1: 1.3, tint: '#ffa04a' });
+  tone(220, .35, 'sawtooth', .05, 520); tone(110, .5, 'triangle', .07, 60); flashA = Math.max(flashA, .08);
+  if (LV.lit === LV.fires) { banner('Alle Feuer brennen', 'Die Dunkelheit weicht · ein Schatz erscheint'); dropItem(H.x, H.y + 30, luckyItem(ELV + 2, 2, .05)); for (let k = 0; k < 8; k++) dropGold(H.x, H.y + 30, Math.round(4 + ELV * 2.5)); sfx.chest(); }
+  else toast('Feuer entzündet · Flammensegen · ' + LV.lit + ' von ' + LV.fires, 2200, '#ffb35c', true);
 }
 /* Treppe hinab: neue Ebene, Leben, Tränke und Segen bleiben */
 function descend() {
@@ -2093,6 +2106,7 @@ function update(dt) {
   if (H.act) { H.act.t += dt; if (H.act.t >= H.act.dur) H.act = null; }
   if (!H.leap) collide(H, H.r);
   for (const k in H.cd) H.cd[k] -= dt; H.luftCd -= dt; if (H.rageT > 0) { H.rageT -= dt; if (H.rageT <= 0) H.rageN = 0; } if (H.cryT > 0) H.cryT -= dt; if (H.veilT > 0) H.veilT -= dt; if (H.formT > 0) { H.formT -= dt; H.formTick -= dt; if (H.formTick <= 0 && !H.dead) { H.formTick = .5; quietHit = true; aoe(H.x, H.y, 135, .3, 40, 0); quietHit = false; } if (H.formT <= 0) hudDirty = true; } if (H.trotzT > 0) { H.trotzT -= dt; if (H.trotzT <= 0 && !H.dead) { const hl = Math.round(H.maxHp * .15); H.hp = Math.min(H.maxHp, H.hp + hl); num(H.x, H.y - 50, '+' + hl, '#7dff8f', 16); ring(H.x, H.y, '#7dff8f', 110, .5); sfx.heal(); } } H.slowT -= dt; H.hitT -= dt; H.defCd -= dt; H.hideT -= dt; H.ambT -= dt; H.poisonT -= dt; H.barCd -= dt;
+  if (H.flameT > 0 && !H.dead) { H.flameT -= dt; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .012 * dt); const sec = Math.ceil(H.flameT); if (sec !== H.flameS) { H.flameS = sec; hudDirty = true; } }
   if (H.buff) { H.buff.t -= dt; const sec = Math.ceil(H.buff.t); if (sec !== H.buff.s) { H.buff.s = sec; hudDirty = true; } if (H.buff.t <= 0) { H.buff = null; recalc(); hudDirty = true; } }
   heroFx(dt);
   if (H.potT > 0 && !H.dead) { H.potT -= dt; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .2 * dt); hudDirty = true; }
@@ -2627,11 +2641,11 @@ function render() {
     /* Lichtkarte in kleiner Auflösung: dunkler Grund, jede Lichtquelle hell hineingemalt, dann über das Bild multipliziert.
        So liegt alles außerhalb von Fackeln, Feuern, Zaubern und dem Schein des Helden wirklich im Dunkeln. */
     const Q = 6, lw = Math.ceil(W / Q), lh = Math.ceil(Hh / Q); if (!LMC) { LMC = document.createElement('canvas'); LMX = LMC.getContext('2d'); } if (LMC.width !== lw || LMC.height !== lh) { LMC.width = lw; LMC.height = lh; }
-    const L = LMX, amb = Math.round(clamp(1 - darkNow * 1.5, .12, .8) * 255); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.fillStyle = th.look ? 'rgb(' + Math.round(amb * .62) + ',' + Math.round(amb * .82) + ',' + Math.min(255, Math.round(amb * 1.5)) + ')' : 'rgb(' + Math.round(amb * .84) + ',' + Math.round(amb * .9) + ',' + Math.min(255, Math.round(amb * 1.14)) + ')'; L.fillRect(0, 0, lw, lh);
+    const L = LMX, amb = Math.round(clamp(1 - darkNow * 1.5, th.look ? .085 : .12, .8) * 255); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.fillStyle = th.look ? 'rgb(' + Math.round(amb * .62) + ',' + Math.round(amb * .82) + ',' + Math.min(255, Math.round(amb * 1.5)) + ')' : 'rgb(' + Math.round(amb * .84) + ',' + Math.round(amb * .9) + ',' + Math.min(255, Math.round(amb * 1.14)) + ')'; L.fillRect(0, 0, lw, lh);
     L.globalCompositeOperation = 'lighter';
     const lit = (wx, wy, rad, col, al) => { const x = (W / 2 + (wx - cam.x) * S + sx) / Q, y = (Hh / 2 + (wy - cam.y) * S + sy) / Q, rr = rad * S / Q; if (x < -rr || y < -rr || x > lw + rr || y > lh + rr) return; L.globalAlpha = al; L.drawImage(glowImg(col), x - rr, y - rr, rr * 2, rr * 2); };
-    if (th.look) { lit(H.x, H.y - 20, 390, '#ffdcae', .7); lit(H.x, H.y - 20, 210, '#ffffff', .4); } else { lit(H.x, H.y - 20, 470, '#ffe6bc', .95); lit(H.x, H.y - 20, 250, '#ffffff', .55); }
-    for (const t of LV.torches) if (!t.n && (!t.rc || t.rc.seen)) lit(t.x, t.y + 40, th.look ? 430 + Math.sin(T * 9 + t.x) * 26 + Math.sin(T * 23 + t.x) * 12 : 340 + Math.sin(T * 9 + t.x) * 16, th.lc, th.look ? 1 : .85);
+    if (th.look) { const hl = 1 + (H.light || 0) / 100 + (H.flameT > 0 ? .25 : 0); lit(H.x, H.y - 20, 300 * hl, '#ffdcae', .72); lit(H.x, H.y - 20, 165 * hl, '#ffffff', .42); } else { lit(H.x, H.y - 20, 470, '#ffe6bc', .95); lit(H.x, H.y - 20, 250, '#ffffff', .55); }
+    for (const t of LV.torches) if (!t.n && (!t.rc || t.rc.seen)) lit(t.x, t.y + 40, th.look ? 330 + Math.sin(T * 9 + t.x) * 26 + Math.sin(T * 23 + t.x) * 12 : 340 + Math.sin(T * 9 + t.x) * 16, th.lc, th.look ? 1 : .85);
     for (const o of LV.props) { const d = PDEF[o.n]; if (!d.light || (o.rc && !o.rc.seen)) continue; lit(o.x, o.y - 20, (d.lr || 150) * (th.look ? 2.9 + Math.sin(T * 8 + o.x) * .16 : 2.2), d.lc || '#ff9a3c', th.look ? 1 : .8); }
     for (const q of shots) lit(q.x, q.y, 130, q.col || '#ffd9a0', .6);
     for (const hz of hazards) lit(hz.x, hz.y, hz.r * 1.9, HZC[hz.type][1], .5);
@@ -2708,7 +2722,7 @@ function hud() {
   $('potn').textContent = H.pots; $('bPot').classList.toggle('locked', !H.pots);
   $('lv').textContent = H.lv; $('hpf').style.width = clamp(H.hp / H.maxHp * 100, 0, 100) + '%'; $('hpt').textContent = Math.ceil(H.hp) + ' / ' + H.maxHp;
   $('xpf').style.width = clamp(H.xp / xpNeed(H.lv) * 100, 0, 100) + '%'; $('pow').textContent = H.power; $('gold').textContent = H.gold;
-  if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + ' · EBENE ' + (LV.fl + 1) + '/' + LV.nfl + '</small>' + (LV.done ? 'Geschafft' : LV.explore ? exploreText() : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'stairs' ? 'Besiege die Wächter der Tiefe und steig hinab' : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
+  if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + ' · EBENE ' + (LV.fl + 1) + '/' + LV.nfl + '</small>' + (LV.done ? 'Geschafft' : LV.explore ? exploreText() : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'stairs' ? 'Besiege die Wächter der Tiefe und steig hinab' : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (H.flameT > 0 ? '<br><span style="color:#ffb35c">Flammensegen ' + mmss(Math.ceil(H.flameT)) + '</span>' : '') + (LV.fires ? '<br><span style="color:#ffcf8a">Feuer ' + LV.lit + '/' + LV.fires + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
   const ups = H.bag.filter(isUpgrade).length, b = $('bagn'); b.hidden = !(ups || H.tp); b.textContent = ups || '+';
 }
 const icon = it => '<img src="assets/i_' + (it.type || it.slot) + '.webp" alt=""><span class="il">Lv ' + ilv(it) + '</span>';
@@ -2961,7 +2975,7 @@ function tick(ts) {
   render(); hud(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { kill, descend, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { kill, descend, ignite, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->
