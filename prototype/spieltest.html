@@ -311,24 +311,22 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 /* ---------- Weltkarte ---------- */
 #levels { position: absolute; inset: 0; z-index: 5; background: #0a0b10; overflow: hidden; }
-#wmScroll { position: absolute; inset: 0; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; overscroll-behavior: contain; background: #cdb98a; }
-#wmMap { position: relative; width: max(168vw, 640px); aspect-ratio: 1376 / 2039; margin: 0 auto; }
-#levels.wide #wmMap { width: 100%; max-width: 640px; }
+/* die Karte wird immer ganz gezeigt: wmCenter() rechnet sie so groß, dass alle Orte zwischen Kopfzeile und Infokarte passen; dahinter füllt eine verschwommene Kopie den Rest des Bildschirms */
+#wmScroll { position: absolute; inset: 0; overflow: hidden; touch-action: none; background: #14110b; }
+#wmBg { position: absolute; inset: -40px; background: #14110b center / cover no-repeat; filter: blur(18px) brightness(.42) saturate(.9); }
+#wmMap { position: absolute; left: 0; top: 0; width: 390px; aspect-ratio: 1376 / 2039; box-shadow: 0 0 36px 14px rgba(8, 6, 3, .7); }
 #wmImg { display: block; width: 100%; height: 100%; }
-/* Luft über und unter der Karte: so lassen sich auch die Orte am Rand unter der Kopfzeile und über der Infokarte hervorschieben */
-#wmPadT { height: 76px; }
-#wmPadB { height: 300px; }
 #wmSvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #wmMap::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 90px 30px rgba(20, 14, 6, .55); }
 .wl { position: absolute; transform: translate(-50%, -50%); font: 900 15px var(--display); letter-spacing: .14em; color: #efe3c8; text-shadow: 0 0 6px #000, 0 0 2px #000, 0 0 14px #000; white-space: nowrap; pointer-events: none; opacity: .9; }
-#levels.wide .wl { font-size: 10px; }
+#levels .wl { font-size: var(--lf, 10px); }
 .wn { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 2px solid #2a2418; background: radial-gradient(circle at 35% 30%, #5a5140, #1a160f); color: #cfc5ae; font: 900 14px var(--display); box-shadow: 0 3px 9px rgba(0, 0, 0, .65); cursor: pointer; touch-action: manipulation; }
-#levels.wide .wn { width: 24px; height: 24px; font-size: 10px; border-width: 1.5px; }
+#levels .wn { width: var(--ns, 24px); height: var(--ns, 24px); font-size: calc(var(--ns, 24px) * .42); border-width: 1.5px; }
 .wn.done { border-color: #a8f090; color: #e9ffe2; background: radial-gradient(circle at 35% 30%, #5e9e4c, #1d3d17); }
 .wn.open { border-color: #fff3cc; color: #1d1300; background: radial-gradient(circle at 35% 30%, #ffe595, #b9801f); animation: wnp 1.6s ease-in-out infinite; z-index: 1; }
 .wn.lock { filter: grayscale(.7) brightness(.8); }
 .wn.boss { width: 46px; height: 46px; border-radius: 13px; }
-#levels.wide .wn.boss { width: 28px; height: 28px; border-radius: 8px; }
+#levels .wn.boss { width: calc(var(--ns, 24px) * 1.18); height: calc(var(--ns, 24px) * 1.18); border-radius: 8px; }
 .wn.sel { outline: 3px solid #ffffff; outline-offset: 3px; z-index: 2; }
 @keyframes wnp { 50% { box-shadow: 0 0 0 11px rgba(255, 214, 110, .38), 0 3px 9px rgba(0, 0, 0, .65); } }
 #wmTop { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: max(12px, env(safe-area-inset-top, 0px)) 14px 26px; background: linear-gradient(rgba(8, 9, 14, .93) 45%, rgba(8, 9, 14, 0)); pointer-events: none; }
@@ -347,7 +345,8 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #wmCard .big:disabled { background: rgba(255, 255, 255, .08); color: var(--muted); box-shadow: none; opacity: 1; }
 #bigmap { display: block; width: 100%; height: auto; border-radius: 14px; background: rgba(0, 0, 0, .38); border: 1px solid rgba(255, 255, 255, .08); }
 
-#wmZoom { display: none; }
+#wmCard .chips { flex-wrap: nowrap; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); }
+#wmCard .chip { flex: none; }
 .wmInfo { display: flex; flex-direction: column; gap: 9px; }
 #pad { transform: scale(var(--ps, 1)); transform-origin: 100% 100%; }
 #app.left #pad { transform: scale(var(--ps, 1)) translateX(228px) scaleX(-1); transform-origin: 0 100%; }
@@ -383,12 +382,8 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   /* Weltkarte: links die Karte über die volle Höhe, rechts eine feste Seitenleiste mit Held, Dungeon-Info und Betreten */
   #levels { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --pw: calc(clamp(284px, 42vw, 360px) + var(--sr)); }
   #wmScroll { right: var(--pw); background: #14110b; }
-  #wmMap { width: max(100%, 520px); margin: 0; }
-  #levels.wide #wmMap { width: auto; max-width: none; height: 100%; margin: 0 auto; }
-  #wmPadT { height: 0; }
-  #wmZoom { display: block; position: absolute; z-index: 3; top: 10px; left: max(10px, var(--sl)); height: 36px; box-shadow: 0 3px 10px rgba(0, 0, 0, .5); }
+  #wmCard .chips { flex-wrap: wrap; -webkit-mask-image: none; mask-image: none; }
   #wmTop { left: auto; right: 0; z-index: 4; box-sizing: border-box; width: var(--pw); gap: 8px; padding: 10px calc(var(--sr) + 14px) 10px 14px; background: none; border-bottom: 1px solid rgba(255, 255, 255, .08); }
-  #wmTop [data-a="zoom"] { display: none; }
   #wmTop .mava { width: 38px; height: 38px; border-radius: 12px; }
   #wmTop .mwho { flex: 1; min-width: 0; }
   #wmTop .mwho b { font-size: 15px; }
@@ -508,7 +503,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
   <div id="inv" hidden><div id="invin"></div></div>
 
-  <div id="levels" hidden><div id="wmScroll"><div id="wmPadT"></div><div id="wmMap"><img id="wmImg" alt=""><svg id="wmSvg" viewBox="0 0 1000 1482" preserveAspectRatio="none"></svg><div id="wmNodes"></div></div><div id="wmPadB"></div></div><button class="ibtn" type="button" id="wmZoom" data-a="zoom">Ganz</button><div id="wmTop"></div><div id="wmCard"></div></div>
+  <div id="levels" hidden><div id="wmScroll"><div id="wmBg"></div><div id="wmMap"><img id="wmImg" alt=""><svg id="wmSvg" viewBox="0 0 1000 1482" preserveAspectRatio="none"></svg><div id="wmNodes"></div></div></div><div id="wmTop"></div><div id="wmCard"></div></div>
   <div class="sheet" id="clsSel" hidden><div class="sheetin"><div class="ihead"><h2>Charakter wählen</h2></div><p class="hint">Jeder Charakter hat eigene Stufe, Ausrüstung und Fähigkeiten und spielt sich anders. Du kannst jederzeit wechseln, der Fortschritt bleibt erhalten.</p><div class="rows" id="clslist"></div></div></div>
   <div class="overlay" id="result" hidden>
     <div class="card">
@@ -2393,23 +2388,27 @@ function drawWorld() {
   /* der Weg folgt der gemalten Straße; bis zum nächsten offenen Ort leuchtet er golden */
   const pt = (a, b) => { let o = ''; for (let k = a; k <= b; k++) o += (WROAD[k * 2] * 1000).toFixed(1) + ',' + (WROAD[k * 2 + 1] * 1482).toFixed(1) + ' '; return o; }, dn = Math.min(prog.max + 1, LEVELS.length), ra = WRI[0], rb = WRI[dn - 1];
   $('wmSvg').innerHTML = '<polyline points="' + pt(ra, WRI[WRI.length - 1]) + '" fill="none" stroke="rgba(20,12,4,.55)" stroke-width="7" stroke-dasharray="1 11" stroke-linecap="round"/>' + (rb > ra ? '<polyline points="' + pt(ra, rb) + '" fill="none" stroke="#ffe08a" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" style="filter:drop-shadow(0 0 3px #ffb43a)"/>' : '');
-  $('wmTop').innerHTML = '<img class="mava" src="assets/i_' + C.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small></div><button class="ibtn" type="button" data-a="zoom">' + ($('levels').classList.contains('wide') ? 'Nah' : 'Ganz') + '</button><button class="ibtn" type="button" data-a="cls">Held</button><button class="ibtn" type="button" data-a="menu">Menü</button>';
+  $('wmTop').innerHTML = '<img class="mava" src="assets/i_' + C.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small></div><button class="ibtn" type="button" data-a="cls">Held</button><button class="ibtn" type="button" data-a="menu">Menü</button>';
   const i = wmSel, L = LEVELS[i], done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i], act = ACTS.filter(A => A[0] <= i).pop();
-  $('wmZoom').textContent = $('levels').classList.contains('wide') ? 'Nah' : 'Ganz';
   $('wmCard').innerHTML = '<div class="wmInfo"><div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + THEMES[L.b].n + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small>' + act[1].replace(/ · /, ': ') + ' · Gegner Stufe ' + foeLv(L) + ' · Boss: <b>' + L.boss.n + '</b></small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small></div><button class="big wide" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? 'Erneut betreten' : 'Betreten') + '</button>';
 }
 const isLand = () => !!(window.matchMedia && matchMedia('(orientation: landscape) and (max-height: 560px)').matches);
-function wmCenter(smooth) {
-  const sc = $('wmScroll'), m = $('wmMap'), P = WMP[wmSel], ch = $('wmCard').offsetHeight; if (!m.clientWidth) return;
-  if (isLand()) { $('wmPadB').style.height = '0px'; sc.scrollTo({ left: m.offsetLeft + P[0] * m.clientWidth - sc.clientWidth / 2, top: m.offsetTop + P[1] * m.clientHeight - sc.clientHeight / 2, behavior: smooth ? 'smooth' : 'auto' }); return; }
-  $('wmPadB').style.height = (ch + 44) + 'px';
-  /* der gewählte Ort soll mittig im freien Bereich zwischen Kopfzeile und Infokarte stehen */
-  sc.scrollTo({ left: m.offsetLeft + P[0] * m.clientWidth - sc.clientWidth / 2, top: m.offsetTop + P[1] * m.clientHeight - (70 + (sc.clientHeight - ch - 30)) / 2, behavior: smooth ? 'smooth' : 'auto' });
+/* Weltkarte einpassen: so groß wie möglich, aber alle Orte (samt Beschriftung ganz unten) zwischen Kopfzeile und Infokarte; wo es geht, deckt das Bild den ganzen Bildschirm */
+const WM_X = [.1553, .8621], WM_Y = [.0752, .978], WM_A = 1376 / 2039;
+function wmCenter() {
+  const sc = $('wmScroll'), m = $('wmMap'), vw = sc.clientWidth, vh = sc.clientHeight; if (!vw || !vh) return;
+  const land = isLand(), pad = 22, top = land ? 6 : $('wmTop').offsetHeight - 22, bot = land ? vh - 6 : $('wmCard').offsetTop - 10;
+  const W = Math.max(180, Math.min((bot - top - 2 * pad) / (WM_Y[1] - WM_Y[0]) * WM_A, (vw - 2 * pad) / (WM_X[1] - WM_X[0]))), H = W / WM_A;
+  /* gewünschte Lage: Orte mittig im freien Bereich; deckt die Karte den Schirm, dann ohne Rand; die Orte selbst müssen immer frei bleiben */
+  const place = (want, view, size, lo, hi, a, b) => { let v = want; if (size >= view) v = clamp(v, view - size, 0); return clamp(v, lo + pad - a * size, hi - pad - b * size); };
+  const x = place(vw / 2 - (WM_X[0] + WM_X[1]) / 2 * W, vw, W, 0, vw, WM_X[0], WM_X[1]), y = place((top + bot) / 2 - (WM_Y[0] + WM_Y[1]) / 2 * H, vh, H, top, bot, WM_Y[0], WM_Y[1]);
+  m.style.width = W.toFixed(1) + 'px'; m.style.left = x.toFixed(1) + 'px'; m.style.top = y.toFixed(1) + 'px';
+  $('levels').style.setProperty('--ns', clamp(W * .058, 22, 34).toFixed(1) + 'px'); $('levels').style.setProperty('--lf', clamp(W * .024, 9, 14).toFixed(1) + 'px');
 }
 function showLevels() {
   running = false; paused = true; for (const id of ['result', 'dead', 'inv', 'clsSel']) $(id).hidden = true; $('levels').hidden = false;
-  const img = $('wmImg'); if (!img.getAttribute('src')) img.src = ver('assets/worldmap.jpg');
-  wmSel = Math.min(prog.max, LEVELS.length - 1); drawWorld(); wmCenter(false); setTimeout(() => wmCenter(false), 60);
+  const img = $('wmImg'); if (!img.getAttribute('src')) { img.src = ver('assets/worldmap.jpg'); $('wmBg').style.backgroundImage = 'url(' + img.src + ')'; }
+  wmSel = Math.min(prog.max, LEVELS.length - 1); drawWorld(); wmCenter(); setTimeout(wmCenter, 60); setTimeout(wmCenter, 400);
   if (window.R3D && opt.gfx > 0) R3D.warm({ ver, cls: H.cls });
 }
 function enterLevel(i, fl = 0, keep = null) {
@@ -3303,7 +3302,7 @@ function resize() {
   const land = r.width > r.height && r.height <= 560, mb = r.height <= 370 ? 100 : 120;
   $('pad').style.setProperty('--ps', land ? clamp((r.height - 26 - mb) / 238, .68, 1).toFixed(3) : '1');
 }
-window.addEventListener('resize', resize); window.addEventListener('resize', () => { if (!$('levels').hidden) setTimeout(() => wmCenter(false), 120); });
+window.addEventListener('resize', resize); window.addEventListener('resize', () => { if (!$('levels').hidden) setTimeout(wmCenter, 120); });
 cv.addEventListener('pointerdown', ev => {
   ev.preventDefault(); initAudio(); const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
   try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -3342,8 +3341,8 @@ $('respawn').addEventListener('click', () => {
 $('levels').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click();
   if (b.id === 'wmGo') return enterLevel(wmSel);
-  if (b.classList.contains('wn')) { wmSel = +b.dataset.i; drawWorld(); wmCenter(true); return; }
-  const a = b.dataset.a; if (a === 'cls') showCls(); else if (a === 'menu') openMenu('eq'); else if (a === 'zoom') { $('levels').classList.toggle('wide'); drawWorld(); setTimeout(() => wmCenter(false), 30); }
+  if (b.classList.contains('wn')) { wmSel = +b.dataset.i; drawWorld(); wmCenter(); return; }
+  const a = b.dataset.a; if (a === 'cls') showCls(); else if (a === 'menu') openMenu('eq');
 });
 $('resNext').addEventListener('click', () => enterLevel(Math.min(LV.i + 1, LEVELS.length - 1)));
 $('resMap').addEventListener('click', showLevels);

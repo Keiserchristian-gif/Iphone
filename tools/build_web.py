@@ -56,6 +56,19 @@ body #hud { padding-top: max(10px, env(safe-area-inset-top, 0px)); padding-botto
 body .sheet, body .overlay { padding-top: max(16px, env(safe-area-inset-top, 0px)); padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
 #a2hs { color: #c9c0ab; font-size: 13px; line-height: 1.45; margin: 0; }
 </style>
+<script>
+/* iPhone als App vom Home-Bildschirm: manche iOS-Versionen melden die Fensterhöhe um die Statusleiste zu klein, dann bleibt unten ein schwarzer Streifen. Fehlt nur so ein Stück, wird die Seite auf die volle Bildschirmhöhe gezogen. */
+(function () {
+  if (!navigator.standalone) return;
+  function fix() {
+    var d = document.body; if (!d) return;
+    var port = innerHeight > innerWidth, full = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), gap = full - innerHeight, h = gap > 0 && gap <= 90 ? full + 'px' : '';
+    if (d.style.height !== h) { d.style.height = h; d.style.bottom = h ? 'auto' : ''; setTimeout(function () { dispatchEvent(new Event('resize')); }, 0); }
+  }
+  addEventListener('resize', function () { fix(); setTimeout(fix, 350); });
+  addEventListener('DOMContentLoaded', fix); addEventListener('load', fix);
+})();
+</script>
 </head>
 <body>
 %s

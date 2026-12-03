@@ -13,10 +13,10 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   await p.click('#start'); await p.waitForTimeout(400);
   await p.evaluate(() => { const r = window.__rm; r.prog.max = +(new URLSearchParams(location.search).get('m') || 11); r.chooseCls('ritter'); });
   await p.waitForTimeout(1200); await p.screenshot({ path: __dirname + '/wm_1.png' });
-  await p.tap('#wmTop [data-a="zoom"]'); await p.waitForTimeout(700); await p.screenshot({ path: __dirname + '/wm_2.png' });
+  console.log('Zoom-Knopf weg:', await p.evaluate(() => !document.querySelector('[data-a="zoom"]')), '| Karte scrollt nicht:', await p.evaluate(() => getComputedStyle(document.getElementById('wmScroll')).overflow === 'hidden'));
   await p.tap('.wn[data-i="20"]'); await p.waitForTimeout(700); await p.screenshot({ path: __dirname + '/wm_3.png' });
   console.log('gesperrt:', await p.evaluate(() => document.getElementById('wmGo').disabled + ' | ' + document.getElementById('wmGo').textContent));
-  await p.tap('#wmTop [data-a="zoom"]'); await p.waitForTimeout(500); await p.tap('.wn.open'); await p.waitForTimeout(700); await p.screenshot({ path: __dirname + '/wm_4.png' });
+  await p.tap('.wn.open'); await p.waitForTimeout(700); await p.screenshot({ path: __dirname + '/wm_4.png' });
   await p.tap('#wmGo'); await p.waitForTimeout(1500);
   console.log('im Dungeon:', await p.evaluate(() => ({ i: window.__rm.LV.i, levels: document.getElementById('levels').hidden })));
   console.log('errors', errs); await b.close(); srv.close();
