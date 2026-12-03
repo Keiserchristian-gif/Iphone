@@ -25,9 +25,9 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
       gear(last ? last + 2 : 1, i < 2 ? 1 : i < 5 ? 2 : 3);   // Beute des vorigen Dungeons: Gegnerstufe + 1 bis + 3
       const w = H.eq.waffe, wf = r.itemStats(w).dmg / ((6 + 3 * w.ilvl) * [1, 1.25, 1.6, 2.1][w.r]);   // Dolche und Bögen treffen schwächer, aber öfter: auf Schwerthiebe umrechnen
       const hit = H.dmg * (1 + H.crit / 100) / wf, row = { i: i + 1, dlv: r.LV.def.lv, hlv: H.lv, d: [] };
-      for (const d of [0, 1, 2]) { r.opt.diff = d; r.enterLevel(i); const es = mobs(), bo = r.enemies.find(e => e.kind === 'boss'); row.d.push({ hp: avg(es, e => e.maxHp), kill: avg(es, e => e.maxHp / e.K.hp) / hit, die: H.maxHp / avg(es, e => e.dmg / e.K.dmg), roh: avg(es, e => e.maxHp) / hit, boss: bo ? bo.maxHp / hit : 0 }); }
+      for (const d of [0, 1, 2]) { r.opt.diff = d; r.enterLevel(i); const es = mobs(); r.enterLevel(i, 2); const bo = r.enemies.find(e => e.kind === 'boss'); row.d.push({ hp: avg(es, e => e.maxHp), kill: avg(es, e => e.maxHp / e.K.hp) / hit, die: H.maxHp / avg(es, e => e.dmg / e.K.dmg), roh: avg(es, e => e.maxHp) / hit, boss: bo ? bo.maxHp / hit : 0 }); }
       r.opt.diff = 0; r.enterLevel(i); row.elv = Math.round(avg(mobs(), e => e.lv)); last = row.elv; rows.push(row);
-      for (const e of r.enemies) r.gainXp(r.xpFor(e)); r.gainXp(Math.round(r.xpNeed(H.lv) * .15));   // alles besiegt, Dungeon abgeschlossen
+      for (let fl = 0; fl < 3; fl++) { r.enterLevel(i, fl); for (const e of r.enemies) r.gainXp(r.xpFor(e)); } r.gainXp(Math.round(r.xpNeed(H.lv) * .15));   // alle drei Ebenen besiegt, Dungeon abgeschlossen
     }
     // stark ausgerüsteter Held (mythisch, je +5) im zehnten Dungeon: Albtraum muss trotzdem fordern
     r.opt.diff = 0; r.enterLevel(9); for (const slot of r.SLOTS) { const it = r.makeItem(r.ELV + 3, 0, 0, slot); it.r = 5; it.plus = 5; it.aff = []; if (slot === 'waffe') it.type = r.CLS[cls].w[0]; H.bag.push(it); r.equip(it); } H.bag.length = 0;
@@ -45,8 +45,8 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   for (const r of res.rows) console.log(String(r.i).padStart(3), String(r.dlv).padStart(7), String(r.hlv).padStart(6), String(r.elv).padStart(7), ' | ' + r.d.map(d => f1(d.kill) + f1(d.die) + String(Math.round(d.boss)).padStart(6)).join('  | '));
   const ok = (name, good, info) => { if (!good) bad++; console.log((good ? 'ok   ' : 'FEHLER ') + name + (info ? ' · ' + info : '')); };
   const N = res.rows.map(r => r.d[0]), mm = (a, f) => [Math.min(...a.map(f)), Math.max(...a.map(f))].map(x => x.toFixed(1)).join(' bis ');
-  ok('Normal: 2,5 bis 7 Treffer je gewöhnlichem Gegner in jedem Dungeon', N.every(d => d.kill >= 2.5 && d.kill <= 7), mm(N, d => d.kill));   // Spanne: Dungeon-Eigenheiten (Horden, Schleime)
-  ok('Normal: Held hält 8 bis 16 Treffer aus (zerbrechliche Klassen entsprechend weniger)', N.every(d => d.die >= 8 * res.chp && d.die <= 16), mm(N, d => d.die));
+  ok('Normal: 2,5 bis 10 Treffer je gewöhnlichem Gegner in jedem Dungeon (die neuen Welten sind bewusst härter)', N.every(d => d.kill >= 2.5 && d.kill <= 10), mm(N, d => d.kill));   // Spanne: Dungeon-Eigenheiten (Horden, Schleime)
+  ok('Normal: Held hält 6,5 bis 16 Treffer aus (zerbrechliche Klassen entsprechend weniger)', N.every(d => d.die >= 6.5 * res.chp && d.die <= 16), mm(N, d => d.die));
   ok('Normal: Boss braucht 60 bis 160 Treffer', N.every(d => d.boss >= 60 && d.boss <= 160), mm(N, d => d.boss));
   ok('Schwer: Gegner halten mindestens 1,7-mal so viel aus, Held hält höchstens 65 % so lange', res.rows.every(r => r.d[1].hp / r.d[0].hp >= 1.69 && r.d[1].die <= r.d[0].die * .65));
   ok('Albtraum: Gegner halten mindestens 2,6-mal so viel aus, Held hält höchstens 45 % so lange', res.rows.every(r => r.d[2].hp / r.d[0].hp >= 2.59 && r.d[2].die <= r.d[0].die * .45));

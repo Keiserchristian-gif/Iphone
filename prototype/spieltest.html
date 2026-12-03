@@ -1062,7 +1062,7 @@ function setDiff(v) {
    Wer schon über der Dungeon-Stufe liegt, bekommt je Stufe darüber 15 % weniger (bis auf ein Zehntel). */
 function xpFor(e) {
   const l = LV ? Math.min(e.lv, LV.def.lv + 1) : e.lv, over = LV ? H.lv - LV.def.lv - 2 : 0, D = DIFF[opt.diff] || DIFF[0];
-  return Math.round((6 + l * 3.5 + .03 * l * l) * (e.elite ? 3 : 1) * (e.kind === 'boss' ? 15 : 1) * (e.minion ? .25 : 1) * (e.K.xp || 1) * D.xp * clamp(1 - .15 * over, .1, 1));
+  return Math.round((6 + l * 3.5 + .03 * l * l) * (e.elite ? 3 : 1) * (e.kind === 'boss' ? 15 : 1) * (e.minion ? .25 : 1) * (e.K.xp || 1) * D.xp * clamp(1 - .15 * over, .1, 1) * (LV && LV.th.look ? .8 : 1));   // drei Ebenen je Dungeon: etwas weniger je Gegner
 }
 const AFFIX = { rasend: { n: 'Rasender', c: '#ff5a3c' }, panzer: { n: 'Gepanzerter', c: '#9fb4c8' }, explosiv: { n: 'Explosiver', c: '#ffae2c' }, frost: { n: 'Frostiger', c: '#7fd0ff' }, flamme: { n: 'Brennender', c: '#ff7a2c' }, blink: { n: 'Springender', c: '#c77dff' }, schild: { n: 'Gebannter', c: '#f3e6a0' } };
 const hasAff = (e, k) => e.affix === k || e.aff2 === k;
@@ -1875,7 +1875,7 @@ function startLevel(i, fl = 0, keep = null) {
   for (const w of LV.wisps) { w.tx = w.x; w.ty = w.y; }
   for (const o of LV.props) { if (th.feat === 'sumpf' && o.n === 'g_sarc' && r() < .65) o.sarc = 1; if (th.feat === 'graeber' && /^h_grave/.test(o.n) && r() < .4 && roomAt(o.x, o.y) !== rooms[0]) o.rise = 1; }
   LV.pools = th.feat === 'sumpf' ? LV.props.filter(o => o.n.startsWith('g_puddle')) : th.feat === 'lava' ? LV.props.filter(o => o.n.startsWith('s_lava')) : [];
-  if (th.look) for (const e of enemies) { if (e.kind === 'boss') { e.maxHp = e.hp = Math.round(e.maxHp * 1.15); e.dmg *= 1.1; continue; } e.maxHp = e.hp = Math.round(e.maxHp * 1.25); e.dmg *= 1.18; }
+  if (th.look) for (const e of enemies) { if (e.kind === 'boss') { e.maxHp = e.hp = Math.round(e.maxHp * .74); e.dmg *= 1.1; continue; }   /* der Boss steht drei Ebenen tief und ist dort schon stärker */ e.maxHp = e.hp = Math.round(e.maxHp * 1.25); e.dmg *= 1.18; }
   if (def.mod) for (const e of enemies) {
     if (e.kind === 'boss') continue;
     if (def.mod === 'horde') e.maxHp = e.hp = Math.round(e.maxHp * .7);
