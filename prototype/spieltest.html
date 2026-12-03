@@ -1941,7 +1941,7 @@ function startLevel(i, fl = 0, keep = null) {
   let spN = 0;
   const side = (A, gx2, gy2, sp) => { sp = sp || SPL[spN++ % SPL.length]; const big = sp === 'arena', S = room(gx2, gy2, big ? 540 : 400, big ? 440 : 340, 'side', A.ord); S.sp = sp; link(A, S); S.cor = rects[rects.length - 1]; return S; };
   if (lay === 'ring') { const al = N >= 8 ? 3 : 2, arm = ['schatz', 'schrein', 'fluch']; let prev = main[0]; for (let k = 1; k <= al; k++) prev = side(prev, 1, k, arm[(k + i) % 3]); link(prev, main[al + 1]); }
-  for (let k = 0; k < (lay === 'lab' ? 3 + Math.min(3, (i / 8) | 0) : (def.side || 0) + (i >= 2 && lay !== 'ring' ? 1 : 0)) + (th.look ? 1 : 0); k++) {
+  for (let k = 0; k < (lay === 'lab' ? 3 + Math.min(3, (i / 8) | 0) : (def.side || 0) + (i >= 2 && lay !== 'ring' ? 1 : 0)); k++) {
     const cand = main.filter(R => R.type !== 'boss' && R.type !== 'stairs'); let done = false;
     for (let t = 0; t < 12 && !done && cand.length; t++) { const A = cand[(r() * cand.length) | 0], sx = r() < .5 ? -1 : 1; for (const dx of [sx, -sx]) if (!done && !used.has((A.gx + dx) + ',' + A.gy)) { side(A, A.gx + dx, A.gy); done = true; } }
   }

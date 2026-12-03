@@ -21,7 +21,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   // Kathedrale: Kreis ruft Verstärkung, erlischt mit dem Priester
   let w = await finde(0, 9, 'L.circles.length > 0');
   if (!w) fail('kein Beschwörungskreis'); else {
-    const a = await p.evaluate(() => { const r = window.__rm, c = r.LV.circles[0]; r.H.inv = 1e9; c.priest.aggro = true; c.t = 0; window.__c = c; return r.LV.total; });
+    const a = await p.evaluate(() => { const r = window.__rm, c = r.LV.circles[0]; r.H.inv = 1e9; r.H.x = c.R.cx; r.H.y = c.R.cy + 150; c.priest.aggro = true;   /* Held im Raum des Kreises, sonst verliert der Priester ihn aus den Augen */ c.t = 0; window.__c = c; return r.LV.total; });
     await wait(700); const b1 = await p.evaluate(() => ({ n: window.__c.n, total: window.__rm.LV.total }));
     if (b1.n < 1 || b1.total <= a) fail('Kreis ruft niemanden ' + JSON.stringify(b1));
     await p.evaluate(() => window.__rm.kill(window.__c.priest)); await wait(300);

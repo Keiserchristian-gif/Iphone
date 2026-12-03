@@ -15,7 +15,8 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEHL ') + m); if
     res[ty] = await p.evaluate(async ty => {
       const r = window.__rm, H = r.H; r.opt.diff = 0; r.prog.max = 99; r.chooseCls('jaeger'); while (H.lv < 14) r.gainXp(1e5);
       const w = r.makeItem(14, 0, 0, 'waffe'); w.r = 3; w.aff = []; w.type = ty; H.bag.push(w); r.equip(w); H.bag.length = 0;
-      r.enterLevel(5); r.enemies.length = 0; r.LV.lock = null; H.inv = 1e9; H.hp = H.maxHp; H.face = -Math.PI / 2;
+      r.enterLevel(5); r.enemies.length = 0; r.LV.lock = null; { const R0 = r.LV.rooms[0]; H.x = R0.cx; H.y = R0.cy + 140; } H.inv = 1e9;   // Raummitte: in Höhlen ist der Rand unregelmäßig
+      H.hp = H.maxHp; H.face = -Math.PI / 2;
       const es = []; for (let i = 0; i < 4; i++) { const e = r.spawnEnemy('skel', H.x, H.y - 150 - i * 34, 15, false); e.maxHp = e.hp = 1e9; e.dmg = 0; e.sp = 0; e.kb = 0; e.aggro = true; es.push(e); }
       const hp0 = es.map(e => e.hp), end = performance.now() + 10000;
       await new Promise(res => { const iv = setInterval(() => { r.inp.atk = true; for (const e of es) { e.x = H.x; e.y = H.y - 150 - es.indexOf(e) * 34; e.kx = e.ky = 0; } if (performance.now() > end) { clearInterval(iv); r.inp.atk = false; res(); } }, 30); });
