@@ -284,7 +284,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .clsc .rt b { font-size: 15px; }
 .clsc .rt b i { font-size: 11px; }
 .clsc .rt small { font-size: 11.5px; line-height: 1.32; margin: 2px 0 5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.clsc .sk { gap: 4px; }
+.clsc .sk { gap: 4px; width: auto; height: auto; }
 .clsc .sk img { width: 22px; height: 22px; border-radius: 5px; }
 .clsc .xpl { font-size: 12px; align-self: flex-start; }
 #clsSel .hint { font-size: 12.5px; margin: 4px 0 8px; }
@@ -1451,7 +1451,7 @@ function doDash() {
   const C = CLS[H.cls]; if (C.esc === 'rueck') { defRueck(stick ? a : undefined); H.dashCd = C.escCd; return; } if (C.esc === 'dsprung') { skDsprung(); H.dashCd = C.escCd; return; }
   if (CLS[H.cls].blink) { const to = reach(H.x + Math.cos(a) * 250, H.y + Math.sin(a) * 250); ring(H.x, H.y, '#b48cff', 60, .35); burst(H.x, H.y - 20, 16, '#c9a8ff', undefined, 0, 260); ghosts.push({ x: H.x, y: H.y, face: H.face, life: .3 }); fxAdd({ n: 'fx_arcane', x: H.x, y: H.y - 4, w: 150, max: .4, spin: -5, s0: 1, s1: .3 }); H.x = to.x; H.y = to.y; collide(H, H.r); ring(H.x, H.y, '#b48cff', 60, .35); fxAdd({ n: 'fx_arcane', x: H.x, y: H.y - 4, w: 150, max: .4, spin: 5, s0: .3, s1: 1 }); H.face = a; H.dashCd = 2.2; H.inv = Math.max(H.inv, .35); sfx.bolt(); return; }
   H.face = a; H.dashT = DASH_T; H.dashCd = 1.15; if (H.cls === 'schurke') H.ambT = 1.6; H.inv = Math.max(H.inv, DASH_T + .15); H.dvx = Math.cos(a) * 740; H.dvy = Math.sin(a) * 740;
-  if (enemies.some(e => !e.dead && e.st === 'wind' && e.tele && e.t < .4 && Math.hypot(e.x - H.x, e.y - H.y) < 260)) { H.critNext = true; H.dashCd = .5; num(H.x, H.y - 70, 'Ausgewichen!', '#9fe8ff', 17); ring(H.x, H.y, '#9fe8ff', 90, .35); }   // im letzten Moment ausgewichen: nächster Treffer kritisch H.atkAnim = 0; sfx.dash();
+  if (enemies.some(e => !e.dead && e.st === 'wind' && e.tele && e.t < .4 && Math.hypot(e.x - H.x, e.y - H.y) < 260)) { H.critNext = true; H.dashCd = .5; num(H.x, H.y - 70, 'Ausgewichen!', '#9fe8ff', 17); ring(H.x, H.y, '#9fe8ff', 90, .35); }   /* im letzten Moment ausgewichen: nächster Treffer kritisch */ H.atkAnim = 0; sfx.dash();
 }
 function usePotion() {
   if (H.dead || H.pots <= 0 || H.hp >= H.maxHp || H.potT > 0) return;
@@ -1707,12 +1707,12 @@ function propAt(x, y, r) {
 function barAt(x, y) { for (const b of LV.bars) { if (b.open) continue; const cx = b.x + b.w / 2, cy = b.y + b.h / 2; if (b.vert ? Math.abs(x - cx) < COR / 2 + 2 && Math.abs(y - cy) < 12 : Math.abs(y - cy) < COR / 2 + 2 && Math.abs(x - cx) < 12) return true; } return false; }
 function reach(x1, y1) {
   const dx = x1 - H.x, dy = y1 - H.y, d = Math.hypot(dx, dy), n = Math.max(1, Math.ceil(d / 2)), q = LV.lock; let bx = H.x, by = H.y, full = true;   // feine Schritte: auch eine Mauerecke wird nicht geschnitten
-  for (let i = 1; i <= n; i++) { const x = H.x + dx * i / n, y = H.y + dy * i / n; if (!inWalk(x, y) || barAt(x, y) || (q && (x < q.x || x > q.x + q.w || y < q.y || y > q.y + q.h))) { full = false; break; } bx = x; by = y; }
+  for (let i = 1; i <= n; i++) { const x = H.x + dx * i / n, y = H.y + dy * i / n; if (!(LV.cave ? caveD(x, y) >= 6 : inWalk(x, y)) || barAt(x, y) || (q && (x < q.x || x > q.x + q.w || y < q.y || y > q.y + q.h))) { full = false; break; } bx = x; by = y; }
   const to = { x: bx, y: by, full }; wclamp(to, H.r); return to;
 }
 /* nächster Gegner, zu dem der Weg frei ist (kein Ziel hinter einer Mauer) */
 function nearestSeen(range) { let b = null, bd = range; for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x - H.x, e.y - H.y) - e.r; if (d < bd && reach(e.x, e.y).full) { bd = d; b = e; } } return b; }
-function inWalk(x, y) { if (LV.cave) { const n = caveI(x, y); return n >= 0 && LV.cave.m[n] === 1; } for (const R of LV.rects) if (x >= R.x && x <= R.x + R.w && y >= R.y && y <= R.y + R.h) return true; return false; }
+function inWalk(x, y) { if (LV.cave) return caveD(x, y) >= 0; for (const R of LV.rects) if (x >= R.x && x <= R.x + R.w && y >= R.y && y <= R.y + R.h) return true; return false; }
 /* ---------- Höhlen ----------
    Die begehbare Fläche liegt als Raster vor (CG Welt-Einheiten je Zelle). Räume werden zu Höhlen mit unregelmäßigem Rand,
    Nischen und Felsinseln, Gänge zu gewundenen Tunneln. Zum Kollidieren dient ein Abstandsfeld (wie weit bis zur Felswand),
@@ -2636,7 +2636,9 @@ function pushOut(o, r, x, y, pr) { const dx = o.x - x, dy = o.y - y, d = Math.hy
 function collideProp(o, r, p) { const d = PDEF[p.n], k = p.k || 1; if (d.posts) for (const q of d.posts) pushOut(o, r, p.x + q[0] * k, p.y + q[1] * k, q[2] * k); else if (d.solid) pushOut(o, r, p.x, p.y - d.solid * k * .35, d.solid * k); }
 function collide(o, r) {
   if (!LV) return;
+  const px0 = o.x, py0 = o.y;
   for (const p of LV.props) { if (p.deco || p.x - o.x > 170 || o.x - p.x > 170 || p.y - o.y > 170 || o.y - p.y > 170) continue; collideProp(o, r, p); }
+  if (LV.cave && caveD(o.x, o.y) < 0 && caveD(px0, py0) >= 0) { o.x = px0; o.y = py0; }   /* eine Säule darf niemanden in oder durch den Fels schieben */
   wclamp(o, r);
   if (o === H) for (const b of LV.bars) { if (b.open) continue; const cx = b.x + b.w / 2, cy = b.y + b.h / 2; if (b.vert) { if (Math.abs(o.x - cx) < COR / 2 + r && Math.abs(o.y - cy) < r + 8) o.y = cy + (o.y < cy ? -1 : 1) * (r + 8); } else if (Math.abs(o.y - cy) < COR / 2 + r && Math.abs(o.x - cx) < r + 8) o.x = cx + (o.x < cx ? -1 : 1) * (r + 8); }
   if (o === H && LV.lock) { const q = LV.lock; o.x = clamp(o.x, q.x + r, q.x + q.w - r); o.y = clamp(o.y, q.y + r, q.y + q.h - r); }

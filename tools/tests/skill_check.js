@@ -13,19 +13,19 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await p.goto('http://127.0.0.1:' + port + '/'); await p.waitForFunction(() => !document.getElementById('start').disabled); await p.click('#start'); await p.waitForTimeout(300);
   for (const cls of ['ritter', 'jaeger', 'magier', 'schurke', 'daemon']) {
     const res = await p.evaluate(async cls => {
-      const r = window.__rm, H = r.H, wait = ms => new Promise(q => setTimeout(q, ms)); r.chooseCls(cls); r.prog.max = 99; while (H.lv < 12) r.gainXp(1e5); r.enterLevel(5); r.enemies.length = 0; r.LV.lock = null; H.inv = 1e9; await wait(200);
+      const r = window.__rm, H = r.H, wait = ms => new Promise(q => setTimeout(q, ms)); r.chooseCls(cls); r.prog.max = 99; while (H.lv < 12) r.gainXp(1e5); r.enterLevel(5); r.enemies.length = 0; r.LV.lock = null; H.inv = 1e9; { const R0 = r.LV.rooms[0]; H.x = R0.cx; H.y = R0.cy; } await wait(200);   // Raummitte: in Höhlen liegt der Rand unregelmäßig
       const vis = id => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none'; };
       const out = { btn: ['bWirbel', 'bSturm', 'bSpalt', 'bZorn', 'bBlock', 'bDash'].filter(vis).join(' '), un: r.CLS[cls].un.filter(u => u.btn).map(u => u.k) };
       const mk = () => { r.enemies.length = 0; const es = []; for (let i = 0; i < 5; i++) { const e = r.spawnEnemy('skel', H.x + 80 + (i % 3) * 30, H.y + (i - 2) * 26, 12, false); e.maxHp = e.hp = 1e9; e.dmg = 0; e.aggro = true; e.stun = 0; es.push(e); } return es; };
       const idle = async () => { for (let k = 0; k < 60 && (H.act || H.leap || H.dashT > 0); k++) await wait(50); };
       const roles = ['flaeche', 'stun', 'stark'];
-      for (let i = 0; i < 3; i++) { await idle(); const u = r.CLS[cls].un.filter(u => u.btn)[i], es = mk(); H.face = 0; r.inp.mx = r.inp.my = 0; const h0 = es.map(e => e.hp); H.cd[u.k] = 0; r.useSkill(u.k); let st = 0;
+      for (let i = 0; i < 3; i++) { await idle(); { const R0 = r.LV.rooms[0]; H.x = R0.cx; H.y = R0.cy; } const u = r.CLS[cls].un.filter(u => u.btn)[i], es = mk(); H.face = 0; r.inp.mx = r.inp.my = 0; const h0 = es.map(e => e.hp); H.cd[u.k] = 0; r.useSkill(u.k); let st = 0;
         for (let t = 0; t < 30; t++) { await wait(100); st = Math.max(st, es.filter(e => e.stun > .3).length); if (cls === 'jaeger' && u.k === 'falle' && t === 3) es.forEach(e => { e.x = H.x + 10; e.y = H.y; }); }
         const hit = es.filter((e, j) => e.hp < h0[j]).length; out[roles[i]] = { k: u.k, hit, st }; }
       // Flucht
       await idle(); r.enemies.length = 0; const x0 = H.x, y0 = H.y; H.dashCd = 0; r.inp.mx = -1; r.inp.my = 0; r.doDash(); await wait(600); r.inp.mx = 0; out.flucht = Math.round(Math.hypot(H.x - x0, H.y - y0));
       // Drehen beim Angreifen: Gegner rechts, Stick nach links, Angriff gehalten
-      await idle(); r.enemies.length = 0; const e = r.spawnEnemy('skel', H.x + 70, H.y, 12, false); e.maxHp = e.hp = 1e9; e.dmg = 0; if (r.CLS[cls].w[0] === 'staff' || r.CLS[cls].w[0] === 'bow') { const e2 = r.spawnEnemy('skel', H.x - 200, H.y, 12, false); e2.maxHp = e2.hp = 1e9; e2.dmg = 0; } H.face = 0; r.inp.atk = true; await wait(500);
+      await idle(); r.enemies.length = 0; { const R0 = r.LV.rooms[0]; H.x = R0.cx; H.y = R0.cy; } const e = r.spawnEnemy('skel', H.x + 70, H.y, 12, false); e.maxHp = e.hp = 1e9; e.dmg = 0; if (r.CLS[cls].w[0] === 'staff' || r.CLS[cls].w[0] === 'bow') { const e2 = r.spawnEnemy('skel', H.x - 200, H.y, 12, false); e2.maxHp = e2.hp = 1e9; e2.dmg = 0; } H.face = 0; r.inp.atk = true; await wait(500);
       r.inp.mx = -1; r.inp.my = 0; await wait(500); out.face = +Math.abs(Math.cos(H.face) + 1).toFixed(2); r.inp.mx = 0; r.inp.atk = false; await wait(300);
       return out;
     }, cls);
