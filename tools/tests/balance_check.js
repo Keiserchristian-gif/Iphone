@@ -17,7 +17,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   const res = await p.evaluate(cls => {
     const r = window.__rm, H = r.H, rows = []; r.opt.r3d = false; r.prog.max = 99; r.chooseCls(cls);
     const gear = (L, rr) => { for (const slot of r.SLOTS) { const it = r.makeItem(L, 0, 0, slot); it.r = rr; it.plus = 0; it.aff = []; if (slot === 'waffe') it.type = r.CLS[cls].w[0]; H.bag.push(it); r.equip(it); } H.bag.length = 0; };
-    const mobs = () => r.enemies.filter(e => e.kind !== 'boss' && !e.elite && !e.dread && e.K.dmg > 0), avg = (a, f) => a.reduce((s, e) => s + f(e), 0) / a.length;
+    const mobs = () => r.enemies.filter(e => e.kind !== 'boss' && !e.elite && e.K.dmg > 0).map(e => e.dread ? Object.assign(Object.create(e), { maxHp: e.maxHp / 1.5 }) : e), avg = (a, f) => a.reduce((s, e) => s + f(e), 0) / a.length;
     let last = 0, n = 0;
     for (let i = 0; i < 60; i++) {
       r.opt.diff = 0; try { r.enterLevel(i); } catch (e) { break; } if (!r.LV || r.LV.i !== i) break; n++;
