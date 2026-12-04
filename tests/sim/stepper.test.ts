@@ -27,4 +27,25 @@ describe('Stepper', () => {
     expect(a).toBeGreaterThanOrEqual(0);
     expect(a).toBeLessThan(1);
   });
+  it('dt = 0 runs nothing', () => {
+    const { s, count } = mk();
+    expect(s.advance(0, idle)).toBe(0);
+    expect(count()).toBe(0);
+  });
+  it('negative dt keeps accumulated time', () => {
+    const { s, count } = mk();
+    s.advance(0.02, idle);
+    const a = s.advance(-1, idle);
+    expect(count()).toBe(0);
+    expect(a).toBeCloseTo(0.6, 5);
+  });
+  it('NaN dt does not poison the stepper', () => {
+    const { s, count } = mk();
+    const a = s.advance(NaN, idle);
+    expect(Number.isFinite(a)).toBe(true);
+    const b = s.advance(0.05, idle);
+    expect(count()).toBe(1);
+    expect(b).toBeGreaterThanOrEqual(0);
+    expect(b).toBeLessThan(1);
+  });
 });

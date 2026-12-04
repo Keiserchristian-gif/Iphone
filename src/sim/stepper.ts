@@ -8,6 +8,7 @@ export class Stepper {
 
   /** Returns interpolation alpha in [0, 1). */
   advance(dt: number, cmd: Command): number {
+    if (!(dt > 0)) dt = 0; // also covers NaN
     this.acc += dt;
     let n = 0;
     while (this.acc >= TICK - 1e-9 && n < this.maxSteps) {
