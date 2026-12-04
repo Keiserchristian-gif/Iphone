@@ -948,7 +948,9 @@ def make_animations(anim):
         hips={"rot": [("Z", 0)]},
         chest={"rot": [("X", 10), ("Z", 4)]},
         head={"rot": [("X", 12), ("Y", -14)]},
-        hand_ik__L=shield((0.40, -0.40, 0.95), (0.85, -0.45, 0.25)),
+        # after the topple (-90 deg about Y) standing x becomes height: the shield hand stays low and
+        # in front of the belly, the shield stands on its rim in the sand, face out, leaning on him
+        hand_ik__L=shield((0.08, -0.40, 0.92), (-0.20, -0.98, 0.0)),
         hand_ik__R=sword((-0.40, -0.40, 1.00), (-0.10, -0.95, 0.20)),
         foot_ik__L=foot(-0.08, -0.20, 0.10, yaw=4),
         foot_ik__R=foot(0.04, 0.10, 0.0, yaw=-10),
@@ -1027,6 +1029,9 @@ def render(path, view="back", samples=96, size=(900, 1100)):
         "back": ((0.45, 3.75, 2.55), (0.0, -0.1, 1.02), 50),      # like the game's follow camera
         "front": ((-1.9, -3.4, 1.7), (0.0, 0.0, 0.98), 50),
         "side": ((-4.0, 0.2, 1.4), (0.0, -0.1, 0.98), 50),
+        # the end of `death`: he lies along -x
+        "lying_back": ((-0.7, 3.6, 2.5), (-1.1, -0.1, 0.3), 50),
+        "lying_front": ((-1.9, -3.3, 1.6), (-1.1, -0.2, 0.3), 50),
     }
     pos, target, lens = views[view]
     cam.location = pos
