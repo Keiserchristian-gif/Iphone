@@ -30,7 +30,7 @@ export function testGrid(): NavGrid {
   return NavGrid.fromCells(GRID_ORIGIN, GRID_ORIGIN, GRID_CELL, n, n, cells);
 }
 
-export const idle = (o: Partial<Command> = {}): Command => ({ move: { x: 0, z: 0 }, cameraYaw: 0, ability: null, target: null, ...o });
+export const idle = (o: Partial<Command> = {}): Command => ({ move: { x: 0, z: 0 }, cameraYaw: 0, attack: false, ability: null, ...o });
 export const ticksFor = (s: number) => Math.ceil(s / TICK - 1e-6);
 
 /** Steps `ticks` times with `first` on the first tick and `rest` afterwards; returns all events with their time. */

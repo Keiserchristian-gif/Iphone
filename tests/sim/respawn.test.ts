@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { HERO_RADIUS, World } from '../../src/sim/world';
-import { TIME_EPS, dealDamage, newHeroState } from '../../src/sim/combat';
-import { ABILITIES, AUTO_ATTACK, RESPAWN_DELAY } from '../../src/data/guardian';
+import { dealDamage, newHeroState } from '../../src/sim/combat';
+import { ABILITIES, BASIC, HERO, RESPAWN_DELAY } from '../../src/data/demonHunter';
 import type { EncounterGroup } from '../../src/data/enemies';
 import { grottoEntrance } from '../../src/data/encounters/grottoEntrance';
-import type { AbilityId, Command, SimEvent } from '../../src/sim/types';
+import type { SimEvent } from '../../src/sim/types';
+import { botBrain, newBotMemory } from '../e2e/support/bot';
 import type { NavGrid, Vec2 } from '../../src/sim/navGrid';
 import { grottoGrid, idle, run, ticksFor } from './fixtures';
 
@@ -31,11 +32,11 @@ function reachable(nav: NavGrid, from: Vec2, to: Vec2, radius: number, reach = 1
 }
 
 describe('grotto entrance encounter', () => {
-  it('two crab groups and one thug group with the brief aggro radii', () => {
+  it('two crab groups and one thug group, pulled at 7 m', () => {
     expect(grottoEntrance.map((g) => [g.id, g.aggroRadius, g.members.map((m) => m.kind).join(',')])).toEqual([
-      ['beach_crabs_1', 9, 'crab,crab,crab'],
-      ['beach_crabs_2', 9, 'crab,crab,crab'],
-      ['camp_thugs', 8, 'thug,thug,thug'],
+      ['beach_crabs_1', 7, 'crab,crab,crab'],
+      ['beach_crabs_2', 7, 'crab,crab,crab'],
+      ['camp_thugs', 7, 'thug,thug,thug'],
     ]);
   });
 
@@ -50,7 +51,7 @@ describe('grotto entrance encounter', () => {
         expect(nav.canStand(p, m.def.radius), `${g.id} member fits`).toBe(true);
         // connected both ways: the member walks to HeroSpawn, the hero walks into melee range of the member
         expect(reachable(nav, p, hs, m.def.radius), `${g.id} member reaches HeroSpawn`).toBe(true);
-        expect(reachable(nav, hs, p, HERO_RADIUS, AUTO_ATTACK.range), `hero reaches ${g.id} member`).toBe(true);
+        expect(reachable(nav, hs, p, HERO_RADIUS, BASIC.reach + m.def.bodyRadius), `hero reaches ${g.id} member`).toBe(true);
         // nobody starts in combat
         expect(dist(hs, p)).toBeGreaterThan(g.def.aggroRadius);
       }
@@ -64,8 +65,7 @@ describe('grotto entrance encounter', () => {
     expect(Math.min(...toHero)).toBe(toHero[ids.indexOf('beach_crabs_1')]);
     const near = Math.min(...w.groups[0].members.map((m) => dist(hs, m.entity.pos)));
     expect(near).toBeGreaterThan(9);
-    // visible: ahead of the hero at the start (within 45° of the HeroSpawn facing; the third-person camera
-    // looks over the low boat between them)
+    // ahead of the hero at the start (within 45° of the HeroSpawn facing)
     for (const m of w.groups[0].members) {
       const p = m.entity.pos;
       const off = Math.atan2(p.x - hs.x, p.z - hs.z) - w.heroSpawn.yaw;
@@ -76,22 +76,23 @@ describe('grotto entrance encounter', () => {
 });
 
 describe('hero death and respawn', () => {
-  it('hero death resets enemies and clears target', () => {
+  it('hero death drops her hits and glaives, resets the enemies; the respawn brings 2 s of invulnerability', () => {
     const w = grottoWorld();
     const hs = w.heroSpawn;
     const thrown = w.groups[0].members[0].entity;
     // stir things up: pull the thugs, kill a crab of the second group, move the hero a bit
     w.pullGroup('camp_thugs');
-    run(w, ticksFor(1), idle({ move: { x: 0, z: 1 }, cameraYaw: -Math.PI / 2 })); // +x
+    run(w, ticksFor(1), idle({ move: { x: 1, z: 0 } })); // +x
     const victim = w.groups[1].members[0].entity;
     dealDamage(w, w.hero.id, victim.id, 1000);
     expect(victim.alive).toBe(false);
-    // a shield throw in flight towards a beach_crabs_1 crab
-    w.heroState.rage = 30;
+    // a glaive in flight towards a beach_crabs_1 crab, Dämonengestalt on
+    w.hero.pos = { x: thrown.pos.x - 8, z: thrown.pos.z };
     const all: Array<SimEvent & { t: number }> = [];
-    all.push(...run(w, ticksFor(0.35), idle({ ability: 'shield_throw', target: thrown.id })));
+    all.push(...run(w, ticksFor(0.3), idle({ ability: 'glaive', move: { x: 1, z: 0 } })));
     expect(w.projectiles).toHaveLength(1);
-    expect(w.heroState.target).toBe(thrown.id);
+    w.heroState.demonUntil = w.time + 5;
+    w.heroState.invulnUntil = 0;
     const stub = w.groups[2].members[0].entity;
     dealDamage(w, stub.id, w.hero.id, 10_000);
     expect(w.hero.alive).toBe(false);
@@ -103,16 +104,15 @@ describe('hero death and respawn', () => {
     expect(dying).toContainEqual(expect.objectContaining({ type: 'projectileEnd' }));
     expect(w.projectiles).toEqual([]);
     expect(w.pendingHits).toEqual([]);
+    expect(w.heroState.demonUntil).toBe(0);
     expect(w.hero.anim).toEqual({ clip: 'death', startedAt: deathT });
 
     // dead: commands are ignored
     const deadPos = { ...w.hero.pos };
-    const waiting = run(w, ticksFor(3) - 1, idle({ move: { x: 1, z: 0 }, ability: 'potion', target: thrown.id }));
+    const waiting = run(w, ticksFor(3) - 1, idle({ move: { x: 1, z: 0 }, ability: 'potion', attack: true }));
     all.push(...waiting);
     expect(count(waiting, 'respawn')).toBe(0);
-    expect(count(waiting, 'heroDeath')).toBe(0);
-    expect(count(waiting, 'ability')).toBe(0);
-    expect(count(waiting, 'heal')).toBe(0);
+    expect(count(waiting, 'ability') + count(waiting, 'swing') + count(waiting, 'heal')).toBe(0);
     expect(w.hero.pos).toEqual(deadPos);
     expect(w.heroState.potions).toBe(3);
 
@@ -125,8 +125,7 @@ describe('hero death and respawn', () => {
     expect(w.hero.yaw).toBe(hs.yaw);
     expect(w.hero.alive).toBe(true);
     expect(w.hero.hp).toBe(240);
-    expect(w.heroState).toEqual(newHeroState());
-    expect(w.heroState.target).toBeNull();
+    expect(w.heroState).toEqual({ ...newHeroState(), invulnUntil: w.time + HERO.respawnInvuln });
     expect(w.projectiles).toEqual([]);
     expect(w.pendingHits).toEqual([]);
     for (const e of w.enemies) {
@@ -135,40 +134,39 @@ describe('hero death and respawn', () => {
       expect(e.entity.hp).toBe(e.def.maxHp);
       expect(e.entity.alive).toBe(true);
       expect(e.state).toBe('idle');
+      expect(e.hitAt).toBeNull();
+      expect(e.kb).toEqual({ x: 0, z: 0 });
     }
     for (const g of w.groups) expect(g.aggroed).toBe(false);
-    // the dropped shield never hit
     expect(all.filter((e) => e.type === 'damage' && e.target === thrown.id)).toEqual([]);
-    // and nobody fights on after the reset
+    expect(dealDamage(w, stub.id, w.hero.id, 50)).toBe(0); // respawn invulnerability
     const after = run(w, ticksFor(3));
     expect(count(after, 'aggro') + count(after, 'damage')).toBe(0);
   });
 
-  it('a dead hero cannot press abilities, drink, roll or auto-attack; its pending hits are dropped', () => {
+  it('a dead hero cannot press, drink, dash or attack; its pending hits are dropped', () => {
     const w = grottoWorld([{ id: 'g', aggroRadius: 9, members: [{ kind: 'crab', spawn: 5 }] }]);
     const crab = w.enemies[0].entity;
     w.hero.pos = { x: crab.pos.x - 2, z: crab.pos.z };
-    w.heroState.rage = 100;
     w.hero.hp = 100;
-    run(w, 1, idle({ ability: 'shield_bash', target: crab.id }));
+    run(w, 1, idle({ attack: true, move: { x: 1, z: 0 } }));
     expect(w.pendingHits.length).toBeGreaterThan(0);
     dealDamage(w, crab.id, w.hero.id, 10_000);
     const hp = crab.hp;
     const ev: SimEvent[] = [];
-    for (const a of ['thunder_clap', 'potion', 'roll', 'shield_throw', 'shield_wall'] as AbilityId[]) ev.push(...run(w, 5, idle({ ability: a, target: crab.id })));
-    expect(ev.filter((e) => e.type === 'ability' || e.type === 'heal' || e.type === 'hint' || e.type === 'damage')).toEqual([]);
+    for (const a of ['whirl', 'potion', 'dash', 'glaive', 'demon'] as const) ev.push(...run(w, 5, idle({ ability: a, attack: true })));
+    expect(ev.filter((e) => ['ability', 'heal', 'hint', 'damage', 'swing'].includes(e.type))).toEqual([]);
     expect(w.pendingHits).toEqual([]);
     expect(crab.hp).toBe(hp);
     expect(w.heroState.potions).toBe(3);
-    expect(w.heroState.rollUntil).toBe(0);
+    expect(w.heroState.dashUntil).toBe(0);
   });
 
-  it('a press or tap held through the countdown does not fire on the respawn tick', () => {
+  it('a press held through the countdown does not fire on the respawn tick', () => {
     const w = grottoWorld([{ id: 'g', aggroRadius: 9, members: [{ kind: 'crab', spawn: 5 }] }]);
     const crab = w.enemies[0].entity;
     dealDamage(w, crab.id, w.hero.id, 10_000);
-    // mash Heiltrank (and keep tapping the crab) every tick until the hero is back
-    const mash = idle({ ability: 'potion', target: crab.id });
+    const mash = idle({ ability: 'dash', attack: true });
     const ev: Array<SimEvent & { t: number }> = [];
     let respawnTick: SimEvent[] | null = null;
     for (let i = 0; i < ticksFor(RESPAWN_DELAY + 1) && !respawnTick; i++) {
@@ -178,21 +176,17 @@ describe('hero death and respawn', () => {
     }
     expect(respawnTick).not.toBeNull();
     expect(w.hero.alive).toBe(true);
-    expect(ev.filter((e) => e.type === 'ability' || e.type === 'heal' || e.type === 'hint')).toEqual([]);
-    expect(w.heroState.potions).toBe(ABILITIES.potion.charges);
-    expect(w.heroState.cooldowns.potion).toBe(0);
-    expect(w.heroState.gcdUntil).toBe(0);
-    expect(w.heroState.target).toBeNull();
+    expect(ev.filter((e) => e.type === 'ability' || e.type === 'swing' || e.type === 'hint')).toEqual([]);
+    expect(w.heroState.cooldowns.dash).toBe(0);
     // from the next tick on, commands reach the fresh hero again
-    run(w, 1, idle({ target: crab.id }));
-    expect(w.heroState.target).toBe(crab.id);
+    const next = run(w, 1, idle({ ability: 'dash' }));
+    expect(count(next, 'ability')).toBe(1);
   });
 
   it('restart() resets everything like a respawn, also from a living hero', () => {
     const w = grottoWorld();
     w.pullGroup('beach_crabs_1');
-    run(w, ticksFor(4), idle({ move: { x: 0, z: 1 }, cameraYaw: -Math.PI / 2 }));
-    w.heroState.rage = 50;
+    run(w, ticksFor(4), idle({ move: { x: 1, z: 0 }, attack: true }));
     w.restart();
     expect(w.hero.pos).toEqual(w.heroSpawn.pos);
     expect(w.hero.hp).toBe(240);
@@ -245,57 +239,44 @@ describe('cleared', () => {
   });
 });
 
-/** Scripted hero: targets the nearest live enemy and walks to it, uses shield_bash and thunder_clap
- *  whenever ready and drinks a potion below 35 % HP. */
-function bot(w: World): Command {
-  const h = w.hero;
-  const hs = w.heroState;
-  let best: { id: number; d: number; pos: Vec2 } | null = null;
-  for (const e of w.enemies) {
-    if (!e.entity.alive) continue;
-    const d = dist(h.pos, e.entity.pos);
-    if (!best || d < best.d) best = { id: e.entity.id, d, pos: e.entity.pos };
-  }
-  if (!best) return idle();
-  const ready = (id: AbilityId) =>
-    w.time >= hs.cooldowns[id] - TIME_EPS && (!ABILITIES[id].gcd || w.time >= hs.gcdUntil - TIME_EPS) && hs.rage >= ABILITIES[id].rage;
-  const closeEnough = 2.0;
-  let move = { x: 0, z: 0 };
-  if (best.d > closeEnough) {
-    const dx = (best.pos.x - h.pos.x) / best.d, dz = (best.pos.z - h.pos.z) / best.d;
-    move = { x: dx, z: -dz }; // cameraYaw 0: stick (x, z) -> world (x, -z)
-  }
-  const anyInClap = w.enemies.some((e) => e.entity.alive && dist(h.pos, e.entity.pos) <= ABILITIES.thunder_clap.range);
-  let ability: AbilityId | null = null;
-  if (h.hp < 0.35 * h.maxHp && hs.potions > 0 && ready('potion')) ability = 'potion';
-  else if (ready('shield_bash') && best.d <= ABILITIES.shield_bash.range) ability = 'shield_bash';
-  else if (ready('thunder_clap') && anyInClap) ability = 'thunder_clap';
-  return { move, cameraYaw: 0, ability, target: best.id };
-}
-
-/** Runs the bot until `cleared`, `heroDeath` or `limit` seconds; returns which happened first and when. */
-function fight(w: World, limit = 120): { outcome: 'cleared' | 'heroDeath' | 'timeout'; t: number; potions: number } {
-  const t0 = w.time;
+/** Runs the play-through bot (tests/e2e/support/bot.ts) until `cleared` or `limit` seconds. */
+function fight(w: World, limit = 240): { clearedAt: number | null; deaths: number; minHp: number } {
+  const mem = newBotMemory();
+  let deaths = 0, minHp = w.hero.hp;
   for (let i = 0; i < ticksFor(limit); i++) {
-    w.step(bot(w));
-    for (const e of w.events) if (e.type === 'cleared' || e.type === 'heroDeath') return { outcome: e.type, t: w.time - t0, potions: w.heroState.potions };
+    w.step(botBrain(w, mem));
+    minHp = Math.min(minHp, w.hero.hp);
+    for (const e of w.events) {
+      if (e.type === 'heroDeath') deaths++;
+      if (e.type === 'cleared') return { clearedAt: w.time, deaths, minHp };
+    }
   }
-  return { outcome: 'timeout', t: limit, potions: w.heroState.potions };
+  return { clearedAt: null, deaths, minHp };
 }
 
-describe('balance smoke test', () => {
-  it('the scripted hero clears beach_crabs_1 alone without dying', () => {
-    const w = grottoWorld([grottoEntrance[0]], 1);
+describe('balance: the play-through bot on the sim', () => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])('seed %i: clears all three groups within 240 s with at most one death', (seed) => {
+    const w = grottoWorld(grottoEntrance, seed);
     const r = fight(w);
-    expect(r.outcome).toBe('cleared');
-    expect(w.hero.alive).toBe(true);
+    expect(r.clearedAt, JSON.stringify(r)).not.toBeNull();
+    expect(r.clearedAt!).toBeLessThanOrEqual(240);
+    expect(r.deaths).toBeLessThanOrEqual(1);
   });
 
-  it('the scripted hero dies against all three groups pulled at once within 120 s', () => {
-    const w = grottoWorld(grottoEntrance, 1);
-    for (const g of grottoEntrance) w.pullGroup(g.id);
-    const r = fight(w);
-    expect(r.outcome).toBe('heroDeath');
-    expect(r.t).toBeLessThanOrEqual(120);
+  it('the enemies are a threat: a hero who never fights back falls to beach_crabs_1 after 10-15 hits', () => {
+    const w = grottoWorld([grottoEntrance[0]], 1);
+    w.pullGroup('beach_crabs_1');
+    let hits = 0, died = false;
+    for (let i = 0; i < ticksFor(60) && !died; i++) {
+      w.step(idle());
+      for (const e of w.events) {
+        if (e.type === 'damage' && e.target === w.hero.id && e.amount > 0) hits++;
+        if (e.type === 'heroDeath') died = true;
+      }
+    }
+    expect(died).toBe(true);
+    expect(hits).toBeGreaterThanOrEqual(10);
+    expect(hits).toBeLessThanOrEqual(15);
+    expect(ABILITIES.potion.charges).toBe(3);
   });
 });

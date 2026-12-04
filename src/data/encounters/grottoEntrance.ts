@@ -16,25 +16,25 @@
  * body next to them). Group centroids (members as placed): crabs_1-crabs_2 10.6 m, crabs_2-thugs 10.6 m,
  * crabs_1-thugs 10.06 m. Spawns 6 and 8 sit next to spawn 5 but would pull beach_crabs_1 to within 10 m of
  * the thugs, so the crabs share spawn 5.
- * camp_thugs pull at 8 m (R13), below the 10 m gap to beach_crabs_1, so fighting the crabs near their
- * spawn does not drag the thugs in.
+ * Action combat (2026-12-04): every group pulls at 7 m (Runenmark's sight radius), so the hero starts out of
+ * combat with room to look around, and a fight near one group does not drag in the next (>= 10 m apart).
  */
 import type { EncounterGroup } from '../enemies';
 
 export const grottoEntrance: EncounterGroup[] = [
   {
     id: 'beach_crabs_1',
-    aggroRadius: 9,
+    aggroRadius: 7,
     members: [{ kind: 'crab', spawn: 5 }, { kind: 'crab', spawn: 5 }, { kind: 'crab', spawn: 5 }],
   },
   {
     id: 'beach_crabs_2',
-    aggroRadius: 9,
+    aggroRadius: 7,
     members: [{ kind: 'crab', spawn: 10 }, { kind: 'crab', spawn: 10 }, { kind: 'crab', spawn: 10 }],
   },
   {
     id: 'camp_thugs',
-    aggroRadius: 8,
+    aggroRadius: 7,
     members: [{ kind: 'thug', spawn: 14 }, { kind: 'thug', spawn: 14 }, { kind: 'thug', spawn: 14 }],
   },
 ];

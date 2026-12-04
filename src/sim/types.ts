@@ -4,7 +4,8 @@ import type { Vec2 } from './navGrid';
 export const TICK = 1 / 30;
 
 export type EntityId = number;
-export type AbilityId = 'shield_bash' | 'thunder_clap' | 'shield_throw' | 'shield_wall' | 'roll' | 'potion';
+/** The Dämonenjägerin's buttons besides the held basic attack. */
+export type AbilityId = 'dash' | 'whirl' | 'glaive' | 'demon' | 'potion';
 export type AnimState = { clip: string; startedAt: number /* sim seconds */ };
 
 export interface Entity {
@@ -15,7 +16,10 @@ export interface Entity {
   /** Facing direction is (sin yaw, cos yaw) in (x, z). */
   yaw: number;
   prevYaw: number;
+  /** Nav radius (m). */
   radius: number;
+  /** Drawn body radius (m): hero hits reach this much further for it. */
+  body: number;
   hp: number;
   maxHp: number;
   alive: boolean;
@@ -23,20 +27,30 @@ export interface Entity {
 }
 
 export interface Command {
-  /** Camera-relative stick, length <= 1. move.z = 1 is "up" (away from the camera), move.x = 1 is right. */
+  /** Screen-relative stick, length <= 1. move.z = 1 is "up" (away from the camera), move.x = 1 is right. */
   move: Vec2;
-  /** Camera yaw: 0 puts the camera on +z looking towards -z; pi/2 looks towards -x. */
+  /** Camera yaw: 0 puts the camera on +z looking towards -z; pi/2 looks towards -x. Fixed in the game. */
   cameraYaw: number;
+  /** The basic attack is held (button, right half of the screen, Space / J). */
+  attack: boolean;
   ability: AbilityId | null;
-  target: EntityId | null | 'clear';
 }
 
+/** What dealt a hit (for effects and numbers). */
+export type HitKind = 'basic' | 'dash' | 'whirl' | 'glaive' | 'slam' | 'aura' | 'enemy';
+
 export type SimEvent =
-  | { type: 'damage'; source: EntityId; target: EntityId; amount: number; blocked: boolean; crit: false }
+  | { type: 'damage'; source: EntityId; target: EntityId; amount: number; crit: boolean; kind: HitKind }
   | { type: 'heal'; target: EntityId; amount: number }
-  | { type: 'ability'; ability: AbilityId; target: EntityId | null }
-  | { type: 'projectile'; id: number; from: Vec2; to: EntityId; speed: number }
+  | { type: 'ability'; ability: AbilityId }
+  /** A basic swing started: combo step 0..2, facing yaw of the swing, the auto-aimed enemy or null. */
+  | { type: 'swing'; combo: number; yaw: number; target: EntityId | null }
+  /** A swing's hit resolved and hit `count` enemies (0 = a miss). */
+  | { type: 'swingHit'; count: number }
+  | { type: 'projectile'; id: number; from: Vec2 }
   | { type: 'projectileEnd'; id: number }
+  /** An enemy wind-up was cancelled by a hero hit. */
+  | { type: 'interrupt'; entity: EntityId }
   | { type: 'hint'; text: string }
   | { type: 'death'; entity: EntityId }
   | { type: 'aggro'; group: string }
@@ -44,33 +58,65 @@ export type SimEvent =
   | { type: 'respawn' }
   | { type: 'cleared' };
 
-/** The Wächter's combat state (World.heroState). Times are sim seconds; `cooldowns[id]` and the
- *  `...Until` fields are the time the thing ends (0 = ready / inactive). */
+/** The hero's combat state (World.heroState). Times are sim seconds; `cooldowns[id]` and the `...Until`
+ *  fields are the time the thing ends (0 = ready / inactive). */
 export interface HeroState {
-  rage: number /* 0..100, fractional (UI floors) */;
-  gcdUntil: number;
   cooldowns: Record<AbilityId, number>;
   potions: number;
-  target: EntityId | null;
-  shieldWallUntil: number;
-  rollUntil: number;
+  /** Earliest start of the next basic swing. */
+  nextSwingAt: number;
+  /** Start of the last basic swing (-Infinity: none yet) and its combo step 0..2. */
+  lastSwingAt: number;
+  combo: number;
+  /** Damage cannot reach the hero before this. */
+  invulnUntil: number;
+  dashUntil: number;
+  /** The dash's start, direction (unit) and the enemies it has hit. */
+  dashFrom: Vec2;
+  dashDir: Vec2;
+  dashStartedAt: number;
+  dashHit: EntityId[];
+  whirlUntil: number;
+  whirlStartedAt: number;
+  /** Whirl hits already dealt this spin. */
+  whirlHits: number;
+  /** Rooted while the leap of Dämonengestalt plays. */
+  castUntil: number;
+  demonUntil: number;
+  /** Next aura tick of Dämonengestalt. */
+  auraAt: number;
+  /** Ausgewichen: the next hit is a crit. */
+  nextCrit: boolean;
+  /** A press waiting for the current action to end, and until when it waits. */
+  buffered: AbilityId | null;
+  bufferedUntil: number;
+  /** Last time the hero dealt or took damage (out-of-combat regeneration). */
   lastCombatAt: number;
+  /** Fractional HP regenerated but not yet added. */
+  regenPool: number;
 }
 
-/** A shield throw in flight; homes on `target`. */
+/** A thrown glaive: flies at its current target (or `dest` when it found none), bounces on. */
 export interface Projectile {
   id: number;
   source: EntityId;
-  target: EntityId;
   pos: Vec2;
+  /** Enemy it flies at, or null: it flies to `dest` and ends there. */
+  target: EntityId | null;
+  dest: Vec2;
   speed: number;
   damage: number;
+  /** Enemies hit so far, in order. */
+  hit: EntityId[];
 }
 
-/** A hero hit waiting for its animation's impact time (auto-attack swing or ability). */
+/** A hero hit waiting for its animation's impact time. */
 export interface PendingHit {
   at: number;
-  kind: 'attack' | 'shield_bash' | 'thunder_clap' | 'shield_throw';
-  /** Single-target hits; null for thunder_clap. */
+  kind: 'basic' | 'glaive' | 'slam';
+  /** Facing of the swing (basic). */
+  yaw: number;
+  /** Aim direction (glaive) and the auto-aimed enemy, if any. */
+  dir: Vec2;
   target: EntityId | null;
 }

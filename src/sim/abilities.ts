@@ -1,16 +1,17 @@
-import { ABILITIES, GUARDIAN, HINTS } from '../data/guardian';
+import { ABILITIES, HINTS, PRESS_BUFFER } from '../data/demonHunter';
+import { yawOf } from './angles';
+import { TIME_EPS, facing, heal, hitEnemy, isCasting, isDashing, isWhirling, rollBasic } from './combat';
 import type { Vec2 } from './navGrid';
-import { TIME_EPS, heal } from './combat';
-import { enemiesInRange, selectTarget } from './targeting';
-import { TICK, type AbilityId, type Command, type EntityId } from './types';
+import { autoAim, enemiesNear } from './targeting';
+import { type AbilityId, type Command } from './types';
 import type { World } from './world';
 
 /** Below this stick length the stick counts as released. */
 const STICK_DEADZONE = 1e-6;
 
-/** Camera-relative stick -> world direction (x, z), with the stick length clamped to 1.
+/** Screen-relative stick -> world direction (x, z), with the stick length clamped to 1.
  *  Camera at yaw t sits at (sin t, cos t) looking towards (-sin t, -cos t); right = (cos t, -sin t).
- *  Stick up (z = 1) -> forward; yaw 0 -> -z, yaw pi/2 -> -x. */
+ *  Stick up (z = 1) -> away from the camera; yaw 0 -> -z, yaw pi/2 -> -x. */
 export function stickToWorld(move: Vec2, cameraYaw: number): { dir: Vec2; len: number } {
   let sx = move.x, sz = move.z;
   const len = Math.hypot(sx, sz);
@@ -20,84 +21,146 @@ export function stickToWorld(move: Vec2, cameraYaw: number): { dir: Vec2; len: n
   return { dir: { x: sx * c - sz * s, z: -sx * s - sz * c }, len: Math.min(len, 1) };
 }
 
+/** The stick as a unit world direction, or null when it is released. */
+export function stickDirection(cmd: Command): Vec2 | null {
+  const { dir, len } = stickToWorld(cmd.move, cmd.cameraYaw);
+  if (len === 0) return null;
+  const l = Math.hypot(dir.x, dir.z);
+  return { x: dir.x / l, z: dir.z / l };
+}
+
 function hint(world: World, text: string): void {
   world.events.push({ type: 'hint', text });
 }
 
+/** Another action is running that `id` has to wait for. The potion never waits; the dash only for itself
+ *  and the leap (it cuts a whirl short). */
+function blocked(world: World, id: AbilityId): boolean {
+  if (id === 'potion') return false;
+  if (isDashing(world) || isCasting(world)) return true;
+  return id !== 'dash' && isWhirling(world);
+}
+
 /**
- * A press of `id` by the hero. Readiness (charges, cooldown, GCD), Wut and target are checked first;
- * when any check fails a hint is emitted and nothing is spent. Otherwise Wut, cooldown and GCD are
- * spent now, the hero animation starts, and hits land at the clip's impact time (resolvePendingHits).
+ * A press of `id`. No resource and no global cooldown: only the ability's own cooldown and, for a moment, a
+ * running action stand in the way. A press during an action is kept for PRESS_BUFFER s and fires as soon as
+ * the action ends; a press on cooldown does nothing (the button shows the sweep). Skills never need a
+ * target: they aim at the nearest enemy along the stick or facing, or fire along it.
  */
 export function pressAbility(world: World, id: AbilityId, cmd: Command): void {
   const h = world.hero;
   if (!h.alive) return;
   const hs = world.heroState;
-  const def = ABILITIES[id];
   const now = world.time;
-
-  if (id === 'potion' && hs.potions <= 0) return hint(world, HINTS.noPotions);
-  if (now < hs.cooldowns[id] - TIME_EPS || (def.gcd && now < hs.gcdUntil - TIME_EPS)) return hint(world, HINTS.notReady);
-  if (hs.rage < def.rage) return hint(world, HINTS.noRage);
-  if (id === 'potion' && h.hp >= h.maxHp) return hint(world, HINTS.fullHealth);
-
-  // Target: single-target abilities hit `target`; thunder clap needs any enemy in its radius.
-  let target: EntityId | null = null;
-  let autoTarget: EntityId | null = null;
-  if (id === 'shield_bash' || id === 'shield_throw') {
-    target = selectTarget(world, ABILITIES[id].range);
-    if (target === null) return hint(world, HINTS.noTarget);
-    autoTarget = target;
-  } else if (id === 'thunder_clap') {
-    const r = ABILITIES.thunder_clap.range;
-    if (enemiesInRange(world, r).length === 0) return hint(world, HINTS.noTarget);
-    autoTarget = selectTarget(world, r);
+  if (now < hs.cooldowns[id] - TIME_EPS) return;
+  if (id === 'potion') {
+    if (hs.potions <= 0) return hint(world, HINTS.noPotions);
+    if (h.hp >= h.maxHp) return hint(world, HINTS.fullHealth);
   }
+  if (blocked(world, id)) {
+    hs.buffered = id;
+    hs.bufferedUntil = now + PRESS_BUFFER;
+    return;
+  }
+  if (hs.buffered === id) hs.buffered = null;
 
-  hs.rage -= def.rage;
-  hs.cooldowns[id] = now + def.cooldown;
-  if (def.gcd) hs.gcdUntil = now + GUARDIAN.gcd;
-  // An ability used without a target picks one; that also starts auto-attack.
-  if (hs.target === null && autoTarget !== null) hs.target = autoTarget;
-  h.anim = { clip: def.clip, startedAt: now };
-  world.events.push({ type: 'ability', ability: id, target });
+  hs.cooldowns[id] = now + ABILITIES[id].cooldown;
+  world.events.push({ type: 'ability', ability: id });
+  const stick = stickDirection(cmd);
+  const aim = stick ?? facing(h.yaw);
+  if (id !== 'potion') h.anim = { clip: ABILITIES[id].clip, startedAt: now };
 
   switch (id) {
-    case 'shield_bash':
-    case 'shield_throw':
-      world.faceTarget = target;
-      world.pendingHits.push({ at: now + ABILITIES[id].impact, kind: id, target });
-      break;
-    case 'thunder_clap':
-      world.pendingHits.push({ at: now + ABILITIES.thunder_clap.impact, kind: id, target: null });
-      break;
-    case 'shield_wall':
-      hs.shieldWallUntil = now + ABILITIES.shield_wall.duration;
-      break;
-    case 'roll': {
-      const stick = stickToWorld(cmd.move, cmd.cameraYaw);
-      const len = Math.hypot(stick.dir.x, stick.dir.z);
-      world.rollDir = len > 0
-        ? { x: stick.dir.x / len, z: stick.dir.z / len }
-        : { x: Math.sin(h.yaw), z: Math.cos(h.yaw) };
-      h.yaw = Math.atan2(world.rollDir.x, world.rollDir.z);
-      hs.rollUntil = now + ABILITIES.roll.duration;
-      break;
+    case 'dash': {
+      const d = ABILITIES.dash;
+      let dir = stick;
+      if (!dir) {
+        const t = autoAim(world, h.pos, aim, d.autoAimRange, Math.PI, true);
+        const dx = t ? t.pos.x - h.pos.x : 0, dz = t ? t.pos.z - h.pos.z : 0;
+        const l = Math.hypot(dx, dz);
+        dir = l > 1e-6 ? { x: dx / l, z: dz / l } : aim;
+      }
+      // Ausgewichen: an enemy blow about to land nearby
+      const close = world.enemies.some((e) => e.entity.alive && e.hitAt !== null && e.hitAt - now < d.perfectWindow + TIME_EPS
+        && Math.hypot(e.entity.pos.x - h.pos.x, e.entity.pos.z - h.pos.z) <= d.perfectRadius);
+      if (close) {
+        hs.nextCrit = true;
+        hint(world, HINTS.perfectDodge);
+      }
+      hs.whirlUntil = 0; // the dash cuts a whirl short
+      world.pendingHits = world.pendingHits.filter((p) => p.kind !== 'basic');
+      hs.dashFrom = { x: h.pos.x, z: h.pos.z };
+      hs.dashDir = dir;
+      hs.dashStartedAt = now;
+      hs.dashUntil = now + d.duration;
+      hs.dashHit = [];
+      hs.invulnUntil = Math.max(hs.invulnUntil, now + d.invuln);
+      h.yaw = yawOf(dir.x, dir.z);
+      return;
+    }
+    case 'whirl':
+      hs.whirlStartedAt = now;
+      hs.whirlUntil = now + ABILITIES.whirl.duration;
+      hs.whirlHits = 0;
+      return;
+    case 'glaive': {
+      const g = ABILITIES.glaive;
+      const t = autoAim(world, h.pos, aim, g.range, Math.PI / 3, stick === null);
+      const dir = t ? (() => {
+        const dx = t.pos.x - h.pos.x, dz = t.pos.z - h.pos.z, l = Math.hypot(dx, dz);
+        return l > 1e-6 ? { x: dx / l, z: dz / l } : aim;
+      })() : aim;
+      h.yaw = yawOf(dir.x, dir.z);
+      world.pendingHits.push({ at: now + g.release, kind: 'glaive', yaw: h.yaw, dir, target: t?.id ?? null });
+      hs.nextSwingAt = Math.max(hs.nextSwingAt, now + g.release + 0.05);
+      return;
+    }
+    case 'demon': {
+      const d = ABILITIES.demon;
+      hs.demonUntil = now + d.duration;
+      hs.auraAt = now + d.cast;
+      hs.castUntil = now + d.cast;
+      hs.invulnUntil = Math.max(hs.invulnUntil, now + d.cast);
+      world.pendingHits.push({ at: now + d.impact, kind: 'slam', yaw: h.yaw, dir: aim, target: null });
+      heal(world, h, h.maxHp * d.heal);
+      return;
     }
     case 'potion':
       hs.potions -= 1;
       heal(world, h, h.maxHp * ABILITIES.potion.healFraction);
-      break;
+      if (h.anim.clip.startsWith('attack') || h.anim.clip === 'idle' || h.anim.clip === 'hit') h.anim = { clip: ABILITIES.potion.clip, startedAt: now };
+      return;
   }
 }
 
-export function isRolling(world: World): boolean {
-  return world.time < world.heroState.rollUntil - TIME_EPS;
+/** Fires a buffered press once its action has ended (or drops it once it has waited too long). */
+export function pressBuffered(world: World, cmd: Command): void {
+  const hs = world.heroState;
+  if (hs.buffered === null) return;
+  if (world.time > hs.bufferedUntil + TIME_EPS) { hs.buffered = null; return; }
+  if (blocked(world, hs.buffered)) return;
+  const id = hs.buffered;
+  hs.buffered = null;
+  pressAbility(world, id, cmd);
 }
 
-/** One tick of the dodge roll: `distance` over `duration` along world.rollDir, clamped by the NavGrid. */
-export function rollStep(world: World): void {
+const smoothstep = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+/** One tick of Schattensprung: the glide eases along the dash direction, clamped by the nav grid (so it slides
+ *  along rock and never ends in it); every enemy near the path is hit once. */
+export function dashStep(world: World): void {
   const h = world.hero;
-  const step = (ABILITIES.roll.distance / ABILITIES.roll.duration) * TICK;
-  h.pos = world.nav.clampMove(h.pos, { x: h.pos.x + world.rollDir.x * step, z: h.pos.z + world.rollDir.z * step }, h.radius);
+  const hs = world.heroState;
+  const d = ABILITIES.dash;
+  const s = smoothstep((world.time - hs.dashStartedAt) / d.duration) * d.distance;
+  const want = { x: hs.dashFrom.x + hs.dashDir.x * s, z: hs.dashFrom.z + hs.dashDir.z * s };
+  // only the remaining stretch along the dash: sliding along a wall must not pull the hero back
+  const along = (want.x - h.pos.x) * hs.dashDir.x + (want.z - h.pos.z) * hs.dashDir.z;
+  if (along > 0) h.pos = world.nav.clampMove(h.pos, { x: h.pos.x + hs.dashDir.x * along, z: h.pos.z + hs.dashDir.z * along }, h.radius);
+  for (const e of enemiesNear(world, h.pos, d.hitRadius)) {
+    if (hs.dashHit.includes(e.id)) continue;
+    hs.dashHit.push(e.id);
+    hitEnemy(world, e, rollBasic(world) * d.damageFactor, { kind: 'dash', knockback: d.knockback });
+  }
 }
+

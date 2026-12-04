@@ -4,37 +4,37 @@ import { TICK, type Command } from '../../src/sim/types';
 import { mulberry32 } from '../../src/sim/rng';
 import { testGrid } from './fixtures';
 
-const cmd = (x: number, z: number, cameraYaw = 0): Command => ({ move: { x, z }, cameraYaw, ability: null, target: null });
+const cmd = (x: number, z: number, cameraYaw = 0): Command => ({ move: { x, z }, cameraYaw, attack: false, ability: null });
 const mk = () => new World(testGrid(), 1, { pos: { x: -6, z: 6 }, yaw: 0 });
 
 describe('hero movement', () => {
-  it('full stick up, cameraYaw 0 moves 4.5 m towards -z in 30 ticks', () => {
+  it('full stick up, cameraYaw 0 moves 5.3 m towards -z in 30 ticks', () => {
     const w = mk();
     for (let i = 0; i < 30; i++) w.step(cmd(0, 1));
-    expect(w.hero.pos.z).toBeCloseTo(6 - 4.5, 1);
+    expect(w.hero.pos.z).toBeCloseTo(6 - 5.3, 1);
     expect(Math.abs(w.hero.pos.x + 6)).toBeLessThan(0.05);
   });
   it('cameraYaw pi/2 moves towards -x', () => {
     const w = new World(testGrid(), 1, { pos: { x: -2, z: 6 }, yaw: 0 });
     for (let i = 0; i < 30; i++) w.step(cmd(0, 1, Math.PI / 2));
-    expect(w.hero.pos.x).toBeCloseTo(-2 - 4.5, 1);
+    expect(w.hero.pos.x).toBeCloseTo(-2 - 5.3, 1);
     expect(Math.abs(w.hero.pos.z - 6)).toBeLessThan(0.05);
   });
-  it('a non-finite cameraYaw counts as 0 (moving, rolling and ability presses keep the hero finite)', () => {
+  it('a non-finite cameraYaw counts as 0 (moving, dashing and ability presses keep the hero finite)', () => {
     for (const bad of [NaN, Infinity, -Infinity]) {
       const w = mk();
       for (let i = 0; i < 30; i++) w.step(cmd(0, 1, bad));
-      expect(w.hero.pos.z).toBeCloseTo(6 - 4.5, 1);
+      expect(w.hero.pos.z).toBeCloseTo(6 - 5.3, 1);
       expect(Math.abs(w.hero.pos.x + 6)).toBeLessThan(0.05);
-      w.step({ ...cmd(0, 1, bad), ability: 'roll' });
+      w.step({ ...cmd(0, 1, bad), ability: 'dash' });
       for (let i = 0; i < 20; i++) w.step(cmd(0, 1, bad));
       expect(Number.isFinite(w.hero.pos.x) && Number.isFinite(w.hero.pos.z) && Number.isFinite(w.hero.yaw)).toBe(true);
     }
   });
-  it('half stick moves 2.25 m', () => {
+  it('half stick moves 2.65 m', () => {
     const w = mk();
     for (let i = 0; i < 30; i++) w.step(cmd(0, 0.5));
-    expect(w.hero.pos.z).toBeCloseTo(6 - 2.25, 1);
+    expect(w.hero.pos.z).toBeCloseTo(6 - 2.65, 1);
   });
   it('records prev state and clears events each step', () => {
     const w = mk();
@@ -44,12 +44,15 @@ describe('hero movement', () => {
     expect(w.hero.prevPos).toEqual({ x: -6, z: 6 });
     expect(w.time).toBeCloseTo(TICK);
   });
-  it('turns towards movement at limited rate', () => {
+  it('turns towards movement with exponential smoothing at 16/s (a 180° turn is 90 % done in ~0.14 s)', () => {
     const w = mk();
-    w.step(cmd(1, 0)); // right, wants yaw pi/2... facing +x
-    expect(w.hero.yaw).toBeCloseTo(12 * TICK, 5);
+    w.step(cmd(1, 0)); // right: wants yaw pi/2 (facing +x)
+    expect(w.hero.yaw).toBeCloseTo((Math.PI / 2) * (1 - Math.exp(-16 * TICK)), 5);
     for (let i = 0; i < 30; i++) w.step(cmd(1, 0));
     expect(w.hero.yaw).toBeCloseTo(Math.PI / 2, 3);
+    const back = new World(testGrid(), 1, { pos: { x: -6, z: 6 }, yaw: 0.01 });
+    for (let i = 0; i < 5; i++) back.step(cmd(0, 1)); // wants yaw pi (towards -z)
+    expect(Math.abs(Math.abs(back.hero.yaw) - Math.PI)).toBeLessThan(0.1 * Math.PI + 0.02);
   });
   it('addEntity assigns fresh ids', () => {
     const w = mk();

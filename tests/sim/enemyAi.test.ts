@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { World } from '../../src/sim/world';
 import { dealDamage } from '../../src/sim/combat';
+import { inTelegraph, knockEnemy } from '../../src/sim/enemyAi';
 import { ENEMIES, ENEMY_AI, type EncounterGroup, type EnemyKind } from '../../src/data/enemies';
 import { grottoEntrance } from '../../src/data/encounters/grottoEntrance';
 import { TICK, type SimEvent } from '../../src/sim/types';
@@ -24,13 +25,17 @@ const aggros = (ev: SimEvent[]) => ev.filter((e) => e.type === 'aggro').map((e) 
 describe('enemy definitions', () => {
   it('crab and thug use the brief values and carry German names', () => {
     expect(ENEMIES.crab).toEqual({
-      kind: 'crab', name: 'Krabbenwesen', maxHp: 60, speed: 3.2, radius: 0.5, bodyRadius: 1.0,
-      attack: { min: 6, max: 9, interval: 1.6, range: 2.2, impact: 0.35 },
+      kind: 'crab', name: 'Krabbenwesen', maxHp: 60, speed: 2.2, radius: 0.5, bodyRadius: 1.0,
+      attack: { min: 16, max: 22, range: 2.0, reach: 2.6, arc: 2.0, windup: 0.66, active: 0.2, recovery: 1.0 },
+      interruptChance: 0.4, knockbackTaken: 1,
     });
     expect(ENEMIES.thug).toEqual({
-      kind: 'thug', name: 'Schmuggler-Schläger', maxHp: 110, speed: 3.6, radius: 0.4, bodyRadius: 0.45,
-      attack: { min: 10, max: 14, interval: 2.2, range: 2.2, impact: 0.35 },
+      kind: 'thug', name: 'Schmuggler-Schläger', maxHp: 110, speed: 2.5, radius: 0.4, bodyRadius: 0.45,
+      attack: { min: 22, max: 28, range: 1.5, reach: 2.1, arc: 2.0, windup: 0.66, active: 0.2, recovery: 1.0 },
+      interruptChance: 0.15, knockbackTaken: 0.5,
     });
+    // melee enemies move at 40-50 % of the hero's 5.3 m/s: she can always reposition
+    for (const k of ['crab', 'thug'] as const) expect(ENEMIES[k].speed / 5.3).toBeLessThan(0.5);
   });
 
   it('spawnEncounter creates full-HP idle enemies at their spawns', () => {
@@ -113,13 +118,12 @@ describe('group pull', () => {
     expect(aggros(run(w, ticksFor(2)))).toEqual([]); // once
   });
 
-  it('damaging one member at 20 m (shield throw) pulls its whole group but not another group', () => {
+  it('damaging one member at 15 m pulls its whole group but not another group', () => {
     const spawns = [{ x: -8, z: 7 }, { x: -7, z: 7.5 }, { x: -9, z: 7.5 }, { x: 8, z: -8 }, { x: 8, z: -6.5 }, { x: 7.5, z: -9 }];
     const w = setup({ x: -8, z: -8 }, [group('a', 'crab', [0, 1, 2]), group('b', 'crab', [3, 4, 5])], spawns);
     const target = w.enemies[0].entity;
-    w.heroState.rage = 10;
-    const ev = run(w, ticksFor(2), idle({ ability: 'shield_throw', target: target.id }));
-    expect(ev).toContainEqual(expect.objectContaining({ type: 'damage', source: w.hero.id, target: target.id, amount: 20 }));
+    dealDamage(w, w.hero.id, target.id, 20);
+    const ev = run(w, ticksFor(2));
     expect(aggros(ev)).toEqual(['a']);
     for (const e of w.enemies.slice(0, 3)) expect(e.state).not.toBe('idle');
     for (const e of w.enemies.slice(3)) {
@@ -139,39 +143,75 @@ describe('group pull', () => {
 });
 
 describe('enemy attacks', () => {
-  it('a crab in range swings every 1.6 s with damage 6..9 applied 0.35 s after the swing', () => {
+  it('a crab in range winds up for 0.66 s (facing locked), hits, then rests: one blow every ~1.86 s', () => {
     const w = setup({ x: -6, z: 6 }, [group('a', 'crab', [0])], [{ x: -6, z: 7.5 }]);
-    const crab = w.enemies[0].entity;
-    const swings: number[] = [];
+    w.rng = () => 0.5;
+    const crab = w.enemies[0];
+    const windups: number[] = [];
     const hits: Array<Extract<SimEvent, { type: 'damage' }> & { t: number }> = [];
-    let hp = w.hero.hp;
     for (let i = 0; i < ticksFor(6); i++) {
       w.step(idle());
-      if (crab.anim.clip === 'attack' && crab.anim.startedAt === w.time) swings.push(w.time);
+      if (crab.windupAt === w.time) windups.push(w.time);
+      if (crab.hitAt !== null) expect(crab.entity.yaw).toBe(crab.attackYaw);
       for (const e of w.events) if (e.type === 'damage' && e.target === w.hero.id) hits.push({ ...e, t: w.time });
     }
-    expect(swings.length).toBe(4); // ~0, 1.6, 3.2, 4.8
-    for (let i = 1; i < swings.length; i++) expect(swings[i] - swings[i - 1]).toBeCloseTo(1.6, 5);
-    expect(hits).toHaveLength(4);
+    expect(windups.length).toBe(4); // ~0, 1.87, 3.73, 5.6
+    for (let i = 1; i < windups.length; i++) expect(windups[i] - windups[i - 1]).toBeCloseTo(0.66 + 0.2 + 1.0, 1);
+    expect(hits).toHaveLength(windups.length - (windups[windups.length - 1] + 0.66 > w.time ? 1 : 0));
     for (let i = 0; i < hits.length; i++) {
-      const h = hits[i];
-      expect(h.source).toBe(crab.id);
-      expect(h.t - swings[i]).toBeGreaterThanOrEqual(0.35 - 1e-6);
-      expect(h.t - swings[i]).toBeLessThan(0.35 + TICK);
-      if (h.blocked) { expect(h.amount).toBeGreaterThanOrEqual(3); expect(h.amount).toBeLessThanOrEqual(5); }
-      else { expect(h.amount).toBeGreaterThanOrEqual(6); expect(h.amount).toBeLessThanOrEqual(9); }
-      hp -= h.amount;
+      expect(hits[i].source).toBe(crab.entity.id);
+      expect(hits[i].t - windups[i]).toBeCloseTo(0.66, 1);
+      expect(hits[i].amount).toBe(Math.round(19 * 0.88));
     }
-    expect(w.hero.hp).toBe(hp);
-    expect(w.heroState.rage).toBeGreaterThan(0); // Wut from damage taken (the shared damage path)
+    // the clip's blow (0.35 s in) meets the end of the wind-up
+    expect(crab.entity.anim.clip).toBe('attack');
   });
 
-  it('enemy hits go through block and shield wall', () => {
-    const w = setup({ x: -6, z: 6 }, [group('a', 'thug', [0])], [{ x: -6, z: 7.5 }]);
-    w.rng = () => 0.99; // no block, max roll (14)
-    const ev = run(w, ticksFor(1), idle({ ability: 'shield_wall' }));
-    const hit = ev.find((e) => e.type === 'damage' && e.target === w.hero.id) as { amount: number } | undefined;
-    expect(hit?.amount).toBe(Math.round(14 * 0.4));
+  it('the telegraph is a cone: stepping out of it (or behind the crab) before the end avoids the hit', () => {
+    const w = setup({ x: -6, z: 6 }, [group('a', 'crab', [0])], [{ x: -6, z: 7.6 }]);
+    const crab = w.enemies[0];
+    run(w, 2);
+    expect(crab.hitAt).not.toBeNull();
+    expect(inTelegraph(w, crab)).toBe(true);
+    // the cone points at the hero (-z); she walks out sideways, 3 m along +x in 0.57 s
+    const ev = run(w, ticksFor(0.6), idle({ move: { x: 1, z: 0 } }), idle({ move: { x: 1, z: 0 } }));
+    expect(ev.filter((e) => e.type === 'damage' && e.target === w.hero.id)).toEqual([]);
+    expect(inTelegraph(w, crab)).toBe(false);
+  });
+
+  it('a hero hit interrupts a wind-up with 40 % chance (world rng) and the enemy rests 0.5 s', () => {
+    for (const [roll, cancelled] of [[0.39, true], [0.41, false]] as const) {
+      const w = setup({ x: -6, z: 6 }, [group('a', 'crab', [0])], [{ x: -6, z: 7.6 }]);
+      const crab = w.enemies[0];
+      run(w, 2);
+      expect(crab.hitAt).not.toBeNull();
+      w.rng = () => roll;
+      const ev = run(w, ticksFor(0.2), idle({ attack: true }), idle({ attack: true }));
+      expect(ev.some((e) => e.type === 'interrupt')).toBe(cancelled);
+      if (cancelled) {
+        expect(crab.hitAt).toBeNull();
+        expect(crab.entity.anim.clip).toBe('hit');
+        expect(crab.nextSwingAt).toBeGreaterThanOrEqual(w.time + 0.2);
+      }
+    }
+  });
+
+  it('knockback pushes an enemy away and is clamped by the nav grid', () => {
+    const w = setup({ x: -3.4, z: 0 }, [group('a', 'thug', [0])], [{ x: -1.9, z: -3 }]);
+    const thug = w.enemies[0];
+    knockEnemy(w, thug, { x: -3, z: -3 }, 0.9); // shoved +x, straight at the block x in [-1, 1)
+    run(w, ticksFor(1));
+    expect(thug.entity.pos.x).toBeLessThanOrEqual(-1 - thug.def.radius + 1e-6);
+    expect(w.nav.canStand(thug.entity.pos, thug.def.radius)).toBe(true);
+    // in the open a 0.9 m push moves a thug (half knockback taken) ~0.45 m
+    const w2 = setup({ x: -8, z: 8 }, [group('a', 'thug', [0])], [{ x: -5, z: 5 }]);
+    const t2 = w2.enemies[0];
+    const p0 = { ...t2.entity.pos };
+    knockEnemy(w2, t2, { x: -6, z: 5 }, 0.9);
+    w2.groups[0].aggroed = true; // so it does not walk
+    t2.state = 'dead' as never;
+    run(w2, ticksFor(1));
+    expect(t2.entity.pos.x - p0.x).toBeCloseTo(0.45, 1);
   });
 
   it('no swing while the hero is dead', () => {
@@ -181,7 +221,7 @@ describe('enemy attacks', () => {
     dealDamage(w, crab.id, w.hero.id, 10_000);
     const ev = run(w, ticksFor(2.5));
     expect(ev.filter((e) => e.type === 'damage')).toEqual([]);
-    expect(crab.anim.startedAt).toBeLessThan(0.2);
+    expect(crab.anim.startedAt).toBeLessThan(0.5);
   });
 });
 
@@ -343,7 +383,7 @@ describe('stuck in chase', () => {
     expect(w.hero.hp).toBeLessThan(before); // the swings land
   });
 
-  it('crowding: in a corner every crab within range + 0.4 m swings within 3 s; crowded-out crabs hold still', () => {
+  it('crowding: in a corner every crab within range + 0.6 m swings within 3 s; crowded-out crabs hold still', () => {
     const hero = { x: -9.5, z: -9.5 };
     const spawns = [{ x: -4, z: -9.5 }, { x: -4, z: -8 }, { x: -5, z: -6.5 }, { x: -6.5, z: -5 }, { x: -8, z: -4 }, { x: -9.5, z: -4 }];
     const w = setup(hero, [group('a', 'crab', [0, 1, 2, 3, 4, 5])], spawns);
@@ -352,7 +392,7 @@ describe('stuck in chase', () => {
       w.step(idle());
       for (const e of w.enemies) if (e.entity.anim.clip === 'attack') swung.add(e.entity.id);
     }
-    const reach = ENEMIES.crab.attack.range + 0.4 + 1e-6;
+    const reach = ENEMIES.crab.attack.range + ENEMY_AI.stuckRangeSlack + 1e-6;
     const engaged = w.enemies.filter((e) => dist(e.entity.pos, w.hero.pos) <= reach);
     // two 1 m-radius crab bodies fit in the quarter disc round a hero in a corner (six fit in the open)
     expect(engaged.length).toBeGreaterThanOrEqual(2);

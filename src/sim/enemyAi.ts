@@ -1,10 +1,12 @@
 /**
- * Enemy groups and AI (Task 6): idle -> chase (NavGrid paths) -> attack (swing every `interval`, damage at
- * `impact` through the shared damage path) -> dead. A group pulls as a whole when the hero comes within its
- * aggro radius of any live member or damages any member. All numbers come from src/data/enemies.ts.
+ * Enemy groups and AI: idle -> chase (NavGrid paths) -> attack (turn to the hero, a telegraphed wind-up with
+ * the facing locked, the hit through the shared damage path at its end, a strike and a rest) -> dead. Hero
+ * hits push enemies back (knockback slides, clamped by the nav grid), may interrupt a wind-up and some stun.
+ * A group pulls as a whole when the hero comes within its aggro radius of any live member or damages any
+ * member. All numbers come from src/data/enemies.ts.
  */
-import { ENEMIES, ENEMY_AI, ENEMY_CLIPS, ENEMY_CLIP_LENGTH, type EncounterGroup, type EnemyDef } from '../data/enemies';
-import { turnTowards, yawOf } from './angles';
+import { ENEMIES, ENEMY_AI, ENEMY_ATTACK_CLIP_IMPACT, ENEMY_CLIPS, ENEMY_CLIP_LENGTH, type EncounterGroup, type EnemyDef } from '../data/enemies';
+import { turnTowards, wrapPi, yawOf } from './angles';
 import { TIME_EPS, dealDamage } from './combat';
 import type { Vec2 } from './navGrid';
 import { distance } from './targeting';
@@ -44,10 +46,18 @@ export interface Enemy {
   stuckAttack: boolean;
   /** Hero position the current path was planned to; null before the first plan. */
   plannedTo: Vec2 | null;
-  /** Earliest start of the next swing (s). */
+  /** Earliest start of the next wind-up (s). */
   nextSwingAt: number;
-  /** Impact time of the swing in progress, or null. */
+  /** Start of the wind-up in progress (s), or null. */
+  windupAt: number | null;
+  /** Impact time of the wind-up in progress (its end), or null. */
   hitAt: number | null;
+  /** Facing locked for the wind-up in progress: the telegraph cone's direction. */
+  attackYaw: number;
+  /** Stunned (no moving, no attacking) until this time (s). */
+  stunUntil: number;
+  /** Knockback slide velocity (m/s), decaying. */
+  kb: Vec2;
   /** HP seen at the end of the previous update (damage detection). */
   lastHp: number;
 }
@@ -164,11 +174,12 @@ export function spawnGroups(world: World, groups: EncounterGroup[], spawns: Vec2
       const def = ENEMIES[m.kind];
       const p = pos[i];
       const yaw = yawOf(look.x - p.x, look.z - p.z);
-      const entity = world.addEntity(m.kind, p, { maxHp: def.maxHp, radius: def.radius, yaw });
+      const entity = world.addEntity(m.kind, p, { maxHp: def.maxHp, radius: def.radius, body: def.bodyRadius, yaw });
       const e: Enemy = {
         entity, def, group, index: world.enemies.length,
         home: { x: p.x, z: p.z }, homeYaw: yaw,
-        state: 'idle', path: [], replanDue: 0, lastPlanAt: -Infinity, plannedTo: null, nextSwingAt: 0, hitAt: null, lastHp: def.maxHp,
+        state: 'idle', path: [], replanDue: 0, lastPlanAt: -Infinity, plannedTo: null, nextSwingAt: 0, lastHp: def.maxHp,
+        windupAt: null, hitAt: null, attackYaw: yaw, stunUntil: 0, kb: { x: 0, z: 0 },
         progressFrom: { x: p.x, z: p.z }, progressSince: 0, stuckAttack: false,
       };
       world.enemies.push(e);
@@ -219,7 +230,10 @@ export function resetEnemies(world: World): void {
     e.progressSince = world.time;
     e.stuckAttack = false;
     e.nextSwingAt = 0;
+    e.windupAt = null;
     e.hitAt = null;
+    e.stunUntil = 0;
+    e.kb = { x: 0, z: 0 };
     e.lastHp = en.maxHp;
   }
   for (const g of world.groups) g.aggroed = g.pullRequested = false;
@@ -227,12 +241,46 @@ export function resetEnemies(world: World): void {
 
 /** Drops swings in progress (hero death). */
 export function cancelEnemySwings(world: World): void {
-  for (const e of world.enemies) e.hitAt = null;
+  for (const e of world.enemies) e.windupAt = e.hitAt = null;
 }
 
 function playing(world: World, en: Entity, clip: string): boolean {
   const len = ENEMY_CLIP_LENGTH[clip];
   return en.anim.clip === clip && len !== undefined && world.time - en.anim.startedAt < len - TIME_EPS;
+}
+
+/** Ends a wind-up without its hit; the next may start `rest` s from now. */
+function cancelWindup(world: World, e: Enemy, rest: number): void {
+  e.windupAt = e.hitAt = null;
+  e.nextSwingAt = Math.max(e.nextSwingAt, world.time + rest);
+}
+
+/** A hero hit pushes `e` `distance` m away from `from`: a slide that decays (ENEMY_AI.knockbackDecay) and is
+ *  clamped by the nav grid every tick. */
+export function knockEnemy(world: World, e: Enemy, from: Vec2, distance: number): void {
+  const en = e.entity;
+  let dx = en.pos.x - from.x, dz = en.pos.z - from.z;
+  let d = Math.hypot(dx, dz);
+  if (d < LEN_EPS) { dx = -Math.sin(en.yaw); dz = -Math.cos(en.yaw); d = 1; }
+  const v = distance * e.def.knockbackTaken * ENEMY_AI.knockbackDecay;
+  e.kb = { x: e.kb.x + (dx / d) * v, z: e.kb.z + (dz / d) * v };
+}
+
+/** Stuns `e` for `seconds` (the longer stun wins); a wind-up in progress is lost. */
+export function stunEnemy(world: World, e: Enemy, seconds: number): void {
+  e.stunUntil = Math.max(e.stunUntil, world.time + seconds);
+  if (e.hitAt !== null) {
+    cancelWindup(world, e, 0);
+    world.events.push({ type: 'interrupt', entity: e.entity.id });
+  }
+}
+
+/** A hero hit on an enemy in its wind-up cancels it with its def's interruptChance (world rng). */
+export function interruptEnemy(world: World, e: Enemy): void {
+  if (e.hitAt === null || world.rng() >= e.def.interruptChance) return;
+  cancelWindup(world, e, ENEMY_AI.interruptRest);
+  e.entity.anim = { clip: ENEMY_CLIPS.hit, startedAt: world.time };
+  world.events.push({ type: 'interrupt', entity: e.entity.id });
 }
 
 /** Deaths and damage taken since the last update: death clip, hit clip, group pull. */
@@ -248,7 +296,7 @@ function react(world: World): void {
         e.hitAt = null;
         en.anim = { clip: ENEMY_CLIPS.death, startedAt: world.time };
       }
-    } else if (damaged && !playing(world, en, ENEMY_CLIPS.attack)) {
+    } else if (damaged && e.hitAt === null && !playing(world, en, ENEMY_CLIPS.hit)) {
       en.anim = { clip: ENEMY_CLIPS.hit, startedAt: world.time };
     }
     if (damaged) pullGroup(world, e.group);
@@ -300,7 +348,11 @@ function replan(world: World): void {
 function chaseStep(world: World, e: Enemy, d: number): void {
   const en = e.entity;
   const h = world.hero.pos;
-  let budget = Math.min(e.def.speed * TICK, Math.max(0, d - (e.def.attack.range - ENEMY_AI.approachSlack)));
+  // close to the hero but turned away: shuffle until turned (back-stab window)
+  const off = Math.abs(wrapPi(yawOf(h.x - en.pos.x, h.z - en.pos.z) - en.yaw));
+  const creep = d <= ENEMY_AI.creepRadius && off > ENEMY_AI.creepAngle ? ENEMY_AI.creepFactor : 1;
+  if (creep < 1) en.yaw = turnTowards(en.yaw, yawOf(h.x - en.pos.x, h.z - en.pos.z), ENEMY_AI.turnRate * TICK);
+  let budget = Math.min(e.def.speed * creep * TICK, Math.max(0, d - (e.def.attack.range - ENEMY_AI.approachSlack)));
   let pos = en.pos;
   while (budget > LEN_EPS) {
     const wp = e.path.length ? e.path[0] : h;
@@ -318,7 +370,7 @@ function chaseStep(world: World, e: Enemy, d: number): void {
     }
   }
   const mx = pos.x - en.pos.x, mz = pos.z - en.pos.z;
-  if (Math.hypot(mx, mz) > LEN_EPS) en.yaw = turnTowards(en.yaw, yawOf(mx, mz), ENEMY_AI.turnRate * TICK);
+  if (creep === 1 && Math.hypot(mx, mz) > LEN_EPS) en.yaw = turnTowards(en.yaw, yawOf(mx, mz), ENEMY_AI.turnRate * TICK);
   en.pos = pos;
 }
 
@@ -334,39 +386,73 @@ function stuck(world: World, e: Enemy, d: number): boolean {
   return world.time - e.progressSince >= ENEMY_AI.stuckWindow - TIME_EPS && d <= e.def.attack.range + ENEMY_AI.stuckRangeSlack;
 }
 
+/** Knockback slides: every live enemy moves by its decaying push, clamped by the nav grid. */
+function slide(world: World): void {
+  const k = Math.exp(-ENEMY_AI.knockbackDecay * TICK);
+  for (const e of world.enemies) {
+    const v = e.kb;
+    if (v.x === 0 && v.z === 0) continue;
+    if (!e.entity.alive || Math.hypot(v.x, v.z) < 0.05) { e.kb = { x: 0, z: 0 }; continue; }
+    // the distance covered this tick under exponential decay
+    const f = (1 - k) / ENEMY_AI.knockbackDecay;
+    push(world, e.entity, v.x * f, v.z * f);
+    e.kb = { x: v.x * k, z: v.z * k };
+  }
+}
+
 function act(world: World): void {
   const hero = world.hero;
+  const now = world.time;
   for (const e of world.enemies) {
     if (e.state !== 'chase' && e.state !== 'attack') continue;
+    if (now < e.stunUntil - TIME_EPS) continue;
     const en = e.entity;
     const range = e.def.attack.range;
     let d = distance(en, hero);
     const reach = e.stuckAttack ? range + ENEMY_AI.stuckRangeSlack : range;
-    if (e.state === 'attack' && d > reach + TIME_EPS) startChase(world, e);
+    // a wind-up is committed: it ends with its hit wherever the hero went
+    if (e.state === 'attack' && e.hitAt === null && d > reach + TIME_EPS) startChase(world, e);
     if (e.state === 'chase') {
       chaseStep(world, e, d);
       d = distance(en, hero);
       if (d <= range - ENEMY_AI.approachSlack + TIME_EPS) e.state = 'attack';
       else if (stuck(world, e, d)) { e.state = 'attack'; e.stuckAttack = true; }
     }
-    if (e.state !== 'attack') continue;
-    en.yaw = turnTowards(en.yaw, yawOf(hero.pos.x - en.pos.x, hero.pos.z - en.pos.z), ENEMY_AI.turnRate * TICK);
-    if (world.time >= e.nextSwingAt - TIME_EPS && e.hitAt === null) {
-      e.nextSwingAt = world.time + e.def.attack.interval;
-      e.hitAt = world.time + e.def.attack.impact;
-      en.anim = { clip: ENEMY_CLIPS.attack, startedAt: world.time };
+    if (e.state !== 'attack' || e.hitAt !== null) continue;
+    const want = yawOf(hero.pos.x - en.pos.x, hero.pos.z - en.pos.z);
+    en.yaw = turnTowards(en.yaw, want, ENEMY_AI.turnRate * TICK);
+    if (now >= e.nextSwingAt - TIME_EPS && Math.abs(wrapPi(want - en.yaw)) <= ENEMY_AI.windupFacing) {
+      const a = e.def.attack;
+      e.windupAt = now;
+      e.hitAt = now + a.windup;
+      e.attackYaw = en.yaw;
+      e.nextSwingAt = e.hitAt + a.active + a.recovery;
+      // the clip's blow meets the wind-up's end; before that it holds its first frame (rearing up)
+      en.anim = { clip: ENEMY_CLIPS.attack, startedAt: e.hitAt - ENEMY_ATTACK_CLIP_IMPACT };
     }
   }
 }
 
-/** Swings whose impact time has come hit the hero if it is still (nearly) in reach. */
+/** True when the hero's disc touches `e`'s telegraph cone (its reach and arc along the locked facing). */
+export function inTelegraph(world: World, e: Enemy): boolean {
+  const en = e.entity, h = world.hero;
+  const dx = h.pos.x - en.pos.x, dz = h.pos.z - en.pos.z;
+  const d = Math.hypot(dx, dz);
+  if (d > e.def.attack.reach + h.radius) return false;
+  if (d <= h.radius) return true;
+  const off = Math.abs(wrapPi(yawOf(dx, dz) - e.attackYaw));
+  return off <= e.def.attack.arc / 2 + Math.asin(Math.min(1, h.radius / d));
+}
+
+/** Wind-ups whose end has come hit the hero if she is in the cone (and not invulnerable). */
 function resolveSwings(world: World): void {
   const hero = world.hero;
   for (const e of world.enemies) {
     if (e.hitAt === null || world.time < e.hitAt - TIME_EPS) continue;
     e.hitAt = null;
+    e.windupAt = null;
     const en = e.entity;
-    if (!en.alive || !hero.alive || distance(en, hero) > e.def.attack.range + ENEMY_AI.hitRangeSlack) continue;
+    if (!en.alive || !hero.alive || !inTelegraph(world, e)) continue;
     const { min, max } = e.def.attack;
     dealDamage(world, en.id, hero.id, min + Math.floor(world.rng() * (max - min + 1)));
   }
@@ -419,6 +505,7 @@ export function updateEnemies(world: World): void {
   if (!world.hero.alive) return;
   aggroByProximity(world);
   replan(world);
+  slide(world);
   act(world);
   resolveSwings(world);
   separate(world);
