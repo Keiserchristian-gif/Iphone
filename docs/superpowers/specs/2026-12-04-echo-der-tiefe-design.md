@@ -80,11 +80,12 @@ WebGL2 für ältere Geräte. Version wird fest gepinnt.
 3. Erst KI-Begleiter, Mehrspieler später: freigegeben.
 4. Name „Echo der Tiefe“: freigegeben.
 5. Beute-Farben Grün, Blau, Lila, Gold; Gold nur von Bossen.
+6. Veröffentlichung über sein Vercel-Konto: freigegeben.
+7. Arbeit am Mac, falls nötig, als Letztes.
 8. 3D-Figuren komplett selbst in Blender bauen (kostenlos, ohne fremde Lizenzen).
 9. Der Besitzer testet während Phase 1 regelmäßig Vorschau-Links am iPhone und schickt
    Screenshots der Leistungsanzeige.
-6. Veröffentlichung über sein Vercel-Konto: freigegeben.
-7. Arbeit am Mac, falls nötig, als Letztes.
+10. Vier spielbare Klassen ab Phase 1: Tank, Nahkämpfer, Magier, Schurke – je zwei Talentbäume.
 
 ## 6. Spieldesign
 
@@ -108,22 +109,42 @@ Abbruch = zurück ins Lager, Beute bleibt).
 - Spieler und Begleiter sterben einzeln; stirbt die ganze Gruppe: zurück zum letzten
   Kontrollpunkt (Eingang oder nach dem letzten Boss), Gegner seitdem setzen sich zurück.
 
-### 6.3 Klassen
-| Klasse | Rolle | Ressource | Kernfähigkeiten (Start) |
-|---|---|---|---|
-| Wächter | Tank | Wut | Schildschlag, Spott, Wirbelhieb (Fläche), Schildwall (Abwehr) |
-| Lichtweber | Heiler | Mana | Heilung, Schnelle Heilung, Schutzschild, Gruppensegen |
-| Schattenklinge | Nahkampf | Energie | Finstere Klinge, Giftstich, Ausweiden (Kombo-Finisher), Tritt (Unterbrechen) |
-| Arkanist | Fernkampf | Mana | Feuerkugel, Frostlanze (verlangsamt), Flammenring (Fläche), Gegenzauber (Unterbrechen) |
+### 6.3 Klassen (Entscheidung des Besitzers: vier spielbare Klassen ab Phase 1)
+| Klasse | Rolle | Ressource | Waffe | Kernfähigkeiten (Start) |
+|---|---|---|---|---|
+| Wächter | Tank | Wut | Schwert und Schild | Schildschlag, Spott, Donnerhieb (Fläche), Schildwall (Abwehr) |
+| Berserker | Nahkampf | Wut | Zweihänder oder zwei Waffen | Wuchtschlag, Wirbelwind (Fläche), Ansturm (heranspringen), Kniesehne (verlangsamt) |
+| Arkanist | Magier, Fernkampf | Mana | Stab | Feuerkugel, Frostlanze (verlangsamt), Flammenring (Fläche), Gegenzauber (Unterbrechen) |
+| Schattenklinge | Schurke, Nahkampf | Energie + Kombopunkte | Zwei Dolche | Finstere Klinge, Giftstich, Ausweiden (Finisher), Tritt (Unterbrechen) |
 
-Weitere Fähigkeiten alle paar Stufen; ab Stufe 10 Talentbaum (je Klasse zwei Spezialisierungen).
+**Heiler (Lichtweber):** in Phase 1 nur als KI-Begleiter, nicht spielbar (Builder-Entscheidung,
+damit jede Gruppe geheilt wird). Spielbar frühestens ab Phase 2, wenn der Besitzer das möchte.
 
-**Phase 1:** Der Spieler spielt den **Wächter** (Tank), die anderen drei Rollen plus ein
-zweiter Schadensverursacher sind KI-Begleiter (Gruppe aus fünf: Tank, Heiler, 3× Schaden).
-Begründung: Der gepanzerte Held von hinten ist das Bild aus den Vorlagen, und als Tank
-bestimmt der Spieler das Tempo der Gruppe.
+**Talentbäume – je Klasse zwei:**
+| Klasse | Baum 1 | Baum 2 |
+|---|---|---|
+| Wächter | **Bollwerk:** Blocken, Schadensreduktion, Gruppe schützen | **Blutwacht:** Lebensentzug, Selbstheilung über verursachten Schaden |
+| Berserker | **Schlächter:** schwere Einzelschläge, Hinrichten unter 20 % Leben | **Raserei:** zwei Waffen, schnelle Angriffe, Wut-Stapel |
+| Arkanist | **Feuer:** Brand-Effekte, Explosionen, Flächenschaden | **Frost:** Verlangsamen, Einfrieren, kritische Eislanzen |
+| Schattenklinge | **Gift:** Gifte und Schaden über Zeit | **Schatten:** Tarnung, Hinterhalt, Sprung hinter das Ziel, hoher Sofortschaden |
+
+Regeln (klassisch, Builder-Entscheidung zu den Zahlen):
+- Ab Stufe 2 ein Talentpunkt pro Stufe (59 Punkte bis Stufe 60), frei auf beide Bäume verteilbar
+  (Mischformen möglich).
+- Jeder Baum hat 7 Reihen; eine Reihe öffnet sich nach je 3 Punkten im selben Baum. Talente haben
+  1–3 Ränge (meist Zahlenwerte, einige verändern Fähigkeiten); Reihe 7 ist eine starke neue
+  Fähigkeit.
+- Umskillen im Lager kostenlos.
+- **Phase 1** (bis Stufe 10, also 9 Punkte): Reihen 1–3 jedes Baumes vollständig ausgearbeitet;
+  Reihen 4–7 sind im Talentfenster sichtbar, aber gesperrt („ab Phase 2“).
+
+Weitere Grundfähigkeiten bekommt jede Klasse alle paar Stufen.
 
 ### 6.4 KI-Begleiter
+- Die Gruppe hat immer fünf: Tank, Heiler, drei Schaden. Der Spieler füllt die Rolle seiner
+  Klasse, Begleiter füllen den Rest (z. B. Spieler = Arkanist → Begleiter: Wächter, Lichtweber,
+  Berserker, Schattenklinge). Spielt der Spieler nicht den Tank, führt der Wächter-Begleiter:
+  er läuft zu Gegnergruppen erst, wenn der Spieler das Signal „Weiter“ gibt oder nahe bei ihm steht.
 - Folgen dem Spieler in Formation, greifen dessen Ziel an.
 - Rollenlogik: Heiler heilt nach Dringlichkeit und weicht Bodeneffekten aus; Schaden
   unterbricht Zauber, wenn möglich; alle verlassen Bodeneffekte.
@@ -283,8 +304,8 @@ Home-Leiste) werden berücksichtigt. Kein Zoom, kein Text-Markieren.
 
 | Phase | Inhalt | Abnahme |
 |---|---|---|
-| **1 – Probe-Dungeon** | Lager (einfach), Versunkene Grotte komplett, Wächter spielbar, 4 KI-Begleiter, Stufe 1–10, Beute aller Stufen, adaptiver Sound, PWA, Vercel | Auf dem iPhone 17 Pro Max: 60 fps im Dungeon, ein kompletter Lauf ohne Fehler, Spielstand bleibt nach Neustart |
-| 2 – Ausbau | Alle 4 Klassen spielbar, Glutstollen + Kristallschlund, Talentbaum, Stufe 1–30 | |
+| **1 – Probe-Dungeon** | Lager (einfach), Versunkene Grotte komplett, 4 Klassen spielbar (Wächter, Berserker, Arkanist, Schattenklinge) mit je 2 Talentbäumen (Reihen 1–3), Heiler als KI-Begleiter, Gruppe immer aus 5 (Spieler + 4 KI-Begleiter), Stufe 1–10, Beute aller Stufen, adaptiver Sound, PWA, Vercel | Auf dem iPhone 17 Pro Max: 60 fps im Dungeon, ein kompletter Lauf ohne Fehler, Spielstand bleibt nach Neustart |
+| 2 – Ausbau | Glutstollen + Kristallschlund, Talentreihen 4–5, Stufe 1–30, ggf. Heiler spielbar | |
 | 3 – Endgame | Alle 6 Dungeons, Stufe 60, Tiefenstufen, Sets | |
 | 4 – Mehrspieler | Server (z. B. Colyseus), Konten, echte Gruppen | |
 
