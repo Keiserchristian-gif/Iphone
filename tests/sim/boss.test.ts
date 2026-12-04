@@ -48,8 +48,8 @@ describe('the Abgrundkrabbe: data and spawning', () => {
   it('is a heavy enemy kind with the brief numbers and a German name', () => {
     const d = ENEMIES.boss;
     expect(d.name).toBe('Abgrundkrabbe');
-    expect(d.maxHp).toBeGreaterThanOrEqual(2500);
-    expect(d.maxHp).toBeLessThanOrEqual(4000);
+    expect(d.maxHp).toBeGreaterThanOrEqual(12000);
+    expect(d.maxHp).toBeLessThanOrEqual(18000);
     expect(d.interruptChance).toBe(0);
     expect(d.knockbackTaken).toBe(0);
     expect(d.stunTaken).toBe(0);

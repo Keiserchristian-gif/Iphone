@@ -7,8 +7,10 @@
  * from half HP (phase 2) everything 20 % faster and it calls its brood (normal crabs, at most three alive).
  * It never leaves its arena: past BOSS.leashRadius from its spawn it turns back at full HP.
  *
- * Tuning (tests/sim/boss.test.ts, the play-through bot on the sim): the bot, which dodges every telegraph
- * and uses the whole kit, kills it in about 60-90 s; a hero who stands in front of it and only swings dies.
+ * Tuning (tests/sim/boss.test.ts, the play-through bot on the sim) is for the demon hunter with Zorn,
+ * Zorngleve and two dash charges: the bot, which dodges every telegraph and uses the whole kit, kills it in
+ * about 63-90 s (phase 2 at about 40-48 s) and takes 60-370 damage; a hero who stands in front of it and only
+ * swings dies in about 15 s with the boss above 80 %. Stuns do nothing to it (ENEMIES.boss.stunTaken 0).
  */
 import type { EncounterGroup } from './enemies';
 
@@ -18,8 +20,8 @@ export const BOSS = {
   name: 'Abgrundkrabbe',
   /** The crab figure drawn this much larger. */
   scale: 2.6,
-  maxHp: 3800,
-  /** Walking speed (m/s; the hero runs 5.3). Phase 2 multiplies it by `phase2Speed`. */
+  maxHp: 15000,
+  /** Walking speed (m/s; the hero runs 7). Phase 2 multiplies it by `phase2Speed`. */
   speed: 2.3,
   /** Nav footprint (m): it fits the wider passages, not the narrow ones (its body overlaps rock a little). */
   radius: 0.9,
@@ -61,7 +63,7 @@ export const BOSS = {
     reach: 5.6,
     arc: (120 * Math.PI) / 180,
     windup: 1.0,
-    min: 40, max: 50,
+    min: 82, max: 100,
     /** After the hit: strike, then the rest before the next move (s). */
     active: 0.25, recovery: 1.0,
     /** The `attack` clip plays at this rate (heavy and slow); its blow meets the end of the wind-up. */
@@ -74,7 +76,7 @@ export const BOSS = {
     /** Used when the hero is within this of its centre (m). */
     range: 4.6,
     windup: 1.2,
-    min: 32, max: 40,
+    min: 64, max: 80,
     /** Pushes the hero this far out (m). */
     knockback: 3.2,
     active: 0.3, recovery: 1.2,
@@ -96,7 +98,7 @@ export const BOSS = {
     windup: 1.1,
     /** It rushes along the strip at this speed (m/s); its centre stops `bodyRadius` short of the strip's end. */
     speed: 22,
-    min: 38, max: 48,
+    min: 76, max: 96,
     /** A hit throws the hero this far out of its way (m, sideways). */
     knockback: 2.4,
     recovery: 1.4,
