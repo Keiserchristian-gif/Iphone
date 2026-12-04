@@ -132,8 +132,13 @@ const AMBIENT_KEY = 'ambient';
 const NO_AMBIENT = new Vector3(0, 0, 0);
 /** Key of the per-mesh hit flash (`{ value: 0..1 }`) in `Object3D.userData` (see `bindFlash`). */
 const FLASH_KEY = 'flash';
-/** Emissive colour of a full hit flash (linear, a little above the bloom threshold). */
-const FLASH_COLOR = vec3(1.5, 1.2, 0.95);
+/**
+ * A full hit flash tints rather than replaces: the figure's own colour is lifted by FLASH_GAIN and a warm
+ * FLASH_TINT is added. Albedos stay below ~0.5, so the peak (about 0.8 linear before lighting) stays under
+ * the bloom threshold (1.0) and the figure, its shading and its animation remain readable while it flashes.
+ */
+const FLASH_GAIN = 0.9;
+const FLASH_TINT = vec3(0.3, 0.22, 0.14);
 
 /**
  * Gives every mesh under `root` the ambient light (linear RGB) that `ambientMaterial` shades with.
@@ -177,6 +182,6 @@ export function ambientMaterial(
   const flash = uniform(0).onObjectUpdate(({ object }) => (object?.userData[FLASH_KEY] as { value: number } | undefined)?.value ?? 0);
   material.emissiveNode = materialEmissive
     .add(diffuseColor.rgb.mul(ambient).mul(facing).mul(scatter).mul(strength))
-    .add(FLASH_COLOR.mul(flash));
+    .add(diffuseColor.rgb.mul(FLASH_GAIN).add(FLASH_TINT).mul(flash));
   return material;
 }
