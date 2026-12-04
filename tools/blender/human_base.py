@@ -8,8 +8,8 @@ The body faces Blender -Y (= glTF +Z after export), stands on z = 0 and is in Ma
 pose (arms about 40 degrees down, forearms angled forward).
 
 MPFB (GPL) is only a tool here: it is loaded from assets-src/mpfb (see tools/fetch_cc0.py) and
-never committed; the generated mesh is CC0 (MakeHuman). A new body type is one more entry in
-VARIANTS (MakeHuman macro sliders), e.g. a lean or a brutish humanoid.
+never committed; the generated mesh is CC0 (MakeHuman). A body type is one entry in VARIANTS
+(MakeHuman macro sliders): "guardian" for the hero, "thug" for the brutish smuggler.
 """
 from __future__ import annotations
 
@@ -30,6 +30,9 @@ _RACE = {"asian": 0.33, "caucasian": 0.34, "african": 0.33}
 VARIANTS: dict[str, dict] = {
     "guardian": {"gender": 1.0, "age": 0.5, "muscle": 0.9, "weight": 0.6, "height": 0.6,
                  "proportions": 0.5, "cupsize": 0.5, "firmness": 0.5, "race": _RACE},
+    # smuggler thug: heavy, brutish, a little older and shorter than the hero
+    "thug": {"gender": 1.0, "age": 0.62, "muscle": 0.95, "weight": 0.85, "height": 0.52,
+             "proportions": 0.35, "cupsize": 0.5, "firmness": 0.5, "race": _RACE},
 }
 
 

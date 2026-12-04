@@ -139,7 +139,8 @@ class Animator:
       "aim": (primary, secondary | None)   IK hands only. Right hand: sword blade direction,
                               left hand: shield normal; secondary is the forearm direction
                               (right) or the thumb side (left), None = pointing away from the shoulder
-      "rot": [(axis, degrees), ...]   applied in order about "X", "Y", "Z" (after "aim")
+      "rot": [(axis, degrees), ...]   applied in order about "X", "Y", "Z" (after "aim"); an axis may
+                              also be a Vector
     Legs and arms are IK (feet and hands are placed directly), the spine is FK.
     """
 
@@ -171,7 +172,8 @@ class Animator:
                     secondary = Vector(spec["pos"]) - self.shoulder[name]
                 q = aim_matrix(p_rest, s_rest, primary, secondary)
             for axis, deg in spec.get("rot", ()):
-                q = Matrix.Rotation(math.radians(deg), 3, {"X": X, "Y": Y, "Z": Z}[axis]) @ q
+                axis = axis if isinstance(axis, Vector) else {"X": X, "Y": Y, "Z": Z}[axis]
+                q = Matrix.Rotation(math.radians(deg), 3, axis) @ q
             pb.rotation_mode = "QUATERNION"
             pb.rotation_quaternion = (rest.inverted() @ q @ rest).to_quaternion()
             # Rigify's IK controls take their location in armature axes, other bones in their own
