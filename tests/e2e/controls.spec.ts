@@ -123,6 +123,34 @@ test('a short tap on the right half is reported once; a long one is not', async 
   expect(await page.evaluate(() => window.__controls.log.filter((f) => f.tap).length)).toBe(0);
 });
 
+test('a short tap in the joystick zone is reported as a tap; a flick or a long touch there is not', async ({ page }) => {
+  await open(page);
+  await touch(page, 'pointerdown', 43, 150, 200);
+  await touch(page, 'pointerup', 43, 154, 203);
+  await page.waitForTimeout(150);
+  const log = await page.evaluate(() => window.__controls.log);
+  const taps = log.filter((f) => f.tap).map((f) => f.tap!);
+  expect(taps).toHaveLength(1);
+  expect(taps[0].x).toBeCloseTo(154, 0);
+  expect(taps[0].y).toBeCloseTo(203, 0);
+  await page.evaluate(() => window.__controls.reset());
+  // a quick flick of the stick that comes back to its start is a drag, not a tap
+  await touch(page, 'pointerdown', 44, 150, 200);
+  await touch(page, 'pointermove', 44, 150, 160);
+  await page.waitForTimeout(60);
+  await touch(page, 'pointerup', 44, 151, 201);
+  await page.waitForTimeout(100);
+  const after = await page.evaluate(() => window.__controls.log);
+  expect(after.some((f) => f.move.z > 0.5)).toBe(true);
+  expect(after.filter((f) => f.tap).length).toBe(0);
+  await page.evaluate(() => window.__controls.reset());
+  await touch(page, 'pointerdown', 45, 150, 200);
+  await page.waitForTimeout(400);
+  await touch(page, 'pointerup', 45, 150, 200);
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => window.__controls.log.filter((f) => f.tap).length)).toBe(0);
+});
+
 test('every button lies inside the safe area', async ({ page }) => {
   await open(page);
   const vp = page.viewportSize()!;

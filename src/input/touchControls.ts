@@ -43,6 +43,8 @@ interface Track {
   startX: number;
   startY: number;
   startT: number;
+  /** Furthest the finger got from its start (px): a tap never strayed. */
+  maxDist: number;
   button?: HTMLElement;
 }
 
@@ -128,7 +130,7 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
 
   const onDown = (e: PointerEvent): void => {
     if (tracks.has(e.pointerId)) return;
-    const base: Omit<Track, 'role'> = { lastX: e.clientX, startX: e.clientX, startY: e.clientY, startT: e.timeStamp };
+    const base: Omit<Track, 'role'> = { lastX: e.clientX, startX: e.clientX, startY: e.clientY, startT: e.timeStamp, maxDist: 0 };
     const slot = slotAt(e);
     if (slot) {
       e.preventDefault();
@@ -153,6 +155,7 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
   const onMove = (e: PointerEvent): void => {
     const t = tracks.get(e.pointerId);
     if (!t) return;
+    t.maxDist = Math.max(t.maxDist, Math.hypot(e.clientX - t.startX, e.clientY - t.startY));
     if (t.role === 'joystick') {
       stick.move(e.clientX, e.clientY);
       drawStick();
@@ -164,10 +167,12 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
   const onUp = (e: PointerEvent): void => {
     const t = tracks.get(e.pointerId);
     if (!t) return;
+    // A short touch that never strayed is a tap, in the joystick zone too (enemies left of centre can be
+    // targeted); the stick it started never left its dead zone.
     if (
-      t.role === 'camera' &&
+      (t.role === 'camera' || t.role === 'joystick') &&
       e.timeStamp - t.startT < TAP_MAX_MS &&
-      Math.hypot(e.clientX - t.startX, e.clientY - t.startY) < TAP_MAX_PX
+      Math.max(t.maxDist, Math.hypot(e.clientX - t.startX, e.clientY - t.startY)) < TAP_MAX_PX
     ) {
       tap = { x: e.clientX, y: e.clientY };
     }
