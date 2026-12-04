@@ -1,11 +1,15 @@
 import type { NavGrid, Vec2 } from './navGrid';
 import { mulberry32 } from './rng';
-import { TICK, type Command, type Entity, type EntityId, type SimEvent } from './types';
+import { TICK, type Command, type Entity, type EntityId, type HeroState, type PendingHit, type Projectile, type SimEvent } from './types';
+import { GUARDIAN } from '../data/guardian';
+import { decayRage, newHeroState, resolvePendingHits, updateAutoAttack, updateProjectiles } from './combat';
+import { isRolling, pressAbility, rollStep, stickToWorld } from './abilities';
+import { applyTargetCommand } from './targeting';
 
 export const HERO_SPEED = 4.5;
 export const HERO_TURN_RATE = 12;
 export const HERO_RADIUS = 0.4;
-export const HERO_MAX_HP = 240;
+export const HERO_MAX_HP = GUARDIAN.maxHp;
 
 function wrapPi(a: number): number {
   const t = (a + Math.PI) % (2 * Math.PI);
@@ -17,8 +21,19 @@ export class World {
   hero: Entity;
   entities = new Map<EntityId, Entity>();
   events: SimEvent[] = [];
-  readonly rng: () => number;
+  /** All sim randomness. Tests may replace it with a stub. */
+  rng: () => number;
+  heroState: HeroState = newHeroState();
+  /** Shield throws in flight (Task 6 drops them on hero death). */
+  projectiles: Projectile[] = [];
+  /** Hero hits waiting for their animation impact time. */
+  pendingHits: PendingHit[] = [];
+  /** Earliest time the next auto-attack swing may start. */
+  nextSwingAt = 0;
+  /** Unit direction of the current / last dodge roll. */
+  rollDir: Vec2 = { x: 0, z: 1 };
   private nextId = 1;
+  private nextProjectileId = 1;
 
   constructor(readonly nav: NavGrid, seed: number, heroStart?: { pos: Vec2; yaw: number }) {
     this.rng = mulberry32(seed);
@@ -38,6 +53,10 @@ export class World {
     return e;
   }
 
+  newProjectileId(): number {
+    return this.nextProjectileId++;
+  }
+
   step(cmd: Command): void {
     this.events = [];
     for (const e of this.entities.values()) {
@@ -45,21 +64,22 @@ export class World {
       e.prevYaw = e.yaw;
     }
     this.time += TICK;
-    this.moveHero(cmd);
+    if (this.hero.alive) applyTargetCommand(this, cmd.target);
+    updateAutoAttack(this);
+    if (cmd.ability) pressAbility(this, cmd.ability, cmd);
+    if (this.hero.alive && isRolling(this)) rollStep(this);
+    else this.moveHero(cmd);
+    resolvePendingHits(this);
+    updateProjectiles(this);
+    decayRage(this);
   }
 
   private moveHero(cmd: Command): void {
     const h = this.hero;
     if (!h.alive) return;
-    let sx = cmd.move.x, sz = cmd.move.z;
-    const len = Math.hypot(sx, sz);
-    if (len > 1) { sx /= len; sz /= len; }
-    if (len < 1e-6) return;
-    // Camera at yaw t sits at (sin t, cos t) looking towards (-sin t, -cos t); right = (cos t, -sin t).
-    // Stick up (z=1) -> forward; yaw 0 -> -z, yaw pi/2 -> -x.
-    const s = Math.sin(cmd.cameraYaw), c = Math.cos(cmd.cameraYaw);
-    const dx = sx * c - sz * s;
-    const dz = -sx * s - sz * c;
+    const { dir, len } = stickToWorld(cmd.move, cmd.cameraYaw);
+    if (len === 0) return;
+    const dx = dir.x, dz = dir.z;
     const step = HERO_SPEED * TICK;
     h.pos = this.nav.clampMove(h.pos, { x: h.pos.x + dx * step, z: h.pos.z + dz * step }, h.radius);
     const want = Math.atan2(dx, dz);

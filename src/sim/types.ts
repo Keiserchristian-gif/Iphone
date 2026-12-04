@@ -43,3 +43,34 @@ export type SimEvent =
   | { type: 'heroDeath' }
   | { type: 'respawn' }
   | { type: 'cleared' };
+
+/** The Wächter's combat state (World.heroState). Times are sim seconds; `cooldowns[id]` and the
+ *  `...Until` fields are the time the thing ends (0 = ready / inactive). */
+export interface HeroState {
+  rage: number /* 0..100, fractional (UI floors) */;
+  gcdUntil: number;
+  cooldowns: Record<AbilityId, number>;
+  potions: number;
+  target: EntityId | null;
+  shieldWallUntil: number;
+  rollUntil: number;
+  lastCombatAt: number;
+}
+
+/** A shield throw in flight; homes on `target`. */
+export interface Projectile {
+  id: number;
+  source: EntityId;
+  target: EntityId;
+  pos: Vec2;
+  speed: number;
+  damage: number;
+}
+
+/** A hero hit waiting for its animation's impact time (auto-attack swing or ability). */
+export interface PendingHit {
+  at: number;
+  kind: 'attack' | 'shield_bash' | 'thunder_clap' | 'shield_throw';
+  /** Single-target hits; null for thunder_clap. */
+  target: EntityId | null;
+}
