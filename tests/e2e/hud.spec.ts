@@ -140,3 +140,36 @@ test('the HUD does not take touches meant for the game', async ({ page }) => {
   });
   expect(hit).toEqual([true, true]);
 });
+
+test('floating numbers on one entity do not overlap; a lone one is centred on its anchor', async ({ page }) => {
+  await open(page);
+  const { hero, enemy } = await page.evaluate(() => window.__hudTest.ids());
+  await page.evaluate(
+    ([hero, enemy]) =>
+      window.__hudTest.emit([
+        { type: 'damage', source: enemy, target: hero, amount: 7, blocked: true, crit: false },
+        { type: 'damage', source: enemy, target: hero, amount: 9, blocked: false, crit: false },
+        { type: 'damage', source: enemy, target: hero, amount: 6, blocked: true, crit: false },
+        { type: 'heal', target: hero, amount: 96 },
+      ]),
+    [hero, enemy],
+  );
+  const boxes = await page.locator('.hud-float:visible').evaluateAll((els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { l: r.left, r: r.right, t: r.top, b: r.bottom };
+    }),
+  );
+  expect(boxes.length).toBe(4);
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      const apart = a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
+      expect(apart, `numbers ${i} and ${j} overlap`).toBe(true);
+    }
+
+  await page.evaluate(() => window.__hudTest.advance(1));
+  await page.evaluate(([hero, enemy]) => window.__hudTest.emit([{ type: 'damage', source: hero, target: enemy, amount: 30, blocked: false, crit: false }]), [hero, enemy]);
+  const [box, ax] = await Promise.all([page.locator('.hud-float:visible').boundingBox(), page.evaluate(() => window.__hudTest.anchorX('enemy'))]);
+  expect(Math.abs(box!.x + box!.width / 2 - ax)).toBeLessThanOrEqual(2);
+});

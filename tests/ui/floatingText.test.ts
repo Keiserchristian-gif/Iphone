@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HudWorld } from '../../src/ui/hud';
 import type { World } from '../../src/sim/world';
-import { FLOAT_LIFE, FLOAT_MAX, FloatingTextPool, floatingOffset } from '../../src/ui/floatingText';
+import { FLOAT_LIFE, FLOAT_LINE, FLOAT_MAX, FloatingTextPool, floatingOffset } from '../../src/ui/floatingText';
 
 const at = { x: 1, y: 2, z: 3 };
 
@@ -38,6 +38,41 @@ describe('FloatingTextPool', () => {
     expect(floatingOffset(0.45)).toBeGreaterThan(0);
     expect(floatingOffset(0.9)).toBeCloseTo(40, 6);
     expect(floatingOffset(5)).toBeCloseTo(40, 6);
+  });
+});
+
+describe('stacking', () => {
+  it('a lone number has no offset', () => {
+    const pool = new FloatingTextPool();
+    pool.spawn('5', 'dealt', at, 0, 7);
+    expect(pool.items[0].dy).toBe(0);
+  });
+
+  it('numbers of one entity born together start at least a line apart and stay so', () => {
+    const pool = new FloatingTextPool();
+    for (let i = 0; i < 4; i++) pool.spawn('7 Geblockt', 'taken', at, 0, 7);
+    const ys = pool.items.map((i) => i.dy);
+    for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(FLOAT_LINE);
+  });
+
+  it('a later number clears the earlier one even while that one is rising', () => {
+    const pool = new FloatingTextPool();
+    pool.spawn('a', 'dealt', at, 0, 7);
+    pool.spawn('b', 'dealt', at, 0.2, 7);
+    for (const age of [0, 0.1, 0.3, 0.5, 0.7]) {
+      const [a, b] = pool.items;
+      const ya = a.dy + floatingOffset(0.2 + age);
+      const yb = b.dy + floatingOffset(age);
+      expect(yb - ya).toBeGreaterThanOrEqual(FLOAT_LINE - 1e-6);
+    }
+  });
+
+  it('different entities or later hits do not stack', () => {
+    const pool = new FloatingTextPool();
+    pool.spawn('a', 'dealt', at, 0, 1);
+    pool.spawn('b', 'dealt', at, 0, 2);
+    pool.spawn('c', 'dealt', at, 1, 1);
+    expect(pool.items.map((i) => i.dy)).toEqual([0, 0, 0]);
   });
 });
 

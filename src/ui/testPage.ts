@@ -23,6 +23,8 @@ export interface HudTestHooks {
   respawnHero(): void;
   ids(): { hero: number; enemy: number };
   restarts(): number;
+  /** Screen x (px) the test page's projection gives the entity. */
+  anchorX(who: 'hero' | 'enemy'): number;
   time(): number;
 }
 declare global {
@@ -79,6 +81,7 @@ export function mountHudTestPage(body: HTMLElement): void {
     respawnHero: () => { hero.hp = hero.maxHp; hero.alive = true; refresh([{ type: 'respawn' }]); },
     ids: () => ({ hero: hero.id, enemy: enemy.id }),
     restarts: () => restarts,
+    anchorX: (who) => project({ x: (who === 'hero' ? hero : enemy).pos.x, y: 0, z: 0 }).x,
     time: () => world.time,
   };
   window.__hudTest = hooks;

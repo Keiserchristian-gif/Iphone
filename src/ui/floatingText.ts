@@ -15,6 +15,10 @@ export const FLOAT_MAX = 24;
 export const FLOAT_LIFE = 0.9;
 /** CSS px a number rises over its life. */
 export const FLOAT_RISE = 40;
+/** Numbers of one entity closer in time than this (s) are stacked. */
+export const STACK_WINDOW = 0.3;
+/** Vertical room (px) one number takes; the text is 17 px high. */
+export const FLOAT_LINE = 20;
 
 export interface FloatItem {
   text: string;
@@ -22,8 +26,10 @@ export interface FloatItem {
   /** Anchor in world space, y relative to the ground under (x, z). */
   at: Vec3;
   born: number;
-  /** Sideways shift (px) so numbers spawned on the same spot at once do not sit on top of each other. */
-  dx: number;
+  /** Entity (or any id) the number belongs to; numbers sharing it stack. */
+  key: number;
+  /** Extra height (px) above the anchor so numbers of one entity born close together do not overlap. */
+  dy: number;
 }
 
 /** How far (px) a number born `age` seconds ago has risen. */
@@ -35,11 +41,17 @@ export function floatingOffset(age: number): number {
 /** The alive numbers, oldest first. No DOM: the view below draws it. */
 export class FloatingTextPool {
   readonly items: FloatItem[] = [];
-  private seq = 0;
 
-  spawn(text: string, kind: FloatKind, at: Vec3, now: number): void {
+  /** A lone number sits on its anchor; one that follows another of the same `key` within STACK_WINDOW starts
+   *  FLOAT_LINE px above the highest of those, so they never overlap (they all rise by the same curve). */
+  spawn(text: string, kind: FloatKind, at: Vec3, now: number, key = 0): void {
     if (this.items.length >= FLOAT_MAX) this.items.shift();
-    this.items.push({ text, kind, at: { x: at.x, y: at.y, z: at.z }, born: now, dx: ((this.seq++ % 3) - 1) * 56 });
+    let dy = 0;
+    for (const o of this.items) {
+      if (o.key !== key || now - o.born > STACK_WINDOW) continue;
+      dy = Math.max(dy, o.dy + floatingOffset(now - o.born) + FLOAT_LINE);
+    }
+    this.items.push({ text, kind, at: { x: at.x, y: at.y, z: at.z }, born: now, key, dy });
   }
 
   expire(now: number): void {
@@ -84,7 +96,7 @@ export class FloatingTextView {
         el.dataset.born = String(it.born);
       }
       const age = now - it.born;
-      el.style.transform = `translate(${(p.x + it.dx).toFixed(1)}px, ${(p.y - floatingOffset(age)).toFixed(1)}px) translate(-50%, -100%)`;
+      el.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - it.dy - floatingOffset(age)).toFixed(1)}px) translate(-50%, -100%)`;
       el.style.opacity = String(Math.min(1, (FLOAT_LIFE - age) / 0.3));
     }
   }

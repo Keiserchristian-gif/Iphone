@@ -172,12 +172,12 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
         if (!victim || !pos) return;
         const hurtHero = ev.target === world.hero.id;
         const text = `${Math.round(ev.amount)}${ev.blocked ? ' Geblockt' : ''}`;
-        pool.spawn(text, hurtHero ? 'taken' : 'dealt', anchor(pos), now);
+        pool.spawn(text, hurtHero ? 'taken' : 'dealt', anchor(pos), now, ev.target);
         return;
       }
       case 'heal': {
         const pos = world.entities.get(ev.target)?.pos;
-        if (pos) pool.spawn(String(Math.round(ev.amount)), 'heal', anchor(pos), now);
+        if (pos) pool.spawn(String(Math.round(ev.amount)), 'heal', anchor(pos), now, ev.target);
         return;
       }
       case 'hint':

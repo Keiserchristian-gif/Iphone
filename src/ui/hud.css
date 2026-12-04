@@ -155,6 +155,6 @@
   cursor: pointer;
 }
 .hud-again:active { background: rgba(63, 214, 193, 0.25); }
-/* While cooling down the number is the point; the icon and name step back. */
-#controls .slot[data-cooldown] .icon,
-#controls .slot[data-cooldown] .name { opacity: 0.3; }
+/* While cooling down the number is the point; the icon steps back and the name is hidden. */
+#controls .slot[data-cooldown] .icon { opacity: 0.3; }
+#controls .slot[data-cooldown] .name { opacity: 0; }
