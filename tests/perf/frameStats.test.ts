@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FrameStats } from '../../src/perf/frameStats';
+import { clampFrameMs, FrameStats } from '../../src/perf/frameStats';
 
 describe('FrameStats', () => {
   it('averages a full window and reports fps and worst frame', () => {
@@ -24,4 +24,10 @@ describe('FrameStats', () => {
     for (let i = 0; i < 120; i++) s.push(10);
     expect(s.worstMs).toBe(10);
   });
+});
+
+describe('clampFrameMs', () => {
+  it('passes ordinary frame times through', () => expect(clampFrameMs(16.7)).toBe(16.7));
+  it('caps the one huge frame after a backgrounded tab at 100 ms', () => expect(clampFrameMs(42_000)).toBe(100));
+  it('never goes negative', () => expect(clampFrameMs(-5)).toBe(0));
 });

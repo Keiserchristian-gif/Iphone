@@ -6,24 +6,43 @@ export const BACKGROUND = '#0A0F1C';
 
 async function build(canvas: HTMLCanvasElement, forceWebGL: boolean): Promise<WebGPURenderer> {
   const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL });
-  await renderer.init();
+  try {
+    await renderer.init();
+  } catch (err) {
+    try {
+      await renderer.dispose();
+    } catch {
+      // dispose() re-awaits the failed init and rejects with the same error: nothing was allocated.
+    }
+    throw err;
+  }
   return renderer;
 }
 
+/** A canvas hands out one context type only: after a failed WebGPU init it cannot serve WebGL2. */
+function replaceCanvas(canvas: HTMLCanvasElement): HTMLCanvasElement {
+  const fresh = canvas.cloneNode(false) as HTMLCanvasElement;
+  canvas.replaceWith(fresh);
+  return fresh;
+}
+
+/**
+ * Creates the renderer on `canvas`. If WebGPU fails to start, the canvas element is replaced by a
+ * clone for the WebGL2 retry, so use `renderer.domElement` afterwards, not the element passed in.
+ */
 export async function createRenderer(
   canvas: HTMLCanvasElement,
   opts: { forceWebGL: boolean },
 ): Promise<{ renderer: WebGPURenderer; backend: Backend }> {
   const hasWebGPU = typeof navigator !== 'undefined' && 'gpu' in navigator;
-  let forceWebGL = chooseBackend({ hasWebGPU, forceWebGL: opts.forceWebGL }) === 'webgl2';
+  const forceWebGL = chooseBackend({ hasWebGPU, forceWebGL: opts.forceWebGL }) === 'webgl2';
   let renderer: WebGPURenderer;
   try {
     renderer = await build(canvas, forceWebGL);
   } catch (err) {
     if (forceWebGL) throw err;
     console.warn('WebGPU init failed, retrying with WebGL2', err);
-    forceWebGL = true;
-    renderer = await build(canvas, true);
+    renderer = await build(replaceCanvas(canvas), true);
   }
   renderer.setPixelRatio(clampPixelRatio(window.devicePixelRatio));
   renderer.toneMapping = ACESFilmicToneMapping;

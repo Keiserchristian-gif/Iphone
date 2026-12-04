@@ -1,4 +1,13 @@
 const WINDOW = 120;
+const MAX_FRAME_MS = 100;
+
+/**
+ * Frame time as the perf code should see it. A tab that was in the background reports its whole
+ * absence as one frame; capped, it cannot trigger a resolution drop or skew the average.
+ */
+export function clampFrameMs(ms: number, max = MAX_FRAME_MS): number {
+  return Math.min(max, Math.max(0, ms));
+}
 
 /** Rolling window over the last 120 frame times (ms). */
 export class FrameStats {

@@ -8,9 +8,19 @@ export function clampPixelRatio(dpr: number, max = 2): number {
   return Math.min(dpr, max);
 }
 
-export function readFlags(search: string): { webgl: boolean; shot: number | null; perf: boolean } {
+export interface Flags {
+  webgl: boolean;
+  shot: number | null;
+  perf: boolean;
+  /** `?asset=name` loads `name.glb` as the environment instead of the grotto (`missing` exercises the error path). */
+  asset: string | null;
+}
+
+export function readFlags(search: string): Flags {
   const p = new URLSearchParams(search);
   const shotRaw = p.get('shot');
   const shot = shotRaw !== null && shotRaw !== '' && Number.isFinite(Number(shotRaw)) ? Number(shotRaw) : null;
-  return { webgl: p.get('webgl') === '1', shot, perf: p.get('perf') === '1' };
+  const assetRaw = p.get('asset');
+  const asset = assetRaw !== null && /^[\w-]+$/.test(assetRaw) ? assetRaw : null;
+  return { webgl: p.get('webgl') === '1', shot, perf: p.get('perf') === '1', asset };
 }
