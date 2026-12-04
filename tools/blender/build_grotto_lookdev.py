@@ -1,4 +1,4 @@
-"""Build the look-dev section of the "Versunkene Grotte" -> public/assets/grotto_lookdev.glb.
+"""Build the look-dev section of the "Versunkene Grotte" -> src/assets/models/grotto_lookdev.glb.
 
 Run:  .venv/bin/python tools/blender/build_grotto_lookdev.py            (full build, bake, export, render)
       .venv/bin/python tools/blender/build_grotto_lookdev.py --preview  (no bake/export, quick renders)
@@ -51,7 +51,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 ROOT = common.ROOT
-OUT_GLB = ROOT / "public" / "assets" / "grotto_lookdev.glb"
+OUT_GLB = ROOT / "src" / "assets" / "models" / "grotto_lookdev.glb"
 OUT_RENDER = ROOT / "docs" / "lookdev" / "blender_grotto.png"
 
 # Palette (spec section 7)

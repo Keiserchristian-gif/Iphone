@@ -1,4 +1,4 @@
-import type { Camera, Scene } from 'three';
+import type { Camera, Object3D, Scene } from 'three';
 import { RenderPipeline, type WebGPURenderer } from 'three/webgpu';
 import { float, interleavedGradientNoise, pass, renderOutput, screenCoordinate, screenUV, smoothstep, vec2, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
@@ -12,8 +12,16 @@ export interface PostFxOptions {
   vignetteFloor?: number;
 }
 
+/** Multisampling of the scene pass, the only place where geometry edges are drawn. */
+const SCENE_SAMPLES = 4;
+
 export interface PostFx {
   render(): void;
+  /**
+   * Compiles every shader of the scene and the pipeline and uploads the textures, so nothing is
+   * left to compile when an object first comes into view. Call behind the loading screen.
+   */
+  prewarm(): Promise<void>;
   dispose(): void;
 }
 
@@ -23,7 +31,7 @@ export interface PostFx {
  * so the dark gradients of the cave do not band.
  */
 export function createPostFx(renderer: WebGPURenderer, scene: Scene, camera: Camera, o: PostFxOptions = {}): PostFx {
-  const scenePass = pass(scene, camera);
+  const scenePass = pass(scene, camera, { samples: SCENE_SAMPLES });
   const color = scenePass.getTextureNode('output');
 
   const glow = bloom(color, o.bloomStrength ?? 0.4, o.bloomRadius ?? 0.5, o.bloomThreshold ?? 1.0);
@@ -38,8 +46,35 @@ export function createPostFx(renderer: WebGPURenderer, scene: Scene, camera: Cam
   const pipeline = new RenderPipeline(renderer, vec4(graded.rgb.add(dither), float(1)));
   pipeline.outputColorTransform = false; // renderOutput above already tone-maps and encodes
 
+  const prewarm = async (): Promise<void> => {
+    // Compile off the main thread where the backend can, against the target the scene is drawn into.
+    const target = scenePass.renderTarget;
+    target.samples = SCENE_SAMPLES;
+    const previous = renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    try {
+      await renderer.compileAsync(scene, camera);
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+    // One real frame with culling off catches what is left: the post passes and texture uploads.
+    const culled: Object3D[] = [];
+    scene.traverse((o) => {
+      if (o.frustumCulled) {
+        o.frustumCulled = false;
+        culled.push(o);
+      }
+    });
+    try {
+      pipeline.render();
+    } finally {
+      for (const o of culled) o.frustumCulled = true;
+    }
+  };
+
   return {
     render: () => pipeline.render(),
+    prewarm,
     dispose: () => pipeline.dispose(),
   };
 }

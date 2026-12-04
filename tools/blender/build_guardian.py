@@ -1,4 +1,4 @@
-"""Build the player hero "Waechter" (guardian) -> public/assets/hero_guardian.glb.
+"""Build the player hero "Waechter" (guardian) -> src/assets/models/hero_guardian.glb.
 
 Run:  .venv/bin/python -u tools/blender/build_guardian.py
       .venv/bin/python -u tools/blender/build_guardian.py --no-export --preview attack:7,block:6 --preview-dir /tmp/g
@@ -43,7 +43,7 @@ from mesh_kit import (X, Y, Z, Animator, box, box_uv, ellipsoid, frame, hand_axe
                       hex_lin, loft, orient, ring)
 
 ROOT = common.ROOT
-OUT_GLB = ROOT / "public" / "assets" / "hero_guardian.glb"
+OUT_GLB = ROOT / "src" / "assets" / "models" / "hero_guardian.glb"
 OUT_RENDER = ROOT / "docs" / "lookdev" / "blender_guardian.png"
 
 NIGHT, TORCH, TURQUOISE = "#0A0F1C", "#F0A24A", "#3FD6C1"

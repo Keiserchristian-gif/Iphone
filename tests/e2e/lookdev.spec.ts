@@ -81,3 +81,24 @@ test('nothing is rendered behind the portrait overlay, and the scene resumes in 
   await page.waitForFunction(() => window.__bench?.ready === true, null, { timeout: 90_000 });
   expect(await page.evaluate(() => window.__bench.drawCalls)).toBeGreaterThan(0);
 });
+
+test('a lost graphics context stops the game with a message instead of a blank screen', async ({ page }) => {
+  await page.setViewportSize({ width: 956, height: 440 });
+  await page.goto('/?webgl=1');
+  await page.waitForFunction(() => window.__bench.ready === true, null, { timeout: 60_000 });
+  await page.evaluate(() => {
+    const canvas = document.getElementById('game') as HTMLCanvasElement;
+    canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext();
+  });
+  await expect(page.locator('#fatal')).toHaveText('Grafik verloren – bitte Seite neu laden.');
+  expect(await page.evaluate(() => window.__bench.error)).toBe('Grafik verloren – bitte Seite neu laden.');
+});
+
+test('?scale=1 keeps the full render size; the overlay shows worst frame and size', async ({ page }) => {
+  await page.setViewportSize({ width: 956, height: 440 });
+  await page.goto('/?webgl=1&perf=1&scale=1');
+  await page.waitForFunction(() => window.__bench.ready === true, null, { timeout: 60_000 });
+  await expect(page.locator('#perf')).toHaveText(/worst \d+[\s\S]*x1\.00 {2}956x440/);
+  // No scaler was created, so nothing judges the frames.
+  expect(await page.evaluate(() => [window.__bench.scale, window.__bench.refreshMs])).toEqual([1, 0]);
+});

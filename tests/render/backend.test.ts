@@ -20,15 +20,16 @@ describe('clampPixelRatio', () => {
 
 describe('readFlags', () => {
   it('parses all flags', () => {
-    expect(readFlags('?webgl=1&shot=3&perf=1&asset=missing')).toEqual({
+    expect(readFlags('?webgl=1&shot=3&perf=1&asset=missing&scale=1')).toEqual({
       webgl: true,
       shot: 3,
       perf: true,
       asset: 'missing',
+      fixedScale: true,
     });
   });
   it('defaults', () => {
-    expect(readFlags('')).toEqual({ webgl: false, shot: null, perf: false, asset: null });
+    expect(readFlags('')).toEqual({ webgl: false, shot: null, perf: false, asset: null, fixedScale: false });
   });
   it('ignores asset names that are not plain file stems', () => {
     expect(readFlags('?asset=../secret').asset).toBeNull();

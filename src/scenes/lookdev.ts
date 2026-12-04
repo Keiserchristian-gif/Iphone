@@ -22,6 +22,7 @@ import { normalLocal, smoothstep, uniform, vec3 } from 'three/tsl';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { BACKGROUND } from '../render/createRenderer';
+import { modelUrl } from '../assets/models';
 import { createLightShaft } from '../render/lightShaft';
 import { cameraPose, type Vec3 } from '../render/thirdPersonCamera';
 import {
@@ -37,11 +38,10 @@ import { createWaterMaterial } from '../render/water';
 import { ambientMaterial, bakedMaterial, LightProbe, setAmbient } from './bakedLight';
 import { HeightField } from './heightField';
 
-const ASSET_DIR = 'assets/';
-const HERO_URL = `${ASSET_DIR}hero_guardian.glb`;
-const CRAB_URL = `${ASSET_DIR}enemy_crab.glb`;
-const THUG_URL = `${ASSET_DIR}enemy_thug.glb`;
-const environmentUrl = (asset: string | null): string => `${ASSET_DIR}${asset ?? 'grotto_lookdev'}.glb`;
+const HERO_URL = modelUrl('hero_guardian');
+const CRAB_URL = modelUrl('enemy_crab');
+const THUG_URL = modelUrl('enemy_thug');
+const environmentUrl = (asset: string | null): string => modelUrl(asset ?? 'grotto_lookdev');
 
 /** Files the scene needs; `asset` replaces the grotto (see `readFlags`). */
 export function lookdevAssetUrls(asset: string | null): string[] {

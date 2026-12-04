@@ -1,13 +1,15 @@
 import './styles.css';
+import { Vector2 } from 'three';
 import { AssetLoadError, loadAssets } from './assets/load';
 import { FrameClock } from './perf/frameClock';
 import { FrameStats } from './perf/frameStats';
 import { mountPerfOverlay } from './perf/perfOverlay';
-import { ResolutionScaler } from './perf/resolutionScaler';
+import { RefreshEstimator, ResolutionScaler } from './perf/resolutionScaler';
 import { clampPixelRatio, readFlags, type Backend } from './render/backend';
 import { createRenderer } from './render/createRenderer';
 import { createPostFx, type PostFx } from './render/postfx';
 import { createLookdev, lookdevAssetUrls, type Lookdev } from './scenes/lookdev';
+import { showFatal } from './ui/fatal';
 import { mountLoading, type LoadingScreen } from './ui/loading';
 import { isPortrait } from './ui/orientation';
 
@@ -18,6 +20,12 @@ interface Bench {
   backend: Backend | null;
   /** True once a frame is on screen; with `?shot=N`, once the frozen frame is. */
   ready: boolean;
+  /** Render scale of the dynamic resolution, 1 = full. */
+  scale: number;
+  /** Display interval the dynamic resolution judges frames by, in ms (0 while unknown or switched off). */
+  refreshMs: number;
+  /** Last error seen while running (lost device, failed frame, renderer error), else null. */
+  error: string | null;
 }
 declare global {
   interface Window {
@@ -27,12 +35,15 @@ declare global {
 
 /** Frames rendered after a shot froze before it counts as ready (lets late texture uploads land). */
 const SETTLE_FRAMES = 3;
-/** Frames after the scene was built that are not measured: shaders compile and textures upload in them. */
+/** Frames after the scene was built that are not measured: the loading screen fades and the last uploads land. */
 const WARMUP_FRAMES = 30;
+/** Frames after a change of resolution that are not measured: the render targets are reallocated in them. */
+const RESCALE_FRAMES = 5;
+const DEVICE_LOST = 'Grafik verloren – bitte Seite neu laden.';
 
 const flags = readFlags(location.search);
 const rotate = document.getElementById('rotate') as HTMLElement;
-const bench: Bench = { drawCalls: 0, triangles: 0, backend: null, ready: false };
+const bench: Bench = { drawCalls: 0, triangles: 0, backend: null, ready: false, scale: 1, refreshMs: 0, error: null };
 window.__bench = bench;
 
 function layout(): void {
@@ -55,11 +66,42 @@ async function start(loading: LoadingScreen): Promise<void> {
   const overlay = flags.perf ? mountPerfOverlay(document.body) : null;
   const stats = new FrameStats();
   const clock = new FrameClock();
+  const refresh = new RefreshEstimator();
+  const renderSize = new Vector2();
   let scene: { lookdev: Lookdev; post: PostFx; scaler: ResolutionScaler | null } | null = null;
   let appliedScale = 1;
   let startedAt = 0;
   let settled = 0;
   let paused = false;
+  let stopped = false;
+
+  function note(message: string): void {
+    bench.error = message;
+    overlay?.error(message);
+  }
+
+  /** The game cannot go on: stop drawing and say so, over whatever is on screen. */
+  function stop(message: string): void {
+    if (stopped) return;
+    stopped = true;
+    note(message);
+    void renderer.setAnimationLoop(null);
+    if (bench.ready) showFatal(document.body, message);
+    else loading.fatal(message);
+  }
+
+  // A lost device (WebGPU) or context (WebGL2) leaves a blank canvas; nothing brings it back but a reload.
+  const builtInDeviceLost = renderer.onDeviceLost.bind(renderer);
+  renderer.onDeviceLost = (info) => {
+    builtInDeviceLost(info);
+    stop(DEVICE_LOST);
+  };
+  renderer.domElement.addEventListener('webglcontextlost', () => stop(DEVICE_LOST));
+  // Errors the renderer only logs (shader or validation errors) show in the perf overlay.
+  const device = (renderer.backend as { device?: GPUDevice | null }).device;
+  device?.addEventListener('uncapturederror', (e) => note(`GPU: ${e.error.message}`));
+  window.addEventListener('error', (e) => note(e.message));
+  window.addEventListener('unhandledrejection', (e) => note(String((e.reason as Error | null)?.message ?? e.reason)));
 
   function resize(): void {
     renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -73,9 +115,7 @@ async function start(loading: LoadingScreen): Promise<void> {
     if (document.visibilityState === 'visible') clock.restart();
   });
 
-  // Runs from the start, so the perf overlay is live while the files load. The renderer resets its
-  // draw-call and triangle counters once per animation frame, so they cover scene and post passes.
-  renderer.setAnimationLoop((now: number) => {
+  function frame(now: number): void {
     // Nothing is drawn behind the "rotate your phone" overlay.
     if (!rotate.hidden) {
       paused = true;
@@ -91,10 +131,12 @@ async function start(loading: LoadingScreen): Promise<void> {
     if (scene) {
       const { lookdev, post, scaler } = scene;
       const scale = scaler && frameMs !== null ? scaler.update(frameMs) : appliedScale;
+      if (scaler) bench.refreshMs = scaler.refreshMs;
       if (scale !== appliedScale) {
         appliedScale = scale;
-        renderer.setPixelRatio(basePixelRatio * scale);
-        resize();
+        bench.scale = scale;
+        renderer.setPixelRatio(basePixelRatio * scale); // resizes the canvas buffer; the pipeline follows
+        clock.restart(RESCALE_FRAMES);
       }
 
       const elapsed = (now - startedAt) / 1000;
@@ -108,23 +150,47 @@ async function start(loading: LoadingScreen): Promise<void> {
         bench.ready = true;
         loading.done();
       }
+    } else if (frameMs !== null) {
+      // Nothing is drawn yet, so these frames show the display's own rhythm.
+      refresh.push(frameMs);
     }
 
-    overlay?.update({
-      fps: stats.fps,
-      ms: stats.avgMs,
-      drawCalls: bench.drawCalls,
-      triangles: bench.triangles,
-      backend,
-      scale: appliedScale,
-    });
+    if (overlay) {
+      renderer.getDrawingBufferSize(renderSize);
+      overlay.update({
+        fps: stats.fps,
+        ms: stats.avgMs,
+        worstMs: stats.worstMs,
+        drawCalls: bench.drawCalls,
+        triangles: bench.triangles,
+        backend,
+        scale: appliedScale,
+        width: renderSize.x,
+        height: renderSize.y,
+      });
+    }
+  }
+
+  // Runs from the start, so the perf overlay is live while the files load. The renderer resets its
+  // draw-call and triangle counters once per animation frame, so they cover scene and post passes.
+  void renderer.setAnimationLoop((now: number) => {
+    try {
+      frame(now);
+    } catch (err) {
+      console.error(err);
+      stop(`Grafikfehler – bitte Seite neu laden. (${err instanceof Error ? err.name : 'Error'})`);
+    }
   });
 
   const assets = await loadingAssets;
   const lookdev = createLookdev(renderer, assets, { asset: flags.asset, shot: flags.shot });
   const post = createPostFx(renderer, lookdev.scene, lookdev.camera);
-  // A staged still must not change resolution under the screenshot.
-  scene = { lookdev, post, scaler: lookdev.freezeAt === null ? new ResolutionScaler() : null };
+  lookdev.resize(window.innerWidth / Math.max(1, window.innerHeight));
+  lookdev.update(0);
+  await post.prewarm();
+  // A staged still must not change resolution under the screenshot; `?scale=1` switches it off to compare.
+  const scaled = lookdev.freezeAt === null && !flags.fixedScale;
+  scene = { lookdev, post, scaler: scaled ? new ResolutionScaler({ refreshMs: refresh.intervalMs }) : null };
   startedAt = performance.now();
   clock.restart(WARMUP_FRAMES);
   resize();

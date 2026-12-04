@@ -1,0 +1,22 @@
+{
+  "shot_1": {
+    "backend": "webgl2",
+    "drawCalls": 88,
+    "triangles": 207739
+  },
+  "shot_2": {
+    "backend": "webgl2",
+    "drawCalls": 60,
+    "triangles": 163989
+  },
+  "shot_3": {
+    "backend": "webgl2",
+    "drawCalls": 35,
+    "triangles": 122155
+  },
+  "shot_4": {
+    "backend": "webgl2",
+    "drawCalls": 60,
+    "triangles": 163989
+  }
+}

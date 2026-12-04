@@ -92,3 +92,16 @@ html, body {
   opacity: 1;
   color: var(--torch);
 }
+#fatal {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: var(--night);
+  color: var(--torch);
+  font-size: 1rem;
+  text-align: center;
+  z-index: 8;
+}

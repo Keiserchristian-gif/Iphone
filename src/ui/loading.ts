@@ -7,6 +7,8 @@ export interface LoadingScreen {
   error(file: string): void;
   /** Replaces the progress bar by a general start-up failure message; `detail` names the error. */
   failed(detail: string): void;
+  /** Replaces the bar by `message` as it is (the graphics device was lost while loading). */
+  fatal(message: string): void;
 }
 
 /** Full-screen loading indicator with a progress bar; doubles as the place for load errors. */
@@ -54,6 +56,9 @@ export function mountLoading(root: HTMLElement): LoadingScreen {
     },
     failed(detail: string): void {
       fail(`Das Spiel konnte nicht gestartet werden. (${detail})`);
+    },
+    fatal(message: string): void {
+      fail(message);
     },
   };
 }

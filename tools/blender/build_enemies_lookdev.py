@@ -1,5 +1,5 @@
 """Build the two look-dev enemies of the Versunkene Grotte:
-public/assets/enemy_crab.glb (crab creature) and public/assets/enemy_thug.glb (smuggler thug).
+src/assets/models/enemy_crab.glb (crab creature) and src/assets/models/enemy_thug.glb (smuggler thug).
 
 Run:  .venv/bin/python -u tools/blender/build_enemies_lookdev.py
       .venv/bin/python -u tools/blender/build_enemies_lookdev.py --only crab --no-export \
@@ -43,7 +43,7 @@ from mesh_kit import (X, Y, Z, Animator, box, box_uv, ellipsoid, frame, hand_axe
                       hex_lin, loft, ring)
 
 ROOT = common.ROOT
-ASSET_DIR = ROOT / "public" / "assets"
+ASSET_DIR = ROOT / "src" / "assets" / "models"
 RENDER_DIR = ROOT / "docs" / "lookdev"
 
 NIGHT, TORCH, TURQUOISE, ICE = "#0A0F1C", "#F0A24A", "#3FD6C1", "#9FD3FF"

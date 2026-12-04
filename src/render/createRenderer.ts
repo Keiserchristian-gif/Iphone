@@ -4,8 +4,12 @@ import { chooseBackend, clampPixelRatio, type Backend } from './backend';
 
 export const BACKGROUND = '#0A0F1C';
 
+/**
+ * No multisampling on the canvas: it only ever receives the one full-screen quad of the post
+ * pipeline. The scene pass asks for its own samples (see `createPostFx`).
+ */
 async function build(canvas: HTMLCanvasElement, forceWebGL: boolean): Promise<WebGPURenderer> {
-  const renderer = new WebGPURenderer({ canvas, antialias: true, forceWebGL });
+  const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL });
   try {
     await renderer.init();
   } catch (err) {

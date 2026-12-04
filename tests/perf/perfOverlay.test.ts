@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountPerfOverlay } from '../../src/perf/perfOverlay';
 
-const sample = { fps: 60, ms: 16.6, drawCalls: 12, triangles: 3400, backend: 'webgl2', scale: 0.85 };
+const sample = { fps: 60, ms: 16.6, drawCalls: 12, triangles: 3400, backend: 'webgl2', scale: 0.85, worstMs: 33.4, width: 1625, height: 748 };
 
 describe('mountPerfOverlay', () => {
   let now = 0;
@@ -35,6 +35,22 @@ describe('mountPerfOverlay', () => {
     expect(el.textContent).toMatch(/60 fps/);
     expect(el.textContent).toContain('12 calls');
     expect(el.textContent).toContain('x0.85');
+  });
+
+  it('shows the worst frame and the size the scene is rendered at', () => {
+    mount().update(sample);
+    expect(el.textContent).toContain('worst 33');
+    expect(el.textContent).toContain('1625x748');
+  });
+
+  it('shows the latest error under the numbers and keeps it across updates', () => {
+    const o = mount();
+    o.update(sample);
+    o.error('GPU: validation failed');
+    expect(el.textContent).toMatch(/^60 fps[\s\S]*\n! GPU: validation failed$/);
+    now += 300;
+    o.update({ ...sample, fps: 30 });
+    expect(el.textContent).toMatch(/^30 fps[\s\S]*\n! GPU: validation failed$/);
   });
 
   it('updates the text at most 4 times per second', () => {
