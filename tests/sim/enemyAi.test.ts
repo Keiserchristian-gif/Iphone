@@ -34,8 +34,8 @@ describe('enemy definitions', () => {
       attack: { min: 22, max: 28, range: 1.5, reach: 2.1, arc: 2.0, windup: 0.66, active: 0.2, recovery: 1.0 },
       interruptChance: 0.15, knockbackTaken: 0.5,
     });
-    // melee enemies move at 40-50 % of the hero's 5.3 m/s: she can always reposition
-    for (const k of ['crab', 'thug'] as const) expect(ENEMIES[k].speed / 5.3).toBeLessThan(0.5);
+    // melee enemies move at well under half of the hero's 7 m/s: she can always reposition
+    for (const k of ['crab', 'thug'] as const) expect(ENEMIES[k].speed / 7).toBeLessThan(0.5);
   });
 
   it('spawnEncounter creates full-HP idle enemies at their spawns', () => {
@@ -161,7 +161,7 @@ describe('enemy attacks', () => {
     for (let i = 0; i < hits.length; i++) {
       expect(hits[i].source).toBe(crab.entity.id);
       expect(hits[i].t - windups[i]).toBeCloseTo(0.66, 1);
-      expect(hits[i].amount).toBe(Math.round(19 * 0.88));
+      expect(hits[i].amount).toBe(Math.round(19 * 0.8));
     }
     // the clip's blow (0.35 s in) meets the end of the wind-up
     expect(crab.entity.anim.clip).toBe('attack');

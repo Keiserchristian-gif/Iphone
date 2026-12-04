@@ -94,6 +94,11 @@ export interface HeroState {
   lastCombatAt: number;
   /** Fractional HP regenerated but not yet added. */
   regenPool: number;
+  /** Zorn, 0..FURY.max: built by fighting, spent on the Zorngleve (src/sim/fury.ts). */
+  fury: number;
+  /** Schattensprung charges left, and when the next one comes back (0: all there). */
+  dashCharges: number;
+  dashRechargeAt: number;
 }
 
 /** A thrown glaive: flies at its current target (or `dest` when it found none), bounces on. */

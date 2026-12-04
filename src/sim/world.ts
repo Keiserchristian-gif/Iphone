@@ -9,6 +9,8 @@ import {
 } from './combat';
 import { dashStep, pressAbility, pressBuffered, stickDirection, stickToWorld } from './abilities';
 import { wrapPi, yawOf } from './angles';
+import { demonSpeed } from './combat';
+import { updateHeroResources } from './fury';
 import { cancelEnemySwings, resetEnemies, spawnGroups, updateEnemies, type Enemy, type EnemyGroup } from './enemyAi';
 
 export const HERO_SPEED = HERO.speed;
@@ -114,6 +116,7 @@ export class World {
     updateProjectiles(this);
     updateEnemies(this);
     regenerate(this);
+    updateHeroResources(this);
     this.checkHeroDeath();
     this.checkCleared();
   }
@@ -181,7 +184,7 @@ export class World {
     let factor = 1;
     if (sinceSwing < BASIC.swingWindow - TIME_EPS) factor = BASIC.swingMove;
     if (isWhirling(this)) factor = ABILITIES.whirl.move;
-    const step = HERO_SPEED * factor * TICK;
+    const step = HERO_SPEED * demonSpeed(this) * factor * TICK;
     h.pos = this.nav.clampMove(h.pos, { x: h.pos.x + dir.x * step, z: h.pos.z + dir.z * step }, h.radius);
     if (sinceSwing < BASIC.facingHold - TIME_EPS) return;
     const rate = cmd.attack ? HERO.turnRateAttacking : HERO.turnRate;

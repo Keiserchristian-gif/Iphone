@@ -1,6 +1,7 @@
-import { ABILITIES, HINTS, PRESS_BUFFER } from '../data/demonHunter';
+import { ABILITIES, FURY, HINTS, PRESS_BUFFER } from '../data/demonHunter';
 import { yawOf } from './angles';
-import { TIME_EPS, facing, heal, hitEnemy, isCasting, isDashing, isWhirling, rollBasic } from './combat';
+import { gainFury, spendDashCharge, spendFury } from './fury';
+import { TIME_EPS, dashMoving, facing, heal, hitEnemy, isCasting, isDashing, isWhirling, rollBasic } from './combat';
 import type { Vec2 } from './navGrid';
 import { autoAim, enemiesNear } from './targeting';
 import { type AbilityId, type Command } from './types';
@@ -34,18 +35,21 @@ function hint(world: World, text: string): void {
 }
 
 /** Another action is running that `id` has to wait for. The potion never waits; the dash only for itself
- *  and the leap (it cuts a whirl short). */
+ *  (to its very last step: a second dash chained onto the first must not cut its glide short) and the leap
+ *  (it cuts a whirl short). */
 function blocked(world: World, id: AbilityId): boolean {
   if (id === 'potion') return false;
   if (isDashing(world) || isCasting(world)) return true;
-  return id !== 'dash' && isWhirling(world);
+  if (id === 'dash') return dashMoving(world);
+  return isWhirling(world);
 }
 
 /**
- * A press of `id`. No resource and no global cooldown: only the ability's own cooldown and, for a moment, a
- * running action stand in the way. A press during an action is kept for PRESS_BUFFER s and fires as soon as
- * the action ends; a press on cooldown does nothing (the button shows the sweep). Skills never need a
- * target: they aim at the nearest enemy along the stick or facing, or fire along it.
+ * A press of `id`. No global cooldown: only the ability's own cooldown (for Schattensprung its charges, for the
+ * Zorngleve its Zorn cost) and, for a moment, a running action stand in the way. A press during an action is
+ * kept for PRESS_BUFFER s and fires as soon as the action ends; a press on cooldown does nothing (the button
+ * shows the sweep). Skills never need a target: they aim at the nearest enemy along the stick or facing, or
+ * fire along it.
  */
 export function pressAbility(world: World, id: AbilityId, cmd: Command): void {
   const h = world.hero;
@@ -57,6 +61,8 @@ export function pressAbility(world: World, id: AbilityId, cmd: Command): void {
     if (hs.potions <= 0) return hint(world, HINTS.noPotions);
     if (h.hp >= h.maxHp) return hint(world, HINTS.fullHealth);
   }
+  if (id === 'dash' && hs.dashCharges <= 0) return;
+  if (id === 'glaive' && hs.fury < ABILITIES.glaive.cost - TIME_EPS) return hint(world, HINTS.noFury);
   if (blocked(world, id)) {
     hs.buffered = id;
     hs.bufferedUntil = now + PRESS_BUFFER;
@@ -64,7 +70,9 @@ export function pressAbility(world: World, id: AbilityId, cmd: Command): void {
   }
   if (hs.buffered === id) hs.buffered = null;
 
-  hs.cooldowns[id] = now + ABILITIES[id].cooldown;
+  if (id === 'dash') spendDashCharge(world);
+  else hs.cooldowns[id] = now + ABILITIES[id].cooldown;
+  if (id === 'glaive') spendFury(hs, ABILITIES.glaive.cost);
   world.events.push({ type: 'ability', ability: id });
   const stick = stickDirection(cmd);
   const aim = stick ?? facing(h.yaw);
@@ -123,6 +131,8 @@ export function pressAbility(world: World, id: AbilityId, cmd: Command): void {
       hs.invulnUntil = Math.max(hs.invulnUntil, now + d.cast);
       world.pendingHits.push({ at: now + d.impact, kind: 'slam', yaw: h.yaw, dir: aim, target: null });
       heal(world, h, h.maxHp * d.heal);
+      gainFury(hs, FURY.max);
+      hs.lastCombatAt = now; // the form is a fight: the Zorn it gave does not drain at once
       return;
     }
     case 'potion':

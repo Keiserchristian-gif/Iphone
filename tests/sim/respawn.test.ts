@@ -88,6 +88,7 @@ describe('hero death and respawn', () => {
     expect(victim.alive).toBe(false);
     // a glaive in flight towards a beach_crabs_1 crab, Dämonengestalt on
     w.hero.pos = { x: thrown.pos.x - 8, z: thrown.pos.z };
+    w.heroState.fury = 100;
     const all: Array<SimEvent & { t: number }> = [];
     all.push(...run(w, ticksFor(0.3), idle({ ability: 'glaive', move: { x: 1, z: 0 } })));
     expect(w.projectiles).toHaveLength(1);
@@ -124,7 +125,7 @@ describe('hero death and respawn', () => {
     expect(w.hero.prevPos).toEqual(hs.pos);
     expect(w.hero.yaw).toBe(hs.yaw);
     expect(w.hero.alive).toBe(true);
-    expect(w.hero.hp).toBe(240);
+    expect(w.hero.hp).toBe(420);
     expect(w.heroState).toEqual({ ...newHeroState(), invulnUntil: w.time + HERO.respawnInvuln });
     expect(w.projectiles).toEqual([]);
     expect(w.pendingHits).toEqual([]);
@@ -189,7 +190,7 @@ describe('hero death and respawn', () => {
     run(w, ticksFor(4), idle({ move: { x: 1, z: 0 }, attack: true }));
     w.restart();
     expect(w.hero.pos).toEqual(w.heroSpawn.pos);
-    expect(w.hero.hp).toBe(240);
+    expect(w.hero.hp).toBe(420);
     expect(w.heroState).toEqual(newHeroState());
     for (const e of w.enemies) {
       expect(e.entity.pos).toEqual(e.home);
@@ -263,11 +264,11 @@ describe('balance: the play-through bot on the sim', () => {
     expect(r.deaths).toBeLessThanOrEqual(1);
   });
 
-  it('the enemies are a threat: a hero who never fights back falls to beach_crabs_1 after 10-15 hits', () => {
+  it('the enemies are a threat: a hero who never fights back falls to beach_crabs_1 after 24-32 hits, within 30 s', () => {
     const w = grottoWorld([grottoEntrance[0]], 1);
     w.pullGroup('beach_crabs_1');
     let hits = 0, died = false;
-    for (let i = 0; i < ticksFor(60) && !died; i++) {
+    for (let i = 0; i < ticksFor(30) && !died; i++) {
       w.step(idle());
       for (const e of w.events) {
         if (e.type === 'damage' && e.target === w.hero.id && e.amount > 0) hits++;
@@ -275,8 +276,8 @@ describe('balance: the play-through bot on the sim', () => {
       }
     }
     expect(died).toBe(true);
-    expect(hits).toBeGreaterThanOrEqual(10);
-    expect(hits).toBeLessThanOrEqual(15);
+    expect(hits).toBeGreaterThanOrEqual(24);
+    expect(hits).toBeLessThanOrEqual(32);
     expect(ABILITIES.potion.charges).toBe(3);
   });
 });

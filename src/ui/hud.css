@@ -202,3 +202,35 @@
 .hud-again:active { background: rgba(63, 214, 193, 0.25); }
 /* While cooling down the number is the point; the icon steps back. */
 #controls .pad-btn[data-cooldown] .icon { opacity: 0.3; }
+
+/* Zorn: the resource bar under the health. The mark is the cost of one Zorngleve; the bar glows once a throw is paid for. */
+.hud-fury .hud-track { height: 9px; }
+.hud-fury .hud-fill { background: linear-gradient(90deg, #7a2bd6, #c05cff); transition: width 0.12s linear; }
+.hud-fury[data-ready] .hud-fill { background: linear-gradient(90deg, #a13cff, #f0a2ff); box-shadow: 0 0 8px #c05cff; }
+.hud-fury .hud-num { font-size: 8px; letter-spacing: 0.04em; }
+.hud-fury-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 2px #000;
+}
+/* The Zorngleve's button: violet like the bar, dim while there is not enough Zorn. */
+#controls .pad-btn[data-ability='glaive'] { border-color: rgba(192, 92, 255, 0.85); color: #dba6ff; }
+#controls .pad-btn[data-ability='glaive'] .icon svg { filter: drop-shadow(0 0 4px rgba(192, 92, 255, 0.7)); }
+#controls .pad-btn[data-ability='glaive']:not([data-starved]) { box-shadow: 0 0 12px rgba(192, 92, 255, 0.55); }
+#controls .pad-btn[data-starved] { border-color: rgba(192, 92, 255, 0.3); }
+#controls .pad-btn[data-starved] .icon { opacity: 0.3; }
+/* Schattensprung charges, on the dash button's upper right */
+.hud-badge.hud-charges { border-color: rgba(92, 255, 140, 0.9); }
+
+/* Crits: bigger, gold with a hot outline; they pop in (the scale is set per frame by the view). */
+.hud-float.crit {
+  font-size: 30px;
+  font-weight: 900;
+  color: #ffd23e;
+  text-shadow: 0 0 2px #7a1500, 0 2px 3px #000, 0 0 12px rgba(255, 120, 20, 0.85);
+  z-index: 1;
+}

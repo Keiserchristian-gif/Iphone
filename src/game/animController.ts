@@ -1,4 +1,4 @@
-import { HERO_CLIP_LENGTH } from '../data/demonHunter';
+import { HERO, HERO_CLIP_LENGTH } from '../data/demonHunter';
 import { ENEMY_CLIP_LENGTH } from '../data/enemies';
 import type { Entity } from '../sim/types';
 
@@ -21,6 +21,8 @@ export const ONE_SHOT_FADE = 0.1;
 const LOOPED_ONE_SHOTS: ReadonlySet<string> = new Set(['spin']);
 /** Enemies have no run clip: above RUN_SPEED they play walk this much faster. */
 const ENEMY_RUN_RATE = 1.6;
+/** The hero's run clip never plays faster than this (Dämonengestalt runs 8.75 m/s: 1.65). */
+const HERO_RUN_RATE_MAX = 1.8;
 
 /**
  * Playback rate of the locomotion clocks at `speed` (m/s). The caller integrates a phase per figure
@@ -28,7 +30,9 @@ const ENEMY_RUN_RATE = 1.6;
  * clip advances and never jumps the pose (scaling an absolute time would).
  */
 export function locomotionRate(kind: Entity['kind'], speed: number): number {
-  return kind !== 'hero' && speed >= RUN_SPEED ? ENEMY_RUN_RATE : 1;
+  if (speed < RUN_SPEED) return 1;
+  // the hero's run clip was made for HERO.runClipSpeed: faster than that it speeds up with her
+  return kind === 'hero' ? Math.min(HERO_RUN_RATE_MAX, Math.max(1, speed / HERO.runClipSpeed)) : ENEMY_RUN_RATE;
 }
 
 /** How long (s) each one-shot shows: the hero's as the sim plays them, the enemies' as exported. */
