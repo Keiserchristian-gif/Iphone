@@ -32,13 +32,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 0;
   border-radius: 50%;
   border: 1.5px solid rgba(63, 214, 193, 0.7);
   background: rgba(10, 15, 28, 0.62);
   box-shadow: 0 0 0 1px rgba(10, 15, 28, 0.6), inset 0 0 10px rgba(63, 214, 193, 0.12);
   color: var(--ice, #9fd3ff);
-  font: 500 7px/1 'Inter', system-ui, sans-serif;
+  font: 500 9.5px/1.05 'Inter', system-ui, sans-serif;
   letter-spacing: 0;
   pointer-events: auto;
   touch-action: none;
@@ -46,9 +46,9 @@
   appearance: none;
   cursor: pointer;
 }
-#controls .slot-big { border-color: rgba(240, 162, 74, 0.75); }
+#controls .slot-big { --size: 68px; border-color: rgba(240, 162, 74, 0.75); }
 #controls .slot .icon { display: flex; }
-#controls .slot .name { max-width: 56px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+#controls .slot .name { width: 52px; text-align: center; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; }
 #controls .slot[data-down] {
   background: rgba(63, 214, 193, 0.28);
   transform: scale(0.94);

@@ -14,17 +14,15 @@ const JOYSTICK_ZONE = 0.45;
 const TAP_MAX_MS = 250;
 const TAP_MAX_PX = 10;
 
-/** Centre of each slot, in CSS px from the bottom-right corner of the safe area. */
-const ARC: Array<[number, number]> = [
-  [121, 32],
-  [88, 88],
-  [32, 121],
-  [188, 50],
-  [138, 138],
-  [50, 188],
-];
-const ROLL_POS: [number, number] = [263, 36];
-const POTION_POS: [number, number] = [36, 263];
+/**
+ * Centre of each slot, in CSS px from the bottom-right corner of the safe area (20 px in from the edges).
+ * A fan for the right thumb on three rings (R 100 / 190 / 280, angle measured up from the bottom edge):
+ * Schildschlag and Donnerhieb nearest the corner, Schildwurf and Schildwall on the middle ring between
+ * roll (below) and potion (above), the locked slots 5 and 6 on the outer end. Gaps are >= 10 px.
+ */
+const ARC: Array<[number, number]> = [[93, 37], [37, 93], [158, 106], [106, 157], [242, 140], [161, 229]];
+const ROLL_POS: [number, number] = [187, 35];
+const POTION_POS: [number, number] = [35, 187];
 
 const SVG = (body: string) =>
   `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -66,7 +64,7 @@ function makeSlot(b: AbilityButton, pos: [number, number], big = false): HTMLBut
   } else {
     const name = document.createElement('span');
     name.className = 'name';
-    name.textContent = b.label;
+    name.textContent = b.label.replace(/^(Schild|Donner|Ausweich|Heil)(?=.)/, '$1\u00AD');
     el.append(name);
   }
   return el;
@@ -178,6 +176,20 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
   const onCancel = (e: PointerEvent): void => release(e.pointerId);
   const onLostCapture = (e: PointerEvent): void => release(e.pointerId);
   const stop = (e: Event): void => e.preventDefault();
+  /** The page lost focus or went to the background: no pointer event may arrive for the fingers, so let go of everything. */
+  function releaseAll(): void {
+    for (const id of [...tracks.keys()]) release(id);
+    stick.end();
+    stickPointer = null;
+    drawStick();
+    pressed = [];
+    yaw = 0;
+    tap = null;
+  }
+  const onBlur = (): void => releaseAll();
+  const onVisibility = (): void => {
+    if (document.visibilityState === 'hidden') releaseAll();
+  };
 
   root.addEventListener('pointerdown', onDown);
   root.addEventListener('pointermove', onMove);
@@ -187,6 +199,8 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
   root.addEventListener('contextmenu', stop);
   root.addEventListener('dblclick', stop);
   document.addEventListener('gesturestart', stop);
+  window.addEventListener('blur', onBlur);
+  document.addEventListener('visibilitychange', onVisibility);
   document.addEventListener('gesturechange', stop);
 
   return {
@@ -206,6 +220,8 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
       root.removeEventListener('contextmenu', stop);
       root.removeEventListener('dblclick', stop);
       document.removeEventListener('gesturestart', stop);
+      window.removeEventListener('blur', onBlur);
+      document.removeEventListener('visibilitychange', onVisibility);
       document.removeEventListener('gesturechange', stop);
       stick.end();
       tracks.clear();

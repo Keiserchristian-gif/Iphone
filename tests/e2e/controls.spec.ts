@@ -48,15 +48,16 @@ test('joystick and camera swipe work at the same time (real multi-touch)', async
     type: 'touchStart',
     touchPoints: [
       { x: 120, y: 300, id: 1 },
-      { x: 700, y: 200, id: 2 },
+      { x: 500, y: 100, id: 2 },
     ],
   });
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 12; i++) {
+    await page.waitForTimeout(20); // let a frame read in between, so both are live in the same read
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
       touchPoints: [
-        { x: 120, y: 300 - i * 12, id: 1 },
-        { x: 700 + i * 20, y: 200, id: 2 },
+        { x: 120, y: 300 - Math.min(i * 12, 70), id: 1 },
+        { x: 500 + i * 20, y: 100, id: 2 },
       ],
     });
   }
@@ -139,8 +140,9 @@ test('every button lies inside the safe area', async ({ page }) => {
     for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i]!;
       const c = boxes[j]!;
-      // the slots are discs: they must not overlap
-      expect(Math.hypot(a.x - c.x, a.y - c.y)).toBeGreaterThanOrEqual(60);
+      // the slots are discs: at least 10 px between their rims
+      const gap = Math.hypot(a.x + a.width / 2 - c.x - c.width / 2, a.y + a.height / 2 - c.y - c.height / 2) - (a.width + c.width) / 2;
+      expect(gap).toBeGreaterThanOrEqual(10);
     }
 });
 
@@ -154,4 +156,72 @@ test('keyboard: WASD, number keys, space, R', async ({ page }) => {
   expect(await page.evaluate(() => window.__controls.last.move.z)).toBe(1);
   await page.keyboard.up('w');
   for (const id of ['shield_bash', 'roll', 'potion']) expect(await countPressed(page, id)).toBe(1);
+});
+
+test('roll and potion are within reach of the corner; labels are at least 9.5 px and fit', async ({ page }) => {
+  await open(page);
+  const vp = page.viewportSize()!;
+  for (const id of ['roll', 'potion']) {
+    const box = (await page.locator(`[data-ability=${id}]`).boundingBox())!;
+    const d = Math.hypot(vp.width - 47 - (box.x + box.width / 2), vp.height - (box.y + box.height / 2));
+    expect(d).toBeLessThanOrEqual(215);
+  }
+  const names = await page.$$eval('#controls .slot .name', (els) =>
+    els.map((e) => ({ size: parseFloat(getComputedStyle(e).fontSize), fits: e.scrollWidth <= e.clientWidth + 1, h: e.getBoundingClientRect().height })),
+  );
+  expect(names).toHaveLength(6);
+  for (const n of names) {
+    expect(n.size).toBeGreaterThanOrEqual(9.5);
+    expect(n.fits).toBe(true);
+  }
+});
+
+test('blur releases a held joystick', async ({ page }) => {
+  await open(page);
+  await touch(page, 'pointerdown', 51, 120, 300);
+  await touch(page, 'pointermove', 51, 120, 240);
+  await page.waitForFunction(() => window.__controls.last.move.z > 0.9);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.waitForFunction(() => window.__controls.last.move.z === 0 && window.__controls.last.move.x === 0);
+});
+
+test('the page going hidden releases a held joystick', async ({ page }) => {
+  await open(page);
+  await touch(page, 'pointerdown', 52, 120, 300);
+  await touch(page, 'pointermove', 52, 120, 240);
+  await page.waitForFunction(() => window.__controls.last.move.z > 0.9);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForFunction(() => window.__controls.last.move.z === 0 && window.__controls.last.move.x === 0);
+});
+
+test('lostpointercapture releases the joystick', async ({ page }) => {
+  await open(page);
+  await touch(page, 'pointerdown', 61, 120, 300);
+  await touch(page, 'pointermove', 61, 120, 240);
+  await page.waitForFunction(() => window.__controls.last.move.z > 0.9);
+  await touch(page, 'lostpointercapture', 61, 120, 240);
+  await page.waitForFunction(() => window.__controls.last.move.z === 0 && window.__controls.last.move.x === 0);
+});
+
+test('a real touch on a slot does not disturb a held joystick finger and presses once', async ({ page }) => {
+  await open(page);
+  const box = (await page.locator('[data-ability=shield_bash]').boundingBox())!;
+  const sx = box.x + box.width / 2;
+  const sy = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const stickAt = (dy: number) => ({ x: 120, y: 300 - dy, id: 1 });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [stickAt(0)] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [stickAt(60)] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [stickAt(60), { x: sx, y: sy, id: 2 }] });
+  await page.waitForTimeout(100);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [stickAt(70), { x: sx, y: sy, id: 2 }] });
+  await page.waitForTimeout(150);
+  expect(await countPressed(page, 'shield_bash')).toBe(1);
+  expect((await page.evaluate(() => window.__controls.last)).move.z).toBeGreaterThan(0.9);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForFunction(() => window.__controls.last.move.z === 0);
+  expect(await countPressed(page, 'shield_bash')).toBe(1);
 });
