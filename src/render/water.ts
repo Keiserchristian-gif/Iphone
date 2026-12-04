@@ -76,5 +76,6 @@ export function createWaterMaterial(time: UniformNode<'float', number>, floor: H
   material.transparent = true;
   material.depthWrite = false;
   material.name = 'WaterAnimated';
+  material.addEventListener('dispose', () => heights.dispose()); // the height texture belongs to the material
   return material;
 }

@@ -1,47 +1,30 @@
 import {
   AnimationMixer,
-  BackSide,
   Color,
-  DoubleSide,
   FogExp2,
-  Mesh,
-  Object3D,
   PerspectiveCamera,
-  PointLight,
   Quaternion,
   Scene,
-  SphereGeometry,
   Vector3,
   type AnimationClip,
-  type Material,
-  type MeshStandardMaterial,
-  type Texture,
+  type Object3D,
 } from 'three';
-import { MeshBasicNodeMaterial, PMREMGenerator, type WebGPURenderer } from 'three/webgpu';
-import { normalLocal, smoothstep, uniform, vec3 } from 'three/tsl';
+import type { WebGPURenderer } from 'three/webgpu';
+import { uniform } from 'three/tsl';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { BACKGROUND } from '../render/createRenderer';
 import { modelUrl } from '../assets/models';
-import { createLightShaft } from '../render/lightShaft';
 import { cameraPose, type Vec3 } from '../render/thirdPersonCamera';
-import {
-  createBlobShadows,
-  createFireball,
-  createFlames,
-  flicker,
-  TORCH_GLOW,
-  type BlobSpot,
-  type FireballPath,
-} from '../render/vfx';
-import { createWaterMaterial } from '../render/water';
-import { ambientMaterial, bakedMaterial, LightProbe, setAmbient } from './bakedLight';
-import { HeightField } from './heightField';
+import { createBlobShadows, createFireball, type BlobSpot, type FireballPath } from '../render/vfx';
+import { setAmbient } from './bakedLight';
+import { createGrottoWorld, type PreparedAssets } from './grottoWorld';
+import { disposeTree, type GameScene } from './scene';
 
 const HERO_URL = modelUrl('hero_guardian');
 const CRAB_URL = modelUrl('enemy_crab');
 const THUG_URL = modelUrl('enemy_thug');
-const environmentUrl = (asset: string | null): string => modelUrl(asset ?? 'grotto_lookdev');
+export const environmentUrl = (asset: string | null): string => modelUrl(asset ?? 'grotto_lookdev');
 
 /** Files the scene needs; `asset` replaces the grotto (see `readFlags`). */
 export function lookdevAssetUrls(asset: string | null): string[] {
@@ -51,23 +34,6 @@ export function lookdevAssetUrls(asset: string | null): string[] {
 // ---------------------------------------------------------------- look
 const FOG_DENSITY = 0.022;
 const CAMERA_FOV = 50; // vertical, as in the Blender control renders
-/** The file's 0.5 turns the floor into gold foil under the real-time lights. */
-const WET_ROCK_ROUGHNESS = 0.68;
-const WET_ROCK_NORMAL_SCALE = 0.7;
-/** Damp, grey-cool sand: the file's dry beige turns the shaft's pool of light into a cream plate. */
-const DAMP_SAND_TINT = new Color(0.62, 0.68, 0.76);
-/** Only metals mirror the environment map; everything else is lit by the bake and the lights alone. */
-const METAL_ENV_INTENSITY = 1.0;
-/** Below the file's 3, so the bloom stays on the single spots of the shell. */
-const CRAB_GLOW_INTENSITY = 1.6;
-/** The file's 12 is a Cycles light level; here the opening only has to read as bright sky. */
-const SKY_OPENING_INTENSITY = 2.2;
-/** How much of the floor's baked light a figure standing on it receives as ambient light. */
-const FIGURE_AMBIENT = 0.65;
-const TORCH_INTENSITY = 16;
-const TORCH_RANGE = 11;
-/** Real-time lights: the fireball plus the torches nearest to the hero. */
-const TORCH_LIGHT_SLOTS = 3;
 const SHOT_FREEZE_SECONDS = 2;
 
 type EnemyKind = 'crab' | 'thug';
@@ -164,70 +130,12 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-/** Swaps every material under `root` for what `replace` returns (asked once per material). */
-function replaceMaterials(root: Object3D, replace: (material: MeshStandardMaterial) => Material): void {
-  const done = new Map<Material, Material>();
-  root.traverse((node) => {
-    const mesh = node as Mesh;
-    if (!mesh.isMesh) return;
-    const old = mesh.material as MeshStandardMaterial; // glTF meshes carry exactly one material
-    let next = done.get(old);
-    if (!next) {
-      next = replace(old);
-      done.set(old, next);
-    }
-    mesh.material = next;
-  });
-}
-
-function anchor(root: Object3D, name: string): { position: Vector3; quaternion: Quaternion } {
-  const node = root.getObjectByName(name);
-  if (!node) throw new Error(`Grotto has no node "${name}"`);
-  return { position: node.getWorldPosition(new Vector3()), quaternion: node.getWorldQuaternion(new Quaternion()) };
-}
-
-function worldPositions(mesh: Mesh): Float32Array {
-  const attribute = mesh.geometry.getAttribute('position');
-  const out = new Float32Array(attribute.count * 3);
-  const v = new Vector3();
-  for (let i = 0; i < attribute.count; i++) {
-    v.fromBufferAttribute(attribute, i).applyMatrix4(mesh.matrixWorld);
-    out.set([v.x, v.y, v.z], i * 3);
-  }
-  return out;
-}
-
-/**
- * A dim stand-in for the cave as seen by reflective surfaces: night blue all round, turquoise from
- * the pools below, a cool patch overhead and a faint warm side. Gives the steel something to mirror.
- */
-function createEnvironment(renderer: WebGPURenderer): Texture {
-  const dir = normalLocal.normalize();
-  const base = vec3(0.012, 0.022, 0.042);
-  const pools = vec3(0.02, 0.2, 0.17).mul(smoothstep(-0.7, 0.25, dir.y).oneMinus());
-  const sky = vec3(0.3, 0.42, 0.55).mul(smoothstep(0.7, 1.0, dir.y));
-  const torches = vec3(0.5, 0.24, 0.07).mul(smoothstep(0.55, 1.0, dir.dot(vec3(0.5, 0.25, 0.83).normalize())));
-  const material = new MeshBasicNodeMaterial();
-  material.colorNode = base.add(pools).add(sky).add(torches);
-  material.side = BackSide;
-  const scene = new Scene();
-  scene.add(new Mesh(new SphereGeometry(10, 32, 16), material));
-  const generator = new PMREMGenerator(renderer);
-  const target = generator.fromScene(scene, 0.04);
-  generator.dispose();
-  material.dispose();
-  return target.texture;
-}
-
 // ---------------------------------------------------------------- scene
-export interface Lookdev {
-  scene: Scene;
-  camera: PerspectiveCamera;
+export interface Lookdev extends GameScene {
   /** Seconds after which a `?shot=N` scene stands still; `null` in normal play. */
   freezeAt: number | null;
-  /** Poses everything for `time` seconds since the start. Everything is a pure function of `time`. */
-  update(time: number): void;
-  resize(aspect: number): void;
+  /** Scene seconds so far (never beyond `freezeAt`). */
+  readonly time: number;
 }
 
 interface Figure {
@@ -248,72 +156,27 @@ function spawnFigure(source: GLTF, clipName: string, offset: number): Figure {
   return { root, mixer, offset, frozenAt: null };
 }
 
-/** Builds the benchmark scene from the loaded files. `shot` selects a staged still (1..4) or normal play. */
-export function createLookdev(
-  renderer: WebGPURenderer,
-  assets: Map<string, GLTF>,
-  o: { asset: string | null; shot: number | null },
-): Lookdev {
+const Y_AXIS = new Vector3(0, 1, 0);
+
+/** Builds the benchmark scene from the prepared files. `shot` selects a staged still (1..4) or normal play. */
+export function createLookdev(renderer: WebGPURenderer, prepared: PreparedAssets, o: { shot: number | null }): Lookdev {
   const file = (url: string): GLTF => {
-    const gltf = assets.get(url);
+    const gltf = prepared.figures.get(url);
     if (!gltf) throw new Error(`Asset not loaded: ${url}`);
     return gltf;
   };
   const staging: ShotStaging | null = o.shot !== null ? (SHOTS[o.shot] ?? null) : null;
   const random = mulberry32(7);
-  const time = uniform(0);
+  const time = uniform(0); // for the fireball; the world keeps its own
 
   const scene = new Scene();
   scene.background = new Color(BACKGROUND);
   scene.fog = new FogExp2(BACKGROUND, FOG_DENSITY);
-  const environment = createEnvironment(renderer);
 
-  // ---- grotto: baked light, water, anchors
-  const grotto = file(environmentUrl(o.asset)).scene;
-  scene.add(grotto);
-  grotto.updateMatrixWorld(true);
-
-  const floorMeshes: Mesh[] = [];
-  grotto.getObjectByName('Floor')?.traverse((node) => {
-    if ((node as Mesh).isMesh) floorMeshes.push(node as Mesh);
-  });
-  const floor = HeightField.fromPositions(floorMeshes.flatMap((mesh) => [...worldPositions(mesh)]), 0.5);
-  const water = createWaterMaterial(time, floor);
-
-  const anisotropy = Math.min(8, renderer.getMaxAnisotropy());
-  let lightMap: Texture | null = null;
-  replaceMaterials(grotto, (m) => {
-    if (m.name === 'Water') return water;
-    if (m.name === 'SkyGlow') {
-      m.emissiveIntensity = SKY_OPENING_INTENSITY;
-      m.fog = false;
-    }
-    if (!m.emissiveMap) return m;
-    if (m.name === 'Sand') m.color.multiply(DAMP_SAND_TINT);
-    if (m.name === 'WetRock') {
-      m.roughness = WET_ROCK_ROUGHNESS;
-      m.normalScale.setScalar(WET_ROCK_NORMAL_SCALE);
-    }
-    lightMap = m.emissiveMap; // one light map is shared by all static materials
-    // The floor is seen at grazing angles; without this its normal map shimmers under the torches.
-    for (const map of [m.map, m.normalMap, m.roughnessMap]) if (map) map.anisotropy = anisotropy;
-    return bakedMaterial(renderer, m);
-  });
-  grotto.traverse((node) => {
-    if ((node as Mesh).isMesh && (node as Mesh).material === water) node.renderOrder = 3;
-  });
-  const probe = lightMap ? LightProbe.fromLightMap(lightMap, floorMeshes) : null;
-  const staticFlames = grotto.getObjectByName('Flames');
-  if (staticFlames) staticFlames.visible = false; // replaced by animated sprites
-
-  const torches = [1, 2, 3, 4].map((i) => anchor(grotto, `Torch_${i}`).position);
-  scene.add(createFlames(time, torches));
-
-  const shaft = anchor(grotto, 'LightShaft');
-  const shaftDirection = new Vector3(0, 0, -1).applyQuaternion(shaft.quaternion);
-  const shaftFoot = shaft.position.clone().addScaledVector(shaftDirection, shaft.position.y);
-  const shaftLength = shaft.position.y - floor.heightAt(shaftFoot.x, shaftFoot.z) + 0.3;
-  scene.add(createLightShaft(time, { top: shaft.position, direction: shaftDirection, length: shaftLength }));
+  const world = createGrottoWorld(renderer, prepared);
+  scene.add(world.root);
+  const { floor, anchors } = world;
+  const probe = world.probe;
 
   // ---- figures
   const figures: Figure[] = [];
@@ -327,55 +190,35 @@ export function createLookdev(
     if (probe) setAmbient(figure.root, probe.sample(position.x, position.z));
   };
 
-  const heroSpawn = anchor(grotto, 'HeroSpawn');
+  const heroPosition = new Vector3(anchors.heroSpawn.pos.x, anchors.heroSpawn.pos.y, anchors.heroSpawn.pos.z);
+  const heroQuaternion = new Quaternion().setFromAxisAngle(Y_AXIS, anchors.heroSpawn.yaw);
   const heroFile = file(HERO_URL);
   const enemyFiles: Record<EnemyKind, GLTF> = { crab: file(CRAB_URL), thug: file(THUG_URL) };
-  // Before the figures are cloned, so that all copies share the converted materials.
-  for (const gltf of [heroFile, enemyFiles.crab, enemyFiles.thug]) {
-    replaceMaterials(gltf.scene, (m) => {
-      if (m.name === 'CrabGlow') m.emissiveIntensity = CRAB_GLOW_INTENSITY;
-      if (m.name === 'ShieldWood') m.side = DoubleSide; // the shield is a single sheet
-      if (m.metalness > 0) {
-        m.envMap = environment;
-        m.envMapIntensity = METAL_ENV_INTENSITY;
-      }
-      return ambientMaterial(renderer, m, FIGURE_AMBIENT);
-    });
-  }
   const hero = spawnFigure(heroFile, staging?.hero?.clip ?? 'idle', 0);
   if (staging?.hero) {
     const h = staging.hero;
-    heroSpawn.position.set(h.x, floor.heightAt(h.x, h.z), h.z);
-    heroSpawn.quaternion.setFromAxisAngle(new Vector3(0, 1, 0), (h.yawDeg * Math.PI) / 180);
+    heroPosition.set(h.x, floor.heightAt(h.x, h.z), h.z);
+    heroQuaternion.setFromAxisAngle(Y_AXIS, (h.yawDeg * Math.PI) / 180);
     hero.frozenAt = h.clipTime;
   }
-  place(hero, heroSpawn.position, heroSpawn.quaternion, 'hero');
+  place(hero, heroPosition, heroQuaternion, 'hero');
 
   for (const { spawn, kind } of ENEMIES) {
-    const at = anchor(grotto, `EnemySpawn_${spawn}`);
-    place(spawnFigure(enemyFiles[kind], 'idle', random() * 2), at.position, at.quaternion, kind);
+    const at = anchors.enemySpawns[spawn - 1];
+    if (!at) throw new Error(`Grotto has no node "EnemySpawn_${spawn}"`);
+    const q = new Quaternion().setFromAxisAngle(Y_AXIS, anchors.enemyYaws[spawn - 1]);
+    place(spawnFigure(enemyFiles[kind], 'idle', random() * 2), new Vector3(at.x, at.y, at.z), q, kind);
   }
-  scene.add(createBlobShadows(blobs));
+  const blobShadows = createBlobShadows(blobs);
+  scene.add(blobShadows);
 
-  // ---- real-time lights: the fireball and the emitters nearest to the hero
+  // ---- the fireball is a real-time light of its own; the torches' are the world's
   const fireball = createFireball(time, staging?.fireball ?? FIREBALL_LOOP);
   scene.add(fireball.mesh, fireball.light);
 
-  const torchLights = torches
-    .map((position, i) => ({ position: position.clone().add(new Vector3(0, 0.25, 0)), seed: i + 1 }))
-    .sort((a, b) => a.position.distanceToSquared(heroSpawn.position) - b.position.distanceToSquared(heroSpawn.position))
-    .slice(0, TORCH_LIGHT_SLOTS)
-    .map(({ position, seed }) => {
-      const light = new PointLight(TORCH_GLOW, TORCH_INTENSITY, TORCH_RANGE, 2);
-      light.position.copy(position);
-      scene.add(light);
-      return { light, seed };
-    });
-
   // ---- camera
   const camera = new PerspectiveCamera(CAMERA_FOV, 2, 0.1, 90);
-  const heroFacing = new Vector3(0, 0, 1).applyQuaternion(heroSpawn.quaternion);
-  const heroYaw = Math.atan2(-heroFacing.x, -heroFacing.z); // camera yaw that looks along the hero's facing
+  const heroYaw = Math.atan2(-Math.sin(anchors.heroSpawn.yaw), -Math.cos(anchors.heroSpawn.yaw)); // camera yaw that looks along the hero's facing
   const lookAt = new Vector3();
   const aim = (pose: { position: Vec3; lookAt: Vec3 }): void => {
     camera.position.set(pose.position.x, pose.position.y, pose.position.z);
@@ -383,32 +226,54 @@ export function createLookdev(
   };
   if (staging?.closeUp) {
     const { yawDeg, distance, height } = staging.closeUp;
-    aim(cameraPose(heroSpawn.position, (yawDeg * Math.PI) / 180, { distance, height, pitch: 0 }));
+    aim(cameraPose(heroPosition, (yawDeg * Math.PI) / 180, { distance, height, pitch: 0 }));
   } else if (o.shot !== null && staging) {
-    const view = anchor(grotto, `CameraShot_${staging.view ?? o.shot}`);
-    camera.position.copy(view.position);
-    camera.quaternion.copy(view.quaternion);
+    const n = staging.view ?? o.shot;
+    const view = anchors.cameraShots[n - 1];
+    if (!view) throw new Error(`Grotto has no node "CameraShot_${n}"`);
+    const quaternion = new Quaternion(...view.quat);
+    camera.position.set(view.pos.x, view.pos.y, view.pos.z);
+    camera.quaternion.copy(quaternion);
     const off = staging.cameraOffset;
-    if (off) camera.position.add(new Vector3(off.x, off.y, off.z).applyQuaternion(view.quaternion));
+    if (off) camera.position.add(new Vector3(off.x, off.y, off.z).applyQuaternion(quaternion));
   }
 
+  const freezeAt = staging ? SHOT_FREEZE_SECONDS : null;
+  let elapsed = 0;
   return {
     scene,
     camera,
-    freezeAt: staging ? SHOT_FREEZE_SECONDS : null,
-    update(t: number): void {
+    freezeAt,
+    get time(): number {
+      return elapsed;
+    },
+    update(dt: number): void {
+      elapsed += dt;
+      if (freezeAt !== null) elapsed = Math.min(elapsed, freezeAt);
+      const t = elapsed;
       time.value = t;
+      world.update(t, heroPosition);
       for (const figure of figures) figure.mixer.setTime(figure.frozenAt ?? t + figure.offset);
-      for (const { light, seed } of torchLights) light.intensity = TORCH_INTENSITY * flicker(t, seed);
       fireball.update(t);
       if (!staging) {
         // Slow tracking shot: the camera sways around its place behind the hero.
-        aim(cameraPose(heroSpawn.position, heroYaw + 0.5 * Math.sin(t * 0.11)));
+        aim(cameraPose(heroPosition, heroYaw + 0.5 * Math.sin(t * 0.11)));
       }
     },
     resize(aspect: number): void {
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
+    },
+    dispose(): void {
+      for (const figure of figures) {
+        figure.mixer.stopAllAction();
+        figure.mixer.uncacheRoot(figure.root);
+        figure.root.removeFromParent(); // the geometries and materials belong to the prepared files
+      }
+      disposeTree(blobShadows);
+      disposeTree(fireball.mesh);
+      world.dispose();
+      scene.clear();
     },
   };
 }

@@ -1,5 +1,6 @@
 import './styles.css';
 import { Vector2 } from 'three';
+import { GameClock } from './app/gameClock';
 import { AssetLoadError, loadAssets } from './assets/load';
 import { FrameClock } from './perf/frameClock';
 import { FrameStats } from './perf/frameStats';
@@ -8,7 +9,8 @@ import { RefreshEstimator, ResolutionScaler } from './perf/resolutionScaler';
 import { clampPixelRatio, readFlags, type Backend } from './render/backend';
 import { createRenderer } from './render/createRenderer';
 import { createPostFx, type PostFx } from './render/postfx';
-import { createLookdev, lookdevAssetUrls, type Lookdev } from './scenes/lookdev';
+import { prepareAssets } from './scenes/grottoWorld';
+import { createLookdev, environmentUrl, lookdevAssetUrls, type Lookdev } from './scenes/lookdev';
 import { showFatal } from './ui/fatal';
 import { mountLoading, type LoadingScreen } from './ui/loading';
 import { isPortrait } from './ui/orientation';
@@ -69,11 +71,11 @@ async function start(loading: LoadingScreen): Promise<void> {
   const overlay = flags.perf ? mountPerfOverlay(document.body) : null;
   const stats = new FrameStats();
   const clock = new FrameClock();
+  const gameClock = new GameClock();
   const refresh = new RefreshEstimator();
   const renderSize = new Vector2();
   let scene: { lookdev: Lookdev; post: PostFx; scaler: ResolutionScaler | null } | null = null;
   let appliedScale = 1;
-  let startedAt = 0;
   let settled = 0;
   let paused = false;
 
@@ -114,19 +116,27 @@ async function start(loading: LoadingScreen): Promise<void> {
 
   // The browser stops animation frames while the page is hidden; the time away is not a frame.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') clock.restart();
+    if (document.visibilityState === 'visible') {
+      clock.restart();
+      gameClock.resume(performance.now());
+    } else {
+      gameClock.pause();
+    }
   });
 
   function frame(now: number): void {
     // Nothing is drawn behind the "rotate your phone" overlay.
     if (!rotate.hidden) {
       paused = true;
+      gameClock.pause();
       return;
     }
     if (paused) {
       paused = false;
       clock.restart();
+      gameClock.resume(now);
     }
+    const dt = gameClock.tick(now);
     const frameMs = clock.tick(now);
     if (frameMs !== null) stats.push(frameMs);
 
@@ -141,9 +151,8 @@ async function start(loading: LoadingScreen): Promise<void> {
         clock.restart(RESCALE_FRAMES);
       }
 
-      const elapsed = (now - startedAt) / 1000;
-      const frozen = lookdev.freezeAt !== null && elapsed >= lookdev.freezeAt;
-      lookdev.update(lookdev.freezeAt !== null ? Math.min(elapsed, lookdev.freezeAt) : elapsed);
+      lookdev.update(dt, 0);
+      const frozen = lookdev.freezeAt !== null && lookdev.time >= lookdev.freezeAt;
       post.render();
 
       bench.drawCalls = renderer.info.render.drawCalls;
@@ -186,16 +195,17 @@ async function start(loading: LoadingScreen): Promise<void> {
 
   const assets = await loadingAssets;
   if (stopped) return;
-  const lookdev = createLookdev(renderer, assets, { asset: flags.asset, shot: flags.shot });
+  const prepared = prepareAssets(assets, renderer, environmentUrl(flags.asset));
+  // `?shot=N` and `?bench=1` are the look-dev benchmark; until the game scene exists (Task 9) so is everything else.
+  const lookdev = createLookdev(renderer, prepared, { shot: flags.shot });
   const post = createPostFx(renderer, lookdev.scene, lookdev.camera);
   lookdev.resize(window.innerWidth / Math.max(1, window.innerHeight));
-  lookdev.update(0);
+  lookdev.update(0, 0);
   await post.prewarm();
   if (stopped) return;
   // A staged still must not change resolution under the screenshot; `?scale=1` switches it off to compare.
   const scaled = lookdev.freezeAt === null && !flags.fixedScale;
   scene = { lookdev, post, scaler: scaled ? new ResolutionScaler({ refreshMs: refresh.intervalMs }) : null };
-  startedAt = performance.now();
   clock.restart(WARMUP_FRAMES);
   resize();
 }

@@ -47,6 +47,15 @@ test('look-dev scene renders within the budget, neither black nor washed out', a
   expect(brightness).toBeLessThan(0.45);
 });
 
+test('?bench=1 runs the look-dev scene in normal play', async ({ page }) => {
+  await page.setViewportSize({ width: 956, height: 440 });
+  await page.goto('/?webgl=1&bench=1');
+  await page.waitForFunction(() => window.__bench?.ready === true, null, { timeout: 90_000 });
+  const bench = (await page.evaluate(() => window.__bench)) as Bench;
+  expect(bench.drawCalls).toBeGreaterThan(0);
+  expect(bench.drawCalls).toBeLessThanOrEqual(150);
+});
+
 test('a missing model file shows the load error instead of the scene', async ({ page }) => {
   await page.setViewportSize({ width: 956, height: 440 });
   await page.goto('/?webgl=1&asset=missing');
