@@ -287,7 +287,6 @@ describe('balance smoke test', () => {
   it('the scripted hero clears beach_crabs_1 alone without dying', () => {
     const w = grottoWorld([grottoEntrance[0]], 1);
     const r = fight(w);
-    console.log(`[balance] beach_crabs_1 alone: ${r.outcome} after ${r.t.toFixed(1)} s, hero ${w.hero.hp}/240 HP, ${r.potions} potions left`);
     expect(r.outcome).toBe('cleared');
     expect(w.hero.alive).toBe(true);
   });
@@ -296,8 +295,6 @@ describe('balance smoke test', () => {
     const w = grottoWorld(grottoEntrance, 1);
     for (const g of grottoEntrance) w.pullGroup(g.id);
     const r = fight(w);
-    const left = w.enemies.filter((e) => e.entity.alive).length;
-    console.log(`[balance] all three groups: ${r.outcome} after ${r.t.toFixed(1)} s, ${left}/9 enemies alive`);
     expect(r.outcome).toBe('heroDeath');
     expect(r.t).toBeLessThanOrEqual(120);
   });

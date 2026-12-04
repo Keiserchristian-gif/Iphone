@@ -38,7 +38,6 @@ test('standing still among the thugs ends in death and a respawn with the encoun
   const errors = await open(page);
   await page.evaluate(() => {
     const dbg = window.__gameDebug!;
-    const w = dbg.game.world;
     const log = { died: false, respawned: false, at: 0 };
     (window as unknown as { __log: typeof log }).__log = log;
     dbg.bot((world) => {
@@ -49,7 +48,6 @@ test('standing still among the thugs ends in death and a respawn with the encoun
       return { move: { x: 0, z: 0 }, cameraYaw: 0, ability: null, target: null };
     });
     dbg.teleport(8, 3.4); // inside camp_thugs' aggro radius; the hero never moves or fights back
-    void w;
   });
   await page.waitForFunction(() => (window as unknown as { __log: { respawned: boolean } }).__log.respawned, null, { timeout: 480_000, polling: 500 });
   const after = await page.evaluate(() => {
