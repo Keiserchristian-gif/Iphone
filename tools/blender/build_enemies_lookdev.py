@@ -14,13 +14,17 @@ CONVENTIONS FOR THE GAME (Task 7) - the same as the hero's
   span). Script-built FK chains, 25 bones: `body` (root), `leg1..4_upper.L/R` + `leg1..4_lower.L/R`
   (1 = front pair), `claw_arm.L/R` > `claw_fore.L/R` > `claw.L/R` (pincer) > `claw_finger.L/R`
   (movable finger). The big right pincer `claw.R` is the attacking claw.
-  Animations: `idle` 2.0 s loop, `walk` 0.8 s loop, `attack` 0.9 s (the right claw snaps shut at
-  about 0.43 s).
+  Animations: `idle` 2.0 s loop, `walk` 0.8 s loop, `attack` 0.8 s (the right claw snaps shut at
+  0.35 s), `hit` 0.35 s, `death` 1.2 s (legs splay, the shell drops to the sand; hold the last
+  frame).
 * Thug `Thug` on `ThugRig` (4 primitives: ThugSkin, ThugCloth, ThugLeather, ThugWood; 1.8 m).
   Rigify deform bones as for the hero (`spine` .. `spine.006`, `hand.R`, ...); the club is part of
   the mesh and rigid on `hand.R`. The cloth primitive carries vertex colours (COLOR_0) that tint
   one fabric texture into shirt, trousers and headscarf.
-  Animations: `idle` 2.0 s loop, `attack` 0.9 s (the club lands at about 0.43 s).
+  Animations: `idle` 2.0 s loop, `walk` 1.0 s loop, `attack` 0.8 s (the club lands at 0.35 s),
+  `hit` 0.35 s, `death` 1.2 s (falls on his back; hold the last frame).
+* Both: `attack` carries glTF extras {"events": {"impact": 0.35}} (other clips {"events": {}}),
+  written by build_guardian.export() from EVENTS below.
 """
 from __future__ import annotations
 
@@ -48,6 +52,8 @@ RENDER_DIR = ROOT / "docs" / "lookdev"
 
 NIGHT, TORCH, TURQUOISE, ICE = "#0A0F1C", "#F0A24A", "#3FD6C1", "#9FD3FF"
 FPS = 30
+# glTF animation name -> extras.events in seconds (same for both enemies; written after export)
+EVENTS = {"attack": {"impact": 0.35}}
 
 
 # --- shared: stage, render, export ----------------------------------------------------------
@@ -128,7 +134,7 @@ def finish(tag, mesh, rig, anim, views, args, work, size=(1000, 1000)):
             ob.hide_set(True)
         raw = work / f"enemy_{tag}_raw.glb"
         out = ASSET_DIR / f"enemy_{tag}.glb"
-        guardian.export(mesh, rig, anim, raw)
+        guardian.export(mesh, rig, anim, raw, EVENTS)
         guardian.compress(raw, out)
         print(f"[{tag}] wrote {out} ({out.stat().st_size / 1e6:.2f} MB)")
 
@@ -500,7 +506,35 @@ def crab_animations(anim, legs, claws):
                        **claw_pose(raise_l=4, raise_r=10, open_l=-10, open_r=30, reach_r=-24, swing_r=20))
     snap = poser.pose(loc=(0, -0.17, -0.055), rot=[("X", 8), ("Z", 10)],
                       **claw_pose(raise_l=4, raise_r=8, open_l=-10, open_r=-22, reach_r=-26, swing_r=22))
-    anim.action("attack", 27, [(0, rest), (7, rear), (9, rear), (12, lunge), (13, snap), (17, snap), (27, rest)])
+    hit = guardian.frames(EVENTS["attack"]["impact"])        # the pincer shuts at 0.35 s
+    anim.action("attack", 24, [(0, rest), (hit - 5.5, rear), (hit - 3.5, rear), (hit - 1, lunge), (hit, snap),
+                               (hit + 3.5, snap), (24, rest)])
+
+    # hit: knocked back and up, claws jerk up and shut, 0.35 s (keyed back to rest at frame 10,
+    # export stretches the 10 sampled frames to 10.5)
+    jolt = poser.pose(loc=(0, 0.08, 0.04), rot=[("X", -12), ("Y", 4)],
+                      **claw_pose(raise_l=24, raise_r=20, open_l=-12, open_r=-12, swing_l=-8, swing_r=8))
+    anim.action("hit", guardian.frames(0.35), [(0, rest), (3, jolt), (10, rest)])
+
+    # death: a last spasm with the pincers wide, the legs give way and splay flat, the shell drops
+    # onto the sand tilted to one side, claws slump open (1.2 s, lying still from 0.87 s)
+    def splay(amount):
+        out = {}
+        for (leg, side), (hip, _, tip) in legs.items():
+            d = Vector((tip.x - hip.x, tip.y - hip.y, 0)).normalized()
+            out[leg, side] = tuple(d * amount)
+        return out
+
+    spasm = poser.pose(loc=(0, 0.05, 0.06), rot=[("X", -15), ("Y", 4)],
+                       **claw_pose(raise_l=34, raise_r=30, open_l=26, open_r=30, swing_l=-10, swing_r=10))
+    buckle = poser.pose(loc=(0.02, 0.02, -0.14), rot=[("X", 3), ("Y", -7)], feet=splay(0.10),
+                        **claw_pose(raise_l=4, raise_r=2, open_l=10, open_r=12))
+    down = poser.pose(loc=(0.03, 0.0, -0.30), rot=[("X", 5), ("Y", -11)], feet=splay(0.24),
+                      **claw_pose(raise_l=-16, raise_r=-14, open_l=24, open_r=28, swing_l=8, swing_r=-6))
+    bounce = poser.pose(loc=(0.03, 0.0, -0.26), rot=[("X", 4), ("Y", -9)], feet=splay(0.22),
+                        **claw_pose(raise_l=-10, raise_r=-8, open_l=20, open_r=24, swing_l=8, swing_r=-6))
+    anim.action("death", 36, [(0, rest), (4, spasm), (12, buckle), (19, down), (23, bounce), (26, down),
+                              (36, down)])
 
 
 FINGER_SIGN = {"L": 1.0, "R": 1.0}      # set in build_crab: positive "open" lifts the finger
@@ -783,7 +817,7 @@ def left_fist(pos, fingers, thumb=(-0.4, 0, 1)):
 
 
 def thug_animations(anim):
-    merged, foot = guardian.merged, guardian.foot
+    merged, foot, turn_about = guardian.merged, guardian.foot, guardian.turn_about
     # brawler stance: hunched, left fist up, club ready on the right
     s = {
         "torso": {"loc": (0, 0.0, -0.06), "rot": [("X", 9), ("Z", -12)]},
@@ -796,6 +830,7 @@ def thug_animations(anim):
         "hand_ik.R": club((-0.42, -0.20, 0.98), (-0.40, -0.10, 0.90)),
         "foot_ik.L": foot(0.03, -0.14, 0, yaw=6),
         "foot_ik.R": foot(-0.04, 0.14, 0, yaw=-26),
+        "root": {},         # keyed in every clip, turned in `death`
     }
     breathe = merged(
         s,
@@ -834,7 +869,80 @@ def thug_animations(anim):
         torso={"loc": (0.02, -0.14, -0.15), "rot": [("X", 27), ("Z", 24)]},
         hand_ik__R=club((0.04, -0.58, 0.84), (0.22, -0.80, -0.56)),
     )
-    anim.action("attack", 27, [(0, s), (8, windup), (10, windup), (13, strike), (16, follow), (27, s)])
+    hit = guardian.frames(EVENTS["attack"]["impact"])        # the club lands at 0.35 s
+    anim.action("attack", 24, [(0, s), (hit - 4.5, windup), (hit - 2.5, windup), (hit, strike),
+                               (hit + 3, follow), (24, s)])
+
+    # walk: heavy lumbering 1 s loop in place, shoulders rolling, club swinging low
+    keys = []
+    for f in range(0, 31, 3):
+        p = f / 30.0
+        sway = math.sin(2 * math.pi * p)
+        bob = 0.03 * (0.5 - 0.5 * math.cos(4 * math.pi * p))
+        keys.append((f, merged(
+            s,
+            torso={"loc": (0.02 * sway, -0.02, -0.07 + bob), "rot": [("X", 10), ("Z", -6)]},
+            hips={"rot": [("Z", -8 * sway), ("Y", 3 * sway)]},
+            chest={"rot": [("X", 7), ("Z", 10 * sway)]},
+            head={"rot": [("X", -8), ("Z", 8 - 3 * sway)]},
+            hand_ik__L=left_fist((0.24, -0.38 + 0.04 * sway, 1.10 + bob), (-0.25, -0.60, 0.75)),
+            hand_ik__R=club((-0.42, -0.17 - 0.09 * sway, 0.96 + bob), (-0.40, -0.10 - 0.14 * sway, 0.90)),
+            foot_ik__L=guardian.walk_foot(0.02, p, 6, stride=0.26, lift=0.12),
+            foot_ik__R=guardian.walk_foot(-0.02, (p + 0.5) % 1.0, -12, stride=0.26, lift=0.12),
+        )))
+    anim.action("walk", 30, keys, loop=True)
+
+    # hit: head and chest snap back, arms fly out, 0.35 s (keyed back at frame 10, see the hero)
+    flinch = merged(
+        s,
+        torso={"loc": (0.02, 0.09, -0.10), "rot": [("X", -6), ("Z", -10), ("Y", -5)]},
+        chest={"rot": [("X", -12), ("Z", 0), ("Y", -5)]},
+        head={"rot": [("X", -28), ("Z", 6), ("Y", 8)]},
+        hand_ik__L=left_fist((0.36, -0.22, 1.24), (0.2, -0.6, 0.75)),
+        hand_ik__R=club((-0.52, 0.02, 1.08), (-0.65, 0.05, 0.75)),
+        foot_ik__R=foot(-0.04, 0.17, 0, yaw=-26),
+    )
+    anim.action("hit", guardian.frames(0.35), [(0, s), (3, flinch), (10, s)])
+
+    # death: staggers back, knees give, falls flat on his back with the arms flung out
+    # (1.2 s, lying still from 0.87 s; the game holds the last frame)
+    reel = merged(
+        s,
+        torso={"loc": (0.0, 0.10, -0.08), "rot": [("X", -10), ("Z", -14)]},
+        chest={"rot": [("X", -12), ("Z", -2)]},
+        head={"rot": [("X", -26), ("Z", 10)]},
+        hand_ik__L=left_fist((0.42, -0.10, 1.20), (0.4, -0.5, 0.6)),
+        hand_ik__R=club((-0.50, 0.05, 1.02), (-0.70, 0.10, 0.70)),
+        foot_ik__R=foot(-0.04, 0.22, 0, yaw=-26),
+    )
+    sag = merged(
+        reel,
+        torso={"loc": (0.0, 0.14, -0.30), "rot": [("X", -14), ("Z", -10)]},
+        head={"rot": [("X", -30), ("Z", 8)]},
+        hand_ik__L=left_fist((0.46, 0.02, 1.00), (0.5, -0.3, 0.6)),
+        hand_ik__R=club((-0.52, 0.10, 0.84), (-0.75, 0.10, 0.60)),
+    )
+    flat = merged(
+        s,
+        torso={"loc": (0.0, 0.02, -0.08), "rot": [("X", -2), ("Z", -4)]},
+        hips={"rot": [("Z", 0)]},
+        chest={"rot": [("X", -4), ("Z", 2)]},
+        head={"rot": [("X", -6), ("Y", 18)]},
+        hand_ik__L=left_fist((0.66, 0.06, 1.38), (0.6, 0.2, 0.75)),
+        hand_ik__R=club((-0.66, 0.08, 1.30), (-0.80, -0.30, 0.50)),
+        foot_ik__L=foot(0.06, -0.16, 0.18, yaw=10),
+        foot_ik__R=foot(-0.08, 0.04, 0.0, yaw=-20),
+    )
+    heels = (0.0, 0.24, 0.0)             # just behind the heels: he tips over backwards
+    anim.action("death", 36, [
+        (0, s), (4, reel), (11, sag),
+        (16, merged(sag, root=turn_about(heels, [("X", -28)]))),
+        (21, merged(flat, root=turn_about(heels, [("X", -72), ("Z", 10)]))),
+        (25, merged(flat, root=turn_about(heels, [("X", -93), ("Z", 14)]))),
+        (28, merged(flat, root=turn_about(heels, [("X", -87), ("Z", 14)]))),
+        (31, merged(flat, root=turn_about(heels, [("X", -90), ("Z", 14)]))),
+        (36, merged(flat, root=turn_about(heels, [("X", -90), ("Z", 14)]))),
+    ])
 
 
 def build_thug(args, work):

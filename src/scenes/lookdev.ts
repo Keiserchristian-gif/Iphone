@@ -99,7 +99,7 @@ const SHOTS: Record<number, ShotStaging> = {
   // 2 Fight by the pool: the hero strikes, the fireball flies from him towards the thug on the right.
   2: {
     cameraOffset: { x: 0, y: -0.5, z: -0.8 },
-    hero: { x: 3.2, z: -0.2, yawDeg: 22, clip: 'attack', clipTime: 0.36 },
+    hero: { x: 3.2, z: -0.2, yawDeg: 22, clip: 'attack', clipTime: 0.317 }, // mid-swing (impact is at 0.35 s)
     fireball: fireballThrough({ x: 4.9, y: 2.0, z: 2.2 }, { x: 1.5, y: 0, z: 3.3 }, { x: 0.9, y: -0.2, z: -0.4 }, 5),
   },
   // 3 Guardian close in front of the big glowing pool, shield raised against an incoming fireball.

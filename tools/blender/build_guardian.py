@@ -12,9 +12,22 @@ CONVENTIONS FOR THE GAME (Task 7)
   shin.L/R(.001), foot.L/R, toe.L/R. `hand.R` carries the sword, `hand.L` the shield (both are
   part of the skinned mesh). three.js' GLTFLoader strips the dot: look the bones up as
   `handR` / `handL`.
-* Animations (30 fps, sampled): `idle` 2.0 s loop, `walk` 1.0 s loop (in place, no root motion),
-  `attack` 0.8 s (hit lands at about 0.4 s), `block` 0.6 s (shield up from 0.17 s to 0.4 s).
-  Every clip starts and ends in the same combat stance, so they cross-fade cleanly.
+* Animations (30 fps, sampled, in place - no root motion; the game moves the figure):
+    loops     `idle` 2.0 s, `walk` 1.0 s, `run` 0.667 s (forward lean, flight phase)
+    one-shots `attack` 0.8 s (impact 0.35 s), `shield_bash` 0.6 s (impact 0.25 s),
+              `thunder_clap` 0.9 s (sword slammed into the ground, impact 0.45 s),
+              `shield_throw` 0.7 s (release 0.3 s; the shield stays on hand.L - the flying
+              shield is a VFX mesh), `block` 0.6 s, `roll` 0.5 s (forward dodge roll),
+              `hit` 0.35 s, `drink` 0.8 s (sword hand to the visor)
+    held      `shield_wall` 0.6 s and `death` 1.2 s end in a pose to hold (braced behind the
+              shield / lying on his right side)
+  Every clip except `shield_wall` and `death` starts and ends in the same combat stance, so they
+  cross-fade cleanly. Event times are stored per animation as glTF `extras.events` (seconds), e.g.
+  animations[i].extras = {"events": {"impact": 0.35}} ({} for clips without events); export()
+  patches them into the GLB after Blender's export (common.set_animation_extras) and
+  gltf-transform keeps them through compression. The source of truth is EVENTS below; poses are
+  keyed relative to those times. `hit` is 10.5 frames: export() stretches its whole-frame samples
+  to 0.35 s (common.set_animation_duration).
 * Materials: SteelDark / SteelBright are metallic (0.6 / 0.75) on purpose below 1 so the armour
   still reads without an environment map; `Hem` is emissive (torch glow #F0A24A).
 
@@ -33,7 +46,7 @@ from pathlib import Path
 import bpy
 import bmesh  # noqa: I001  (needs bpy loaded first)
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -48,7 +61,8 @@ OUT_RENDER = ROOT / "docs" / "lookdev" / "blender_guardian.png"
 
 NIGHT, TORCH, TURQUOISE = "#0A0F1C", "#F0A24A", "#3FD6C1"
 FPS = 30
-ANIMATIONS = ("idle", "walk", "attack", "block")
+ANIMATIONS = ("idle", "walk", "run", "attack", "shield_bash", "thunder_clap", "shield_throw", "shield_wall",
+              "block", "roll", "hit", "death", "drink")
 
 
 class Parts:
@@ -112,28 +126,45 @@ def _save_png(px, w, h, path):
     bpy.data.images.remove(img)
 
 
+_STEEL_MAPS: dict[tuple, tuple[Path, Path]] = {}
+
+
+def steel_maps(work, rust):
+    """Colour and roughness maps of worn steel, written to work once per run and rust amount.
+
+    Always regenerated (no cache across runs): the old cache was keyed on the file name only and
+    went stale when the parameters changed (Plan 1 follow-up). Both steel materials share one set.
+    """
+    key = (str(work), rust)
+    if key in _STEEL_MAPS:
+        return _STEEL_MAPS[key]
+    tag = "" if not _STEEL_MAPS else f"_{len(_STEEL_MAPS)}"
+    path, rough_path = work / f"steel_color{tag}.png", work / f"steel_rough{tag}.png"
+    src = bpy.data.images.load(str(common.ASSETS / "ambientcg" / "Rust009" / "Rust009_1K-JPG_Color.jpg"))
+    w, h = src.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    src.pixels.foreach_get(px)
+    px = px.reshape(-1, 4)
+    lum = px[:, :3] @ np.array([0.3, 0.55, 0.15], dtype=np.float32)
+    grey = np.clip((lum[:, None] - 0.18) * 1.9 + 0.42, 0.05, 1.0)       # stretch the contrast
+    px[:, :3] = grey * (1 - rust) + px[:, :3] * rust
+    _save_png(px, w, h, path)
+    bpy.data.images.remove(src)
+    src = bpy.data.images.load(str(common.ASSETS / "ambientcg" / "Rust009" / "Rust009_1K-JPG_Roughness.jpg"))
+    px = np.empty(w * h * 4, dtype=np.float32)
+    src.pixels.foreach_get(px)
+    px = px.reshape(-1, 4)
+    px[:, :3] = np.clip(px[:, :3] * 0.62, 0.28, 0.70)                   # rust is rougher than steel
+    _save_png(px, w, h, rough_path)
+    bpy.data.images.remove(src)
+    _STEEL_MAPS[key] = path, rough_path
+    return path, rough_path
+
+
 def steel_material(name, work, tint, rust=0.22, metallic=0.6):
     """Worn steel from ambientCG Rust009: colour map desaturated towards grey, a little rust kept."""
     mat = common.make_pbr_material(name, "Rust009")
-    path, rough_path = work / "steel_color.png", work / "steel_rough.png"
-    if not (path.exists() and rough_path.exists()):
-        src = bpy.data.images.load(str(common.ASSETS / "ambientcg" / "Rust009" / "Rust009_1K-JPG_Color.jpg"))
-        w, h = src.size
-        px = np.empty(w * h * 4, dtype=np.float32)
-        src.pixels.foreach_get(px)
-        px = px.reshape(-1, 4)
-        lum = px[:, :3] @ np.array([0.3, 0.55, 0.15], dtype=np.float32)
-        grey = np.clip((lum[:, None] - 0.18) * 1.9 + 0.42, 0.05, 1.0)       # stretch the contrast
-        px[:, :3] = grey * (1 - rust) + px[:, :3] * rust
-        _save_png(px, w, h, path)
-        bpy.data.images.remove(src)
-        src = bpy.data.images.load(str(common.ASSETS / "ambientcg" / "Rust009" / "Rust009_1K-JPG_Roughness.jpg"))
-        px = np.empty(w * h * 4, dtype=np.float32)
-        src.pixels.foreach_get(px)
-        px = px.reshape(-1, 4)
-        px[:, :3] = np.clip(px[:, :3] * 0.62, 0.28, 0.70)                   # rust is rougher than steel
-        _save_png(px, w, h, rough_path)
-        bpy.data.images.remove(src)
+    path, rough_path = steel_maps(work, rust)
     nt = mat.node_tree
     bsdf = nt.nodes["Principled BSDF"]
     tex = bsdf.inputs["Base Color"].links[0].from_node
@@ -580,8 +611,51 @@ def shield(pos, normal, thumb=(-0.15, 0, 1), rot=()):
     return {"pos": pos, "aim": (normal, thumb), "rot": list(rot)}
 
 
-# Combat stance: shield side (left) leads, knees soft, sword held ready on the right.
+def turn_about(pivot, rot):
+    """Spec for Rigify's `root` control: turn the whole figure by rot ([(axis, deg)]) about pivot.
+
+    The root bone sits at the origin with its head as rotation centre, so the pivot is reached
+    by the offset pivot - R @ pivot. Used for the roll and the fall of `death`.
+    """
+    q = Matrix.Identity(3)
+    for axis, deg in rot:
+        q = Matrix.Rotation(math.radians(deg), 3, {"X": X, "Y": Y, "Z": Z}[axis]) @ q
+    p = Vector(pivot)
+    return {"loc": tuple(p - q @ p), "rot": list(rot)}
+
+
+def walk_foot(side_dx, phase, yaw, stride=0.24, lift=0.11):
+    """IK foot of a walk cycle at phase 0..1: slides back on the ground, then swings forward."""
+    if phase < 0.5:                      # stance phase: front -> back on the ground
+        t = phase / 0.5
+        y, z = -stride + 2 * stride * t, 0.0
+        pitch = 8 * max(0.0, 1 - t * 4) - 22 * max(0.0, (t - 0.7) / 0.3)   # heel strike, toe-off
+    else:                                # swing phase
+        t = (phase - 0.5) / 0.5
+        y = stride - 2 * stride * (0.5 - 0.5 * math.cos(math.pi * t))
+        z = lift * math.sin(math.pi * t) ** 1.2
+        pitch = -22 * (1 - t) ** 2 + 8 * t ** 3
+    return foot(side_dx, y, z, yaw=yaw, pitch=pitch)
+
+
+def run_foot(side_dx, phase, yaw, stride=0.36, lift=0.26, contact=0.38):
+    """IK foot of a run cycle: short ground contact, then a high heel kick and a long reach."""
+    if phase < contact:                  # on the ground, front -> back
+        t = phase / contact
+        y, z = -stride * 0.85 + 1.85 * stride * t, 0.0
+        pitch = 6 * max(0.0, 1 - t * 3) - 30 * max(0.0, (t - 0.65) / 0.35)
+    else:                                # flight: heel kicks up behind, knee drives forward
+        t = (phase - contact) / (1 - contact)
+        y = stride - 1.85 * stride * (0.5 - 0.5 * math.cos(math.pi * t))
+        z = lift * math.sin(math.pi * t ** 0.8)
+        pitch = -30 * (1 - t) ** 1.5 + 6 * t ** 3
+    return foot(side_dx, y, z, yaw=yaw, pitch=pitch)
+
+
+# Combat stance: shield side (left) leads, knees soft, sword held ready on the right. `root` is
+# keyed (at rest) in every clip so the clips that turn the whole figure never leak into others.
 STANCE = {
+    "root": {},
     "torso": {"loc": (0, 0.0, -0.045), "rot": [("X", 4), ("Z", -12)]},
     "hips": {"rot": [("Z", -4)]},
     "chest": {"rot": [("X", 3), ("Z", -4)]},
@@ -593,6 +667,18 @@ STANCE = {
     "foot_ik.L": foot(-0.05, -0.13, 0, yaw=4),
     "foot_ik.R": foot(0.05, 0.13, 0, yaw=-24),
 }
+
+# glTF animation name -> extras.events (seconds from the clip start); written after export.
+EVENTS = {
+    "attack": {"impact": 0.35},
+    "shield_bash": {"impact": 0.25},
+    "thunder_clap": {"impact": 0.45},
+    "shield_throw": {"release": 0.3},
+}
+
+
+def frames(seconds):
+    return seconds * FPS
 
 
 def make_animations(anim):
@@ -611,19 +697,6 @@ def make_animations(anim):
     anim.action("idle", 60, [(0, s), (28, breathe), (60, s)], loop=True)
 
     # walk: 1 s loop in place; each foot slides back on the ground, then swings forward
-    def walk_foot(side_dx, phase, yaw):
-        stride, lift = 0.24, 0.11
-        if phase < 0.5:                      # stance phase: front -> back on the ground
-            t = phase / 0.5
-            y, z = -stride + 2 * stride * t, 0.0
-            pitch = 8 * max(0.0, 1 - t * 4) - 22 * max(0.0, (t - 0.7) / 0.3)   # heel strike, toe-off
-        else:                                # swing phase
-            t = (phase - 0.5) / 0.5
-            y = stride - 2 * stride * (0.5 - 0.5 * math.cos(math.pi * t))
-            z = lift * math.sin(math.pi * t) ** 1.2
-            pitch = -22 * (1 - t) ** 2 + 8 * t ** 3
-        return foot(side_dx, y, z, yaw=yaw, pitch=pitch)
-
     keys = []
     for f in range(0, 31, 3):
         p = f / 30.0
@@ -642,7 +715,29 @@ def make_animations(anim):
         )))
     anim.action("walk", 30, keys, loop=True)
 
-    # attack: wind-up over the right shoulder, diagonal cut down to the left, recover (0.8 s)
+    # run: 0.667 s loop in place (for about 4.5 m/s): forward lean, flight phase, long stride,
+    # arms pump against the legs; sword carried low and back, shield held in front of the chest
+    keys = []
+    for f in range(0, 21, 2):
+        p = f / 20.0
+        sway = math.sin(2 * math.pi * p)                 # +1: right leg swinging forward
+        bob = 0.045 * math.cos(4 * math.pi * (p - 0.19 - 0.25))     # high in flight, low on contact
+        keys.append((f, merged(
+            s,
+            torso={"loc": (0.015 * sway, -0.09, -0.08 + bob), "rot": [("X", 24), ("Z", -4)]},
+            hips={"rot": [("Z", 9 * sway), ("Y", 3 * sway)]},
+            chest={"rot": [("X", 8), ("Z", -12 * sway)]},
+            head={"rot": [("X", -18), ("Z", 4 + 4 * sway)]},
+            hand_ik__L=shield((0.30, -0.42 - 0.10 * sway, 1.12 + bob), (0.30, -0.92, 0.22)),
+            hand_ik__R=sword((-0.36, -0.08 + 0.20 * sway, 1.00 + bob + 0.05 * sway),
+                             (-0.25, -0.55 + 0.25 * sway, 0.80), forearm=(-0.1, -0.5 - 0.4 * sway, 0.85)),
+            foot_ik__L=run_foot(-0.06, (p + 0.5) % 1.0, 2),
+            foot_ik__R=run_foot(0.06, p, -4),
+        )))
+    anim.action("run", 20, keys, loop=True)
+
+    # attack: wind-up over the right shoulder, diagonal cut down to the left, recover (0.8 s,
+    # the blade meets the target at 0.35 s)
     windup = merged(
         s,
         torso={"loc": (0, 0.03, -0.05), "rot": [("X", -2), ("Z", -34)]},
@@ -668,7 +763,105 @@ def make_animations(anim):
         torso={"loc": (0.02, -0.12, -0.11), "rot": [("X", 18), ("Z", 32)]},
         hand_ik__R=sword((0.14, -0.50, 1.02), (0.62, -0.52, -0.58)),
     )
-    anim.action("attack", 24, [(0, s), (7, windup), (9, windup), (12, strike), (15, follow), (24, s)])
+    hit = frames(EVENTS["attack"]["impact"])
+    anim.action("attack", 24, [(0, s), (hit - 4.5, windup), (hit - 2.5, windup), (hit, strike),
+                               (hit + 3, follow), (24, s)])
+
+    # shield_bash: shield drawn in, then punched forward with a lunge (0.6 s, impact 0.25 s)
+    cock = merged(
+        s,
+        torso={"loc": (0, 0.05, -0.08), "rot": [("X", 2), ("Z", 6)]},
+        chest={"rot": [("X", 0), ("Z", 4)]},
+        head={"rot": [("X", 4), ("Z", 8)]},
+        hand_ik__L=shield((0.22, -0.22, 1.20), (0.05, -0.98, 0.15)),
+        hand_ik__R=sword((-0.40, 0.02, 1.04), (-0.40, -0.25, 0.88)),
+    )
+    bash = merged(
+        s,
+        torso={"loc": (0.04, -0.24, -0.16), "rot": [("X", 16), ("Z", -42)]},
+        hips={"rot": [("Z", -10)]},
+        chest={"rot": [("X", 6), ("Z", -16)]},
+        head={"rot": [("X", 2), ("Z", 44)]},
+        ctrl_shoulder__L={"rot": [("Z", 14)]},
+        hand_ik__L=shield((0.10, -0.86, 1.22), (0.02, -0.99, 0.10)),
+        hand_ik__R=sword((-0.40, 0.16, 1.00), (-0.40, -0.05, 0.90)),
+        foot_ik__L=foot(-0.04, -0.44, 0, yaw=2),
+        foot_ik__R=foot(0.05, 0.16, 0.01, yaw=-24, pitch=-14),
+    )
+    hit = frames(EVENTS["shield_bash"]["impact"])
+    anim.action("shield_bash", 18, [(0, s), (4, cock), (hit, bash), (hit + 3, bash), (18, s)])
+
+    # thunder_clap: sword raised high, then slammed point-first into the ground (0.9 s, impact
+    # 0.45 s), deep crouch, held a moment
+    raise_ = merged(
+        s,
+        torso={"loc": (0, 0.04, 0.0), "rot": [("X", -8), ("Z", -14)]},
+        chest={"rot": [("X", -8), ("Z", -6)]},
+        head={"rot": [("X", -10), ("Z", 14)]},
+        ctrl_shoulder__R={"rot": [("Y", 12)]},
+        hand_ik__R=sword((-0.20, -0.02, 2.02), (-0.10, 0.45, 0.89), forearm=(0.05, 0.1, 1)),
+        hand_ik__L=shield((0.42, -0.30, 1.30), (0.55, -0.80, 0.25)),
+        foot_ik__L=foot(-0.05, -0.15, 0, yaw=4),
+    )
+    slam = merged(
+        s,
+        torso={"loc": (0, -0.14, -0.34), "rot": [("X", 30), ("Z", -4)]},
+        hips={"rot": [("Z", 0)]},
+        chest={"rot": [("X", 14), ("Z", -2)]},
+        head={"rot": [("X", -6), ("Z", 4)]},
+        hand_ik__R=sword((-0.30, -0.60, 0.74), (-0.06, -0.66, -0.75)),
+        hand_ik__L=shield((0.50, -0.30, 0.86), (0.75, -0.55, 0.30)),
+        foot_ik__L=foot(-0.02, -0.26, 0, yaw=10),
+        foot_ik__R=foot(0.02, 0.22, 0.0, yaw=-30),
+    )
+    hit = frames(EVENTS["thunder_clap"]["impact"])
+    anim.action("thunder_clap", 27, [(0, s), (hit - 5.5, raise_), (hit - 3.5, raise_), (hit, slam),
+                                     (hit + 4.5, slam), (27, s)])
+
+    # shield_throw: backhand throw with the shield arm, the shield leaves the hand at 0.3 s
+    # (it stays on hand.L in the clip; the flying shield is a separate VFX mesh) (0.7 s)
+    coil = merged(
+        s,
+        torso={"loc": (0, 0.03, -0.07), "rot": [("X", 6), ("Z", 30)]},
+        chest={"rot": [("X", 4), ("Z", 14)]},
+        head={"rot": [("X", 4), ("Z", -14)]},
+        hand_ik__L=shield((-0.20, -0.22, 1.24), (-0.55, -0.40, 0.75), thumb=(-0.2, -0.9, 0.1)),
+        hand_ik__R=sword((-0.44, 0.12, 1.00), (-0.45, 0.10, 0.88)),
+        foot_ik__R=foot(0.05, 0.14, 0, yaw=-30),
+    )
+    fling = merged(
+        s,
+        torso={"loc": (0.02, -0.10, -0.08), "rot": [("X", 10), ("Z", -32)]},
+        hips={"rot": [("Z", -8)]},
+        chest={"rot": [("X", 6), ("Z", -14)]},
+        head={"rot": [("X", 2), ("Z", 30)]},
+        ctrl_shoulder__L={"rot": [("Z", 8)]},
+        hand_ik__L=shield((0.40, -0.70, 1.30), (0.25, -0.40, 0.88), thumb=(0.3, -0.9, 0.0)),
+        hand_ik__R=sword((-0.46, 0.20, 1.02), (-0.45, 0.20, 0.85)),
+        foot_ik__L=foot(-0.04, -0.30, 0, yaw=0),
+        foot_ik__R=foot(0.05, 0.16, 0.01, yaw=-24, pitch=-14),
+    )
+    after = merged(fling, hand_ik__L=shield((0.62, -0.46, 1.20), (0.55, -0.25, 0.80), thumb=(0.6, -0.8, 0.0)))
+    rel = frames(EVENTS["shield_throw"]["release"])
+    anim.action("shield_throw", 21, [(0, s), (5, coil), (rel, fling), (rel + 3, after), (21, s)])
+
+    # shield_wall: shield up in front, low braced stance, sword ready beside the shield; one-shot
+    # of 0.6 s that ends in the held pose (the game holds the last frame)
+    wall = merged(
+        s,
+        torso={"loc": (0, 0.0, -0.17), "rot": [("X", 12), ("Z", -16)]},
+        hips={"rot": [("Z", -6)]},
+        chest={"rot": [("X", 6), ("Z", -6)]},
+        head={"rot": [("X", 8), ("Z", 20)]},
+        ctrl_shoulder__L={"rot": [("Y", -6)]},
+        hand_ik__L=shield((0.12, -0.52, 1.24), (0.02, -0.99, 0.12)),
+        hand_ik__R=sword((-0.36, -0.34, 1.12), (-0.12, -0.95, 0.28)),
+        foot_ik__L=foot(-0.02, -0.26, 0, yaw=10),
+        foot_ik__R=foot(0.08, 0.22, 0, yaw=-30),
+    )
+    sink = merged(wall, torso={"loc": (0, 0.0, -0.20), "rot": [("X", 13), ("Z", -16)]},
+                  hand_ik__L=shield((0.12, -0.52, 1.21), (0.02, -0.99, 0.12)))
+    anim.action("shield_wall", 18, [(0, s), (6, wall), (9, sink), (18, wall)])
 
     # block: shield snaps up in front of head and chest, knees bend (0.6 s)
     guard = merged(
@@ -684,6 +877,105 @@ def make_animations(anim):
     brace = merged(guard, torso={"loc": (0, 0.045, -0.115), "rot": [("X", 10), ("Z", -20)]},
                    hand_ik__L=shield((0.13, -0.45, 1.35), (0.05, -0.98, 0.16)))
     anim.action("block", 18, [(0, s), (5, guard), (8, brace), (12, guard), (18, s)])
+
+    # roll: forward dodge roll in place (the game moves the figure), 0.5 s; the body tucks into
+    # a ball and the root turns once about the ball's centre
+    tuck = merged(
+        s,
+        torso={"loc": (0, -0.10, -0.52), "rot": [("X", 40), ("Z", -4)]},
+        hips={"rot": [("X", -10)]},
+        chest={"rot": [("X", 34), ("Z", 0)]},
+        head={"rot": [("X", 40), ("Z", 0)]},
+        hand_ik__L=shield((0.30, -0.42, 0.72), (0.70, -0.55, 0.45)),
+        hand_ik__R=sword((-0.26, -0.38, 0.66), (-0.20, 0.55, 0.81), forearm=(0.1, -0.6, 0.6)),
+        foot_ik__L=foot(-0.02, -0.02, 0.0, yaw=0),
+        foot_ik__R=foot(0.02, 0.06, 0.0, yaw=0),
+    )
+    crouch = merged(
+        s,
+        torso={"loc": (0, -0.06, -0.30), "rot": [("X", 26), ("Z", -8)]},
+        chest={"rot": [("X", 16), ("Z", -2)]},
+        head={"rot": [("X", 16), ("Z", 6)]},
+        hand_ik__L=shield((0.34, -0.48, 0.92), (0.55, -0.80, 0.25)),
+        hand_ik__R=sword((-0.36, -0.30, 0.86), (-0.30, -0.30, 0.90)),
+        foot_ik__L=foot(-0.04, -0.12, 0, yaw=2),
+        foot_ik__R=foot(0.04, 0.10, 0, yaw=-14),
+    )
+    centre = (0, -0.12, 0.50)
+    keys = [(0, s), (2, merged(crouch, root=turn_about((0, -0.25, 0.0), [("X", 22)])))]
+    for f, deg in ((4, 100), (6, 180), (8, 255), (10, 330)):
+        keys.append((f, merged(tuck, root=turn_about(centre, [("X", deg)]))))
+    keys += [(12, merged(crouch, root=turn_about((0, 0.0, 0.0), [("X", 360)]))), (15, s)]
+    anim.action("roll", 15, keys)
+
+    # hit: short flinch, chest and head knocked back, shield pulled in (0.35 s)
+    flinch = merged(
+        s,
+        torso={"loc": (0.03, 0.10, -0.10), "rot": [("X", -10), ("Z", -4), ("Y", -6)]},
+        chest={"rot": [("X", -14), ("Z", 6), ("Y", -6)]},
+        head={"rot": [("X", -24), ("Z", 2), ("Y", 8)]},
+        hand_ik__L=shield((0.40, -0.26, 1.30), (0.45, -0.85, 0.30)),
+        hand_ik__R=sword((-0.52, 0.02, 1.16), (-0.70, -0.05, 0.70)),
+        foot_ik__R=foot(0.05, 0.15, 0, yaw=-24),
+    )
+    # 10.5 frames: Blender samples whole frames, so the clip is keyed back to the stance at frame 10
+    # and export() stretches its keys to the full 0.35 s
+    anim.action("hit", frames(0.35), [(0, s), (3, flinch), (10, s)])
+
+    # death: knees buckle, the guardian sinks to his knees and topples onto his right side,
+    # lies still from 1.0 s (1.2 s, the game holds the last frame)
+    buckle = merged(
+        s,
+        torso={"loc": (0.02, 0.06, -0.20), "rot": [("X", -10), ("Z", -8)]},
+        chest={"rot": [("X", -12), ("Z", 4)]},
+        head={"rot": [("X", -22), ("Z", 6)]},
+        hand_ik__L=shield((0.44, -0.24, 1.00), (0.60, -0.70, 0.30)),
+        hand_ik__R=sword((-0.52, 0.0, 0.92), (-0.60, -0.20, 0.70)),
+    )
+    kneel = merged(
+        s,
+        torso={"loc": (0.0, 0.02, -0.48), "rot": [("X", 18), ("Z", -6)]},
+        chest={"rot": [("X", 20), ("Z", 0)]},
+        head={"rot": [("X", 30), ("Z", 4)]},
+        hand_ik__L=shield((0.44, -0.30, 0.66), (0.75, -0.55, 0.20)),
+        hand_ik__R=sword((-0.46, -0.20, 0.50), (-0.30, -0.40, -0.86)),
+        foot_ik__L=foot(-0.05, -0.10, 0, yaw=4),
+        foot_ik__R=foot(0.05, 0.20, 0.0, yaw=-24, pitch=40),
+    )
+    lying = merged(
+        s,
+        torso={"loc": (0.0, 0.0, -0.16), "rot": [("X", 8), ("Z", -4)]},
+        hips={"rot": [("Z", 0)]},
+        chest={"rot": [("X", 10), ("Z", 4)]},
+        head={"rot": [("X", 12), ("Y", -14)]},
+        hand_ik__L=shield((0.40, -0.40, 0.95), (0.85, -0.45, 0.25)),
+        hand_ik__R=sword((-0.40, -0.40, 1.00), (-0.10, -0.95, 0.20)),
+        foot_ik__L=foot(-0.08, -0.20, 0.10, yaw=4),
+        foot_ik__R=foot(0.04, 0.10, 0.0, yaw=-10),
+    )
+    side = (-0.30, 0.0, 0.0)            # outer edge of the right knee/foot: he tips over it
+    anim.action("death", 36, [
+        (0, s), (5, buckle), (12, kneel),
+        (17, merged(kneel, root=turn_about(side, [("Y", -25)]))),
+        (22, merged(lying, root=turn_about(side, [("Y", -65)]))),
+        (26, merged(lying, root=turn_about(side, [("Y", -92)]))),
+        (29, merged(lying, root=turn_about(side, [("Y", -86)]))),
+        (32, merged(lying, root=turn_about(side, [("Y", -90)]))),
+        (36, merged(lying, root=turn_about(side, [("Y", -90)]))),
+    ])
+
+    # drink: the sword hand comes up to the visor, head tips back, then back to the stance (0.8 s)
+    sip = merged(
+        s,
+        torso={"loc": (0, 0.02, -0.05), "rot": [("X", -2), ("Z", -6)]},
+        chest={"rot": [("X", -6), ("Z", -2)]},
+        head={"rot": [("X", -22), ("Z", 4)]},
+        hand_ik__R=sword((-0.06, -0.26, 1.60), (-0.35, 0.45, 0.82), forearm=(0.25, -0.35, 0.90)),
+        hand_ik__L=shield((0.36, -0.36, 1.10), (0.40, -0.90, 0.10)),
+    )
+    gulp = merged(sip, head={"rot": [("X", -30), ("Z", 4)]},
+                  hand_ik__R=sword((-0.06, -0.24, 1.64), (-0.35, 0.50, 0.79), forearm=(0.25, -0.30, 0.92)))
+    anim.action("drink", 24, [(0, s), (7, sip), (16, gulp), (24, s)])
 
 
 # --- render ---------------------------------------------------------------------------------
@@ -771,7 +1063,13 @@ def compress(raw, out):
         subprocess.run(cmd, check=True, cwd=ROOT, stdout=subprocess.DEVNULL)
 
 
-def export(mesh, rig, anim, raw):
+def export(mesh, rig, anim, raw, events):
+    """Export mesh + rig with every NLA track as a glTF animation, then write the clips' event
+    times into the GLB as animations[i].extras.events (seconds, e.g. {"impact": 0.35}; {} for
+    clips without events) - see common.set_animation_extras."""
+    unknown = set(events) - {t.name for t in rig.animation_data.nla_tracks}
+    if unknown:
+        raise KeyError(f"events for unknown clips: {sorted(unknown)}")
     anim.unmute_all()
     bpy.context.scene.frame_set(0)
     common.export_glb(
@@ -781,6 +1079,14 @@ def export(mesh, rig, anim, raw):
         export_optimize_animation_size=True, export_optimize_animation_keep_anim_armature=True,
         export_skins=True, export_influence_nb=4, export_morph=False, export_yup=True,
     )
+    fps = bpy.context.scene.render.fps
+    for track in rig.animation_data.nla_tracks:     # clips of a fractional frame count
+        strip = track.strips[0]
+        length = strip.action_frame_end - strip.action_frame_start
+        if abs(length - round(length)) > 1e-6:
+            common.set_animation_duration(raw, track.name, length / fps)
+    common.set_animation_extras(raw, {t.name: {"events": dict(events.get(t.name, {}))}
+                                      for t in rig.animation_data.nla_tracks})
 
 
 def main():
@@ -839,7 +1145,7 @@ def main():
         for ob in stage:
             ob.hide_set(True)
         raw = work / "hero_guardian_raw.glb"
-        export(mesh, rig, anim, raw)
+        export(mesh, rig, anim, raw, EVENTS)
         compress(raw, OUT_GLB)
         print(f"[guardian] wrote {OUT_GLB} ({OUT_GLB.stat().st_size / 1e6:.2f} MB)")
 
