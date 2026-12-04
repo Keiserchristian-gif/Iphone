@@ -24,3 +24,10 @@ def test_one_row_per_entry():
 def test_non_cc0_rejected():
     with pytest.raises(ValueError):
         credits_markdown([entry(license="CC-BY 4.0")])
+
+
+def test_tools_listed_outside_cc0_table():
+    from fetch_cc0 import tools_markdown
+    md = tools_markdown([entry(name="MPFB add-on", license="GPL-3.0-or-later")])
+    assert "GPL-3.0-or-later, tool only, not redistributed" in md
+    assert "| CC0 |" not in md

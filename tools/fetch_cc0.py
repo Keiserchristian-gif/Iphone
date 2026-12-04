@@ -56,7 +56,7 @@ def save(url: str, dest: Path, md5: str | None = None, sha256: str | None = None
     dest.write_bytes(data)
 
 
-def fetch_polyhaven_model(asset_id: str) -> dict:
+def fetch_polyhaven_model(asset_id: str, lic: str) -> dict:
     """glTF 1k with its textures and .bin into assets-src/polyhaven/<id>/."""
     files = get_json(f"{PH_API}/files/{asset_id}")["gltf"]["1k"]["gltf"]
     out = ASSETS / "polyhaven" / asset_id
@@ -64,14 +64,14 @@ def fetch_polyhaven_model(asset_id: str) -> dict:
     for rel, inc in files.get("include", {}).items():
         save(inc["url"], out / rel, inc.get("md5"))
     return {"name": asset_id, "source": "Poly Haven",
-            "url": f"https://polyhaven.com/a/{asset_id}", "license": "CC0"}
+            "url": f"https://polyhaven.com/a/{asset_id}", "license": lic}
 
 
-def fetch_polyhaven_hdri(asset_id: str) -> dict:
+def fetch_polyhaven_hdri(asset_id: str, lic: str) -> dict:
     f = get_json(f"{PH_API}/files/{asset_id}")["hdri"]["1k"]["hdr"]
     save(f["url"], ASSETS / "polyhaven" / asset_id / f"{asset_id}_1k.hdr", f.get("md5"))
     return {"name": asset_id, "source": "Poly Haven",
-            "url": f"https://polyhaven.com/a/{asset_id}", "license": "CC0"}
+            "url": f"https://polyhaven.com/a/{asset_id}", "license": lic}
 
 
 def safe_extract(data: bytes, out: Path) -> None:
@@ -83,7 +83,7 @@ def safe_extract(data: bytes, out: Path) -> None:
         z.extractall(out)
 
 
-def fetch_ambientcg(asset_id: str) -> dict:
+def fetch_ambientcg(asset_id: str, lic: str) -> dict:
     """1K-JPG zip into assets-src/ambientcg/<id>/ (skipped if already present)."""
     out = ASSETS / "ambientcg" / asset_id
     if not out.exists():
@@ -93,11 +93,15 @@ def fetch_ambientcg(asset_id: str) -> dict:
         url = next(d["fullDownloadPath"] for d in dls if d["attribute"] == "1K-JPG")
         safe_extract(http_get(url), out)
     return {"name": asset_id, "source": "ambientCG",
-            "url": f"https://ambientcg.com/view?id={asset_id}", "license": "CC0"}
+            "url": f"https://ambientcg.com/view?id={asset_id}", "license": lic}
 
 
-def fetch_mpfb(cfg: dict) -> dict:
-    """MPFB add-on (GPL code, bundles CC0 MakeHuman system assets) from extensions.blender.org."""
+def fetch_mpfb(cfg: dict, lic: str) -> tuple[dict, dict]:
+    """MPFB add-on from extensions.blender.org (license read from its index entry).
+
+    Returns (output_entry, tool_entry): the CC0 MakeHuman system assets/base mesh output,
+    and the GPL add-on itself, which is a tool only and is never redistributed.
+    """
     ext = next(e for e in get_json(cfg["index_url"])["data"] if e["id"] == cfg["extension_id"])
     out = ASSETS / "mpfb"
     if not out.exists():
@@ -105,29 +109,45 @@ def fetch_mpfb(cfg: dict) -> dict:
         if "sha256:" + hashlib.sha256(data).hexdigest() != ext["archive_hash"]:
             raise IOError("sha256 mismatch for MPFB archive")
         safe_extract(data, out)
-    return {"name": f"MPFB {ext['version']} (MakeHuman base mesh and system assets)",
-            "source": "MakeHuman Community", "url": cfg["page"], "license": "CC0"}
+    tool_license = ", ".join(l.removeprefix("SPDX:") for l in ext["license"])
+    output = {"name": "MakeHuman system assets / MPFB-generated base mesh output",
+              "source": "MakeHuman Community", "url": cfg["page"], "license": lic}
+    tool = {"name": f"MPFB {ext['version']} add-on", "source": "MakeHuman Community",
+            "url": cfg["page"], "license": tool_license}
+    return output, tool
+
+
+def tools_markdown(tools: list[dict]) -> str:
+    """List of tools used but not redistributed (any license), kept out of the CC0 table."""
+    return "".join(f"- {t['name']} ({t['url']}): {t['license']}, tool only, not redistributed\n"
+                   for t in tools)
 
 
 def main() -> int:
     manifest = json.loads((Path(__file__).parent / "cc0_manifest.json").read_text())
+    lic = manifest["source_licenses"]
     entries: list[dict] = []
-    jobs = ([(fetch_polyhaven_model, i) for i in manifest["polyhaven_models"]]
-            + [(fetch_polyhaven_hdri, i) for i in manifest["polyhaven_hdris"]]
-            + [(fetch_ambientcg, a["id"]) for a in manifest["ambientcg"]])
-    for fn, arg in jobs:
+    tools: list[dict] = []
+    jobs = ([(fetch_polyhaven_model, i, lic["Poly Haven"]) for i in manifest["polyhaven_models"]]
+            + [(fetch_polyhaven_hdri, i, lic["Poly Haven"]) for i in manifest["polyhaven_hdris"]]
+            + [(fetch_ambientcg, a["id"], lic["ambientCG"]) for a in manifest["ambientcg"]])
+    for fn, arg, lic_ in jobs:
         print(f"{fn.__name__}: {arg}")
-        entries.append(fn(arg))
+        entries.append(fn(arg, lic_))
     try:
         print("fetch_mpfb")
-        entries.append(fetch_mpfb(manifest["mpfb"]))
+        output, tool = fetch_mpfb(manifest["mpfb"], lic["MakeHuman Community"])
+        entries.append(output)
+        tools.append(tool)
     except Exception as exc:  # brief: no abort when MPFB is unavailable
         print(f"mpfb: unavailable ({exc})")
-    notes = ("# Asset credits\n\nAll third-party files are CC0. Downloaded to `assets-src/` "
-             "(not committed); only own derived output is committed.\n"
-             "MPFB (GPL add-on code) is used only as a tool; its generated output is CC0.\n\n")
-    (ROOT / "ASSET_CREDITS.md").write_text(notes + credits_markdown(entries))
-    print(f"wrote ASSET_CREDITS.md ({len(entries)} entries)")
+    text = ("# Asset credits\n\nThird-party files below are CC0 and downloaded to `assets-src/` "
+            "(not committed); only own derived output is committed.\n\n"
+            + credits_markdown(entries))
+    if tools:
+        text += "\n## Tools (not redistributed, not part of the CC0 table)\n\n" + tools_markdown(tools)
+    (ROOT / "ASSET_CREDITS.md").write_text(text)
+    print(f"wrote ASSET_CREDITS.md ({len(entries)} CC0 entries, {len(tools)} tools)")
     return 0
 
 

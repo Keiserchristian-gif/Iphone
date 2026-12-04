@@ -1,4 +1,9 @@
 {
+  "source_licenses": {
+    "Poly Haven": "CC0",
+    "ambientCG": "CC0",
+    "MakeHuman Community": "CC0"
+  },
   "polyhaven_models": [
     "boulder_01",
     "coast_rocks_01",
@@ -7,14 +12,34 @@
     "rock_moss_set_01",
     "namaqualand_boulder_02"
   ],
-  "polyhaven_hdris": ["castle_zavelstein_cellar"],
+  "polyhaven_hdris": [
+    "castle_zavelstein_cellar"
+  ],
   "ambientcg": [
-    {"id": "Rock020", "use": "wet rock"},
-    {"id": "Ground054", "use": "sand"},
-    {"id": "Wood036", "use": "old wood"},
-    {"id": "Rust009", "use": "rusty metal"},
-    {"id": "Leather037", "use": "leather"},
-    {"id": "Fabric030", "use": "coarse fabric"}
+    {
+      "id": "Rock020",
+      "use": "wet rock"
+    },
+    {
+      "id": "Ground054",
+      "use": "sand"
+    },
+    {
+      "id": "Wood036",
+      "use": "old wood"
+    },
+    {
+      "id": "Rust009",
+      "use": "rusty metal"
+    },
+    {
+      "id": "Leather037",
+      "use": "leather"
+    },
+    {
+      "id": "Fabric030",
+      "use": "coarse fabric"
+    }
   ],
   "mpfb": {
     "extension_id": "mpfb",

@@ -1,7 +1,6 @@
 # Asset credits
 
-All third-party files are CC0. Downloaded to `assets-src/` (not committed); only own derived output is committed.
-MPFB (GPL add-on code) is used only as a tool; its generated output is CC0.
+Third-party files below are CC0 and downloaded to `assets-src/` (not committed); only own derived output is committed.
 
 | Name | Source | URL | License |
 |---|---|---|---|
@@ -18,4 +17,8 @@ MPFB (GPL add-on code) is used only as a tool; its generated output is CC0.
 | Rust009 | ambientCG | https://ambientcg.com/view?id=Rust009 | CC0 |
 | Leather037 | ambientCG | https://ambientcg.com/view?id=Leather037 | CC0 |
 | Fabric030 | ambientCG | https://ambientcg.com/view?id=Fabric030 | CC0 |
-| MPFB 2.0.18 (MakeHuman base mesh and system assets) | MakeHuman Community | https://extensions.blender.org/add-ons/mpfb/ | CC0 |
+| MakeHuman system assets / MPFB-generated base mesh output | MakeHuman Community | https://extensions.blender.org/add-ons/mpfb/ | CC0 |
+
+## Tools (not redistributed, not part of the CC0 table)
+
+- MPFB 2.0.18 add-on (https://extensions.blender.org/add-ons/mpfb/): GPL-3.0-or-later, tool only, not redistributed
