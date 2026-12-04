@@ -210,10 +210,15 @@ async function start(loading: LoadingScreen): Promise<void> {
   resize();
 }
 
-const loading = mountLoading(document.body);
-start(loading).catch((err: unknown) => {
-  console.error(err);
-  if (stopped) return; // the loss message is already shown and says more
-  if (err instanceof AssetLoadError) loading.error(err.file);
-  else loading.failed(err instanceof Error ? err.name : 'Error');
-});
+if (new URLSearchParams(location.search).get('controls') === 'test') {
+  // Input test page: the controls only, no renderer.
+  void import('./input/testPage').then((m) => m.mountControlsTestPage(document.body));
+} else {
+  const loading = mountLoading(document.body);
+  start(loading).catch((err: unknown) => {
+    console.error(err);
+    if (stopped) return; // the loss message is already shown and says more
+    if (err instanceof AssetLoadError) loading.error(err.file);
+    else loading.failed(err instanceof Error ? err.name : 'Error');
+  });
+}
