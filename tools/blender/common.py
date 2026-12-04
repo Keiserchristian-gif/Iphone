@@ -77,15 +77,18 @@ def make_pbr_material(name: str, ambientcg_id: str,
     return mat
 
 
-def export_glb(path: str, objects: list | None = None) -> None:
-    """Export objects (default: whole scene) to a binary glTF; creates parent folders."""
+def export_glb(path: str, objects: list | None = None, **options) -> None:
+    """Export objects (default: whole scene) to a binary glTF; creates parent folders.
+
+    options are passed on to bpy.ops.export_scene.gltf (e.g. animation or skinning settings).
+    """
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     if objects is not None:
         bpy.ops.object.select_all(action="DESELECT")
         for o in objects:
             o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB",
-                              use_selection=objects is not None, export_apply=True)
+                              use_selection=objects is not None, export_apply=True, **options)
 
 
 def bake_lightmap(objs: list, size: int = 512, samples: int = 16, *,
