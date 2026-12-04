@@ -12,8 +12,8 @@ const LIGHTMAP_INTENSITY = Math.PI * LIGHTMAP_RANGE;
  * units of the white-surface radiance, 0..4) passes unchanged up to KNEE_START and then bends towards
  * KNEE_MAX, so the hot spot keeps its shape and texture instead of burning out and blooming.
  */
-const KNEE_START = 0.5;
-const KNEE_MAX = 1.1;
+const KNEE_START = 0.35;
+const KNEE_MAX = 0.75;
 
 function tamedRadiance(radiance: number): number {
   if (radiance <= KNEE_START) return radiance;
@@ -33,22 +33,18 @@ function tamedLightMap(): Node<'vec3'> {
 /**
  * Turns the baked light of the cave on. The GLB parks it in the emissive slot of every static
  * material (second UV set); here it becomes the light map, so it is multiplied by the surface
- * colour, and real-time lights and the environment still add gloss on top.
+ * colour, and real-time lights still add gloss on top.
  * Returns the material to use instead of `source`.
  */
 export function bakedMaterial(
   renderer: WebGPURenderer,
   source: MeshStandardMaterial,
-  environment: Texture,
-  environmentIntensity: number,
 ): MeshStandardNodeMaterial {
   const material = renderer.library.fromMaterial(source) as MeshStandardNodeMaterial;
   material.lightMap = source.emissiveMap; // same Texture object: UV channel 1 and its transform stay
   material.lightMapIntensity = LIGHTMAP_INTENSITY;
   material.emissiveMap = null;
   material.emissive = new Color(0x000000);
-  material.envMap = environment;
-  material.envMapIntensity = environmentIntensity;
   material.setupLightMap = () => new IrradianceNode(tamedLightMap());
   return material;
 }

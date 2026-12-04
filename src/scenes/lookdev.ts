@@ -51,11 +51,13 @@ export function lookdevAssetUrls(asset: string | null): string[] {
 // ---------------------------------------------------------------- look
 const FOG_DENSITY = 0.022;
 const CAMERA_FOV = 50; // vertical, as in the Blender control renders
-const STATIC_ENV_INTENSITY = 0.35;
 /** The file's 0.5 turns the floor into gold foil under the real-time lights. */
 const WET_ROCK_ROUGHNESS = 0.68;
 const WET_ROCK_NORMAL_SCALE = 0.7;
-const FIGURE_ENV_INTENSITY = 1.0;
+/** Damp, grey-cool sand: the file's dry beige turns the shaft's pool of light into a cream plate. */
+const DAMP_SAND_TINT = new Color(0.62, 0.68, 0.76);
+/** Only metals mirror the environment map; everything else is lit by the bake and the lights alone. */
+const METAL_ENV_INTENSITY = 1.0;
 /** Below the file's 3, so the bloom stays on the single spots of the shell. */
 const CRAB_GLOW_INTENSITY = 1.6;
 /** The file's 12 is a Cycles light level; here the opening only has to read as bright sky. */
@@ -287,6 +289,7 @@ export function createLookdev(
       m.fog = false;
     }
     if (!m.emissiveMap) return m;
+    if (m.name === 'Sand') m.color.multiply(DAMP_SAND_TINT);
     if (m.name === 'WetRock') {
       m.roughness = WET_ROCK_ROUGHNESS;
       m.normalScale.setScalar(WET_ROCK_NORMAL_SCALE);
@@ -294,7 +297,7 @@ export function createLookdev(
     lightMap = m.emissiveMap; // one light map is shared by all static materials
     // The floor is seen at grazing angles; without this its normal map shimmers under the torches.
     for (const map of [m.map, m.normalMap, m.roughnessMap]) if (map) map.anisotropy = anisotropy;
-    return bakedMaterial(renderer, m, environment, STATIC_ENV_INTENSITY);
+    return bakedMaterial(renderer, m);
   });
   grotto.traverse((node) => {
     if ((node as Mesh).isMesh && (node as Mesh).material === water) node.renderOrder = 3;
@@ -332,8 +335,10 @@ export function createLookdev(
     replaceMaterials(gltf.scene, (m) => {
       if (m.name === 'CrabGlow') m.emissiveIntensity = CRAB_GLOW_INTENSITY;
       if (m.name === 'ShieldWood') m.side = DoubleSide; // the shield is a single sheet
-      m.envMap = environment;
-      m.envMapIntensity = FIGURE_ENV_INTENSITY;
+      if (m.metalness > 0) {
+        m.envMap = environment;
+        m.envMapIntensity = METAL_ENV_INTENSITY;
+      }
       return ambientMaterial(renderer, m, FIGURE_AMBIENT);
     });
   }

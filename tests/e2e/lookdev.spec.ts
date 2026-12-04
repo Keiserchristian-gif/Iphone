@@ -53,5 +53,31 @@ test('a missing model file shows the load error instead of the scene', async ({ 
   await expect(page.locator('#loading')).toHaveText(/Grafik konnte nicht geladen werden: missing\.glb/, {
     timeout: 60_000,
   });
+  // The other files are still arriving; their progress must not replace the message.
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#loading')).toHaveText(/Grafik konnte nicht geladen werden: missing\.glb/);
   expect(await page.evaluate(() => window.__bench.ready)).toBe(false);
+});
+
+test('a start-up failure other than a missing file shows a general message', async ({ page }) => {
+  await page.setViewportSize({ width: 956, height: 440 });
+  // A valid model that is not a grotto: the scene cannot be built from it.
+  await page.goto('/?webgl=1&asset=enemy_crab');
+  await expect(page.locator('#loading')).toHaveText(/Das Spiel konnte nicht gestartet werden\. \(\w*Error\)/, {
+    timeout: 60_000,
+  });
+  expect(await page.evaluate(() => window.__bench.ready)).toBe(false);
+});
+
+test('nothing is rendered behind the portrait overlay, and the scene resumes in landscape', async ({ page }) => {
+  await page.setViewportSize({ width: 440, height: 956 });
+  await page.goto('/?webgl=1');
+  await expect(page.locator('#rotate')).toBeVisible();
+  await expect(page.locator('#loading')).toHaveText(/100 %/, { timeout: 60_000 });
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__bench)).toMatchObject({ ready: false, drawCalls: 0 });
+
+  await page.setViewportSize({ width: 956, height: 440 });
+  await page.waitForFunction(() => window.__bench?.ready === true, null, { timeout: 90_000 });
+  expect(await page.evaluate(() => window.__bench.drawCalls)).toBeGreaterThan(0);
 });

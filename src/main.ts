@@ -1,13 +1,14 @@
 import './styles.css';
 import { AssetLoadError, loadAssets } from './assets/load';
-import { clampFrameMs, FrameStats } from './perf/frameStats';
+import { FrameClock } from './perf/frameClock';
+import { FrameStats } from './perf/frameStats';
 import { mountPerfOverlay } from './perf/perfOverlay';
 import { ResolutionScaler } from './perf/resolutionScaler';
 import { clampPixelRatio, readFlags, type Backend } from './render/backend';
 import { createRenderer } from './render/createRenderer';
 import { createPostFx, type PostFx } from './render/postfx';
 import { createLookdev, lookdevAssetUrls, type Lookdev } from './scenes/lookdev';
-import { mountLoading } from './ui/loading';
+import { mountLoading, type LoadingScreen } from './ui/loading';
 import { isPortrait } from './ui/orientation';
 
 /** Read by the end-to-end tests and the screenshot tool. */
@@ -26,6 +27,8 @@ declare global {
 
 /** Frames rendered after a shot froze before it counts as ready (lets late texture uploads land). */
 const SETTLE_FRAMES = 3;
+/** Frames after the scene was built that are not measured: shaders compile and textures upload in them. */
+const WARMUP_FRAMES = 30;
 
 const flags = readFlags(location.search);
 const rotate = document.getElementById('rotate') as HTMLElement;
@@ -39,8 +42,7 @@ window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', layout);
 layout();
 
-async function start(): Promise<void> {
-  const loading = mountLoading(document.body);
+async function start(loading: LoadingScreen): Promise<void> {
   const loadingAssets = loadAssets(lookdevAssetUrls(flags.asset), (p) => loading.progress(p));
   loadingAssets.catch(() => {}); // reported below; this only keeps it from counting as unhandled meanwhile
 
@@ -52,11 +54,12 @@ async function start(): Promise<void> {
   const basePixelRatio = clampPixelRatio(window.devicePixelRatio);
   const overlay = flags.perf ? mountPerfOverlay(document.body) : null;
   const stats = new FrameStats();
+  const clock = new FrameClock();
   let scene: { lookdev: Lookdev; post: PostFx; scaler: ResolutionScaler | null } | null = null;
   let appliedScale = 1;
   let startedAt = 0;
-  let previous: number | null = null;
   let settled = 0;
+  let paused = false;
 
   function resize(): void {
     renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -65,16 +68,29 @@ async function start(): Promise<void> {
   window.addEventListener('resize', resize);
   resize();
 
+  // The browser stops animation frames while the page is hidden; the time away is not a frame.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') clock.restart();
+  });
+
   // Runs from the start, so the perf overlay is live while the files load. The renderer resets its
   // draw-call and triangle counters once per animation frame, so they cover scene and post passes.
   renderer.setAnimationLoop((now: number) => {
-    const frameMs = clampFrameMs(now - (previous ?? now));
-    previous = now;
-    stats.push(frameMs);
+    // Nothing is drawn behind the "rotate your phone" overlay.
+    if (!rotate.hidden) {
+      paused = true;
+      return;
+    }
+    if (paused) {
+      paused = false;
+      clock.restart();
+    }
+    const frameMs = clock.tick(now);
+    if (frameMs !== null) stats.push(frameMs);
 
     if (scene) {
       const { lookdev, post, scaler } = scene;
-      const scale = scaler ? scaler.update(frameMs) : 1;
+      const scale = scaler && frameMs !== null ? scaler.update(frameMs) : appliedScale;
       if (scale !== appliedScale) {
         appliedScale = scale;
         renderer.setPixelRatio(basePixelRatio * scale);
@@ -104,22 +120,19 @@ async function start(): Promise<void> {
     });
   });
 
-  let assets: Awaited<typeof loadingAssets>;
-  try {
-    assets = await loadingAssets;
-  } catch (err) {
-    if (!(err instanceof AssetLoadError)) throw err;
-    console.error(err);
-    loading.error(err.file);
-    return;
-  }
-
+  const assets = await loadingAssets;
   const lookdev = createLookdev(renderer, assets, { asset: flags.asset, shot: flags.shot });
   const post = createPostFx(renderer, lookdev.scene, lookdev.camera);
   // A staged still must not change resolution under the screenshot.
   scene = { lookdev, post, scaler: lookdev.freezeAt === null ? new ResolutionScaler() : null };
   startedAt = performance.now();
+  clock.restart(WARMUP_FRAMES);
   resize();
 }
 
-void start();
+const loading = mountLoading(document.body);
+start(loading).catch((err: unknown) => {
+  console.error(err);
+  if (err instanceof AssetLoadError) loading.error(err.file);
+  else loading.failed(err instanceof Error ? err.name : 'Error');
+});

@@ -42,28 +42,37 @@ export function createWaterMaterial(time: UniformNode<'float', number>, floor: H
   const ripple = mx_noise_float(vec3(p.mul(1.25).add(warp).add(vec2(time.mul(-0.07), time.mul(0.05))), time.mul(0.21)));
   const fine = mx_noise_float(vec3(p.mul(2.9).sub(warp).add(vec2(time.mul(0.04), time.mul(0.09))), time.mul(0.3)));
 
-  // Soft light veins drifting over the glow from below, like caustics seen from above.
-  const veins = smoothstep(0.45, 1.0, float(1).sub(ripple.add(fine.mul(0.5)).abs())).pow(2).mul(0.28);
-
-  // Wavy sheen: a tilted micro-surface, brightest at grazing angles.
+  // The surface as the eye meets it: a gently tilted micro-surface from the animated ripples.
   const view = cameraPosition.sub(positionWorld).normalize();
-  const tilt = vec3(ripple.mul(0.2).add(swell.mul(0.1)), 1, fine.mul(0.2).sub(swell.mul(0.1))).normalize();
-  const facing = tilt.dot(view).clamp(0, 1);
-  const fresnel = float(1).sub(facing).pow(4);
-  const sheen = fresnel.mul(smoothstep(0.1, 0.9, fine.mul(0.5).add(0.5)).mul(0.7).add(0.3));
+  const tilt = vec3(ripple.mul(0.3).add(swell.mul(0.12)), 1, fine.mul(0.3).sub(swell.mul(0.12))).normalize();
+  const fresnel = float(1).sub(tilt.dot(view).clamp(0, 1)).pow(4);
 
+  // Depth tint: the shallows are clear and show the lit floor, the middle is dark, saturated water.
   const glow = new Color(TURQUOISE);
-  const deep = vec3(glow.r, glow.g, glow.b);
+  const turquoise = vec3(glow.r, glow.g, glow.b);
+  const abyss = vec3(0.004, 0.07, 0.085);
   const pale = vec3(0.62, 1.0, 0.92);
-  const depthGlow = smoothstep(0.0, 0.9, depth).mul(0.3).add(0.44).add(swell.mul(0.2));
-  const shore = smoothstep(0.03, 0.34, depth).oneMinus().mul(smoothstep(-0.03, 0.03, depth));
-  const body = deep.mul(depthGlow).add(mix(deep, pale, 0.4).mul(veins));
-  const edge = mix(deep, pale, 0.3).mul(shore.mul(ripple.mul(0.25).add(1.0)).mul(1.15));
-  const sky = vec3(0.45, 0.8, 0.95).mul(sheen).mul(0.6);
+  const deepness = smoothstep(0.05, 0.6, depth.add(swell.mul(0.1)));
+  const body = mix(turquoise.mul(0.5), abyss, deepness);
+
+  // Light from below: soft veins that drift over the bottom, strongest where the water is shallow.
+  const veins = smoothstep(0.5, 1.0, float(1).sub(ripple.add(fine.mul(0.5)).abs())).pow(2);
+  const caustics = mix(turquoise, pale, 0.35).mul(veins).mul(mix(float(0.5), float(0.1), deepness));
+
+  // The shore glows: a bright band where the water runs out over the rock.
+  const shore = smoothstep(0.02, 0.3, depth).oneMinus().mul(smoothstep(-0.03, 0.03, depth));
+  const edge = mix(turquoise, pale, 0.3).mul(shore).mul(ripple.mul(0.3).add(1.15));
+
+  // Moving highlights: the cool cave light mirrored at grazing angles, and glints on ripple crests.
+  const crest = smoothstep(0.35, 0.8, ripple.add(fine.mul(0.6)));
+  const mirror = vec3(0.22, 0.5, 0.58).mul(fresnel).mul(crest.mul(0.8).add(0.35));
+  const glint = pale.mul(smoothstep(0.75, 1.0, crest).mul(fresnel.add(0.08)).mul(0.9));
 
   const material = new MeshBasicNodeMaterial();
-  material.colorNode = body.add(edge).add(sky);
-  material.opacityNode = smoothstep(-0.04, 0.05, depth).mul(fresnel.mul(0.2).add(0.72));
+  material.colorNode = body.add(caustics).add(edge).add(mirror).add(glint);
+  // Clear in the shallows, nearly opaque in the middle and at grazing angles.
+  const clarity = mix(float(0.38), float(0.93), deepness);
+  material.opacityNode = smoothstep(-0.04, 0.05, depth).mul(clarity.add(fresnel.mul(0.5)).clamp(0, 0.96));
   material.transparent = true;
   material.depthWrite = false;
   material.name = 'WaterAnimated';

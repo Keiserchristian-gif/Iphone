@@ -1,10 +1,15 @@
 const SLOW_WINDOW = 60;
-const FAST_FRAMES = 120;
+const CALM_FRAMES = 120;
 const SLOW_MARGIN = 0.7;
-const FAST_MARGIN = 2;
 const STEP = 0.05;
 
-/** Dynamic resolution: lowers the render scale when frames exceed the budget, recovers when well under it. */
+/**
+ * Dynamic resolution: lowers the render scale when frames exceed the budget and tries the next higher
+ * scale again after a calm stretch. Under vsync a frame never gets faster than the display interval,
+ * so "calm" means "not slow", not "faster than the budget". Each time a step up has to be taken back
+ * straight away, the calm stretch required before the next try doubles, so the scale settles instead
+ * of flipping between two values.
+ */
 export class ResolutionScaler {
   private readonly min: number;
   private readonly max: number;
@@ -13,7 +18,9 @@ export class ResolutionScaler {
   private filled = 0;
   private head = 0;
   private sum = 0;
-  private fastStreak = 0;
+  private calmStreak = 0;
+  private calmNeeded = CALM_FRAMES;
+  private lastStepWasUp = false;
   private current: number;
 
   constructor(o: { min?: number; max?: number; budgetMs?: number } = {}) {
@@ -38,11 +45,10 @@ export class ResolutionScaler {
     const avg = this.sum / SLOW_WINDOW;
 
     if (avg > this.budgetMs + SLOW_MARGIN) {
+      if (this.lastStepWasUp) this.calmNeeded *= 2; // the higher scale did not hold: wait longer next time
       this.step(-STEP);
-    } else if (avg < this.budgetMs - FAST_MARGIN) {
-      if (++this.fastStreak >= FAST_FRAMES) this.step(STEP);
-    } else {
-      this.fastStreak = 0;
+    } else if (this.current < this.max && ++this.calmStreak >= this.calmNeeded) {
+      this.step(STEP);
     }
     return this.current;
   }
@@ -54,6 +60,7 @@ export class ResolutionScaler {
     this.filled = 0;
     this.head = 0;
     this.sum = 0;
-    this.fastStreak = 0;
+    this.calmStreak = 0;
+    this.lastStepWasUp = delta > 0;
   }
 }

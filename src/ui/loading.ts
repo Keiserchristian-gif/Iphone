@@ -5,6 +5,8 @@ export interface LoadingScreen {
   done(): void;
   /** Replaces the progress bar by an error message naming the file. */
   error(file: string): void;
+  /** Replaces the progress bar by a general start-up failure message; `detail` names the error. */
+  failed(detail: string): void;
 }
 
 /** Full-screen loading indicator with a progress bar; doubles as the place for load errors. */
@@ -26,8 +28,19 @@ export function mountLoading(root: HTMLElement): LoadingScreen {
   el.append(title, bar, text);
   root.appendChild(el);
 
+  let failed = false;
+  const fail = (message: string): void => {
+    failed = true;
+    el.setAttribute('role', 'alert');
+    el.classList.add('loading-error');
+    bar.remove();
+    text.textContent = message;
+  };
+
   return {
     progress(p: number): void {
+      // Other files keep arriving after one has failed; the message must stay.
+      if (failed) return;
       const pct = Math.round(Math.min(1, Math.max(0, p)) * 100);
       fill.style.transform = `scaleX(${pct / 100})`;
       text.textContent = `Lade Grotte … ${pct} %`;
@@ -37,10 +50,10 @@ export function mountLoading(root: HTMLElement): LoadingScreen {
       window.setTimeout(() => el.remove(), 600);
     },
     error(file: string): void {
-      el.setAttribute('role', 'alert');
-      el.classList.add('loading-error');
-      bar.remove();
-      text.textContent = `Grafik konnte nicht geladen werden: ${file}`;
+      fail(`Grafik konnte nicht geladen werden: ${file}`);
+    },
+    failed(detail: string): void {
+      fail(`Das Spiel konnte nicht gestartet werden. (${detail})`);
     },
   };
 }
