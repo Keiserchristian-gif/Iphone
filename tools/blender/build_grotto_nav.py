@@ -8,11 +8,11 @@ which Blender cannot import, so it is first decoded to a temp copy with the repo
 A 0.25 m cell is walkable when
   * a downward ray from high above hits `Floor` (and the `Pool_*` water is not above that hit),
   * the floor normal there is within 35 degrees of vertical,
-  * nothing of `Walls` / `Rocks` / `Props` comes within 0.35 m of the vertical axis between 0.2 m and
-    1.8 m above the hit (a capsule of radius 0.35 m, sampled every 0.2 m), and
+  * nothing of `Walls` / `Rocks` / `Props` comes within 0.08 m of the vertical axis between 0.2 m and
+    1.8 m above the hit (a thin capsule of radius 0.08 m, sampled every 0.05 m; the entity radius is NOT baked in, NavGrid erodes by it), and
   * the cell is connected (4-neighbourhood) to the HeroSpawn cell; cave-exterior floor is dropped.
-HeroSpawn must land on a walkable cell, else this exits non-zero naming the node. An EnemySpawn_* inside
-geometry is moved to the nearest free walkable cell (2 cells of clearance) within 12 m (printed as NOTE / WARNING), else non-zero naming
+HeroSpawn must land on a walkable cell where a 0.4 m disc fits, else this exits non-zero naming the node. An EnemySpawn_* that is blocked or where a 0.5 m
+disc does not fit is moved to the nearest cell where it fits (in the main 0.5 m region) within 12 m (printed as NOTE / WARNING), else non-zero naming
 the node. The grid is cropped to the walkable area plus a 1 m margin.
 
 JSON frame = glTF world (x, z): Blender (x, y, z) -> glTF (x, z, -y). originX/originZ are glTF coords and
@@ -50,8 +50,9 @@ SPAWN_GAP = 1.0  # m, nudged spawns keep this distance from every other spawn
 CROP_MARGIN = 4  # cells of padding around the walkable area in the committed grid
 RAY_FROM_Z = 20.0
 MAX_SLOPE_DEG = 35.0
-CAPSULE_R = 0.35
-CAPSULE_Z0, CAPSULE_Z1, CAPSULE_STEP = 0.2, 1.8, 0.2
+CAPSULE_R = 0.08  # near-raw footprint: 'is there blocking geometry here'. NavGrid erodes by the entity radius.
+CAPSULE_Z0, CAPSULE_Z1, CAPSULE_STEP = 0.2, 1.8, 0.05
+HERO_R, ENEMY_R = 0.4, 0.5  # radii the spawns must fit at (same as the game's entities)
 PX = 6  # debug image pixels per cell
 
 # cell state codes (debug image only)
@@ -165,48 +166,80 @@ def main() -> int:
     def code_at(i: int, j: int) -> int:
         return state[j][i] if (0 <= i < width and 0 <= j < height) else OFF
 
+    def flood(start: set, ok) -> set:
+        seen_ = set(start)
+        stack_ = list(start)
+        while stack_:
+            i, j = stack_.pop()
+            for n in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)):
+                if n not in seen_ and 0 <= n[0] < width and 0 <= n[1] < height and ok(*n):
+                    seen_.add(n)
+                    stack_.append(n)
+        return seen_
+
     hi, hj = at(hero)
     if code_at(hi, hj) != OPEN:
         return fail(f"HeroSpawn at ({hero['x']}, {hero['z']}) is not walkable (cell state {code_at(hi, hj)})")
 
     # keep only the region connected to the hero
-    seen = {(hi, hj)}
-    stack = [(hi, hj)]
-    while stack:
-        i, j = stack.pop()
-        for ni, nj in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)):
-            if code_at(ni, nj) == OPEN and (ni, nj) not in seen:
-                seen.add((ni, nj))
-                stack.append((ni, nj))
+    seen = flood({(hi, hj)}, lambda i, j: code_at(i, j) == OPEN)
     for j in range(height):
         for i in range(width):
             if state[j][i] == OPEN and (i, j) not in seen:
                 state[j][i] = ORPHAN
 
-    # Enemy spawns that sit inside geometry (the look-dev rocks/props overlap a few) are moved to the
-    # nearest walkable cell centre within NUDGE_MAX metres; further away is an error naming the node.
-    taken = [hero] + [sp for sp in enemies if at(sp) in seen]
+    def fits(i: int, j: int, r: float) -> bool:
+        """Disc of radius r centred on cell (i, j) keeps r clear of blocked cells and the grid edge."""
+        cx, cz = origin_x + (i + 0.5) * CELL, origin_z + (j + 0.5) * CELL
+        k = math.ceil(r / CELL) + 1
+        for nj in range(j - k, j + k + 1):
+            for ni in range(i - k, i + k + 1):
+                if code_at(ni, nj) == OPEN:
+                    continue
+                lx, lz = origin_x + ni * CELL, origin_z + nj * CELL
+                dx = max(lx - cx, 0.0, cx - lx - CELL)
+                dz = max(lz - cz, 0.0, cz - lz - CELL)
+                if dx * dx + dz * dz < r * r - 1e-9:
+                    return False
+        return True
+
+    if not fits(hi, hj, HERO_R):
+        return fail(f"HeroSpawn at ({hero['x']}, {hero['z']}): a disc of {HERO_R} m does not fit")
+    fit_h = flood({(hi, hj)}, lambda i, j: (i, j) in seen and fits(i, j, HERO_R))
+    # main region for enemies: cells where 0.5 m fits, inside the hero's 0.4 m region, largest component
+    fit_e = {c for c in fit_h if fits(c[0], c[1], ENEMY_R)}
+    main: set = set()
+    left = set(fit_e)
+    while left:
+        comp = flood({next(iter(left))}, lambda i, j: (i, j) in left)
+        left -= comp
+        if len(comp) > len(main):
+            main = comp
+
+    # Enemy spawns that sit inside geometry or where a 0.5 m disc does not fit (the look-dev rocks/props
+    # overlap several) move to the nearest main-region cell within NUDGE_MAX metres, >= SPAWN_GAP from others.
+    taken = [hero] + [sp for sp in enemies if at(sp) in main]
     for k, (name, sp) in enumerate(zip(enemy_names, enemies)):
-        if at(sp) in seen:
+        if at(sp) in main:
             continue
         best = None
         r = math.ceil(NUDGE_MAX / CELL)
         ci, cj = at(sp)
         for dj in range(-r, r + 1):
             for di in range(-r, r + 1):
-                if not all((ci + di + a, cj + dj + b) in seen for a in range(-2, 3) for b in range(-2, 3)):
-                    continue  # nudged spawns need 2 open cells of clearance on every side
+                if (ci + di, cj + dj) not in main:
+                    continue
                 d = math.hypot(di, dj) * CELL
                 px_, pz_ = origin_x + (ci + di + 0.5) * CELL, origin_z + (cj + dj + 0.5) * CELL
                 if d <= NUDGE_MAX and (best is None or d < best[0]) and \
                         all(math.hypot(px_ - t["x"], pz_ - t["z"]) >= SPAWN_GAP for t in taken):
                     best = (d, ci + di, cj + dj)
         if best is None:
-            return fail(f"{name} at ({sp['x']}, {sp['z']}) is not walkable and has no free walkable cell within "
+            return fail(f"{name} at ({sp['x']}, {sp['z']}) has no cell where a {ENEMY_R} m disc fits within "
                         f"{NUDGE_MAX} m (cell state {code_at(ci, cj)})")
         moved = {"x": round(origin_x + (best[1] + 0.5) * CELL, 3), "z": round(origin_z + (best[2] + 0.5) * CELL, 3)}
         tag = "WARNING" if best[0] > NUDGE_WARN else "NOTE"
-        print(f"{tag}: {name} sits inside geometry at ({sp['x']}, {sp['z']}); nudged {best[0]:.2f} m to "
+        print(f"{tag}: {name} does not fit at ({sp['x']}, {sp['z']}); moved {best[0]:.2f} m to "
               f"({moved['x']}, {moved['z']})")
         enemies[k] = {**sp, **moved}
         taken.append(enemies[k])

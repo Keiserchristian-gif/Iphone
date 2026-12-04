@@ -65,6 +65,17 @@ describe('NavGrid.clampMove', () => {
     const r = g.clampMove({ x: -9, z: 0 }, { x: -20, z: 0 }, R);
     expect(r.x).toBeGreaterThanOrEqual(-10 + R - 1e-6);
   });
+  it('lets an entity that does not fit move away from or along the wall', () => {
+    const from = { x: BLOCK_MIN_X - 0.1, z: 0 };
+    expect(g.canStand(from, R)).toBe(false);
+    const away = g.clampMove(from, { x: from.x - 0.5, z: 0 }, R);
+    expect(away.x).toBeCloseTo(from.x - 0.5, 6);
+    const along = g.clampMove(from, { x: from.x, z: 1 }, R);
+    expect(along.z).toBeCloseTo(1, 6);
+    const into = g.clampMove(from, { x: from.x + 0.5, z: 0 }, R);
+    expect(into.x).toBeLessThanOrEqual(from.x + 1e-6);
+    expect(g.walkable(into.x, into.z)).toBe(true);
+  });
   it('returns a copy, not the input object', () => {
     const from = { x: -5, z: 5 };
     expect(g.clampMove(from, from, R)).not.toBe(from);
@@ -112,8 +123,9 @@ describe('NavGrid.findPath', () => {
     const target = { x: 0.1, z: 0.1 };
     const path = g.findPath({ x: -4, z: 0 }, target, R)!;
     expect(path).not.toBeNull();
-    expect(path[path.length - 1]).toEqual(g.nearestWalkable(target));
-    expect(g.walkable(path[path.length - 1].x, path[path.length - 1].z)).toBe(true);
+    const end = path[path.length - 1];
+    expect(end).toEqual(g.nearestWalkable(target, R));
+    expect(g.canStand(end, R)).toBe(true);
   });
   it('returns null for a fully enclosed area', () => {
     expect(g.walkable(POCKET_MIN + 1, POCKET_MIN + 1)).toBe(true);
@@ -123,6 +135,20 @@ describe('NavGrid.findPath', () => {
   it('finds a path inside the enclosed area itself', () => {
     const p = g.findPath({ x: POCKET_MIN + 0.75, z: POCKET_MIN + 0.75 }, { x: POCKET_MIN + 1.25, z: POCKET_MIN + 1.25 }, 0.2);
     expect(p).not.toBeNull();
+  });
+  it('always ends at a point where the disc fits', () => {
+    for (const r of [0.2, 0.4, 0.5]) {
+      const path = g.findPath({ x: -4, z: 0 }, { x: BLOCK_MIN_X - 0.1, z: 0 }, r)!;
+      expect(g.canStand(path[path.length - 1], r)).toBe(true);
+    }
+  });
+  it('still finds a path when the start does not fit at the radius', () => {
+    const from = { x: BLOCK_MIN_X - 0.1, z: 0 }; // walkable, but only 0.1 m from the block
+    expect(g.walkable(from.x, from.z)).toBe(true);
+    expect(g.canStand(from, R)).toBe(false);
+    const path = g.findPath(from, { x: 4, z: 0 }, R);
+    expect(path).not.toBeNull();
+    expect(path![path!.length - 1]).toEqual({ x: 4, z: 0 });
   });
   it('returns null when the start is outside the grid', () => {
     expect(g.findPath({ x: -50, z: 0 }, { x: 0, z: 5 }, R)).toBeNull();
@@ -147,15 +173,22 @@ describe('NavGrid.nearestWalkable', () => {
 
 describe('committed grotto grid', () => {
   const g = NavGrid.fromJson(grottoNav as NavJson);
-  it('has walkable spawns that the hero can path to', () => {
-    expect(g.heroSpawn).not.toBeNull();
+  const HERO_R = 0.4;
+  const ENEMY_R = 0.5;
+  it('has spawns where the entity disc fits', () => {
     const h = g.heroSpawn!;
-    expect(g.walkable(h.x, h.z)).toBe(true);
+    expect(h).toBeTruthy();
+    expect(g.canStand(h, HERO_R)).toBe(true);
     expect(g.enemySpawns.length).toBe(17);
-    for (const e of g.enemySpawns) {
-      expect(g.walkable(e.x, e.z)).toBe(true);
-      expect(g.findPath(h, e, 0.35)).not.toBeNull();
-    }
+    g.enemySpawns.forEach((e, i) => expect(g.canStand(e, ENEMY_R), `EnemySpawn_${i + 1}`).toBe(true));
+  });
+  it('connects hero and enemy spawns at the real radii', () => {
+    const h = g.heroSpawn!;
+    g.enemySpawns.forEach((e, i) => {
+      expect(g.findPath(h, e, HERO_R), `hero -> ${i + 1}`).not.toBeNull();
+      expect(g.findPath(e, h, ENEMY_R), `${i + 1} -> hero`).not.toBeNull();
+      for (const o of g.enemySpawns) expect(g.findPath(e, o, ENEMY_R), `${i + 1} -> other`).not.toBeNull();
+    });
   });
   it('blocks the pools', () => {
     expect(g.walkable(10.5, -1)).toBe(false); // Pool_2 centre in glTF coords

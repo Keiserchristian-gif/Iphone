@@ -99,21 +99,52 @@ export class NavGrid {
     return true;
   }
 
-  /** Furthest point along from -> to (as a fraction t) at which the disc still fits. The start is
-   *  assumed fine. */
+  /** Smallest distance from (x, z) to a blocked cell or the grid edge, capped at `radius`. */
+  private clearance(x: number, z: number, radius: number): number {
+    const c = this.cell;
+    const x0 = this.ix(x - radius), x1 = this.ix(x + radius);
+    const z0 = this.iz(z - radius), z1 = this.iz(z + radius);
+    let best2 = radius * radius;
+    for (let iz = z0; iz <= z1; iz++) {
+      const lz = this.originZ + iz * c;
+      const dz = z < lz ? lz - z : z > lz + c ? z - lz - c : 0;
+      for (let ix = x0; ix <= x1; ix++) {
+        if (this.isCell(ix, iz)) continue;
+        const lx = this.originX + ix * c;
+        const dx = x < lx ? lx - x : x > lx + c ? x - lx - c : 0;
+        best2 = Math.min(best2, dx * dx + dz * dz);
+      }
+    }
+    return Math.sqrt(best2);
+  }
+
+  /** Can a disc of `radius` stand at `p`? (walkable, and no blocked cell closer than `radius`.) */
+  canStand(p: Vec2, radius: number): boolean {
+    return this.walkable(p.x, p.z) && this.fits(p.x, p.z, radius);
+  }
+
+  /** Furthest point along from -> to (as a fraction t) that is acceptable: the disc fits, or, when the
+   *  start itself does not fit, clearance does not drop below the start's (so an entity squeezed
+   *  against a wall can still move away or along it). Points must stay on walkable cells. */
   private sweep(from: Vec2, to: Vec2, radius: number): number {
     const len = Math.hypot(to.x - from.x, to.z - from.z);
     if (len < 1e-12) return 1;
+    const startC = this.clearance(from.x, from.z, radius);
+    const need = startC >= radius - 1e-9 ? radius : startC - 1e-6;
+    const ok = (t: number) => {
+      const x = from.x + (to.x - from.x) * t, z = from.z + (to.z - from.z) * t;
+      return this.walkable(x, z) && this.clearance(x, z, radius) >= need - 1e-9;
+    };
     const step = this.cell / 4;
     const n = Math.max(1, Math.ceil(len / step));
     let good = 0;
     for (let i = 1; i <= n; i++) {
       const t = i / n;
-      if (!this.fits(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t, radius)) {
+      if (!ok(t)) {
         let lo = good, hi = t;
         for (let k = 0; k < 14; k++) {
           const m = (lo + hi) / 2;
-          if (this.fits(from.x + (to.x - from.x) * m, from.z + (to.z - from.z) * m, radius)) lo = m; else hi = m;
+          if (ok(m)) lo = m; else hi = m;
         }
         return lo;
       }
@@ -139,10 +170,12 @@ export class NavGrid {
     return p;
   }
 
-  /** Centre of the nearest walkable cell (the point itself when it is walkable). */
-  nearestWalkable(p: Vec2): Vec2 {
-    if (this.walkable(p.x, p.z)) return { x: p.x, z: p.z };
-    const c = this.nearestCell(p, (ix, iz) => this.isCell(ix, iz), Infinity);
+  /** Nearest walkable point: `p` itself when a disc of `radius` (default 0) can stand there, else the
+   *  centre of the nearest walkable cell where it can. */
+  nearestWalkable(p: Vec2, radius = 0): Vec2 {
+    if (this.canStand(p, radius)) return { x: p.x, z: p.z };
+    const e = radius > 0 ? this.eroded(radius) : null;
+    const c = this.nearestCell(p, (ix, iz) => (e ? e[iz * this.width + ix] === 1 : this.isCell(ix, iz)), Infinity);
     return c ? { x: this.cx(c.ix), z: this.cz(c.iz) } : { x: p.x, z: p.z };
   }
 
@@ -208,27 +241,35 @@ export class NavGrid {
 
   /**
    * Path for a disc of `radius` from `from` to `to`, smoothed by line-of-sight. The result excludes
-   * `from` and ends at `to` (or `nearestWalkable(to)` when `to` is blocked). Null when the start is
-   * not on a walkable cell, the goal lies in a different walkable region, or the radius does not fit through.
+   * `from` and ends at `to` when a disc fits there, else at `nearestWalkable(to, radius)`. A start that does
+   * not fit is walked out of towards the nearest fitting cell. Null when the start is not on a walkable
+   * cell, the goal lies in a different walkable region, or the radius does not fit through.
    */
   findPath(from: Vec2, to: Vec2, radius: number): Vec2[] | null {
-    const goal = this.nearestWalkable(to);
-    if (!this.walkable(goal.x, goal.z)) return null;
     if (!this.walkable(from.x, from.z)) return null;
     const fromCell = { ix: this.ix(from.x), iz: this.iz(from.z) };
-    const goalCell = { ix: this.ix(goal.x), iz: this.iz(goal.z) };
-    if (this.componentOf(fromCell.ix, fromCell.iz) !== this.componentOf(goalCell.ix, goalCell.iz)) return null;
-
-    if (this.fits(from.x, from.z, radius) && this.fits(goal.x, goal.z, radius) && this.sweep(from, goal, radius) >= 1) {
-      return [goal];
-    }
-
+    const comp = this.componentOf(fromCell.ix, fromCell.iz);
     const e = this.eroded(radius);
-    const okCell = (ix: number, iz: number) => e[iz * this.width + ix] === 1;
-    const s = okCell(fromCell.ix, fromCell.iz) ? fromCell : this.nearestCell(from, okCell, 4);
-    const g = okCell(goalCell.ix, goalCell.iz) ? goalCell : this.nearestCell(goal, okCell, 4);
-    if (!s || !g) return null;
-    const cells = this.astar(s, g, e);
+    const okCell = (ix: number, iz: number) => e[iz * this.width + ix] === 1 && this.componentOf(ix, iz) === comp;
+
+    const raw = this.nearestWalkable(to);
+    if (this.componentOf(this.ix(raw.x), this.iz(raw.z)) !== comp) return null;
+
+    // goal: `to` itself when a disc fits there (and it is in our region), else the nearest fitting cell centre
+    let goal: Vec2;
+    if (this.canStand(to, radius) && this.componentOf(this.ix(to.x), this.iz(to.z)) === comp) {
+      goal = { x: to.x, z: to.z };
+    } else {
+      const gc = this.nearestCell(to, okCell, Infinity);
+      if (!gc) return null;
+      goal = { x: this.cx(gc.ix), z: this.cz(gc.iz) };
+    }
+    if (this.sweep(from, goal, radius) >= 1) return [goal];
+
+    const goalCell = { ix: this.ix(goal.x), iz: this.iz(goal.z) };
+    const s = okCell(fromCell.ix, fromCell.iz) ? fromCell : this.nearestCell(from, okCell, Infinity);
+    if (!s) return null;
+    const cells = this.astar(s, goalCell, e);
     if (!cells) return null;
 
     const pts: Vec2[] = [{ x: from.x, z: from.z }, ...cells.map((c) => ({ x: this.cx(c.ix), z: this.cz(c.iz) })), goal];
