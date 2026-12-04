@@ -54,12 +54,20 @@ export const ENEMY_CLIP_LENGTH: Readonly<Record<string, number>> = { attack: 0.8
 export const ENEMY_AI = {
   /** A chasing enemy replans its path this often (s) ... */
   replanInterval: 0.5,
-  /** ... or as soon as the hero has moved this far from where the last plan aimed (m). */
+  /** ... or as soon as the hero has moved this far from where the last plan aimed (m), ... */
   replanHeroMoved: 1,
+  /** ... but never sooner than this after the last plan (s; 10 ticks: <= 27 plans/s for 9 enemies). */
+  replanMinInterval: 1 / 3,
   /** At most this many path plans per tick over all enemies (the most overdue go first). */
   maxReplansPerTick: 3,
   /** A chasing enemy stops this far inside its attack range (m), so small hero steps do not break off the attack. */
   approachSlack: 0.2,
+  /** A chasing enemy within attack range + this (m) ... */
+  stuckRangeSlack: 0.4,
+  /** ... that has moved less than this (m) ... */
+  stuckMinProgress: 0.1,
+  /** ... over this long (s) attacks from where it stands (blocked by a narrow gap or by other enemies). */
+  stuckWindow: 0.5,
   /** A swing still hits when the hero is this far beyond the attack range at impact (m). */
   hitRangeSlack: 0.5,
   /** Turn rate when facing the hero or the walking direction (rad/s). */

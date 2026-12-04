@@ -35,6 +35,13 @@ export interface Enemy {
   path: Vec2[];
   /** When the path is due for a replan (s). */
   replanDue: number;
+  /** Time of the last path plan (s). */
+  lastPlanAt: number;
+  /** Chase progress tracking: where the enemy was at `progressSince`. */
+  progressFrom: Vec2;
+  progressSince: number;
+  /** Attacking from beyond its range because it got stuck (leaves at range + stuckRangeSlack). */
+  stuckAttack: boolean;
   /** Hero position the current path was planned to; null before the first plan. */
   plannedTo: Vec2 | null;
   /** Earliest start of the next swing (s). */
@@ -126,7 +133,8 @@ export function spawnGroups(world: World, groups: EncounterGroup[], spawns: Vec2
       const e: Enemy = {
         entity, def, group, index: world.enemies.length,
         home: { x: p.x, z: p.z }, homeYaw: yaw,
-        state: 'idle', path: [], replanDue: 0, plannedTo: null, nextSwingAt: 0, hitAt: null, lastHp: def.maxHp,
+        state: 'idle', path: [], replanDue: 0, lastPlanAt: -Infinity, plannedTo: null, nextSwingAt: 0, hitAt: null, lastHp: def.maxHp,
+        progressFrom: { x: p.x, z: p.z }, progressSince: 0, stuckAttack: false,
       };
       world.enemies.push(e);
       group.members.push(e);
@@ -143,11 +151,18 @@ export function pullGroup(world: World, group: EnemyGroup): void {
   group.aggroed = true;
   world.events.push({ type: 'aggro', group: group.id });
   for (const m of live) {
-    m.state = 'chase';
+    startChase(world, m);
     m.path = [];
     m.plannedTo = null;
     m.replanDue = world.time;
   }
+}
+
+function startChase(world: World, e: Enemy): void {
+  e.state = 'chase';
+  e.stuckAttack = false;
+  e.progressFrom = { x: e.entity.pos.x, z: e.entity.pos.z };
+  e.progressSince = world.time;
 }
 
 /** Every enemy back to its spawn: full HP, alive, idle, timers cleared; groups not aggroed. */
@@ -164,6 +179,10 @@ export function resetEnemies(world: World): void {
     e.path = [];
     e.plannedTo = null;
     e.replanDue = 0;
+    e.lastPlanAt = -Infinity;
+    e.progressFrom = { ...e.home };
+    e.progressSince = world.time;
+    e.stuckAttack = false;
     e.nextSwingAt = 0;
     e.hitAt = null;
     e.lastHp = en.maxHp;
@@ -211,22 +230,34 @@ function aggroByProximity(world: World): void {
   }
 }
 
-/** Replans at most ENEMY_AI.maxReplansPerTick due paths, most overdue first (ties by index). */
+/** When `e` may replan now, the sort key (earlier = more overdue); else NaN. Due when the interval has
+ *  passed, or when the hero moved more than replanHeroMoved from the planned goal and at least
+ *  replanMinInterval has passed since the last plan. The first plan after a pull is due at once. */
+function replanKey(world: World, e: Enemy): number {
+  if (e.state !== 'chase') return NaN;
+  const now = world.time;
+  if (e.plannedTo === null) return e.replanDue;
+  if (now >= e.replanDue - TIME_EPS) return e.replanDue;
+  const moved = dist(e.plannedTo, world.hero.pos) > ENEMY_AI.replanHeroMoved;
+  return moved && now >= e.lastPlanAt + ENEMY_AI.replanMinInterval - TIME_EPS ? e.lastPlanAt + ENEMY_AI.replanMinInterval : NaN;
+}
+
+/** Plans at most ENEMY_AI.maxReplansPerTick due paths, most overdue first (ties by index). Allocation-free
+ *  selection: one scan per plan over the (small) enemy list; a planned enemy is no longer due. */
 function replan(world: World): void {
   const h = world.hero.pos;
   const now = world.time;
-  const due: Array<{ e: Enemy; key: number }> = [];
-  for (const e of world.enemies) {
-    if (e.state !== 'chase') continue;
-    const moved = e.plannedTo === null || dist(e.plannedTo, h) > ENEMY_AI.replanHeroMoved;
-    if (moved) due.push({ e, key: Math.min(e.replanDue, now) });
-    else if (now >= e.replanDue - TIME_EPS) due.push({ e, key: e.replanDue });
-  }
-  due.sort((a, b) => a.key - b.key || a.e.index - b.e.index);
-  for (const { e } of due.slice(0, ENEMY_AI.maxReplansPerTick)) {
-    e.path = world.nav.findPath(e.entity.pos, h, e.def.radius) ?? [];
-    e.plannedTo = { x: h.x, z: h.z };
-    e.replanDue = now + ENEMY_AI.replanInterval;
+  for (let n = 0; n < ENEMY_AI.maxReplansPerTick; n++) {
+    let best: Enemy | null = null, bestKey = Infinity;
+    for (const e of world.enemies) {
+      const k = replanKey(world, e);
+      if (k < bestKey) { best = e; bestKey = k; } // NaN never wins; ties keep the lower index
+    }
+    if (!best) return;
+    best.path = world.nav.findPath(best.entity.pos, h, best.def.radius) ?? [];
+    best.plannedTo = { x: h.x, z: h.z };
+    best.lastPlanAt = now;
+    best.replanDue = now + ENEMY_AI.replanInterval;
   }
 }
 
@@ -241,9 +272,10 @@ function chaseStep(world: World, e: Enemy, d: number): void {
     const dd = dist(pos, wp);
     if (dd <= budget) {
       pos = world.nav.clampMove(pos, wp, e.def.radius);
+      // only a waypoint actually reached counts (a wall may stop the step short of it)
+      if (dist(pos, wp) > LEN_EPS || !e.path.length) break;
       budget -= dd;
-      if (e.path.length) e.path.shift();
-      else break;
+      e.path.shift();
     } else {
       const to = { x: pos.x + ((wp.x - pos.x) / dd) * budget, z: pos.z + ((wp.z - pos.z) / dd) * budget };
       pos = world.nav.clampMove(pos, to, e.def.radius);
@@ -255,6 +287,18 @@ function chaseStep(world: World, e: Enemy, d: number): void {
   en.pos = pos;
 }
 
+/** Tracks chase progress; true when the enemy is within attack range + stuckRangeSlack but has moved less
+ *  than stuckMinProgress over the last stuckWindow (a gap too narrow for it, or crowded out by others). */
+function stuck(world: World, e: Enemy, d: number): boolean {
+  const p = e.entity.pos;
+  if (dist(p, e.progressFrom) >= ENEMY_AI.stuckMinProgress) {
+    e.progressFrom = { x: p.x, z: p.z };
+    e.progressSince = world.time;
+    return false;
+  }
+  return world.time - e.progressSince >= ENEMY_AI.stuckWindow - TIME_EPS && d <= e.def.attack.range + ENEMY_AI.stuckRangeSlack;
+}
+
 function act(world: World): void {
   const hero = world.hero;
   for (const e of world.enemies) {
@@ -262,11 +306,13 @@ function act(world: World): void {
     const en = e.entity;
     const range = e.def.attack.range;
     let d = distance(en, hero);
-    if (e.state === 'attack' && d > range + TIME_EPS) e.state = 'chase';
+    const reach = e.stuckAttack ? range + ENEMY_AI.stuckRangeSlack : range;
+    if (e.state === 'attack' && d > reach + TIME_EPS) startChase(world, e);
     if (e.state === 'chase') {
       chaseStep(world, e, d);
       d = distance(en, hero);
       if (d <= range - ENEMY_AI.approachSlack + TIME_EPS) e.state = 'attack';
+      else if (stuck(world, e, d)) { e.state = 'attack'; e.stuckAttack = true; }
     }
     if (e.state !== 'attack') continue;
     en.yaw = turnTowards(en.yaw, yawOf(hero.pos.x - en.pos.x, hero.pos.z - en.pos.z), ENEMY_AI.turnRate * TICK);
@@ -291,36 +337,38 @@ function resolveSwings(world: World): void {
   }
 }
 
+function push(world: World, en: Entity, dx: number, dz: number): void {
+  en.pos = world.nav.clampMove(en.pos, { x: en.pos.x + dx, z: en.pos.z + dz }, en.radius);
+}
+
 /** Pushes overlapping live enemies apart (and off the hero), clamped to walkable. Dead ones neither move nor block. */
 function separate(world: World): void {
-  const live = world.enemies.filter((e) => e.entity.alive);
-  const nav = world.nav;
+  const list = world.enemies;
   const hero = world.hero;
-  const push = (en: Entity, dx: number, dz: number) => {
-    en.pos = nav.clampMove(en.pos, { x: en.pos.x + dx, z: en.pos.z + dz }, en.radius);
-  };
   for (let pass = 0; pass < ENEMY_AI.separationPasses; pass++) {
-    for (let i = 0; i < live.length; i++) {
-      const a = live[i].entity;
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i].entity;
+      if (!a.alive) continue;
       if (hero.alive) {
         const dx = a.pos.x - hero.pos.x, dz = a.pos.z - hero.pos.z;
         const d = Math.hypot(dx, dz), need = a.radius + hero.radius;
         if (d < need) {
-          const [ux, uz] = d > LEN_EPS ? [dx / d, dz / d] : [Math.sin(a.yaw + Math.PI), Math.cos(a.yaw + Math.PI)];
-          push(a, ux * (need - d), uz * (need - d));
+          const ux = d > LEN_EPS ? dx / d : -Math.sin(a.yaw), uz = d > LEN_EPS ? dz / d : -Math.cos(a.yaw);
+          push(world, a, ux * (need - d), uz * (need - d));
         }
       }
-      for (let k = i + 1; k < live.length; k++) {
-        const b = live[k].entity;
+      for (let k = i + 1; k < list.length; k++) {
+        const b = list[k].entity;
+        if (!b.alive) continue;
         const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
         const d = Math.hypot(dx, dz), need = a.radius + b.radius;
         if (d >= need) continue;
         // coincident: split along a direction fixed by the pair's indices (deterministic)
-        const ang = (live[i].index + 2 * live[k].index) * GOLDEN_ANGLE;
-        const [ux, uz] = d > LEN_EPS ? [dx / d, dz / d] : [Math.sin(ang), Math.cos(ang)];
+        const ang = (i + 2 * k) * GOLDEN_ANGLE;
+        const ux = d > LEN_EPS ? dx / d : Math.sin(ang), uz = d > LEN_EPS ? dz / d : Math.cos(ang);
         const half = (need - d) / 2;
-        push(a, -ux * half, -uz * half);
-        push(b, ux * half, uz * half);
+        push(world, a, -ux * half, -uz * half);
+        push(world, b, ux * half, uz * half);
       }
     }
   }

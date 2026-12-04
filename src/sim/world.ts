@@ -152,8 +152,9 @@ export class World {
     resetEnemies(this);
   }
 
+  /** `cleared` needs a living hero: a hero that dies on the clearing tick respawns into a reset encounter. */
   private checkCleared(): void {
-    if (this.clearedFired || !this.enemies.length || this.enemies.some((e) => e.entity.alive)) return;
+    if (this.clearedFired || !this.hero.alive || !this.enemies.length || this.enemies.some((e) => e.entity.alive)) return;
     this.clearedFired = true;
     this.events.push({ type: 'cleared' });
   }

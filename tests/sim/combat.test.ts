@@ -338,6 +338,16 @@ describe('facing the target', () => {
     expect(w.hero.yaw).toBeCloseTo(0, 9);
   });
 
+  it('clearing the target stops the turning', () => {
+    const w = setup({ x: -6, z: 6 }, 0);
+    const e = enemy(w, -4, 6);
+    run(w, 1, idle({ target: e.id }));
+    expect(w.hero.yaw).toBeCloseTo(12 * TICK, 9);
+    run(w, 5, idle({ target: 'clear' }));
+    expect(w.faceTarget).toBeNull();
+    expect(w.hero.yaw).toBeCloseTo(12 * TICK, 9);
+  });
+
   it('no turning without a swing or a press (target out of reach, stick idle)', () => {
     const w = setup({ x: -6, z: 6 }, 0);
     const e = enemy(w, -6 + 8, 6); // 8 m: no auto swing

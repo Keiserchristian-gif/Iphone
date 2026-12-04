@@ -4,7 +4,7 @@ import { dealDamage } from '../../src/sim/combat';
 import { ENEMIES, type EncounterGroup, type EnemyKind } from '../../src/data/enemies';
 import { grottoEntrance } from '../../src/data/encounters/grottoEntrance';
 import { TICK, type SimEvent } from '../../src/sim/types';
-import type { Vec2 } from '../../src/sim/navGrid';
+import { NavGrid, type Vec2 } from '../../src/sim/navGrid';
 import { grottoGrid, idle, run, testGrid, ticksFor } from './fixtures';
 
 /** A group of `kind` members, one per spawn index. */
@@ -246,5 +246,86 @@ describe('movement', () => {
     }
     expect(max).toBeLessThanOrEqual(3);
     expect(total).toBeGreaterThan(9); // everybody planned, more than once
+  });
+
+  it('replan rate: 9 chasing enemies with a moving hero plan at most ~30 paths per second', () => {
+    const nav = grottoGrid();
+    const hs = nav.heroSpawn!;
+    const w = new World(nav, 3, { pos: { x: hs.x, z: hs.z }, yaw: hs.yaw });
+    w.spawnEncounter(grottoEntrance, nav.enemySpawns);
+    let calls = 0;
+    const orig = nav.findPath.bind(nav);
+    nav.findPath = (a, b, r) => { calls++; return orig(a, b, r); };
+    for (const g of grottoEntrance) w.pullGroup(g.id);
+    run(w, ticksFor(1)); // the initial plans
+    calls = 0;
+    // run in a ~3 m circle so the hero moves > 1 m every 0.22 s and most enemies keep chasing
+    const secs = 4;
+    let chasing = 0;
+    for (let i = 0; i < ticksFor(secs); i++) {
+      const a = (i * 2 * Math.PI) / ticksFor(4);
+      w.step(idle({ move: { x: Math.cos(a), z: Math.sin(a) } }));
+      chasing += w.enemies.filter((e) => e.state === 'chase').length;
+    }
+    console.log(`[replans] ${(calls / secs).toFixed(1)} per s, ${(chasing / ticksFor(secs)).toFixed(1)} enemies chasing on average`);
+    expect(chasing / ticksFor(secs)).toBeGreaterThan(6);
+    expect(calls / secs).toBeLessThanOrEqual(30);
+  });
+});
+
+/** 20 m x 20 m at 0.1 m cells, all walkable except a wall at z in [-3, 1) with a dead-end slot 0.9 m wide
+ *  (x in [-0.45, 0.45)) cut 3.5 m deep into it from z = 1 down to z = -2.5. */
+function slotGrid(): NavGrid {
+  const n = 200, cell = 0.1, o = -10;
+  const cells = new Uint8Array(n * n).fill(1);
+  for (let iz = 0; iz < n; iz++) {
+    const z = o + (iz + 0.5) * cell;
+    for (let ix = 0; ix < n; ix++) {
+      const x = o + (ix + 0.5) * cell;
+      const wall = z >= -3 && z < 1;
+      const slot = x >= -0.45 && x < 0.45 && z >= -2.5 && z < 1;
+      if (wall && !slot) cells[iz * n + ix] = 0;
+    }
+  }
+  return NavGrid.fromCells(o, o, cell, n, n, cells);
+}
+
+describe('stuck in chase', () => {
+  it('a crab that cannot enter the hero\'s narrow slot still swings within 3 s', () => {
+    const nav = slotGrid();
+    const hero = { x: 0, z: -0.9 }; // 1.9 m deep in the 0.9 m slot: fits the hero (0.4), not a crab (0.5)
+    expect(nav.canStand(hero, 0.4)).toBe(true);
+    expect(nav.canStand(hero, 0.5)).toBe(false);
+    const w = new World(nav, 5, { pos: hero, yaw: 0 });
+    w.spawnEncounter([group('a', 'crab', [0])], [{ x: 0, z: 5 }]);
+    const crab = w.enemies[0].entity;
+    let swungAt: number | null = null;
+    for (let i = 0; i < ticksFor(6) && swungAt === null; i++) {
+      w.step(idle());
+      if (crab.anim.clip === 'attack') swungAt = w.time;
+    }
+    expect(swungAt).not.toBeNull();
+    // it arrives at the slot mouth (~2.1 m from the hero) after ~1.2 s; the stuck rule needs 0.5 s more
+    expect(swungAt!).toBeLessThan(3);
+    const d = dist(crab.pos, w.hero.pos);
+    expect(d).toBeGreaterThan(1.8);
+    expect(d).toBeLessThanOrEqual(1.8 + 0.4 + 1e-6);
+    const before = w.hero.hp;
+    run(w, ticksFor(2));
+    expect(w.hero.hp).toBeLessThan(before); // the swings land
+  });
+
+  it('crowding: in a corner every crab within range + 0.4 m swings within 3 s', () => {
+    const hero = { x: -9.5, z: -9.5 };
+    const spawns = [{ x: -4, z: -9.5 }, { x: -4, z: -8 }, { x: -5, z: -6.5 }, { x: -6.5, z: -5 }, { x: -8, z: -4 }, { x: -9.5, z: -4 }];
+    const w = setup(hero, [group('a', 'crab', [0, 1, 2, 3, 4, 5])], spawns);
+    const swung = new Set<number>();
+    for (let i = 0; i < ticksFor(5); i++) {
+      w.step(idle());
+      for (const e of w.enemies) if (e.entity.anim.clip === 'attack') swung.add(e.entity.id);
+    }
+    const engaged = w.enemies.filter((e) => dist(e.entity.pos, w.hero.pos) <= 1.8 + 0.4 + 1e-6);
+    expect(engaged.length).toBeGreaterThanOrEqual(4);
+    for (const e of engaged) expect(swung.has(e.entity.id), `crab at ${dist(e.entity.pos, w.hero.pos).toFixed(2)} m`).toBe(true);
   });
 });

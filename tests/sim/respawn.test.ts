@@ -35,7 +35,7 @@ describe('grotto entrance encounter', () => {
     expect(grottoEntrance.map((g) => [g.id, g.aggroRadius, g.members.map((m) => m.kind).join(',')])).toEqual([
       ['beach_crabs_1', 9, 'crab,crab,crab'],
       ['beach_crabs_2', 9, 'crab,crab,crab'],
-      ['camp_thugs', 10, 'thug,thug,thug'],
+      ['camp_thugs', 8, 'thug,thug,thug'],
     ]);
   });
 
@@ -188,6 +188,18 @@ describe('hero death and respawn', () => {
 });
 
 describe('cleared', () => {
+  it('no cleared when the hero dies on the clearing tick, nor after the respawn', () => {
+    const w = grottoWorld();
+    for (const e of w.enemies.slice(1)) dealDamage(w, w.hero.id, e.entity.id, 1000);
+    run(w, 3);
+    dealDamage(w, w.hero.id, w.enemies[0].entity.id, 1000);
+    dealDamage(w, w.enemies[0].entity.id, w.hero.id, 10_000);
+    const ev = run(w, ticksFor(5));
+    expect(count(ev, 'heroDeath')).toBe(1);
+    expect(count(ev, 'respawn')).toBe(1);
+    expect(count(ev, 'cleared')).toBe(0);
+  });
+
   it('fires exactly once after all 9 enemies die, and again only after a restart', () => {
     const w = grottoWorld();
     const killAll = (except = 0) => {

@@ -287,69 +287,86 @@ export class NavGrid {
     return out;
   }
 
+  /** A* scratch, reused across searches. Entries are valid only where `stamp[i] === gen` (g score and
+   *  predecessor) or `closedStamp[i] === gen` (closed), so a search costs no per-call allocation or clearing. */
+  private scratch: {
+    g: Float64Array; prev: Int32Array; stamp: Uint32Array; closedStamp: Uint32Array; gen: number;
+    heapF: number[]; heapI: number[];
+  } | null = null;
+
   private astar(
     s: { ix: number; iz: number }, g: { ix: number; iz: number }, e: Uint8Array,
   ): Array<{ ix: number; iz: number }> | null {
     const w = this.width, h = this.height;
-    const start = s.iz * w + s.ix, goal = g.iz * w + g.ix;
-    const gScore = new Float64Array(w * h).fill(Infinity);
-    const prev = new Int32Array(w * h).fill(-1);
-    const closed = new Uint8Array(w * h);
-    const heap: Array<[number, number]> = []; // [f, index]
+    const n = w * h;
+    let sc = this.scratch;
+    if (!sc) {
+      sc = this.scratch = {
+        g: new Float64Array(n), prev: new Int32Array(n), stamp: new Uint32Array(n), closedStamp: new Uint32Array(n),
+        gen: 0, heapF: [], heapI: [],
+      };
+    }
+    if (sc.gen >= 0xffffffff) { sc.stamp.fill(0); sc.closedStamp.fill(0); sc.gen = 0; }
+    const gen = ++sc.gen;
+    const { g: gScore, prev, stamp, closedStamp, heapF, heapI } = sc;
+    let size = 0;
+    const gOf = (i: number) => (stamp[i] === gen ? gScore[i] : Infinity);
     const push = (f: number, i: number) => {
-      heap.push([f, i]);
-      let k = heap.length - 1;
+      let k = size++;
       while (k > 0) {
         const p = (k - 1) >> 1;
-        if (heap[p][0] <= heap[k][0]) break;
-        [heap[p], heap[k]] = [heap[k], heap[p]];
+        if (heapF[p] <= f) break;
+        heapF[k] = heapF[p]; heapI[k] = heapI[p];
         k = p;
       }
+      heapF[k] = f; heapI[k] = i;
     };
-    const pop = (): [number, number] => {
-      const top = heap[0];
-      const last = heap.pop()!;
-      if (heap.length) {
-        heap[0] = last;
-        let k = 0;
-        for (;;) {
-          const l = 2 * k + 1, r = l + 1;
-          let m = k;
-          if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
-          if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
-          if (m === k) break;
-          [heap[m], heap[k]] = [heap[k], heap[m]];
-          k = m;
-        }
+    const pop = (): number => {
+      const top = heapI[0];
+      const lastF = heapF[--size], lastI = heapI[size];
+      let k = 0;
+      for (;;) {
+        const l = 2 * k + 1, r = l + 1;
+        let m = -1, mf = lastF;
+        if (l < size && heapF[l] < mf) { m = l; mf = heapF[l]; }
+        if (r < size && heapF[r] < mf) { m = r; mf = heapF[r]; }
+        if (m < 0) break;
+        heapF[k] = heapF[m]; heapI[k] = heapI[m];
+        k = m;
       }
+      if (size > 0) { heapF[k] = lastF; heapI[k] = lastI; }
       return top;
     };
     const hF = (i: number) => {
       const dx = Math.abs((i % w) - g.ix), dz = Math.abs(((i / w) | 0) - g.iz);
       return Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz);
     };
+    const start = s.iz * w + s.ix, goal = g.iz * w + g.ix;
     gScore[start] = 0;
+    prev[start] = -1;
+    stamp[start] = gen;
     push(hF(start), start);
-    while (heap.length) {
-      const [, i] = pop();
-      if (closed[i]) continue;
-      closed[i] = 1;
+    while (size > 0) {
+      const i = pop();
+      if (closedStamp[i] === gen) continue;
+      closedStamp[i] = gen;
       if (i === goal) {
         const path: Array<{ ix: number; iz: number }> = [];
         for (let k = i; k !== -1; k = prev[k]) path.push({ ix: k % w, iz: (k / w) | 0 });
         return path.reverse();
       }
       const x = i % w, z = (i / w) | 0;
+      const gi = gScore[i];
       for (let dz = -1; dz <= 1; dz++) {
         for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dz) continue;
           const nx = x + dx, nz = z + dz;
           if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue;
-          const n = nz * w + nx;
-          if (!e[n] || closed[n]) continue;
+          const nb = nz * w + nx;
+          if (!e[nb] || closedStamp[nb] === gen) continue;
           if (dx && dz && (!e[z * w + nx] || !e[nz * w + x])) continue; // no corner cutting
-          const ng = gScore[i] + (dx && dz ? Math.SQRT2 : 1);
-          if (ng < gScore[n]) { gScore[n] = ng; prev[n] = i; push(ng + hF(n), n); }
+          const ng = gi + (dx && dz ? Math.SQRT2 : 1);
+          if (ng < gOf(nb)) { gScore[nb] = ng; prev[nb] = i; stamp[nb] = gen; push(ng + hF(nb), nb); }
         }
       }
     }

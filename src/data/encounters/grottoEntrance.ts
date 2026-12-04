@@ -12,6 +12,8 @@
  * Group centroids (members as placed by World.spawnEncounter): crabs_1-crabs_2 12.0 m, crabs_2-thugs
  * 11.25 m, crabs_1-thugs 10.1 m. Spawns 6 and 8 sit next to spawn 5 but would pull beach_crabs_1 to within
  * 10 m of the thugs, so the crabs share spawn 5 (offset on a 1.2 m ring); likewise at spawns 10 and 14.
+ * camp_thugs pull at 8 m (R13), below the 10.1 m gap to beach_crabs_1, so fighting the crabs near their
+ * spawn does not drag the thugs in.
  */
 import type { EncounterGroup } from '../enemies';
 
@@ -28,7 +30,7 @@ export const grottoEntrance: EncounterGroup[] = [
   },
   {
     id: 'camp_thugs',
-    aggroRadius: 10,
+    aggroRadius: 8,
     members: [{ kind: 'thug', spawn: 14 }, { kind: 'thug', spawn: 14 }, { kind: 'thug', spawn: 15 }],
   },
 ];

@@ -47,11 +47,15 @@ export function selectTarget(world: World, range: number): EntityId | null {
   return (cone ?? any)?.id ?? null;
 }
 
-/** Applies Command.target: an id sets the target only to a live non-hero entity, 'clear' clears it,
- *  null leaves it unchanged. */
+/** Applies Command.target: an id sets the target only to a live non-hero entity, 'clear' clears it (and
+ *  stops the hero turning towards it), null leaves it unchanged. */
 export function applyTargetCommand(world: World, target: EntityId | null | 'clear'): void {
   if (target === null) return;
-  if (target === 'clear') { world.heroState.target = null; return; }
+  if (target === 'clear') {
+    world.heroState.target = null;
+    world.faceTarget = null;
+    return;
+  }
   const e = world.entities.get(target);
   if (isLiveEnemy(e)) world.heroState.target = e.id;
 }

@@ -197,6 +197,19 @@ describe('committed grotto grid', () => {
     expect(p).not.toBeNull();
     expect(p!.at(-1)).toEqual(goal);
   });
+  it('findPath gives identical results on repeated and interleaved calls (scratch buffer reuse)', () => {
+    const fresh = () => NavGrid.fromJson(grottoNav as NavJson);
+    const pts = [g.heroSpawn!, ...g.enemySpawns];
+    const pairs: Array<[Vec2, Vec2, number]> = [];
+    for (let i = 0; i < pts.length; i++) for (let k = 0; k < pts.length; k += 3) if (i !== k) pairs.push([pts[i], pts[k], i % 2 ? HERO_R : ENEMY_R]);
+    const reused = fresh();
+    const first = pairs.map(([a, b, r]) => reused.findPath(a, b, r));
+    const again = [...pairs].reverse().map(([a, b, r]) => reused.findPath(a, b, r)).reverse();
+    expect(again).toEqual(first);
+    // each against a grid that never searched before
+    pairs.forEach(([a, b, r], i) => expect(fresh().findPath(a, b, r), `pair ${i}`).toEqual(first[i]));
+    expect(first.filter((p) => p && p.length > 1).length).toBeGreaterThan(10); // real A* searches, not straight lines
+  });
   it('blocks the pools', () => {
     expect(g.walkable(10.5, -1)).toBe(false); // Pool_2 centre in glTF coords
   });
