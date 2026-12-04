@@ -2,6 +2,7 @@
 // what rendered them (backend, draw calls, triangles) in docs/lookdev/bench.json, then the four game
 // shots docs/gameplay/fight_1..4.png (956x440 CSS px, DPR 2, WebGL2), staged through the `?debug=1` hooks.
 // Usage: npm run screenshots   (needs a fresh `npm run build`)
+//        SHOTS=fight_1,fight_3 npm run screenshots   (only those; `lookdev` names the four look-dev shots)
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -9,6 +10,8 @@ import { chromium } from '@playwright/test';
 const PORT = 4173;
 const OUT = new URL('../docs/lookdev/', import.meta.url).pathname;
 const GAME_OUT = new URL('../docs/gameplay/', import.meta.url).pathname;
+const ONLY = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
+const want = (name) => !ONLY || ONLY.includes(name);
 mkdirSync(OUT, { recursive: true });
 mkdirSync(GAME_OUT, { recursive: true });
 
@@ -44,6 +47,8 @@ async function gameShots(browser) {
   const untilSim = (page, t) =>
     page.waitForFunction((t) => window.__gameDebug.game.world.time >= t, t, { timeout: 120_000, polling: 'raf' });
   const freeze = (page) => page.evaluate(() => window.__gameDebug.timeScale(0));
+  let page;
+  let t0;
 
   /** Fells the first `count` enemies fast: they are left with 1 HP and a scripted hero walks up to each, with the
    *  game at 8x. Afterwards the game runs in real time again and the hero is as the staging wants it. */
@@ -80,93 +85,122 @@ async function gameShots(browser) {
     });
   };
 
-  // 1 Running along the beach, thumb on the floating joystick (a real touch drag).
-  let page = await open();
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 130, y: 330, id: 1 }] });
-  for (let i = 1; i <= 6; i++) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 130 + i * 2, y: 330 - i * 10, id: 1 }] });
+  // 1 Running along the beach, thumb on the floating joystick (a real touch drag). The stick points up and left,
+  //   so the hero runs half across the view (his stride shows) and clear of the crab groups ahead.
+  if (want('fight_1')) {
+    page = await open();
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 160, y: 330, id: 1 }] });
+    for (let i = 1; i <= 6; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 160 - i * 7, y: 330 - i * 6, id: 1 }] });
+    }
+    await page.waitForFunction(() => window.__game.heroPos.z < -2.0, null, { timeout: 60_000, polling: 100 });
+    await freeze(page);
+    await page.waitForTimeout(500);
+    const pulled = await page.evaluate(() => window.__gameDebug.game.world.groups.filter((g) => g.aggroed).map((g) => g.id));
+    if (pulled.length) throw new Error(`fight_1: ${pulled.join(', ')} pulled`);
+    await shoot(page, 'fight_1');
   }
-  await page.waitForFunction(() => window.__game.heroPos.x > -6.6, null, { timeout: 60_000, polling: 100 });
-  await page.waitForTimeout(150);
-  await shoot(page, 'fight_1');
 
   // 2 Donnerhieb amid the three crabs of the first group.
-  page = await open();
-  const crab = await page.evaluate(() => window.__game.enemyIds[0]);
-  const at = await page.evaluate((id) => window.__game.screenPos(id), crab);
-  await page.touchscreen.tap(at.x, at.y);
-  await page.waitForFunction((id) => window.__game.target === id, crab);
-  await page.evaluate(() => window.__gameDebug.teleport(-1.2, -0.6));
-  await page.waitForFunction(
-    () => {
-      const w = window.__gameDebug.game.world;
-      const h = w.hero.pos;
-      return w.enemies.slice(0, 3).filter((e) => Math.hypot(e.entity.pos.x - h.x, e.entity.pos.z - h.z) < 2.6).length >= 2;
-    },
-    null,
-    { timeout: 120_000, polling: 200 },
-  );
-  await page.waitForTimeout(600);
-  await page.evaluate(() => window.__gameDebug.setRage(100));
-  let t0 = await simTime(page);
-  await page.keyboard.press('2');
-  await untilSim(page, t0 + 0.45 + 0.28);
-  await freeze(page);
-  await page.waitForTimeout(700);
-  await shoot(page, 'fight_2');
+  if (want('fight_2')) {
+    page = await open();
+    const crab = await page.evaluate(() => window.__game.enemyIds[0]);
+    const at = await page.evaluate((id) => window.__game.screenPos(id), crab);
+    await page.touchscreen.tap(at.x, at.y);
+    await page.waitForFunction((id) => window.__game.target === id, crab);
+    await page.evaluate(() => window.__gameDebug.teleport(-1.2, -0.6));
+    await page.waitForFunction(
+      () => {
+        const w = window.__gameDebug.game.world;
+        const h = w.hero.pos;
+        return w.enemies.slice(0, 3).filter((e) => Math.hypot(e.entity.pos.x - h.x, e.entity.pos.z - h.z) < 2.6).length >= 2;
+      },
+      null,
+      { timeout: 120_000, polling: 200 },
+    );
+    await page.waitForTimeout(600);
+    await page.evaluate(() => window.__gameDebug.setRage(100));
+    t0 = await simTime(page);
+    await page.keyboard.press('2');
+    await untilSim(page, t0 + 0.45 + 0.28);
+    await freeze(page);
+    await page.waitForTimeout(700);
+    await shoot(page, 'fight_2');
+  }
 
   // 3 Schildwurf towards a thug: the first throw has landed (its number is still rising), the second is in flight.
-  page = await open();
-  await fell(page, 6); // the crabs first, so nothing hits the hero while the shot is staged
-  await page.evaluate(() => {
-    const w = window.__gameDebug.game.world;
-    window.__gameDebug.teleport(1.8, 1.9);
-    w.hero.hp = w.hero.maxHp;
-    w.heroState.cooldowns.shield_bash = 0;
-    w.heroState.gcdUntil = 0;
-    window.__gameDebug.setRage(100);
-  });
-  await page.waitForTimeout(1500);
-  const thug = await page.evaluate(() => window.__game.enemyIds[6]);
-  await page.evaluate((id) => {
-    window.__gameDebug.command({ move: { x: 0, z: 0 }, cameraYaw: 0, ability: null, target: id });
-  }, thug);
-  await page.waitForFunction((id) => window.__game.target === id, thug);
-  await page.evaluate((id) => {
-    // face the thug, so the follow camera settles behind the hero looking at it
-    const w = window.__gameDebug.game.world;
-    const e = w.entities.get(id);
-    w.hero.yaw = w.hero.prevYaw = Math.atan2(e.pos.x - w.hero.pos.x, e.pos.z - w.hero.pos.z);
-    window.__gameDebug.command(null);
-  }, thug);
-  await page.waitForTimeout(3000);
-  t0 = await simTime(page);
-  await page.keyboard.press('3');
-  await page.waitForFunction((id) => window.__gameDebug.game.world.entities.get(id).hp < 110, thug, { timeout: 60_000, polling: 'raf' });
-  await page.evaluate(() => {
-    const w = window.__gameDebug.game.world;
-    w.heroState.cooldowns.shield_throw = 0;
-    w.heroState.gcdUntil = 0;
-    w.heroState.rage = 100;
-  });
-  await page.keyboard.press('3');
-  await page.waitForFunction(() => window.__gameDebug.game.world.projectiles.length > 0, null, { timeout: 30_000, polling: 'raf' });
-  t0 = await simTime(page);
-  await untilSim(page, t0 + 0.2);
-  await freeze(page);
-  await page.waitForTimeout(700);
-  await shoot(page, 'fight_3');
+  if (want('fight_3')) {
+    page = await open();
+    await fell(page, 6); // the crabs first, so nothing hits the hero while the shot is staged
+    await page.evaluate(() => {
+      const w = window.__gameDebug.game.world;
+      window.__gameDebug.teleport(1.8, 1.9);
+      w.hero.hp = w.hero.maxHp;
+      w.heroState.cooldowns.shield_bash = 0;
+      w.heroState.gcdUntil = 0;
+      window.__gameDebug.setRage(100);
+    });
+    await page.waitForTimeout(1500);
+    const thug = await page.evaluate(() => window.__game.enemyIds[6]);
+    await page.evaluate((id) => {
+      window.__gameDebug.command({ move: { x: 0, z: 0 }, cameraYaw: 0, ability: null, target: id });
+    }, thug);
+    await page.waitForFunction((id) => window.__game.target === id, thug);
+    await page.evaluate((id) => {
+      // face the thug, so the follow camera settles behind the hero looking at it
+      const w = window.__gameDebug.game.world;
+      const e = w.entities.get(id);
+      w.hero.yaw = w.hero.prevYaw = Math.atan2(e.pos.x - w.hero.pos.x, e.pos.z - w.hero.pos.z);
+      window.__gameDebug.command(null);
+    }, thug);
+    await page.waitForTimeout(3000);
+    // swipe the camera ~30 deg round (a real touch on the right half), so the throw crosses the view at an angle
+    // and its trail shows beside the shield instead of piling up behind it
+    const swipe = await page.context().newCDPSession(page);
+    await swipe.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 620, y: 70, id: 2 }] });
+    for (let i = 1; i <= 6; i++) {
+      await swipe.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 620 + i * 15, y: 70, id: 2 }] });
+    }
+    await swipe.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(800);
+    t0 = await simTime(page);
+    await page.keyboard.press('3');
+    await page.waitForFunction((id) => window.__gameDebug.game.world.entities.get(id).hp < 110, thug, { timeout: 60_000, polling: 'raf' });
+    await page.evaluate(() => {
+      const w = window.__gameDebug.game.world;
+      w.heroState.cooldowns.shield_throw = 0;
+      w.heroState.gcdUntil = 0;
+      w.heroState.rage = 100;
+    });
+    // slow motion, so the still is taken while the shield is about half way (it flies at 20 m/s)
+    await page.evaluate(() => window.__gameDebug.timeScale(0.15));
+    await page.keyboard.press('3');
+    await page.waitForFunction(
+      () => {
+        const w = window.__gameDebug.game.world;
+        const p = w.projectiles[0];
+        return !!p && Math.hypot(p.pos.x - w.hero.pos.x, p.pos.z - w.hero.pos.z) > 4.2;
+      },
+      null,
+      { timeout: 60_000, polling: 'raf' },
+    );
+    await freeze(page);
+    await page.waitForTimeout(700);
+    await shoot(page, 'fight_3');
+  }
 
   // 4 The beach is cleared: all nine felled by the scripted hero (enemies at 1 HP), the banner is up.
-  page = await open();
-  await fell(page, 9);
-  await page.evaluate(() => {
-    window.__gameDebug.game.world.hero.hp = 171;
-  });
-  await page.waitForSelector('.hud-cleared:not([hidden])');
-  await page.waitForTimeout(1500);
-  await shoot(page, 'fight_4');
+  if (want('fight_4')) {
+    page = await open();
+    await fell(page, 9);
+    await page.evaluate(() => {
+      window.__gameDebug.game.world.hero.hp = 171;
+    });
+    await page.waitForSelector('.hud-cleared:not([hidden])');
+    await page.waitForTimeout(1500);
+    await shoot(page, 'fight_4');
+  }
   await context.close();
 }
 
@@ -185,7 +219,7 @@ try {
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 956, height: 440 }, deviceScaleFactor: 2 });
   const record = {};
-  for (let shot = 1; shot <= 4; shot++) {
+  for (let shot = 1; shot <= 4 && want('lookdev'); shot++) {
     const page = await context.newPage();
     await page.goto(`http://localhost:${PORT}/?webgl=1&shot=${shot}`);
     await page.waitForFunction(() => window.__bench?.ready === true, null, { timeout: 120_000 });
@@ -198,7 +232,7 @@ try {
     console.log(`shot_${shot}.png`, JSON.stringify(bench));
     await page.close();
   }
-  writeFileSync(`${OUT}bench.json`, `${JSON.stringify(record, null, 2)}\n`);
+  if (want('lookdev')) writeFileSync(`${OUT}bench.json`, `${JSON.stringify(record, null, 2)}\n`);
   await context.close();
   await gameShots(browser);
   await browser.close();
