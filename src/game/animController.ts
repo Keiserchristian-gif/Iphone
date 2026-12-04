@@ -20,6 +20,15 @@ export const ONE_SHOT_FADE = 0.1;
 /** Enemies have no run clip: above RUN_SPEED they play walk this much faster. */
 const ENEMY_RUN_RATE = 1.6;
 
+/**
+ * Playback rate of the locomotion clocks at `speed` (m/s). The caller integrates a phase per figure
+ * (`phase += dt * rate`) and passes it to animController, so a rate change only changes how fast the
+ * clip advances and never jumps the pose (scaling an absolute time would).
+ */
+export function locomotionRate(kind: Entity['kind'], speed: number): number {
+  return kind !== 'hero' && speed >= RUN_SPEED ? ENEMY_RUN_RATE : 1;
+}
+
 /** One-shot clip lengths (s) as exported (tools/blender, Task 3). */
 const ONE_SHOT: Readonly<Record<Entity['kind'], Readonly<Record<string, number>>>> = {
   hero: { ...HERO_CLIP_LENGTH, block: 0.6, hit: 0.35, death: 1.2 },
@@ -36,10 +45,13 @@ export function oneShotLength(kind: Entity['kind'], clip: string): number | unde
  * Pure mapping from the sim's animation state to the clip a figure plays at `simTime` (render time on
  * the sim clock). A one-shot (`attack`, abilities, `hit`, `death`, `roll`, `drink`) plays from its start
  * and does not loop; `death` holds its last frame. Otherwise, and once a one-shot is over, the figure's
- * `speed` (m/s, as rendered) picks idle / walk / run. Locomotion runs on the sim clock with a phase per
- * entity, so figures of one kind do not move in step.
+ * `speed` (m/s, as rendered) picks idle / walk / run. Locomotion clips play at `phase`, the figure's
+ * integrated locomotion clock (see locomotionRate); by default the sim clock offset per entity, so figures
+ * of one kind do not move in step.
  */
-export function animController(entity: Pick<Entity, 'id' | 'kind' | 'anim'>, simTime: number, speed = 0): AnimPose {
+export function animController(
+  entity: Pick<Entity, 'id' | 'kind' | 'anim'>, simTime: number, speed = 0, phase = simTime + entity.id * 0.37,
+): AnimPose {
   const { clip, startedAt } = entity.anim;
   const length = oneShotLength(entity.kind, clip);
   if (length !== undefined) {
@@ -47,9 +59,8 @@ export function animController(entity: Pick<Entity, 'id' | 'kind' | 'anim'>, sim
     if (clip === 'death') return { clip, time: Math.min(elapsed, length), loop: false, fade: ONE_SHOT_FADE };
     if (elapsed < length) return { clip, time: elapsed, loop: false, fade: ONE_SHOT_FADE };
   }
-  const t = simTime + entity.id * 0.37;
-  if (!(speed >= WALK_SPEED)) return { clip: 'idle', time: t, loop: true, fade: LOCOMOTION_FADE };
-  if (speed < RUN_SPEED) return { clip: 'walk', time: t, loop: true, fade: LOCOMOTION_FADE };
-  if (entity.kind === 'hero') return { clip: 'run', time: t, loop: true, fade: LOCOMOTION_FADE };
-  return { clip: 'walk', time: t * ENEMY_RUN_RATE, loop: true, fade: LOCOMOTION_FADE };
+  const time = phase;
+  if (!(speed >= WALK_SPEED)) return { clip: 'idle', time, loop: true, fade: LOCOMOTION_FADE };
+  if (speed < RUN_SPEED || entity.kind !== 'hero') return { clip: 'walk', time, loop: true, fade: LOCOMOTION_FADE };
+  return { clip: 'run', time, loop: true, fade: LOCOMOTION_FADE };
 }

@@ -12,7 +12,11 @@ export interface EnemyDef {
   maxHp: number;
   /** Chase speed (m/s). */
   speed: number;
+  /** Nav footprint (m): pathing, wall clamping and spawn fitting. */
   radius: number;
+  /** Drawn body footprint (m, measured from the model's rest pose): enemies keep this far from each
+   *  other (sum of both) and this + the hero's radius from the hero, so figures do not overlap. */
+  bodyRadius: number;
   attack: {
     /** Damage per hit, rolled uniformly as an integer in [min, max]. */
     min: number;
@@ -28,11 +32,11 @@ export interface EnemyDef {
 
 export const ENEMIES: Readonly<Record<EnemyKind, EnemyDef>> = {
   crab: {
-    kind: 'crab', name: 'Krabbenwesen', maxHp: 60, speed: 3.2, radius: 0.5,
-    attack: { min: 6, max: 9, interval: 1.6, range: 1.8, impact: 0.35 },
+    kind: 'crab', name: 'Krabbenwesen', maxHp: 60, speed: 3.2, radius: 0.5, bodyRadius: 1.0,
+    attack: { min: 6, max: 9, interval: 1.6, range: 2.2, impact: 0.35 },
   },
   thug: {
-    kind: 'thug', name: 'Schmuggler-Schläger', maxHp: 110, speed: 3.6, radius: 0.4,
+    kind: 'thug', name: 'Schmuggler-Schläger', maxHp: 110, speed: 3.6, radius: 0.4, bodyRadius: 0.45,
     attack: { min: 10, max: 14, interval: 2.2, range: 2.2, impact: 0.35 },
   },
 };

@@ -93,11 +93,13 @@ export class World {
     }
     this.time += TICK;
     this.checkHeroDeath(); // also catches deaths dealt between steps
-    if (this.heroDiedAt !== null && this.time >= this.heroDiedAt + RESPAWN_DELAY - TIME_EPS) this.respawn();
+    const respawning = this.heroDiedAt !== null && this.time >= this.heroDiedAt + RESPAWN_DELAY - TIME_EPS;
+    if (respawning) this.respawn();
     if (this.hero.alive) {
-      applyTargetCommand(this, cmd.target);
+      // a press or tap made during the countdown is not carried onto the fresh hero
+      if (!respawning) applyTargetCommand(this, cmd.target);
       updateAutoAttack(this);
-      if (cmd.ability) pressAbility(this, cmd.ability, cmd);
+      if (cmd.ability && !respawning) pressAbility(this, cmd.ability, cmd);
       if (isRolling(this)) rollStep(this);
       else this.moveHero(cmd);
     }

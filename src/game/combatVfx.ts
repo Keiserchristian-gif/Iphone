@@ -10,7 +10,7 @@ import {
   Vector3,
 } from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from 'three/webgpu';
-import { float, hash, instanceIndex, mix, mx_noise_float, positionGeometry, smoothstep, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { cameraPosition, float, hash, instanceIndex, mix, mx_noise_float, positionGeometry, positionWorld, smoothstep, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { instancedQuad } from '../render/vfx';
 import type { HeightField } from '../scenes/heightField';
 import { disposeTree } from '../scenes/scene';
@@ -30,6 +30,8 @@ const SHIELD_TRAIL = 12;
 const SHIELD_HEIGHT = 1.15;
 const SHIELD_SPIN = 22; // rad/s
 const VFX_LIGHT_RANGE = 9;
+/** The target ring is re-draped on the floor only once its target has moved this far (m). */
+const RING_REDRAPE = 0.05;
 
 /** A flat disc of `rings` x `segments` quads in the unit circle (x/z), uv = the unit coordinates (-1..1). */
 function unitDisc(rings: number, segments: number): BufferGeometry {
@@ -100,6 +102,8 @@ export interface CombatVfx {
   shieldEnd(id: number): void;
   /** Starts the green potion sparks around the hero. */
   potion(): void;
+  /** Stops every running effect (clap, dust, sparks, flying shield, light) at once: restart, respawn. */
+  reset(): void;
   /** Advances every effect to render time `now` (s); `hero` is the hero's feet. */
   update(now: number, hero: Vector3): void;
   /** Makes everything visible for one shader compile; returns the function that undoes it. */
@@ -153,7 +157,12 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
     const band = edge.mul(edge).negate().exp();
     const wake = smoothstep(front.sub(0.45), front, r).mul(r.lessThan(front).select(float(1), float(0))).mul(0.22);
     const fade = p.oneMinus().pow(1.1).mul(smoothstep(0.0, 0.04, clapAge));
-    clapMaterial.colorNode = vec3(0.55, 0.82, 1.0).mul(band.mul(2.6).add(wake)).mul(crack).mul(fade);
+    // A readable shockwave, never the brightest thing on screen: the front dims as it spreads, and where
+    // it sweeps past the follow camera (~5.6 m behind the hero, inside CLAP_RADIUS) it fades out before
+    // it can cross the lens as a full-width streak.
+    const spread = mix(float(1), float(0.3), smoothstep(0.25, 1.0, r));
+    const nearLens = smoothstep(3.0, 6.5, positionWorld.distance(cameraPosition));
+    clapMaterial.colorNode = vec3(0.55, 0.82, 1.0).mul(band.mul(1.1).add(wake)).mul(crack).mul(fade).mul(spread).mul(nearLens);
   }
   clapMaterial.blending = AdditiveBlending;
   clapMaterial.transparent = true;
@@ -276,6 +285,9 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
   const shieldPos = new Vector3();
   let shieldSpin = 0;
 
+  /** Where the target ring was last draped (NaN: never); it is only re-draped when the target moves. */
+  const ringAt = { x: NaN, z: NaN, radius: NaN };
+
   const placeShield = (x: number, z: number): void => {
     shieldPos.set(x, floor.heightAt(x, z) + SHIELD_HEIGHT, z);
     shieldPivot.position.copy(shieldPos);
@@ -297,6 +309,10 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
         return;
       }
       ring.visible = true;
+      if (radius === ringAt.radius && Math.hypot(x - ringAt.x, z - ringAt.z) <= RING_REDRAPE) return;
+      ringAt.x = x;
+      ringAt.z = z;
+      ringAt.radius = radius;
       drape(ring, floor, x, z, radius, 0.04);
     },
     thunderClap(x, z) {
@@ -318,6 +334,13 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
     },
     potion() {
       potionAt = now;
+    },
+    reset() {
+      clapAt = -1e3;
+      potionAt = -1e3;
+      shieldId = null;
+      clap.visible = dust.visible = sparks.visible = shieldPivot.visible = trail.visible = false;
+      light.intensity = 0;
     },
     update(t, hero) {
       const dt = Math.max(0, t - now);

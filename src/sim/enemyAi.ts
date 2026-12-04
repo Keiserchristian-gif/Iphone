@@ -337,11 +337,13 @@ function resolveSwings(world: World): void {
   }
 }
 
+const engaged = (e: Enemy): boolean => e.state === 'chase' || e.state === 'attack';
+
 function push(world: World, en: Entity, dx: number, dz: number): void {
   en.pos = world.nav.clampMove(en.pos, { x: en.pos.x + dx, z: en.pos.z + dz }, en.radius);
 }
 
-/** Pushes overlapping live enemies apart (and off the hero), clamped to walkable. Dead ones neither move nor block. */
+/** Pushes overlapping live enemies apart (and off the hero) by their drawn body radii, clamped to walkable. Dead ones neither move nor block. */
 function separate(world: World): void {
   const list = world.enemies;
   const hero = world.hero;
@@ -349,9 +351,11 @@ function separate(world: World): void {
     for (let i = 0; i < list.length; i++) {
       const a = list[i].entity;
       if (!a.alive) continue;
+      const ra = list[i].def.bodyRadius;
+      const engagedA = engaged(list[i]);
       if (hero.alive) {
         const dx = a.pos.x - hero.pos.x, dz = a.pos.z - hero.pos.z;
-        const d = Math.hypot(dx, dz), need = a.radius + hero.radius;
+        const d = Math.hypot(dx, dz), need = ra + hero.radius;
         if (d < need) {
           const ux = d > LEN_EPS ? dx / d : -Math.sin(a.yaw), uz = d > LEN_EPS ? dz / d : -Math.cos(a.yaw);
           push(world, a, ux * (need - d), uz * (need - d));
@@ -361,7 +365,10 @@ function separate(world: World): void {
         const b = list[k].entity;
         if (!b.alive) continue;
         const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
-        const d = Math.hypot(dx, dz), need = a.radius + b.radius;
+        // engaged pairs keep their drawn bodies apart; idle members keep the nav spacing so a
+        // spawn layout fitted with nav radii is not shoved apart at home
+        const need = engagedA && engaged(list[k]) ? ra + list[k].def.bodyRadius : a.radius + b.radius;
+        const d = Math.hypot(dx, dz);
         if (d >= need) continue;
         // coincident: split along a direction fixed by the pair's indices (deterministic)
         const ang = (i + 2 * k) * GOLDEN_ANGLE;

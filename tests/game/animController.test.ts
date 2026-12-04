@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { animController, LOCOMOTION_FADE } from '../../src/game/animController';
+import { animController, locomotionRate, LOCOMOTION_FADE, RUN_SPEED } from '../../src/game/animController';
 import type { Entity } from '../../src/sim/types';
 
 const hero = (clip = 'idle', startedAt = 0): Pick<Entity, 'id' | 'kind' | 'anim'> => ({ id: 1, kind: 'hero', anim: { clip, startedAt } });
@@ -20,12 +20,31 @@ describe('animController', () => {
     expect(animController(hero(), 5, 3).clip).toBe('run');
   });
 
-  it('enemies have no run clip: they walk faster instead', () => {
-    const slow = animController(crab(), 5, 2);
-    const fast = animController(crab(), 5, 4.5);
-    expect(slow).toMatchObject({ clip: 'walk', loop: true });
-    expect(fast).toMatchObject({ clip: 'walk', loop: true });
-    expect(fast.time).toBeGreaterThan(slow.time);
+  it('enemies have no run clip: above RUN_SPEED their walk phase advances faster', () => {
+    expect(animController(crab(), 5, 2)).toMatchObject({ clip: 'walk', loop: true });
+    expect(animController(crab(), 5, 4.5, 1.25)).toMatchObject({ clip: 'walk', loop: true, time: 1.25 });
+    expect(locomotionRate('crab', 2)).toBe(1);
+    expect(locomotionRate('thug', 3.6)).toBeGreaterThan(1.5);
+    expect(locomotionRate('hero', 4.5)).toBe(1); // the hero has a run clip
+  });
+
+  it('a locomotion rate change keeps the clip time continuous (no pose snap when crossing RUN_SPEED)', () => {
+    const dt = 1 / 60;
+    let phase = 7.3, t = 20;
+    let last = animController(crab(), t, 0, phase).time;
+    let maxJump = 0;
+    // a crab brakes and accelerates across RUN_SPEED repeatedly, as on every chase start and stop
+    for (let i = 0; i < 240; i++) {
+      const speed = RUN_SPEED + 0.4 * Math.sin(i / 7);
+      phase += dt * locomotionRate('crab', speed);
+      t += dt;
+      const pose = animController(crab(), t, speed, phase);
+      expect(pose.clip).toBe('walk');
+      maxJump = Math.max(maxJump, pose.time - last);
+      expect(pose.time).toBeGreaterThan(last);
+      last = pose.time;
+    }
+    expect(maxJump).toBeLessThanOrEqual(dt * locomotionRate('crab', 10) + 1e-9);
   });
 
   it('death 3 s after its start holds the last frame (1.2 s)', () => {

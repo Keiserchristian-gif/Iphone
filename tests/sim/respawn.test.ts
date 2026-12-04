@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HERO_RADIUS, World } from '../../src/sim/world';
 import { TIME_EPS, dealDamage, newHeroState } from '../../src/sim/combat';
-import { ABILITIES, AUTO_ATTACK } from '../../src/data/guardian';
+import { ABILITIES, AUTO_ATTACK, RESPAWN_DELAY } from '../../src/data/guardian';
 import type { EncounterGroup } from '../../src/data/enemies';
 import { grottoEntrance } from '../../src/data/encounters/grottoEntrance';
 import type { AbilityId, Command, SimEvent } from '../../src/sim/types';
@@ -161,6 +161,31 @@ describe('hero death and respawn', () => {
     expect(crab.hp).toBe(hp);
     expect(w.heroState.potions).toBe(3);
     expect(w.heroState.rollUntil).toBe(0);
+  });
+
+  it('a press or tap held through the countdown does not fire on the respawn tick', () => {
+    const w = grottoWorld([{ id: 'g', aggroRadius: 9, members: [{ kind: 'crab', spawn: 5 }] }]);
+    const crab = w.enemies[0].entity;
+    dealDamage(w, crab.id, w.hero.id, 10_000);
+    // mash Heiltrank (and keep tapping the crab) every tick until the hero is back
+    const mash = idle({ ability: 'potion', target: crab.id });
+    const ev: Array<SimEvent & { t: number }> = [];
+    let respawnTick: SimEvent[] | null = null;
+    for (let i = 0; i < ticksFor(RESPAWN_DELAY + 1) && !respawnTick; i++) {
+      w.step(mash);
+      ev.push(...w.events.map((e) => ({ ...e, t: w.time })));
+      if (w.events.some((e) => e.type === 'respawn')) respawnTick = w.events;
+    }
+    expect(respawnTick).not.toBeNull();
+    expect(w.hero.alive).toBe(true);
+    expect(ev.filter((e) => e.type === 'ability' || e.type === 'heal' || e.type === 'hint')).toEqual([]);
+    expect(w.heroState.potions).toBe(ABILITIES.potion.charges);
+    expect(w.heroState.cooldowns.potion).toBe(0);
+    expect(w.heroState.gcdUntil).toBe(0);
+    expect(w.heroState.target).toBeNull();
+    // from the next tick on, commands reach the fresh hero again
+    run(w, 1, idle({ target: crab.id }));
+    expect(w.heroState.target).toBe(crab.id);
   });
 
   it('restart() resets everything like a respawn, also from a living hero', () => {

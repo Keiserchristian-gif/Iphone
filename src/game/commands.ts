@@ -13,10 +13,14 @@ export class CommandFeed {
   private move: Vec2 = { x: 0, z: 0 };
   private first = false;
 
-  /** Takes a frame's input; `target` is what its tap picked (an id, 'clear' for a tap on nothing) or null. */
-  accept(frame: InputFrame, target: EntityId | 'clear' | null): void {
-    this.queue.push(...frame.pressed);
-    if (target !== null) this.target = target;
+  /** Takes a frame's input; `target` is what its tap picked (an id, 'clear' for a tap on nothing) or null.
+   *  While the hero is dead (`heroAlive` false) presses and taps are dropped, so mashing a button during
+   *  the respawn countdown does not fire on the fresh hero. */
+  accept(frame: InputFrame, target: EntityId | 'clear' | null, heroAlive = true): void {
+    if (heroAlive) {
+      this.queue.push(...frame.pressed);
+      if (target !== null) this.target = target;
+    }
     this.move = { x: frame.move.x, z: frame.move.z };
     this.first = true;
   }

@@ -16,7 +16,7 @@ import { Stepper } from '../sim/stepper';
 import { TICK, type Entity, type EntityId, type SimEvent } from '../sim/types';
 import { World } from '../sim/world';
 import type { Hud, HudWorld } from '../ui/hud';
-import { animController } from './animController';
+import { animController, locomotionRate } from './animController';
 import { createCombatVfx } from './combatVfx';
 import { CommandFeed } from './commands';
 import { BLOB_RADIUS, FIGURE_URLS, FigureView } from './figureView';
@@ -97,6 +97,8 @@ interface Actor {
   yaw: number;
   /** Rendered speed (m/s), smoothed. */
   speed: number;
+  /** Locomotion clock (s of clip time), integrated at locomotionRate so a rate change never snaps the pose. */
+  phase: number;
   /** Where the ambient light was last sampled (NaN before the first sample). */
   sampledAt: { x: number; z: number };
   ambientTarget: Color;
@@ -171,6 +173,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       pos: new Vector3(entity.pos.x, floor.heightAt(entity.pos.x, entity.pos.z), entity.pos.z),
       yaw: entity.yaw,
       speed: 0,
+      phase: entity.id * 0.37,
       sampledAt: { x: NaN, z: NaN },
       ambientTarget: new Color(),
       hitAt: -1e3,
@@ -293,10 +296,25 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
         feed.clear();
         return;
       case 'respawn':
-        clapAt = null;
         feed.clear();
+        resetEffects();
         cameraBehindHero();
         return;
+    }
+  }
+
+  /** Stops every running effect and hit flash (restart, respawn): nothing of the last fight carries over. */
+  function resetEffects(): void {
+    clapAt = null;
+    for (const [id, prev] of projectilePrev) {
+      vfx.shieldEnd(id);
+      freePrev.push(prev);
+    }
+    projectilePrev.clear();
+    vfx.reset();
+    for (const a of actors) {
+      a.hitAt = -1e3;
+      a.figure.flash.value = 0;
     }
   }
 
@@ -310,6 +328,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       if (dt > 0) {
         const raw = moved > TELEPORT ? 0 : moved / dt;
         a.speed += (raw - a.speed) * Math.min(1, dt / SPEED_SMOOTHING);
+        a.phase += dt * locomotionRate(e.kind, a.speed);
       }
       a.yaw = lerpAngle(e.prevYaw, e.yaw, alpha);
       let y = floor.heightAt(x, z);
@@ -325,7 +344,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       root.visible = sink < 1;
       root.position.copy(a.pos);
       root.rotation.y = a.yaw;
-      if (root.visible) a.figure.pose(animController(e, simTime, a.speed), clock);
+      if (root.visible) a.figure.pose(animController(e, simTime, a.speed, a.phase), clock);
       a.figure.flash.value = Math.max(0, 1 - (clock - a.hitAt) / FLASH_SECONDS);
 
       // Ambient light from the bake under the figure, eased so it does not pop.
@@ -389,7 +408,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
           const ndc = { x: (frame.tap.x / window.innerWidth) * 2 - 1, y: -(frame.tap.y / window.innerHeight) * 2 + 1 };
           target = pickEntity(ndc, camera, pickTargets) ?? 'clear';
         }
-        feed.accept(frame, target);
+        feed.accept(frame, target, world.hero.alive);
       }
 
       events.length = 0;
@@ -455,12 +474,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       world.restart();
       feed.clear();
       cameraBehindHero();
-      clapAt = null;
-      for (const [id, prev] of projectilePrev) {
-        vfx.shieldEnd(id);
-        freePrev.push(prev);
-      }
-      projectilePrev.clear();
+      resetEffects();
     },
     revealForPrewarm(): () => void {
       const hideVfx = vfx.revealForPrewarm();

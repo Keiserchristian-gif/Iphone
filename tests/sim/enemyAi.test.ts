@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { World } from '../../src/sim/world';
 import { dealDamage } from '../../src/sim/combat';
-import { ENEMIES, type EncounterGroup, type EnemyKind } from '../../src/data/enemies';
+import { ENEMIES, ENEMY_AI, type EncounterGroup, type EnemyKind } from '../../src/data/enemies';
 import { grottoEntrance } from '../../src/data/encounters/grottoEntrance';
 import { TICK, type SimEvent } from '../../src/sim/types';
 import { NavGrid, type Vec2 } from '../../src/sim/navGrid';
@@ -24,11 +24,11 @@ const aggros = (ev: SimEvent[]) => ev.filter((e) => e.type === 'aggro').map((e) 
 describe('enemy definitions', () => {
   it('crab and thug use the brief values and carry German names', () => {
     expect(ENEMIES.crab).toEqual({
-      kind: 'crab', name: 'Krabbenwesen', maxHp: 60, speed: 3.2, radius: 0.5,
-      attack: { min: 6, max: 9, interval: 1.6, range: 1.8, impact: 0.35 },
+      kind: 'crab', name: 'Krabbenwesen', maxHp: 60, speed: 3.2, radius: 0.5, bodyRadius: 1.0,
+      attack: { min: 6, max: 9, interval: 1.6, range: 2.2, impact: 0.35 },
     });
     expect(ENEMIES.thug).toEqual({
-      kind: 'thug', name: 'Schmuggler-Schläger', maxHp: 110, speed: 3.6, radius: 0.4,
+      kind: 'thug', name: 'Schmuggler-Schläger', maxHp: 110, speed: 3.6, radius: 0.4, bodyRadius: 0.45,
       attack: { min: 10, max: 14, interval: 2.2, range: 2.2, impact: 0.35 },
     });
   });
@@ -203,7 +203,7 @@ describe('movement', () => {
     expect(e.state).toBe('attack');
   });
 
-  it('two crabs chasing the same hero never come closer than 0.9 m', () => {
+  it('two crabs chasing the same hero keep their drawn bodies apart (2 x bodyRadius 1.0 m)', () => {
     const w = setup({ x: -6, z: -6 }, [group('a', 'crab', [0, 1])], [{ x: 1, z: -6.5 }, { x: 1, z: -5.5 }]);
     const [a, b] = w.enemies.map((e) => e.entity);
     let min = Infinity;
@@ -212,9 +212,12 @@ describe('movement', () => {
       min = Math.min(min, dist(a.pos, b.pos));
       expect(w.nav.walkable(a.pos.x, a.pos.z) && w.nav.walkable(b.pos.x, b.pos.z)).toBe(true);
     }
-    expect(min).toBeGreaterThanOrEqual(0.9);
-    expect(dist(a.pos, w.hero.pos)).toBeLessThanOrEqual(1.8 + 1e-9);
-    expect(dist(b.pos, w.hero.pos)).toBeLessThanOrEqual(1.8 + 1e-9);
+    console.log(`[separation] closest crab pair ${min.toFixed(3)} m`);
+    expect(min).toBeGreaterThanOrEqual(2 * ENEMIES.crab.bodyRadius - 0.05);
+    for (const c of [a, b]) {
+      expect(dist(c.pos, w.hero.pos)).toBeLessThanOrEqual(ENEMIES.crab.attack.range + 1e-9);
+      expect(dist(c.pos, w.hero.pos)).toBeGreaterThanOrEqual(ENEMIES.crab.bodyRadius + w.hero.radius - 1e-9);
+    }
   });
 
   it('dead enemies are not pushed and do not block', () => {
@@ -225,7 +228,7 @@ describe('movement', () => {
     run(w, ticksFor(3));
     expect(dead.pos).toEqual(deadPos);
     // the live crab walked through the corpse to melee range
-    expect(dist(live.pos, w.hero.pos)).toBeLessThanOrEqual(1.8 + 1e-9);
+    expect(dist(live.pos, w.hero.pos)).toBeLessThanOrEqual(ENEMIES.crab.attack.range + 1e-9);
   });
 
   it('replans are staggered: at most 3 findPath calls per tick with all 9 grotto enemies chasing', () => {
@@ -293,7 +296,7 @@ function slotGrid(): NavGrid {
 describe('stuck in chase', () => {
   it('a crab that cannot enter the hero\'s narrow slot still swings within 3 s', () => {
     const nav = slotGrid();
-    const hero = { x: 0, z: -0.9 }; // 1.9 m deep in the 0.9 m slot: fits the hero (0.4), not a crab (0.5)
+    const hero = { x: 0, z: -1.3 }; // 2.3 m deep in the 0.9 m slot: fits the hero (0.4), not a crab (0.5)
     expect(nav.canStand(hero, 0.4)).toBe(true);
     expect(nav.canStand(hero, 0.5)).toBe(false);
     const w = new World(nav, 5, { pos: hero, yaw: 0 });
@@ -305,17 +308,20 @@ describe('stuck in chase', () => {
       if (crab.anim.clip === 'attack') swungAt = w.time;
     }
     expect(swungAt).not.toBeNull();
-    // it arrives at the slot mouth (~2.1 m from the hero) after ~1.2 s; the stuck rule needs 0.5 s more
+    // it arrives at the slot mouth (~2.5 m from the hero, beyond its 2.0 m stop) after ~1.2 s;
+    // the stuck rule needs 0.5 s more
     expect(swungAt!).toBeLessThan(3);
     const d = dist(crab.pos, w.hero.pos);
-    expect(d).toBeGreaterThan(1.8);
-    expect(d).toBeLessThanOrEqual(1.8 + 0.4 + 1e-6);
+    const { range } = ENEMIES.crab.attack;
+    expect(d).toBeGreaterThan(range - ENEMY_AI.approachSlack);
+    expect(d).toBeLessThanOrEqual(range + ENEMY_AI.stuckRangeSlack + 1e-6);
+    expect(w.enemies[0].stuckAttack).toBe(true);
     const before = w.hero.hp;
     run(w, ticksFor(2));
     expect(w.hero.hp).toBeLessThan(before); // the swings land
   });
 
-  it('crowding: in a corner every crab within range + 0.4 m swings within 3 s', () => {
+  it('crowding: in a corner every crab within range + 0.4 m swings within 3 s; crowded-out crabs hold still', () => {
     const hero = { x: -9.5, z: -9.5 };
     const spawns = [{ x: -4, z: -9.5 }, { x: -4, z: -8 }, { x: -5, z: -6.5 }, { x: -6.5, z: -5 }, { x: -8, z: -4 }, { x: -9.5, z: -4 }];
     const w = setup(hero, [group('a', 'crab', [0, 1, 2, 3, 4, 5])], spawns);
@@ -324,8 +330,34 @@ describe('stuck in chase', () => {
       w.step(idle());
       for (const e of w.enemies) if (e.entity.anim.clip === 'attack') swung.add(e.entity.id);
     }
-    const engaged = w.enemies.filter((e) => dist(e.entity.pos, w.hero.pos) <= 1.8 + 0.4 + 1e-6);
-    expect(engaged.length).toBeGreaterThanOrEqual(4);
+    const reach = ENEMIES.crab.attack.range + 0.4 + 1e-6;
+    const engaged = w.enemies.filter((e) => dist(e.entity.pos, w.hero.pos) <= reach);
+    // two 1 m-radius crab bodies fit in the quarter disc round a hero in a corner (six fit in the open)
+    expect(engaged.length).toBeGreaterThanOrEqual(2);
     for (const e of engaged) expect(swung.has(e.entity.id), `crab at ${dist(e.entity.pos, w.hero.pos).toFixed(2)} m`).toBe(true);
+    // the rest queue behind them: the chase step and the separation push cancel, no jitter
+    let maxStep = 0;
+    for (let i = 0; i < ticksFor(1); i++) {
+      const before = w.enemies.map((e) => ({ ...e.entity.pos }));
+      w.step(idle());
+      w.enemies.forEach((e, j) => { maxStep = Math.max(maxStep, dist(before[j], e.entity.pos)); });
+    }
+    expect(maxStep).toBeLessThan(0.005);
+  });
+
+  it('in the open six crabs ring the hero, all swing, bodies apart', () => {
+    const hero = { x: -5, z: 4 }; // open floor, clear of the test grid's block and pocket
+    const spawns = [0, 1, 2, 3, 4, 5].map((i) => ({ x: hero.x + 4 * Math.sin(i * 1.05), z: hero.z + 4 * Math.cos(i * 1.05) }));
+    const w = setup(hero, [group('a', 'crab', [0, 1, 2, 3, 4, 5])], spawns);
+    const swung = new Set<number>();
+    for (let i = 0; i < ticksFor(5); i++) {
+      w.step(idle());
+      for (const e of w.enemies) if (e.entity.anim.clip === 'attack') swung.add(e.entity.id);
+    }
+    expect(swung.size).toBe(6);
+    const es = w.enemies.map((e) => e.entity);
+    for (let i = 0; i < es.length; i++) for (let k = i + 1; k < es.length; k++) {
+      expect(dist(es[i].pos, es[k].pos)).toBeGreaterThanOrEqual(2 * ENEMIES.crab.bodyRadius - 0.05);
+    }
   });
 });

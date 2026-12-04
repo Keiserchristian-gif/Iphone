@@ -46,4 +46,15 @@ describe('CommandFeed', () => {
     f.clear();
     expect(f.next(0)).toEqual({ move: { x: 0, z: 0 }, cameraYaw: 0, ability: null, target: null });
   });
+
+  it('while the hero is dead presses and taps are dropped, the stick still passes', () => {
+    const f = new CommandFeed();
+    f.accept(frame({ pressed: ['potion'], move: { x: 1, z: 0 } }), 4, false);
+    expect(f.next(0)).toEqual({ move: { x: 1, z: 0 }, cameraYaw: 0, ability: null, target: null });
+    // nothing was kept for later frames either
+    f.accept(frame(), null, true);
+    expect(f.next(0)).toMatchObject({ ability: null, target: null });
+    f.accept(frame({ pressed: ['potion'] }), 4, true);
+    expect(f.next(0)).toMatchObject({ ability: 'potion', target: 4 });
+  });
 });

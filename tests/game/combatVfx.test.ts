@@ -1,0 +1,52 @@
+import { Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { createCombatVfx } from '../../src/game/combatVfx';
+import type { HeightField } from '../../src/scenes/heightField';
+
+function countingFloor(): HeightField & { calls: number } {
+  const f = { calls: 0, heightAt: (x: number, z: number) => { f.calls++; return 0.1 * x + 0.05 * z; } };
+  return f as unknown as HeightField & { calls: number };
+}
+
+describe('combat VFX', () => {
+  it('the target ring is re-draped only when its target moved more than 5 cm (or the radius changed)', () => {
+    const floor = countingFloor();
+    const vfx = createCombatVfx(floor);
+    const ring = vfx.root.getObjectByName('TargetRing')!;
+    floor.calls = 0;
+    vfx.setTarget(2, 3, 1.25);
+    const perDrape = floor.calls;
+    expect(perDrape).toBeGreaterThan(100);
+    vfx.setTarget(2.03, 3.02, 1.25); // 3.6 cm: same place
+    vfx.setTarget(2, 3, 1.25);
+    expect(floor.calls).toBe(perDrape);
+    vfx.setTarget(0, 0, 0);
+    expect(ring.visible).toBe(false);
+    vfx.setTarget(2, 3, 1.25); // shown again where it was: no new drape
+    expect(ring.visible).toBe(true);
+    expect(floor.calls).toBe(perDrape);
+    vfx.setTarget(2.1, 3, 1.25);
+    expect(floor.calls).toBe(2 * perDrape);
+    expect(ring.position.x).toBeCloseTo(2.1);
+    vfx.setTarget(2.1, 3, 0.85);
+    expect(floor.calls).toBe(3 * perDrape);
+    vfx.dispose();
+  });
+
+  it('reset() stops a running clap, potion, flying shield and the light', () => {
+    const vfx = createCombatVfx(countingFloor());
+    const hero = new Vector3();
+    vfx.update(10, hero);
+    vfx.thunderClap(0, 0);
+    vfx.potion();
+    vfx.shieldStart(7, 0, 0);
+    vfx.update(10.1, hero);
+    expect(vfx.root.getObjectByName('ThunderClapRing')!.visible).toBe(true);
+    expect(vfx.light.intensity).toBeGreaterThan(0);
+    vfx.reset();
+    vfx.update(10.15, hero);
+    expect(vfx.light.intensity).toBe(0);
+    for (const o of vfx.root.children) if (o !== vfx.light) expect(o.visible, o.name).toBe(false);
+    vfx.dispose();
+  });
+});
