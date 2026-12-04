@@ -266,7 +266,10 @@ export class NavGrid {
     }
     if (this.sweep(from, goal, radius) >= 1) return [goal];
 
-    const goalCell = { ix: this.ix(goal.x), iz: this.iz(goal.z) };
+    // a goal that fits off its cell centre (next to a wall) is walked into from the nearest fitting cell
+    let goalCell: { ix: number; iz: number } | null = { ix: this.ix(goal.x), iz: this.iz(goal.z) };
+    if (!okCell(goalCell.ix, goalCell.iz)) goalCell = this.nearestCell(goal, okCell, Infinity);
+    if (!goalCell) return null;
     const s = okCell(fromCell.ix, fromCell.iz) ? fromCell : this.nearestCell(from, okCell, Infinity);
     if (!s) return null;
     const cells = this.astar(s, goalCell, e);

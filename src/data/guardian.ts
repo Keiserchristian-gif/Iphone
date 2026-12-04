@@ -90,7 +90,11 @@ export const HINTS = {
   noTarget: 'Kein Ziel in Reichweite',
   noRage: 'Nicht genug Wut',
   noPotions: 'Keine Tränke mehr',
+  fullHealth: 'Gesundheit ist voll',
 } as const;
+
+/** Seconds from the hero's death to the respawn at HeroSpawn. */
+export const RESPAWN_DELAY = 3;
 
 /** Front cone for automatic target selection: 120° in total. */
 export const TARGET_CONE_HALF_ANGLE = Math.PI / 3;

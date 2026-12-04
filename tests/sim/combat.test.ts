@@ -147,6 +147,7 @@ describe('abilities', () => {
     expect(w.hero.hp).toBe(240);
     expect(ev).toContainEqual(expect.objectContaining({ type: 'heal', amount: 10 }));
     run(w, ticksFor(30));
+    w.hero.hp = 200;
     run(w, 1, press('potion'));
     expect(w.heroState.potions).toBe(0);
     run(w, ticksFor(30));
@@ -155,6 +156,16 @@ describe('abilities', () => {
     expect(hints(ev)).toEqual(['Keine Tränke mehr']);
     expect(w.hero.hp).toBe(hpBefore);
     expect(w.heroState.potions).toBe(0);
+  });
+
+  it('potion at full HP hints „Gesundheit ist voll“ and spends nothing', () => {
+    const w = setup();
+    const before = structuredClone(w.heroState);
+    const ev = run(w, 1, press('potion'));
+    expect(hints(ev)).toEqual(['Gesundheit ist voll']);
+    expect(ev.filter((e) => e.type === 'ability' || e.type === 'heal')).toEqual([]);
+    expect(w.heroState).toEqual(before);
+    expect(w.hero.anim.clip).toBe('idle');
   });
 
   it('roll stops at the walkable edge', () => {
@@ -292,6 +303,46 @@ describe('hero animation', () => {
     expect(damageTo(ev, e.id)).toHaveLength(2); // bash + the swing that started one tick later
     run(w, ticksFor(2));
     expect(w.hero.anim.clip).toBe('attack'); // the next swing plays normally
+  });
+});
+
+describe('facing the target', () => {
+  const yawTo = (w: World, x: number, z: number) => Math.atan2(x - w.hero.pos.x, z - w.hero.pos.z);
+
+  it('an auto swing with the stick idle turns the hero towards the target at the normal turn rate', () => {
+    const w = setup({ x: -6, z: 6 }, 0); // facing +z
+    const e = enemy(w, -4, 6); // +x, 2 m: wanted yaw pi/2
+    run(w, 1, idle({ target: e.id }));
+    expect(w.hero.anim.clip).toBe('attack');
+    expect(w.hero.yaw).toBeCloseTo(12 * TICK, 9); // HERO_TURN_RATE per tick
+    run(w, 3);
+    expect(w.hero.yaw).toBeCloseTo(yawTo(w, -4, 6), 9);
+    run(w, ticksFor(3));
+    expect(w.hero.yaw).toBeCloseTo(Math.PI / 2, 9);
+  });
+
+  it('a targeted ability with the stick idle turns the hero towards its target', () => {
+    const w = setup({ x: -6, z: 6 }, 0);
+    const e = enemy(w, -6 - 10, 6); // -x, 10 m (shield throw range)
+    w.heroState.rage = 10;
+    run(w, 1, press('shield_throw', { target: e.id }));
+    expect(w.hero.yaw).toBeCloseTo(-12 * TICK, 9);
+    run(w, 5);
+    expect(w.hero.yaw).toBeCloseTo(-Math.PI / 2, 9);
+  });
+
+  it('the stick wins over the target', () => {
+    const w = setup({ x: -6, z: 6 }, 0);
+    const e = enemy(w, -4, 6);
+    run(w, 10, idle({ target: e.id, move: { x: 0, z: -1 } })); // stick down = +z with cameraYaw 0
+    expect(w.hero.yaw).toBeCloseTo(0, 9);
+  });
+
+  it('no turning without a swing or a press (target out of reach, stick idle)', () => {
+    const w = setup({ x: -6, z: 6 }, 0);
+    const e = enemy(w, -6 + 8, 6); // 8 m: no auto swing
+    run(w, 10, idle({ target: e.id }));
+    expect(w.hero.yaw).toBe(0);
   });
 });
 

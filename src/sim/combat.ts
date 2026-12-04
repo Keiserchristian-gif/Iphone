@@ -45,7 +45,7 @@ export function dealDamage(world: World, sourceId: EntityId, targetId: EntityId,
       blocked = true;
       amount *= GUARDIAN.blockFactor;
     }
-    if (world.time < hs.shieldWallUntil) amount *= ABILITIES.shield_wall.damageTakenFactor;
+    if (world.time < hs.shieldWallUntil - TIME_EPS) amount *= ABILITIES.shield_wall.damageTakenFactor;
   }
   amount = Math.max(0, Math.round(amount));
   t.hp = Math.max(0, t.hp - amount);
@@ -94,6 +94,7 @@ export function updateAutoAttack(world: World): void {
   if (!h.alive || !t) return;
   if (world.time < world.nextSwingAt - TIME_EPS || !inRange(h, t, AUTO_ATTACK.range)) return;
   world.nextSwingAt = world.time + AUTO_ATTACK.swing;
+  world.faceTarget = t.id;
   world.pendingHits.push({ at: world.time + AUTO_ATTACK.impact, kind: 'attack', target: t.id });
   // Do not cut another one-shot (ability, roll, drink) short; the swing's damage still lands.
   const a = h.anim;

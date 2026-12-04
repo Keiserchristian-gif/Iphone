@@ -39,6 +39,7 @@ export function pressAbility(world: World, id: AbilityId, cmd: Command): void {
   if (id === 'potion' && hs.potions <= 0) return hint(world, HINTS.noPotions);
   if (now < hs.cooldowns[id] - TIME_EPS || (def.gcd && now < hs.gcdUntil - TIME_EPS)) return hint(world, HINTS.notReady);
   if (hs.rage < def.rage) return hint(world, HINTS.noRage);
+  if (id === 'potion' && h.hp >= h.maxHp) return hint(world, HINTS.fullHealth);
 
   // Target: single-target abilities hit `target`; thunder clap needs any enemy in its radius.
   let target: EntityId | null = null;
@@ -64,6 +65,7 @@ export function pressAbility(world: World, id: AbilityId, cmd: Command): void {
   switch (id) {
     case 'shield_bash':
     case 'shield_throw':
+      world.faceTarget = target;
       world.pendingHits.push({ at: now + ABILITIES[id].impact, kind: id, target });
       break;
     case 'thunder_clap':

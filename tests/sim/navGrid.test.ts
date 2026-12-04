@@ -190,6 +190,13 @@ describe('committed grotto grid', () => {
       for (const o of g.enemySpawns) expect(g.findPath(e, o, ENEMY_R), `${i + 1} -> other`).not.toBeNull();
     });
   });
+  it('reaches a goal where the disc fits although its cell centre does not', () => {
+    const goal = { x: 10.525, z: 2.8357695154586735 }; // a camp_thugs member, next to a wall
+    expect(g.canStand(goal, HERO_R)).toBe(true);
+    const p = g.findPath(g.heroSpawn!, goal, HERO_R);
+    expect(p).not.toBeNull();
+    expect(p!.at(-1)).toEqual(goal);
+  });
   it('blocks the pools', () => {
     expect(g.walkable(10.5, -1)).toBe(false); // Pool_2 centre in glTF coords
   });
