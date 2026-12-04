@@ -25,9 +25,19 @@ const CLAP_DUST_SECONDS = 1.3;
 const CLAP_DUST = 44;
 const POTION_SECONDS = 1.5;
 const POTION_SPARKS = 30;
-const SHIELD_TRAIL = 12;
+const SHIELD_TRAIL = 14;
+/** Longest trail behind the flying shield (m). */
+const SHIELD_TRAIL_LENGTH = 2.4;
 /** Height of the flying shield above the ground (m). */
 const SHIELD_HEIGHT = 1.15;
+/** Radius of the flying shield (m): 1.3x the hero's own, so it reads at 8-14 m. */
+const SHIELD_RADIUS = 0.47;
+/**
+ * The flying shield's face is turned towards the camera every frame and tipped back by this much from
+ * upright-flat (rad, ~52 deg). Seen from the follow camera (above and behind) the disc then shows nearly
+ * its whole face whatever the throw direction; a fixed world tilt went edge-on for most directions.
+ */
+const SHIELD_TILT = 0.9;
 const SHIELD_SPIN = 22; // rad/s
 const VFX_LIGHT_RANGE = 9;
 /** The target ring is re-draped on the floor only once its target has moved this far (m). */
@@ -104,8 +114,11 @@ export interface CombatVfx {
   potion(): void;
   /** Stops every running effect (clap, dust, sparks, flying shield, light) at once: restart, respawn. */
   reset(): void;
-  /** Advances every effect to render time `now` (s); `hero` is the hero's feet. */
-  update(now: number, hero: Vector3): void;
+  /**
+   * Advances every effect to render time `now` (s); `hero` is the hero's feet, `eye` the camera position
+   * (the flying shield turns its face to it; without it the shield keeps its last heading).
+   */
+  update(now: number, hero: Vector3, eye?: Vector3): void;
   /** Makes everything visible for one shader compile; returns the function that undoes it. */
   revealForPrewarm(): () => void;
   dispose(): void;
@@ -205,33 +218,40 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
   // ---- thrown shield: a spinning wood disc with a steel rim and boss, and a short glowing trail
   const shieldMaterial = new MeshStandardNodeMaterial();
   {
-    const r = positionGeometry.xz.length().div(0.36);
+    const r = positionGeometry.xz.length().div(SHIELD_RADIUS);
     const steel = r.greaterThan(0.86).or(r.lessThan(0.22));
     const grain = mx_noise_float(vec3(positionGeometry.x.mul(30), 0, positionGeometry.z.mul(4))).mul(0.12).add(1);
     shieldMaterial.colorNode = steel.select(vec3(0.5, 0.52, 0.56), vec3(0.3, 0.17, 0.08).mul(grain));
     shieldMaterial.metalnessNode = steel.select(float(0.9), float(0.0));
     shieldMaterial.roughnessNode = steel.select(float(0.35), float(0.7));
-    shieldMaterial.emissiveNode = vec3(0.25, 0.4, 0.5).mul(steel.select(float(0.5), float(0.12)));
+    // a cool glow on the steel and a warm one on the wood, so it reads as a shield even in the dark
+    shieldMaterial.emissiveNode = steel.select(vec3(0.15, 0.24, 0.3), vec3(0.09, 0.05, 0.02).mul(grain));
   }
-  const shield = new Mesh(new CylinderGeometry(0.36, 0.36, 0.05, 24), shieldMaterial);
+  const shield = new Mesh(new CylinderGeometry(SHIELD_RADIUS, SHIELD_RADIUS, 0.065, 24), shieldMaterial);
   shield.name = 'ThrownShield';
   shield.renderOrder = 2;
   const shieldPivot = new Group();
   shieldPivot.add(shield);
   shieldPivot.visible = false;
-  shield.rotation.x = 0.28; // a little tilted, so its face shows while it spins
+  shieldPivot.rotation.order = 'YXZ'; // yaw towards the camera, then the tilt about the pivot's own x
+  shieldPivot.rotation.x = SHIELD_TILT;
   root.add(shieldPivot);
 
   const shieldHead = uniform(new Vector3());
   const shieldBack = uniform(new Vector3(0, 0, 1)); // direction to the tail, times the trail length
+  /** Trail brightness: lower when the trail points along the view, where its sprites pile up on one spot. */
+  const trailGain = uniform(2.2);
   const trailMaterial = new SpriteNodeMaterial();
   {
     const k = float(instanceIndex).div(SHIELD_TRAIL - 1); // 0 head .. 1 tail
     trailMaterial.positionNode = shieldHead.add(shieldBack.mul(k));
-    const size = k.oneMinus().mul(0.42).add(0.1);
+    const size = k.oneMinus().mul(0.62).add(0.16);
     trailMaterial.scaleNode = vec2(size, size);
     const soft = uv().sub(0.5).length().mul(2).clamp(0, 1).oneMinus().pow(2);
-    trailMaterial.colorNode = mix(vec3(0.9, 0.75, 0.45), vec3(0.3, 0.65, 1.0), k).mul(soft).mul(k.oneMinus().pow(1.5)).mul(1.1);
+    // It starts a little behind the disc: thrown away from the camera, the trail lies in front of the shield
+    // on screen, and a bright head would cover it.
+    const fadeIn = smoothstep(0.04, 0.3, k);
+    trailMaterial.colorNode = mix(vec3(0.9, 0.75, 0.45), vec3(0.3, 0.65, 1.0), k).mul(soft).mul(k.oneMinus().pow(1.2)).mul(fadeIn).mul(trailGain);
   }
   trailMaterial.blending = AdditiveBlending;
   trailMaterial.transparent = true;
@@ -292,10 +312,10 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
     shieldPos.set(x, floor.heightAt(x, z) + SHIELD_HEIGHT, z);
     shieldPivot.position.copy(shieldPos);
     shieldHead.value.copy(shieldPos);
-    // The trail points back towards where the shield came from, at most 1.6 m long.
+    // The trail points back towards where the shield came from, at most SHIELD_TRAIL_LENGTH long.
     const dx = shieldFrom.x - x, dz = shieldFrom.z - z;
     const d = Math.hypot(dx, dz);
-    const len = Math.min(1.6, d);
+    const len = Math.min(SHIELD_TRAIL_LENGTH, d);
     if (d > 1e-6) shieldBack.value.set((dx / d) * len, 0, (dz / d) * len);
     else shieldBack.value.set(0, 0, 0);
   };
@@ -342,7 +362,7 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
       clap.visible = dust.visible = sparks.visible = shieldPivot.visible = trail.visible = false;
       light.intensity = 0;
     },
-    update(t, hero) {
+    update(t, hero, eye) {
       const dt = Math.max(0, t - now);
       now = t;
       time.value = t;
@@ -363,7 +383,15 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
       trail.visible = flying;
       if (flying) {
         shieldSpin += SHIELD_SPIN * dt;
-        shield.rotation.y = shieldSpin;
+        shield.rotation.y = shieldSpin; // about the disc's own axis
+        if (eye) {
+          const ex = eye.x - shieldPos.x, ez = eye.z - shieldPos.z;
+          const el = Math.hypot(ex, ez);
+          if (el > 1e-3) shieldPivot.rotation.y = Math.atan2(ex, ez);
+          const b = shieldBack.value, bl = Math.hypot(b.x, b.z);
+          const along = el > 1e-3 && bl > 1e-6 ? Math.abs(b.x * ex + b.z * ez) / (bl * el) : 0;
+          trailGain.value = 2.2 * (1 - 0.7 * along * along);
+        }
       }
 
       // The light goes to the brightest effect: clap flash, then the shield, then the potion.
@@ -375,8 +403,11 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
         light.position.set(clapCentre.value.x, clapCentre.value.y + 1.2, clapCentre.value.z);
       } else if (flying) {
         light.color.copy(shieldColor);
-        light.intensity = 4;
-        light.position.copy(shieldPos);
+        light.intensity = 1.6;
+        // Above and in front of the face (towards the camera): a light in the disc's own plane leaves both faces
+        // dark, one straight between the disc and the camera mirrors off the steel as a white blot.
+        const yaw = shieldPivot.rotation.y;
+        light.position.set(shieldPos.x + Math.sin(yaw) * 0.6, shieldPos.y + 1.1, shieldPos.z + Math.cos(yaw) * 0.6);
       } else if (potionGlow > 0) {
         light.color.copy(potionColor);
         light.intensity = potionGlow;

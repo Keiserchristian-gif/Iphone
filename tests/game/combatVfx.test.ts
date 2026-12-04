@@ -49,4 +49,30 @@ describe('combat VFX', () => {
     for (const o of vfx.root.children) if (o !== vfx.light) expect(o.visible, o.name).toBe(false);
     vfx.dispose();
   });
+
+  it('the flying shield shows its face to the camera whatever the throw and camera direction', () => {
+    const vfx = createCombatVfx({ heightAt: () => 0 } as unknown as HeightField);
+    const shield = vfx.root.getObjectByName('ThrownShield')!;
+    const hero = new Vector3();
+    const normal = new Vector3();
+    const toEye = new Vector3();
+    let t = 1;
+    for (const throwYaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2, 0.7]) {
+      for (const camYaw of [0, Math.PI / 2, Math.PI, -2.3]) {
+        vfx.shieldStart(1, 0, 0);
+        const sx = Math.sin(throwYaw) * 8, sz = Math.cos(throwYaw) * 8;
+        vfx.shieldAt(1, sx, sz);
+        // follow camera: 5.6 m behind the hero (at the origin), 2.6 m up
+        const eye = new Vector3(Math.sin(camYaw) * 5.6, 2.6, Math.cos(camYaw) * 5.6);
+        vfx.update((t += 0.05), hero, eye);
+        shield.updateWorldMatrix(true, false);
+        normal.set(0, 1, 0).transformDirection(shield.matrixWorld);
+        toEye.copy(eye).sub(shield.getWorldPosition(new Vector3())).normalize();
+        // |cos| of the angle between the disc's axis and the view ray: 1 = face-on, 0 = edge-on
+        expect(Math.abs(normal.dot(toEye)), `throw ${throwYaw} cam ${camYaw}`).toBeGreaterThan(0.75);
+        vfx.shieldEnd(1);
+      }
+    }
+    vfx.dispose();
+  });
 });

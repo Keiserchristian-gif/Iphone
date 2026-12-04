@@ -455,9 +455,9 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       const t = world.heroState.target !== null ? byId.get(world.heroState.target) : undefined;
       if (t && t.entity.alive && t.entity.kind !== 'hero') vfx.setTarget(t.pos.x, t.pos.z, RING_RADIUS[t.entity.kind]);
       else vfx.setTarget(0, 0, 0);
-      vfx.update(clock, heroActor.pos);
 
       aimCamera(frame?.cameraYawDelta ?? 0, dt);
+      vfx.update(clock, heroActor.pos, camera.position);
       grotto.update(clock, heroActor.pos);
 
       hudTime = simTime;
