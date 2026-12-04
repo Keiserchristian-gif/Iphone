@@ -18,7 +18,8 @@ import { createPostFx, type PostFx } from './render/postfx';
 import { prepareAssets } from './scenes/grottoWorld';
 import { createLookdev, environmentUrl, lookdevAssetUrls, type Lookdev } from './scenes/lookdev';
 import type { GameScene } from './scenes/scene';
-import { mountHud } from './ui/hud';
+import { mountHud, type Hud } from './ui/hud';
+import { mountSound } from './audio/sound';
 import { showFatal } from './ui/fatal';
 import { mountLoading, type LoadingScreen } from './ui/loading';
 import { isPortrait } from './ui/orientation';
@@ -231,7 +232,7 @@ async function start(loading: LoadingScreen): Promise<void> {
     game = createGameScene(renderer, prepared, {
       seed: flags.seed ?? Math.floor(Math.random() * 0x7fffffff),
       input: mountInput(),
-      hud: mountHud(overlayRoot(), { restart: () => game?.restart() }),
+      hud: withSound(mountHud(overlayRoot(), { restart: () => game?.restart() })),
       camera: flags.gamecam ?? 'follow',
       // `?simspeed=N` is a debug flag: without `?debug=1` it does nothing.
       maxSteps: flags.debug && flags.simspeed ? Math.ceil(0.1 * flags.simspeed * 30) + 2 : undefined,
@@ -324,4 +325,19 @@ if (new URLSearchParams(location.search).get('controls') === 'test') {
     if (err instanceof AssetLoadError) loading.error(err.file);
     else loading.failed(err instanceof Error ? err.name : 'Error');
   });
+}
+
+/** The HUD with sound: the sound follows the same per-frame world view and sim events. */
+function withSound(hud: Hud): Hud {
+  const sound = mountSound();
+  return {
+    update(world, events, project): void {
+      hud.update(world, events, project);
+      sound.update(world, events);
+    },
+    dispose(): void {
+      hud.dispose();
+      sound.dispose();
+    },
+  };
 }
