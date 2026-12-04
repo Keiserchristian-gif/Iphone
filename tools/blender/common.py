@@ -88,10 +88,16 @@ def export_glb(path: str, objects: list | None = None) -> None:
                               use_selection=objects is not None, export_apply=True)
 
 
-def bake_lightmap(objs: list, size: int = 512, samples: int = 16) -> bpy.types.Image:
-    """Bake combined lighting (Cycles, CPU) of objs into one image via their active UV map.
+def bake_lightmap(objs: list, size: int = 512, samples: int = 16, *,
+                  bake_type: str = "COMBINED", pass_filter: set | None = None,
+                  margin: int | None = None) -> bpy.types.Image:
+    """Bake lighting (Cycles, CPU) of objs into one float image via their active UV map.
 
     Objects need a non-overlapping UV layout (e.g. bpy.ops.uv.smart_project) beforehand.
+    Defaults bake the combined result. For a pure light map pass bake_type="DIFFUSE" and
+    pass_filter={"DIRECT", "INDIRECT"} (light without surface colour). margin is the island
+    bleed in pixels. Cycles does not denoise bakes (use_denoising is ignored), so filter the
+    result yourself if the sample count leaves grain.
     """
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -105,12 +111,20 @@ def bake_lightmap(objs: list, size: int = 512, samples: int = 16) -> bpy.types.I
         for slot in ob.material_slots:
             mat = slot.material
             mat.use_nodes = True
-            node = mat.node_tree.nodes.new("ShaderNodeTexImage")
-            node.image = img
-            mat.node_tree.nodes.active = node  # bake target
+            nodes = mat.node_tree.nodes
+            node = next((n for n in nodes if n.type == "TEX_IMAGE" and n.image == img), None)
+            if node is None:  # materials shared between objects get one target node
+                node = nodes.new("ShaderNodeTexImage")
+                node.image = img
+            nodes.active = node  # bake target
     bpy.ops.object.select_all(action="DESELECT")
     for ob in objs:
         ob.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.bake(type="COMBINED")
+    kwargs = {"type": bake_type}
+    if pass_filter is not None:
+        kwargs["pass_filter"] = pass_filter
+    if margin is not None:
+        kwargs["margin"] = margin
+    bpy.ops.object.bake(**kwargs)
     return img
