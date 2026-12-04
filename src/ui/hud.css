@@ -77,6 +77,25 @@
   color: #fff;
   text-shadow: 0 0 3px #000, 0 1px 2px #000;
 }
+/* Potions left, on the potion slot's upper right */
+.hud-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1.5px solid rgba(240, 162, 74, 0.9);
+  background: #0a0f1c;
+  color: #fff;
+  font: 700 12px/17px 'Inter', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+.hud-badge[data-empty] { border-color: rgba(159, 211, 255, 0.35); color: rgba(159, 211, 255, 0.5); }
 #controls .slot[data-gcd] { filter: grayscale(1) brightness(0.8); }
 #controls .slot[data-norage] { opacity: 0.45; }
 

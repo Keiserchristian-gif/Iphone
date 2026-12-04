@@ -90,6 +90,23 @@ test('cooldown shows 5 one second after a 6 s cooldown started; GCD greys and lo
   await expect(page.locator('[data-ability="potion"]')).not.toHaveAttribute('data-norage', '');
 });
 
+test('the potion slot shows how many potions are left', async ({ page }) => {
+  await open(page);
+  const badge = page.locator('[data-ability="potion"] .hud-badge');
+  await expect(badge).toHaveText('3');
+  await expect(badge).not.toHaveAttribute('data-empty', '');
+  // inside the viewport, on the slot's upper right
+  const [b, slot] = await Promise.all([badge.boundingBox(), page.locator('[data-ability="potion"]').boundingBox()]);
+  expect(b!.x + b!.width).toBeGreaterThan(slot!.x + slot!.width / 2);
+  expect(b!.y).toBeLessThan(slot!.y + slot!.height / 2);
+  expect(b!.y).toBeGreaterThanOrEqual(0);
+  await page.evaluate(() => window.__hudTest.setPotions(1));
+  await expect(badge).toHaveText('1');
+  await page.evaluate(() => window.__hudTest.setPotions(0));
+  await expect(badge).toHaveText('0');
+  await expect(badge).toHaveAttribute('data-empty', '');
+});
+
 test('floating numbers, death overlay and cleared banner', async ({ page }) => {
   await open(page);
   const { hero, enemy } = await page.evaluate(() => window.__hudTest.ids());

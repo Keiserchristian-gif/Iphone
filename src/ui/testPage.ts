@@ -15,6 +15,7 @@ export interface HudTestHooks {
   targetMaxHp(): number;
   startCooldown(id: AbilityId, seconds: number): void;
   startGcd(seconds: number): void;
+  setPotions(n: number): void;
   /** Updates the HUD with these events at the current fake time. */
   emit(events: SimEvent[]): void;
   /** Moves the fake clock on and updates the HUD without events. */
@@ -47,7 +48,7 @@ export function mountHudTestPage(body: HTMLElement): void {
     time: 100,
     hero,
     entities: new Map([[hero.id, hero], [enemy.id, enemy]]),
-    heroState: { rage: 40, gcdUntil: 0, cooldowns, target: null },
+    heroState: { rage: 40, gcdUntil: 0, cooldowns, target: null, potions: ABILITIES.potion.charges },
   };
   let restarts = 0;
   const hud = mountHud(stage, { restart: () => void restarts++ });
@@ -75,6 +76,7 @@ export function mountHudTestPage(body: HTMLElement): void {
     targetMaxHp: () => enemy.maxHp,
     startCooldown: (id, s) => { cooldowns[id] = world.time + s; refresh(); },
     startGcd: (s) => { world.heroState.gcdUntil = world.time + s; refresh(); },
+    setPotions: (n) => { world.heroState.potions = n; refresh(); },
     emit: (events) => refresh(events),
     advance: (s) => { world.time += s; refresh(); },
     killHero: () => { hero.hp = 0; hero.alive = false; refresh([{ type: 'heroDeath' }]); },
