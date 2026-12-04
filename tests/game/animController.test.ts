@@ -26,6 +26,10 @@ describe('animController', () => {
     expect(locomotionRate('crab', 2)).toBe(1);
     expect(locomotionRate('thug', 3.6)).toBeGreaterThan(1.5);
     expect(locomotionRate('hero', 4.5)).toBe(1); // the hero has a run clip
+    // ... made for 5.3 m/s: at her 7 m/s it plays a third faster, in Dämonengestalt (8.75 m/s) faster still
+    expect(locomotionRate('hero', 7)).toBeCloseTo(7 / 5.3, 6);
+    expect(locomotionRate('hero', 8.75)).toBeGreaterThan(locomotionRate('hero', 7));
+    expect(locomotionRate('hero', 19)).toBeLessThanOrEqual(1.8); // a dash is no sprint
   });
 
   it('a locomotion rate change keeps the clip time continuous (no pose snap when crossing RUN_SPEED)', () => {

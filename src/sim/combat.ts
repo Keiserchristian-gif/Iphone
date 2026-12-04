@@ -1,6 +1,7 @@
 import { ABILITIES, BASIC, HERO } from '../data/demonHunter';
 import { yawOf } from './angles';
 import { interruptEnemy, knockEnemy, stunEnemy } from './enemyAi';
+import { newHeroResources } from './fury';
 import type { Vec2 } from './navGrid';
 import { autoAim, enemiesNear, inArc, isLiveEnemy } from './targeting';
 import { TICK, type AbilityId, type Entity, type EntityId, type HeroState, type HitKind, type PendingHit, type Projectile } from './types';
@@ -36,6 +37,7 @@ export function newHeroState(): HeroState {
     lastCombatAt: -Infinity,
     regenPool: 0,
     push: { x: 0, z: 0 },
+    ...newHeroResources(),
   };
 }
 
@@ -46,6 +48,11 @@ export const dashMoving = (world: World) => world.heroState.dashUntil > 0 && wor
 export const isWhirling = (world: World) => before(world, world.heroState.whirlUntil);
 export const isCasting = (world: World) => before(world, world.heroState.castUntil);
 export const inDemonForm = (world: World) => before(world, world.heroState.demonUntil);
+/** Dämonengestalt's power spike as factors (1 outside the form): reach of Glevenhieb and Klingenwirbel, run
+ *  speed, and the time between two swings. */
+export const demonArea = (world: World) => (inDemonForm(world) ? 1 + ABILITIES.demon.areaBonus : 1);
+export const demonSpeed = (world: World) => (inDemonForm(world) ? 1 + ABILITIES.demon.speedBonus : 1);
+export const demonCadence = (world: World) => (inDemonForm(world) ? ABILITIES.demon.cadenceFactor : 1);
 
 /**
  * The one damage path. Hits on the hero are ignored while she is invulnerable (dash, leap, respawn, the
@@ -143,7 +150,7 @@ export function updateBasicAttack(world: World, attack: boolean, stickDir: Vec2 
   hs.lastSwingAt = now;
   // held through: swings keep the exact cadence on average (0.27 s falls between 30 Hz ticks)
   const onTime = hs.nextSwingAt > 0 && now - hs.nextSwingAt < TICK - TIME_EPS;
-  hs.nextSwingAt = (onTime ? hs.nextSwingAt : now) + BASIC.cadence;
+  hs.nextSwingAt = (onTime ? hs.nextSwingAt : now) + BASIC.cadence * demonCadence(world);
   world.pendingHits.push({ at: now + BASIC.impact, kind: 'basic', yaw, dir: facing(yaw), target: t?.id ?? null });
   h.anim = { clip: BASIC.clips[combo], startedAt: now };
   world.events.push({ type: 'swing', combo, yaw, target: t?.id ?? null });
@@ -156,8 +163,9 @@ function resolveHit(world: World, p: PendingHit): void {
     case 'basic': {
       const base = rollBasic(world);
       let count = 0;
-      for (const e of enemiesNear(world, h.pos, BASIC.reach)) {
-        if (!inArc(h.pos, p.yaw, e, BASIC.reach, BASIC.arc)) continue;
+      const reach = BASIC.reach * demonArea(world);
+      for (const e of enemiesNear(world, h.pos, reach)) {
+        if (!inArc(h.pos, p.yaw, e, reach, BASIC.arc)) continue;
         hitEnemy(world, e, base, { kind: 'basic', knockback: BASIC.knockback });
         count++;
       }
@@ -253,7 +261,7 @@ export function updateHeroEffects(world: World): void {
   const w = ABILITIES.whirl;
   while (isWhirling(world) && hs.whirlHits < w.hits.length && !before(world, hs.whirlStartedAt + w.hits[hs.whirlHits])) {
     hs.whirlHits++;
-    for (const e of enemiesNear(world, h.pos, w.radius)) hitEnemy(world, e, rollBasic(world) * w.damageFactor, { kind: 'whirl', knockback: w.knockback });
+    for (const e of enemiesNear(world, h.pos, w.radius * demonArea(world))) hitEnemy(world, e, rollBasic(world) * w.damageFactor, { kind: 'whirl', knockback: w.knockback });
   }
   const d = ABILITIES.demon;
   if (inDemonForm(world) && !before(world, hs.auraAt)) {

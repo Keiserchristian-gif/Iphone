@@ -15,6 +15,7 @@ import { wrapPi } from '../sim/angles';
 import { NavGrid, type NavJson } from '../sim/navGrid';
 import { Stepper } from '../sim/stepper';
 import { TICK, type Command, type Entity, type EntityId, type HitKind, type SimEvent } from '../sim/types';
+import { demonArea } from '../sim/combat';
 import { World } from '../sim/world';
 import type { Hud, HudBoss, HudWorld } from '../ui/hud';
 import type { Enemy } from '../sim/enemyAi';
@@ -53,13 +54,22 @@ const GLAIVE_BONE = 'glaiveR';
 const HIT_HEIGHT: Record<Entity['kind'], number> = { hero: 1.1, crab: 0.55, thug: 1.15, boss: 1.4 };
 
 // ---------------------------------------------------------------- hit feedback (presentation only)
-/** Hit-stop (s of frozen game time) when the hero's blow lands, by kind; a crit freezes CRIT_STOP. */
-const HIT_STOP: Record<HitKind, number> = { basic: 0.03, dash: 0.04, whirl: 0.012, glaive: 0.02, slam: 0.075, aura: 0, enemy: 0.03 };
-const CRIT_STOP = 0.075;
-/** Camera shake per hit, by kind; a crit adds CRIT_SHAKE and a zoom punch. */
-const HIT_SHAKE: Record<HitKind, number> = { basic: 0.13, dash: 0.18, whirl: 0.08, glaive: 0.1, slam: 0.55, aura: 0.02, enemy: 0.38 };
-const CRIT_SHAKE = 0.16;
+/** Hit-stop (s of frozen game time) when the hero's blow lands, by kind; a crit freezes at least CRIT_STOP. */
+const HIT_STOP: Record<HitKind, number> = { basic: 0.022, dash: 0.04, whirl: 0.012, glaive: 0.045, slam: 0.11, aura: 0, enemy: 0.03 };
+const CRIT_STOP = 0.06;
+/** She hits a pack several times a second and every fifth hit is a crit: a new freeze starts only this long
+ *  (s) after the last began, so the fight keeps its pace. A freeze of BIG_STOP or more (the slam) always lands. */
+const HIT_STOP_GAP = 0.3;
+const BIG_STOP = 0.1;
+/** Camera shake per hit, by kind; a crit adds CRIT_SHAKE and a zoom punch. One frame's hits shake once: as the
+ *  strongest of them, plus MULTI_SHAKE for each further enemy hit (at most MULTI_SHAKE_MAX). */
+const HIT_SHAKE: Record<HitKind, number> = { basic: 0.13, dash: 0.2, whirl: 0.08, glaive: 0.2, slam: 0.8, aura: 0.02, enemy: 0.38 };
+const CRIT_SHAKE = 0.2;
 const CRIT_PUNCH = 0.7;
+const MULTI_SHAKE = 0.03;
+const MULTI_SHAKE_MAX = 0.15;
+/** The Zorngleve's hits zoom in a little, also without a crit. */
+const GLAIVE_PUNCH = 0.4;
 /** The slash arc appears this long before the blow lands (s). */
 const SLASH_LEAD = 0.06;
 /** A telegraph cone flashes this long after the blow (s). */
@@ -290,8 +300,12 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   /** The last blow of each enemy that wound up and its telegraph, so it can flash when the blow lands. */
   interface Blow { at: number; x: number; z: number; yaw: number; reach: number; arc: number; width: number; line: boolean }
   const lastBlow = new Map<EntityId, Blow>();
-  /** Game seconds left to freeze (hit-stop). */
+  /** Game seconds left to freeze (hit-stop), and the frame time since the last freeze began. */
   let hitStop = 0;
+  let sinceStop = 1e3;
+  /** The strongest shake among this frame's hits and how many there were. */
+  let frameShake = 0;
+  let frameHits = 0;
 
   // ---- camera
   const camera = new PerspectiveCamera(CAMERA_FOV, 2, 0.1, 80);
@@ -376,18 +390,21 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
         const y = floor.heightAt(t.pos.x, t.pos.z) + HIT_HEIGHT[t.kind];
         vfx.sparks(t.pos.x, y, t.pos.z, t.pos.x - fromX, t.pos.z - fromZ, t === hero ? 'taken' : ev.crit ? 'crit' : 'hit');
         info.feedback.sparks++;
-        const stop = ev.crit ? CRIT_STOP : HIT_STOP[ev.kind];
-        if (stop > hitStop) {
+        const stop = ev.crit ? Math.max(CRIT_STOP, HIT_STOP[ev.kind]) : HIT_STOP[ev.kind];
+        if (stop > hitStop && (stop >= BIG_STOP || sinceStop >= HIT_STOP_GAP)) {
           hitStop = stop;
+          sinceStop = 0;
           info.feedback.hitStops++;
         }
-        shakeCamera(cam, HIT_SHAKE[ev.kind] + (ev.crit ? CRIT_SHAKE : 0));
+        frameShake = Math.max(frameShake, HIT_SHAKE[ev.kind] + (ev.crit ? CRIT_SHAKE : 0));
+        frameHits++;
         if (ev.crit) punchCamera(cam, CRIT_PUNCH);
+        else if (ev.kind === 'glaive') punchCamera(cam, GLAIVE_PUNCH);
         return;
       }
       case 'swing': {
         const h = world.hero;
-        const reach = BASIC.reach + (ev.combo === 2 ? 0.15 : 0);
+        const reach = BASIC.reach * demonArea(world) + (ev.combo === 2 ? 0.15 : 0);
         vfx.slash(h.pos.x, h.pos.z, ev.yaw, reach, BASIC.arc, ev.combo, Math.max(0, BASIC.impact - SLASH_LEAD));
         info.feedback.slashes++;
         return;
@@ -447,6 +464,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
     slamAt = null;
     hitStop = 0;
     rushSeen = false;
+    frameShake = frameHits = 0;
     lastBlow.clear();
     for (const [id, prev] of projectilePrev) {
       vfx.glaiveEnd(id);
@@ -533,7 +551,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
     const alive = world.hero.alive;
     const fade = (from: number, until: number, fadeIn: number, fadeOut: number): number =>
       simTime < from || simTime >= until ? 0 : Math.min(1, (simTime - from) / fadeIn, (until - simTime) / fadeOut);
-    vfx.whirl(alive ? fade(hs.whirlStartedAt, hs.whirlUntil, 0.08, 0.15) : 0);
+    vfx.whirl(alive ? fade(hs.whirlStartedAt, hs.whirlUntil, 0.08, 0.15) : 0, demonArea(world));
     vfx.aura(alive ? fade(hs.demonUntil - ABILITIES.demon.duration, hs.demonUntil, 0.3, 0.6) : 0);
     if (!alive || simTime > hs.dashUntil) vfx.dashEnd();
     if (slamAt !== null && simTime >= slamAt) {
@@ -635,6 +653,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       // Hit-stop: the game (sim, animation, effects) stands still for a few hundredths; the camera shake goes on.
       const freeze = Math.min(dt, hitStop);
       hitStop -= freeze;
+      sinceStop += dt;
       const play = dt - freeze;
       clock += play;
 
@@ -662,6 +681,10 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
           }
         },
       );
+      if (frameHits > 0) {
+        shakeCamera(cam, frameShake + Math.min(MULTI_SHAKE_MAX, MULTI_SHAKE * (frameHits - 1)));
+        frameShake = frameHits = 0;
+      }
       // Render time on the sim clock: between the last two ticks.
       const simTime = world.time - (1 - alpha) * TICK;
 

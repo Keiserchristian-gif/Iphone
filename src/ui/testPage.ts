@@ -16,6 +16,8 @@ export interface HudTestHooks {
   /** Dämonengestalt for this many seconds from now (0 ends it). */
   setDemon(seconds: number): void;
   setPotions(n: number): void;
+  setFury(fury: number): void;
+  setDashCharges(n: number): void;
   /** Updates the HUD with these events at the current fake time. */
   emit(events: SimEvent[]): void;
   /** Moves the fake clock on and updates the HUD without events. */
@@ -48,7 +50,7 @@ export function mountHudTestPage(body: HTMLElement): void {
     time: 100,
     hero,
     entities: new Map([[hero.id, hero], [enemy.id, enemy]]),
-    heroState: { cooldowns, potions: ABILITIES.potion.charges, demonUntil: 0 },
+    heroState: { cooldowns, potions: ABILITIES.potion.charges, demonUntil: 0, fury: 0, dashCharges: ABILITIES.dash.charges },
   };
   let restarts = 0;
   const hud = mountHud(stage, { restart: () => void restarts++ });
@@ -73,6 +75,8 @@ export function mountHudTestPage(body: HTMLElement): void {
     startCooldown: (id, s) => { cooldowns[id] = world.time + s; refresh(); },
     setDemon: (s) => { world.heroState.demonUntil = world.time + s; refresh(); },
     setPotions: (n) => { world.heroState.potions = n; refresh(); },
+    setFury: (fury) => { world.heroState.fury = fury; refresh(); },
+    setDashCharges: (n) => { world.heroState.dashCharges = n; refresh(); },
     emit: (events) => refresh(events),
     advance: (s) => { world.time += s; refresh(); },
     killHero: () => { hero.hp = 0; hero.alive = false; refresh([{ type: 'heroDeath' }]); },

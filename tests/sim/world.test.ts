@@ -8,33 +8,33 @@ const cmd = (x: number, z: number, cameraYaw = 0): Command => ({ move: { x, z },
 const mk = () => new World(testGrid(), 1, { pos: { x: -6, z: 6 }, yaw: 0 });
 
 describe('hero movement', () => {
-  it('full stick up, cameraYaw 0 moves 5.3 m towards -z in 30 ticks', () => {
+  it('full stick up, cameraYaw 0 moves 7 m towards -z in 30 ticks', () => {
     const w = mk();
     for (let i = 0; i < 30; i++) w.step(cmd(0, 1));
-    expect(w.hero.pos.z).toBeCloseTo(6 - 5.3, 1);
+    expect(w.hero.pos.z).toBeCloseTo(6 - 7, 1);
     expect(Math.abs(w.hero.pos.x + 6)).toBeLessThan(0.05);
   });
   it('cameraYaw pi/2 moves towards -x', () => {
     const w = new World(testGrid(), 1, { pos: { x: -2, z: 6 }, yaw: 0 });
     for (let i = 0; i < 30; i++) w.step(cmd(0, 1, Math.PI / 2));
-    expect(w.hero.pos.x).toBeCloseTo(-2 - 5.3, 1);
+    expect(w.hero.pos.x).toBeCloseTo(-2 - 7, 1);
     expect(Math.abs(w.hero.pos.z - 6)).toBeLessThan(0.05);
   });
   it('a non-finite cameraYaw counts as 0 (moving, dashing and ability presses keep the hero finite)', () => {
     for (const bad of [NaN, Infinity, -Infinity]) {
       const w = mk();
       for (let i = 0; i < 30; i++) w.step(cmd(0, 1, bad));
-      expect(w.hero.pos.z).toBeCloseTo(6 - 5.3, 1);
+      expect(w.hero.pos.z).toBeCloseTo(6 - 7, 1);
       expect(Math.abs(w.hero.pos.x + 6)).toBeLessThan(0.05);
       w.step({ ...cmd(0, 1, bad), ability: 'dash' });
       for (let i = 0; i < 20; i++) w.step(cmd(0, 1, bad));
       expect(Number.isFinite(w.hero.pos.x) && Number.isFinite(w.hero.pos.z) && Number.isFinite(w.hero.yaw)).toBe(true);
     }
   });
-  it('half stick moves 2.65 m', () => {
+  it('half stick moves 3.5 m', () => {
     const w = mk();
     for (let i = 0; i < 30; i++) w.step(cmd(0, 0.5));
-    expect(w.hero.pos.z).toBeCloseTo(6 - 2.65, 1);
+    expect(w.hero.pos.z).toBeCloseTo(6 - 3.5, 1);
   });
   it('records prev state and clears events each step', () => {
     const w = mk();

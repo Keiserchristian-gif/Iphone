@@ -16,32 +16,76 @@ async function open(page: Page): Promise<void> {
 
 test('health bar width matches hp / maxHp', async ({ page }) => {
   await open(page);
-  for (const hp of [240, 180, 60, 1]) {
+  for (const hp of [420, 315, 105, 1]) {
     await page.evaluate((v) => window.__hudTest.setHp(v), hp);
     const [track, fill] = await Promise.all([
       page.locator('.hud-hero .hud-hp .hud-track').boundingBox(),
       page.locator('.hud-hero .hud-hp .hud-fill').boundingBox(),
     ]);
-    expect(Math.abs(fill!.width - (track!.width * hp) / 240)).toBeLessThanOrEqual(1);
+    expect(Math.abs(fill!.width - (track!.width * hp) / 420)).toBeLessThanOrEqual(1);
   }
   await page.evaluate(() => window.__hudTest.setHp(60));
-  await expect(page.locator('.hud-hero .hud-hp .hud-num')).toHaveText('60 / 240');
+  await expect(page.locator('.hud-hero .hud-hp .hud-num')).toHaveText('60 / 420');
   await expect(page.locator('.hud-hero .hud-name')).toHaveText('Dämonenjägerin');
-  // no resource bar, no target frame: only health (and the demon form's timer while it lasts)
-  await expect(page.locator('.hud-hero .hud-bar:visible')).toHaveCount(1);
-  await expect(page.locator('.hud-target, .hud-rage')).toHaveCount(0);
+  // health and Zorn (and the demon form's timer while it lasts); no target frame
+  await expect(page.locator('.hud-hero .hud-bar:visible')).toHaveCount(2);
+  await expect(page.locator('.hud-target')).toHaveCount(0);
+});
+
+test('the Zorn bar sits under the health, fills with her Zorn and lights the Zorngleve button at 40', async ({ page }) => {
+  await open(page);
+  const bar = page.locator('.hud-hero .hud-fury');
+  const slot = page.locator('[data-ability="glaive"]');
+  await expect(bar).toBeVisible();
+  await expect(bar.locator('.hud-num')).toHaveText('Zorn 0');
+  await expect(bar).not.toHaveAttribute('data-ready', /.*/);
+  await expect(slot).toHaveAttribute('data-starved', '');
+  await expect(slot).toHaveAttribute('aria-label', 'Zorngleve');
+  const [hp, fury] = await Promise.all([page.locator('.hud-hero .hud-hp').boundingBox(), bar.boundingBox()]);
+  expect(fury!.y).toBeGreaterThanOrEqual(hp!.y + hp!.height - 0.5);
+  expect(Math.abs(fury!.width - hp!.width)).toBeLessThanOrEqual(1);
+  for (const v of [39, 40, 75, 100]) {
+    await page.evaluate((v) => window.__hudTest.setFury(v), v);
+    await expect(bar.locator('.hud-num')).toHaveText(`Zorn ${v}`);
+    // the fill eases to its width (0.12 s)
+    await expect.poll(async () => {
+      const [track, fill] = await Promise.all([bar.locator('.hud-track').boundingBox(), bar.locator('.hud-fill').boundingBox()]);
+      return Math.abs(fill!.width - (track!.width * v) / 100);
+    }).toBeLessThanOrEqual(1);
+    if (v >= 40) {
+      await expect(bar).toHaveAttribute('data-ready', '');
+      await expect(slot).not.toHaveAttribute('data-starved', /.*/);
+    } else {
+      await expect(slot).toHaveAttribute('data-starved', '');
+    }
+  }
+  // the mark of one throw's cost stands at 40 % of the track
+  const [track, mark] = await Promise.all([bar.locator('.hud-track').boundingBox(), bar.locator('.hud-fury-mark').boundingBox()]);
+  expect(Math.abs(mark!.x + mark!.width / 2 - (track!.x + track!.width * 0.4))).toBeLessThanOrEqual(1.5);
+});
+
+test('the dash button shows the Schattensprung charges left', async ({ page }) => {
+  await open(page);
+  const badge = page.locator('[data-ability="dash"] .hud-badge');
+  await expect(badge).toHaveText('2');
+  await page.evaluate(() => window.__hudTest.setDashCharges(1));
+  await expect(badge).toHaveText('1');
+  await expect(badge).not.toHaveAttribute('data-empty', /.*/);
+  await page.evaluate(() => window.__hudTest.setDashCharges(0));
+  await expect(badge).toHaveText('0');
+  await expect(badge).toHaveAttribute('data-empty', '');
 });
 
 test('Dämonengestalt shows a draining timer bar under the health', async ({ page }) => {
   await open(page);
   await expect(page.locator('.hud-demon')).toBeHidden();
-  await page.evaluate(() => window.__hudTest.setDemon(10));
+  await page.evaluate(() => window.__hudTest.setDemon(12));
   await expect(page.locator('.hud-demon')).toBeVisible();
   await expect(page.locator('.hud-hero')).toHaveAttribute('data-demon', '');
-  await page.evaluate(() => window.__hudTest.advance(5));
+  await page.evaluate(() => window.__hudTest.advance(6));
   const [track, fill] = await Promise.all([page.locator('.hud-demon .hud-track').boundingBox(), page.locator('.hud-demon .hud-fill').boundingBox()]);
   expect(Math.abs(fill!.width - track!.width / 2)).toBeLessThanOrEqual(1);
-  await page.evaluate(() => window.__hudTest.advance(5.1));
+  await page.evaluate(() => window.__hudTest.advance(6.1));
   await expect(page.locator('.hud-demon')).toBeHidden();
 });
 
@@ -86,8 +130,8 @@ test('a hint appears once even when emitted on three ticks in a row, and goes af
 
 test('cooldown shows 5 one second after a 6 s cooldown started, with a sweep', async ({ page }) => {
   await open(page);
-  const slot = page.locator('[data-ability="glaive"]');
-  await page.evaluate(() => window.__hudTest.startCooldown('glaive', 6));
+  const slot = page.locator('[data-ability="whirl"]');
+  await page.evaluate(() => window.__hudTest.startCooldown('whirl', 6));
   await expect(slot.locator('.hud-cd-text')).toHaveText('6');
   await page.evaluate(() => window.__hudTest.advance(1));
   await expect(slot.locator('.hud-cd-text')).toHaveText('5');
@@ -97,10 +141,11 @@ test('cooldown shows 5 one second after a 6 s cooldown started, with a sweep', a
   await page.evaluate(() => window.__hudTest.advance(1));
   await expect(slot).not.toHaveAttribute('data-cooldown', /.*/);
   // every other button stays ready; the attack button has no cooldown at all
-  for (const id of ['dash', 'whirl', 'demon', 'potion']) await expect(page.locator(`[data-ability="${id}"]`)).not.toHaveAttribute('data-cooldown', /.*/);
+  for (const id of ['dash', 'glaive', 'demon', 'potion']) await expect(page.locator(`[data-ability="${id}"]`)).not.toHaveAttribute('data-cooldown', /.*/);
   await expect(page.locator('[data-ability="attack"] .hud-cd')).toHaveCount(0);
-  await page.evaluate(() => window.__hudTest.startCooldown('dash', 4));
-  await page.evaluate(() => window.__hudTest.advance(1));
+  // out of charges: the sweep shows the 3 s until the next one
+  await page.evaluate(() => window.__hudTest.startCooldown('dash', 3));
+  await page.evaluate(() => window.__hudTest.advance(0.75));
   const left = await page.locator('[data-ability="dash"] .hud-cd').evaluate((e) => getComputedStyle(e).getPropertyValue('--left').trim());
   expect(parseFloat(left)).toBeCloseTo(75, 0);
 });

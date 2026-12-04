@@ -41,6 +41,8 @@ async function fire(page: Page, ability: AbilityId): Promise<void> {
   await page.evaluate((ability) => {
     const w = window.__gameDebug!.game.world;
     w.heroState.cooldowns[ability] = 0;
+    w.heroState.fury = 100;
+    w.heroState.dashCharges = 2;
     window.__fx.queue.push(ability);
   }, ability);
   await page.waitForFunction(
@@ -101,7 +103,7 @@ test('the game runs on WebGPU and every effect renders without an error', async 
   await frames(page, 6);
   await fire(page, 'whirl'); // Klingenwirbel: whirling blades
   await frames(page, 20);
-  await fire(page, 'glaive'); // Gleve werfen: spinning glaive and trail
+  await fire(page, 'glaive'); // Zorngleve: spinning glaive and trail
   await page.waitForFunction(() => window.__fx.seen.includes('projectile'), null, { timeout: 60_000, polling: 100 });
   await frames(page, 6);
   await fire(page, 'dash'); // Schattensprung: ghosts

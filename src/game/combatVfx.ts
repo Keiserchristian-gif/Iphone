@@ -59,14 +59,14 @@ const GLAIVE_SPIN = 26;
 const GLAIVE_TRAIL = 14;
 const GLAIVE_TRAIL_LENGTH = 2.2;
 /** Klingenwirbel: blades whirl at this radius band (m) around the hero. */
-const WHIRL_RADIUS = 2.6;
+const WHIRL_RADIUS = 2.75;
 /** Schattensprung: afterimages along the path, fading over DASH_FADE after the dash. */
 const DASH_GHOSTS = 18;
 const DASH_FADE = 0.35;
 /** Dämonengestalt: flames round the hero, a glow on the floor; the slam's ring reaches SLAM_RADIUS. */
 const AURA_FLAMES = 26;
-const AURA_GLOW_RADIUS = 2.8;
-const SLAM_RADIUS = 4.1;
+const AURA_GLOW_RADIUS = 3.6;
+const SLAM_RADIUS = 5.2;
 const SLAM_SECONDS = 0.55;
 /** The boss's Panzerstampfer: the same shockwave in the abyss's cyan, a little longer. */
 const QUAKE_SECONDS = 0.7;
@@ -265,8 +265,8 @@ export interface CombatVfx {
   glaiveStart(id: number, x: number, z: number): void;
   glaiveAt(id: number, x: number, z: number): void;
   glaiveEnd(id: number): void;
-  /** Klingenwirbel round the hero this frame: strength 0 hides it. */
-  whirl(strength: number): void;
+  /** Klingenwirbel round the hero this frame: strength 0 hides it; `scale` widens it (Dämonengestalt). */
+  whirl(strength: number, scale?: number): void;
   /** Schattensprung from (x, z); the ghosts trail the hero until `dashEnd`. */
   dashStart(x: number, z: number): void;
   dashEnd(): void;
@@ -732,8 +732,9 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
     glaiveEnd(id) {
       if (id === glaiveId) glaiveId = null;
     },
-    whirl(strength) {
+    whirl(strength, scale = 1) {
       whirlStrength = strength;
+      whirlMesh.scale.setScalar(WHIRL_RADIUS * scale);
     },
     dashStart(x, z) {
       dashing = true;

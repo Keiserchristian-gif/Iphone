@@ -1,6 +1,6 @@
 import './hud.css';
 import { BOSS_HINTS } from '../data/boss';
-import { ABILITIES, HERO, RESPAWN_DELAY } from '../data/demonHunter';
+import { ABILITIES, FURY, HERO, RESPAWN_DELAY } from '../data/demonHunter';
 import type { Vec2 } from '../sim/navGrid';
 import type { AbilityId, Entity, EntityId, HeroState, SimEvent } from '../sim/types';
 import { FloatingTextPool, FloatingTextView, type Project } from './floatingText';
@@ -20,7 +20,7 @@ export interface HudWorld {
   time: number;
   hero: Pick<Entity, 'id' | 'hp' | 'maxHp' | 'alive'>;
   entities: ReadonlyMap<EntityId, Pick<Entity, 'id' | 'kind' | 'pos' | 'hp' | 'maxHp' | 'alive'>>;
-  heroState: Pick<HeroState, 'cooldowns' | 'potions' | 'demonUntil'>;
+  heroState: Pick<HeroState, 'cooldowns' | 'potions' | 'demonUntil' | 'fury' | 'dashCharges'>;
   /** The boss of the encounter, if there is one: its bar shows at the top while it is engaged. */
   boss?: HudBoss | null;
 }
@@ -117,9 +117,15 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
   // Top left: hero.
   const heroFrame = el('div', 'hud-hero');
   const heroHp = makeBar('hud-hp', true);
+  // Zorn: fills as she fights; the mark shows what one Zorngleve costs.
+  const furyBar = makeBar('hud-fury', true);
+  furyBar.root.setAttribute('aria-label', FURY.name);
+  const furyMark = el('span', 'hud-fury-mark');
+  furyMark.style.left = `${((ABILITIES.glaive.cost / FURY.max) * 100).toFixed(1)}%`;
+  furyBar.fill.parentElement!.append(furyMark);
   const demonBar = makeBar('hud-demon', false);
   demonBar.root.hidden = true;
-  heroFrame.append(el('div', 'hud-name', HERO.name), heroHp.root, demonBar.root);
+  heroFrame.append(el('div', 'hud-name', HERO.name), heroHp.root, furyBar.root, demonBar.root);
 
   // Small health bars over hurt enemies.
   const barBox = el('div', 'hud-enemy-bars');
@@ -186,8 +192,9 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
   const view = new FloatingTextView(floats);
   const pool = new FloatingTextPool();
   let slots = new Map<AbilityId, SlotView>();
-  /** Potions left, a small badge on the potion button. */
+  /** Potions left, a small badge on the potion button; Schattensprung charges left, one on the dash button. */
   let potionBadge: HTMLElement | null = null;
+  let dashBadge: HTMLElement | null = null;
   let deathAt: number | null = null;
   let hurtAt = -1e3;
   /** Enemies whose bar shows (hurt at least once), with their death time (Infinity while alive). */
@@ -213,6 +220,9 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
       if (id === 'potion') {
         potionBadge = el('span', 'hud-badge');
         slot.append(potionBadge);
+      } else if (id === 'dash') {
+        dashBadge = el('span', 'hud-badge hud-charges');
+        slot.append(dashBadge);
       }
     }
   }
@@ -297,6 +307,11 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
       const h = world.hero;
       setBar(heroHp, h.hp / h.maxHp);
       setText(heroHp.num, `${Math.ceil(h.hp)} / ${h.maxHp}`);
+      const fury = Math.min(FURY.max, Math.max(0, world.heroState.fury));
+      setBar(furyBar, fury / FURY.max);
+      setText(furyBar.num, `${FURY.name} ${Math.floor(fury + 1e-6)}`);
+      const canThrow = fury >= ABILITIES.glaive.cost - 1e-6;
+      setFlag(furyBar.root, 'ready', canThrow);
       const demonLeft = world.heroState.demonUntil - now;
       const demon = demonLeft > 0;
       if (demonBar.root.hidden === demon) demonBar.root.hidden = !demon;
@@ -320,6 +335,14 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
         const showNum = cooling && rem >= 1 - 1e-6;
         if (v.text.hidden === showNum) v.text.hidden = !showNum;
         if (showNum) setText(v.text, String(Math.ceil(rem - 1e-6)));
+      }
+      // The Zorngleve's button is dim until there is Zorn for a throw.
+      const glaive = slots.get('glaive');
+      if (glaive) setFlag(glaive.slot, 'starved', !canThrow);
+      if (dashBadge) {
+        const n = world.heroState.dashCharges;
+        setText(dashBadge, String(n));
+        setFlag(dashBadge, 'empty', n <= 0);
       }
       if (potionBadge) {
         const n = world.heroState.potions;
@@ -386,7 +409,12 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
       for (const v of slots.values()) v.sweep.remove();
       potionBadge?.remove();
       potionBadge = null;
-      for (const v of slots.values()) delete v.slot.dataset.cooldown;
+      dashBadge?.remove();
+      dashBadge = null;
+      for (const v of slots.values()) {
+        delete v.slot.dataset.cooldown;
+        delete v.slot.dataset.starved;
+      }
       slots = new Map();
       hud.remove();
     },

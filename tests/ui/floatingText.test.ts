@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { HudWorld } from '../../src/ui/hud';
 import type { World } from '../../src/sim/world';
-import { FLOAT_LIFE, FLOAT_LINE, FLOAT_MAX, FloatingTextPool, floatWidth, floatingOffset, type Project } from '../../src/ui/floatingText';
+import { CRIT_POP, CRIT_POP_SECONDS, floatScale, FLOAT_LIFE, FLOAT_LINE, FLOAT_MAX, FloatingTextPool, floatWidth, floatingOffset, type Project } from '../../src/ui/floatingText';
 
 const at = { x: 1, y: 2, z: 3 };
+
+describe('floatScale', () => {
+  it('a crit pops in at 1.7x and has settled after 0.16 s; other numbers keep their size', () => {
+    expect(floatScale('crit', 0)).toBeCloseTo(CRIT_POP, 6);
+    expect(floatScale('crit', CRIT_POP_SECONDS / 2)).toBeGreaterThan(1);
+    expect(floatScale('crit', CRIT_POP_SECONDS / 2)).toBeLessThan(CRIT_POP);
+    expect(floatScale('crit', CRIT_POP_SECONDS)).toBe(1);
+    expect(floatScale('crit', 0.5)).toBe(1);
+    for (const kind of ['dealt', 'minor', 'taken', 'heal'] as const) expect(floatScale(kind, 0)).toBe(1);
+  });
+});
 
 describe('FloatingTextPool', () => {
   it('never holds more than 24 entries after 100 spawns', () => {

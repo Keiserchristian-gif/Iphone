@@ -5,7 +5,7 @@
  *
  * It plays the Dämonenjägerin the way the action combat is meant to be played: groups one at a time, attack
  * held in melee, out of every red telegraph cone before it fires (Schattensprung when ready, else a sidestep),
- * Klingenwirbel among two or more, Gleve werfen on the way in, Dämonengestalt in a crowd or when hurt, a
+ * Klingenwirbel among two or more, the Zorngleve whenever there is Zorn for it, Dämonengestalt in a crowd or when hurt, a
  * potion below 45 % HP, and a breather between groups. Results land in `window.__bot`.
  */
 import type { AbilityId, Command } from '../../../src/sim/types';
@@ -149,7 +149,8 @@ export function botBrain(w: World, mem: BotMemory): Command {
     if (hs.potions > 0 && ready('potion') && hpFrac < 0.45) cmd.ability = 'potion';
     else if (ready('demon') && (within(3.5) >= 3 || (hpFrac < 0.5 && within(3.5) >= 1))) cmd.ability = 'demon';
     else if (ready('whirl') && within(2.8) >= 2) cmd.ability = 'whirl';
-    else if (ready('glaive') && d > 3.5 && d < 9) cmd.ability = 'glaive';
+    // 40 = ABILITIES.glaive.cost (the brain is sent into the page as source: no imports)
+    else if (ready('glaive') && hs.fury >= 40 && d < 9) cmd.ability = 'glaive';
     // close in to swing range, attack held all the while
     const stand = 1.2 + near.def.bodyRadius;
     if (d > stand) steer(near.entity.pos.x - hero.pos.x, near.entity.pos.z - hero.pos.z);
