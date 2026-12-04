@@ -5,23 +5,23 @@ Iphone
 
 **Echo der Tiefe** läuft im Browser (iPhone Safari im Querformat, auch am Desktop): <https://echo-der-tiefe.vercel.app>
 
-Du bist der Wächter und stellst dich am Grottenzugang zwei Krabbengruppen und einer Schlägerbande. Ist der letzte Gegner gefallen, erscheint „Der Strand ist gesäubert“. Stirbst du, stehst du nach 3 Sekunden am Startpunkt wieder auf und die Gegner sind zurückgesetzt.
+Du bist die Dämonenjägerin mit zwei neongrünen Gleven und stellst dich am Grottenzugang zwei Krabbengruppen und einer Schlägerbande. Ist der letzte Gegner gefallen, erscheint „Der Strand ist gesäubert“. Stirbst du, stehst du nach 3 Sekunden am Startpunkt wieder auf und die Gegner sind zurückgesetzt.
 
 ### Steuerung
 
-| | Touch (iPhone) | Tastatur / Maus |
-|---|---|---|
-| Laufen | linke Bildschirmhälfte: Daumen setzen und ziehen (schwebender Joystick) | `W` `A` `S` `D` |
-| Kamera drehen | in der rechten Hälfte wischen | `Q` / `E` oder rechte Maustaste ziehen |
-| Ziel wählen | Gegner antippen (Tippen ins Leere hebt das Ziel auf) | Linksklick |
-| Schildschlag | Knopf rechts unten | `1` |
-| Donnerhieb | Knopf rechts unten | `2` |
-| Schildwurf | Knopf rechts unten | `3` |
-| Schildwall | Knopf rechts unten | `4` |
-| Ausweichrolle | Knopf rechts unten | Leertaste |
-| Heiltrank | Knopf rechts unten | `R` |
+Action-Kampf wie in Runenmark: feste Kamera schräg von oben, kein Zielen per Antippen – Angriffe richten sich automatisch auf den nächsten Gegner vor dir.
 
-Der Wächter greift automatisch an, sobald ein Ziel in Reichweite ist. Wut entsteht durch Treffer und erlittenen Schaden und zerfällt außerhalb des Kampfes; die Fähigkeiten kosten Wut (Schildwall, Rolle und Trank nicht). Es gibt drei Heiltränke pro Durchgang.
+| | Touch (iPhone) | Tastatur |
+|---|---|---|
+| Laufen | linke Bildschirmhälfte: Daumen setzen und ziehen (schwebender Joystick) | `W` `A` `S` `D` / Pfeiltasten |
+| Glevenhieb (Grundangriff, gedrückt halten) | großer Knopf rechts unten oder irgendwo in die freie rechte Hälfte halten | Leertaste oder `J` halten |
+| Schattensprung (Ausweichen) | Knopf rechts unten | `Shift` oder `K` |
+| Klingenwirbel | Knopf rechts unten | `1` |
+| Gleve werfen | Knopf rechts unten | `2` |
+| Dämonengestalt | Knopf rechts unten | `3` |
+| Heiltrank | Knopf rechts unten (Zahl = Tränke übrig) | `Q` |
+
+Gegner holen vor jedem Schlag 0,66 s aus; ein roter Kegel am Boden zeigt, wohin – raus aus dem Kegel oder mit dem Schattensprung hindurch (währenddessen unverwundbar). Es gibt keine Ressource: nur Abklingzeiten. Drei Heiltränke pro Durchgang; außerhalb des Kampfes heilst du langsam.
 
 ### URL-Parameter
 
@@ -32,7 +32,7 @@ Der Wächter greift automatisch an, sobald ein Ziel in Reichweite ist. Wut entst
 | `?scale=1` | schaltet die dynamische Auflösung aus (Renderskalierung bleibt 1) |
 | `?bench=1` | Look-Dev-Benchmark-Szene statt des Spiels |
 | `?shot=N` | eingefrorene Look-Dev-Aufnahme N (1–4) |
-| `?debug=1` | Test-Hooks `window.__gameDebug` (Befehle, Zeitlupe, Teleport, Wut); Voraussetzung für `?simspeed` |
+| `?debug=1` | Test-Hooks `window.__gameDebug` (Befehle, Bot, Zeitlupe, Teleport); Voraussetzung für `?simspeed` |
 | `?gamecam=overview` | feste Übersichtskamera über allen Gegnern (Budget-Test), ohne HUD |
 | `?simspeed=N` | nur mit `?debug=1`: N-fache Simulationsgeschwindigkeit (Durchspiel-Test) |
 | `?seed=N` | Zufallssaat der Simulation |

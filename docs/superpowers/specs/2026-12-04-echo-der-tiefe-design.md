@@ -98,6 +98,12 @@ pausierbar (Pause speichert den Stand im Dungeon nicht über einen App-Neustart 
 Abbruch = zurück ins Lager, Beute bleibt).
 
 ### 6.2 Kampf (WoW-artig, für Touch angepasst)
+> **Änderung des Besitzers (2026-12-04):** Der Kampf spielt sich wie im früheren Spiel des Besitzers
+> „Runenmark“: Action-Kampf statt Ziel-Kampf. Feste Kamera schräg von oben (ca. 55°), schwebender
+> Joystick links, gehaltener Grundangriff rechts, Fähigkeiten nur mit Abklingzeiten (keine Ressource,
+> keine globale Abklingzeit), automatisches Ausrichten auf den nächsten Gegner im Sichtkegel statt
+> Antippen, Treffer-Rückmeldung (Hit-Stop, Kamerawackeln, Rückstoß, Funken) und Gegner mit sichtbarem
+> Ausholen (roter Bodenkegel, 0,66 s). Die Punkte unten gelten, soweit sie dem nicht widersprechen.
 - Ziel-basiert: Gegner antippen = Ziel. Ohne Ziel wählt eine Fähigkeit automatisch den
   nächsten Gegner vor dem Helden.
 - Automatischer Grundangriff auf das Ziel in Reichweite.
@@ -114,6 +120,10 @@ Abbruch = zurück ins Lager, Beute bleibt).
 - Gegnergruppen für einen Helden: 2–4 normale Gegner oder 1 Elite mit Gefolge.
 
 ### 6.3 Klassen (Entscheidung des Besitzers: vier spielbare Klassen ab Phase 1)
+> **Änderung des Besitzers (2026-12-04):** Erste spielbare Klasse ist die **Dämonenjägerin** (zwei
+> neongrüne Gleven; Glevenhieb, Schattensprung, Klingenwirbel, Gleve werfen, Dämonengestalt). Die
+> übrigen Klassen der Tabelle werden später für den Action-Kampf neu gebaut; der Wächter ist bis dahin
+> nicht spielbar (Modell und Build-Skript bleiben).
 | Klasse | Typ | Ressource | Waffe | Kernfähigkeiten (Start) | Überleben |
 |---|---|---|---|---|---|
 | Wächter | Tank (robust, wenig Schaden) | Wut | Schwert und Schild | Schildschlag, Donnerhieb (Fläche), Schildwurf (Fernkampf), Schildwall | Blocken, Schildwall, hohe Rüstung |
