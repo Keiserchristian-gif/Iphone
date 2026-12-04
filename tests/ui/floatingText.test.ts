@@ -77,8 +77,13 @@ describe('stacking', () => {
 });
 
 describe('screen-space nudge between entities', () => {
-  // a flat projection: 40 px per metre, y up the screen
-  const project: Project = (p) => ({ x: 400 + p.x * 40, y: 300 - p.y * 40 });
+  // a flat projection: 40 px per metre, y up the screen; like the game's, it hands back one shared object
+  const shared = { x: 0, y: 0 };
+  const project: Project = (p) => {
+    shared.x = 400 + p.x * 40;
+    shared.y = 300 - p.y * 40;
+    return shared;
+  };
   /** Screen box of an item `age` s after `now0`. */
   const box = (it: { text: string; at: { x: number; y: number; z: number }; dx: number; dy: number; born: number }, t: number) => {
     const q = project(it.at)!;
@@ -101,11 +106,24 @@ describe('screen-space nudge between entities', () => {
     }
   });
 
-  it('numbers far apart on screen, or born more than 0.3 s apart, are not nudged; dx shifts a number sideways', () => {
+  it('a number born just after an older one of the same entity is never caught up with while it rises', () => {
+    for (const gap of [0.31, 0.35, 0.45, 0.6]) {
+      const pool = new FloatingTextPool();
+      pool.spawn('4 Geblockt', 'taken', at, 0, 1);
+      pool.spawn('9', 'taken', at, gap, 1);
+      const [a, b] = pool.items;
+      for (let t = gap; t < FLOAT_LIFE; t += 0.02) {
+        const ya = a.dy + floatingOffset(t), yb = b.dy + floatingOffset(t - gap);
+        expect(Math.abs(yb - ya), `gap ${gap} at ${t.toFixed(2)}`).toBeGreaterThanOrEqual(FLOAT_LINE - 1e-6);
+      }
+    }
+  });
+
+  it('numbers far apart on screen, or born long enough apart, are not nudged; dx shifts a number sideways', () => {
     const pool = new FloatingTextPool();
     pool.spawn('5', 'dealt', { x: 0, y: 2, z: 0 }, 0, 1, project);
     pool.spawn('6', 'dealt', { x: 5, y: 2, z: 0 }, 0, 2, project);
-    pool.spawn('7', 'dealt', { x: 0, y: 2, z: 0 }, 0.5, 3, project);
+    pool.spawn('7', 'dealt', { x: 0, y: 2, z: 0 }, 0.7, 3, project); // '5' stays a line above until it fades
     pool.spawn('8', 'taken', { x: 0, y: 1.2, z: 0 }, 2, 4, project, -46);
     expect(pool.items.map((i) => i.dy)).toEqual([0, 0, 0, 0]);
     expect(pool.items[3].dx).toBe(-46);

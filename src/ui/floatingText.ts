@@ -15,8 +15,8 @@ export const FLOAT_MAX = 24;
 export const FLOAT_LIFE = 0.9;
 /** CSS px a number rises over its life. */
 export const FLOAT_RISE = 40;
-/** Numbers of one entity closer in time than this (s) are stacked. */
-export const STACK_WINDOW = 0.3;
+/** Another entity's number born within this many seconds is avoided on screen (`spawn` with `project`). */
+export const NUDGE_WINDOW = 0.3;
 /** Vertical room (px) one number takes; the text is 17 px high. */
 export const FLOAT_LINE = 20;
 /** Rough width (px) of one character of a number's text (17 px Inter, bold). */
@@ -49,34 +49,41 @@ export function floatingOffset(age: number): number {
 export class FloatingTextPool {
   readonly items: FloatItem[] = [];
 
-  /** A lone number sits on its anchor (shifted `dx` px sideways); one that follows another of the same `key`
-   *  within STACK_WINDOW starts FLOAT_LINE px above the highest of those, so they never overlap (they all
-   *  rise by the same curve). With `project`, numbers of other entities born within STACK_WINDOW are
-   *  avoided on screen too: while the new one would overlap one of them, it moves a line above it. */
+  /**
+   * A lone number sits on its anchor (shifted `dx` px sideways). Every number rises by the same eased curve,
+   * so a younger one catches up with an older one below it; a new number therefore starts as low as it can
+   * (on its anchor, or a line above one of the live numbers it could meet) such that, over the whole time
+   * both are alive, it never comes within FLOAT_LINE px of a live number of the same `key` or, with
+   * `project`, of another entity's number born within NUDGE_WINDOW that it overlaps sideways on screen.
+   */
   spawn(text: string, kind: FloatKind, at: Vec3, now: number, key = 0, project?: Project, dx = 0): void {
     if (this.items.length >= FLOAT_MAX) this.items.shift();
-    let dy = 0;
+    // `project` may hand back one shared object: copy what it returns before calling it again
+    const pp = project?.(at) ?? null;
+    const p = pp ? { x: pp.x, y: pp.y } : null;
+    const w = floatWidth(text);
+    // Each live number it could meet, as its height (px) above the new anchor right now (`h`) and when it
+    // dies (`end`), together with how high the new number will have risen by then (`rise`).
+    const others: Array<{ h: number; end: number; rise: number }> = [];
     for (const o of this.items) {
-      if (o.key !== key || now - o.born > STACK_WINDOW) continue;
-      dy = Math.max(dy, o.dy + floatingOffset(now - o.born) + FLOAT_LINE);
-    }
-    const p = project?.(at);
-    if (p) {
-      const px = p.x + dx, py = p.y, w = floatWidth(text);
-      const others: Array<{ x: number; y: number; w: number }> = [];
-      for (const o of this.items) {
-        if (o.key === key || now - o.born > STACK_WINDOW) continue;
+      const age = now - o.born;
+      if (age >= FLOAT_LIFE) continue;
+      let base = 0;
+      if (p) {
         const q = project!(o.at);
-        if (q) others.push({ x: q.x + o.dx, y: q.y - o.dy - floatingOffset(now - o.born), w: floatWidth(o.text) });
-      }
-      // y is the bottom of a number (it is drawn above its point); each pass can only move it up
-      for (let pass = 0; pass <= others.length; pass++) {
-        const y = py - dy;
-        const hit = others.find((o) => Math.abs(o.x - px) < (o.w + w) / 2 && Math.abs(o.y - y) < FLOAT_LINE);
-        if (!hit) break;
-        dy = py - (hit.y - FLOAT_LINE);
-      }
+        if (!q) continue;
+        if (o.key !== key && (age > NUDGE_WINDOW || Math.abs(q.x + o.dx - (p.x + dx)) >= (floatWidth(o.text) + w) / 2)) continue;
+        base = p.y - q.y;
+      } else if (o.key !== key) continue;
+      others.push({ h: base + o.dy + floatingOffset(age), end: base + o.dy + FLOAT_RISE, rise: floatingOffset(FLOAT_LIFE - age) });
     }
+    // The gap (older minus newer) only shrinks while both rise: clear at the start and at the older one's end
+    // means clear throughout.
+    const eps = 1e-6;
+    const clear = (dy: number) => others.every((o) => o.h - dy <= eps - FLOAT_LINE || o.end - (dy + o.rise) >= FLOAT_LINE - eps);
+    const candidates = [0, ...others.map((o) => o.h + FLOAT_LINE).filter((c) => c > 0)].sort((a, b) => a - b);
+    // the highest candidate (a line above every number) is always clear
+    const dy = candidates.find(clear) ?? candidates[candidates.length - 1];
     this.items.push({ text, kind, at: { x: at.x, y: at.y, z: at.z }, born: now, key, dy, dx });
   }
 
