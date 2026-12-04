@@ -6,9 +6,9 @@ Präsentation: https://claude.ai/artifact/PRgYGybfzf4PDoZAfFd9ED
 ## 1. Absicht
 
 Der Besitzer will ein düsteres 3D-Rollenspiel auf seinem iPhone, das sich spielt wie
-Gruppen-Dungeons in World of Warcraft: Tank, Heiler, Schaden, Gegnergruppen, Bosse mit
-Mechaniken, farbige Beute. Es gibt keine offene Welt, nur ein Lager als Treffpunkt und
-aufwendig gebaute Dungeons. Das Spiel soll ihn lange binden: langsam stärker werden,
+Dungeons in World of Warcraft – aber **allein, ohne Gruppe**: Gegnergruppen, Bosse mit
+Mechaniken, Talentbäume, farbige Beute. Es gibt keine offene Welt, nur ein Lager mit
+Nichtspieler-Figuren (Händler usw.) und aufwendig gebaute Dungeons. Das Spiel soll ihn lange binden: langsam stärker werden,
 seltene Beute jagen. Es läuft als Web-App im Browser und liegt auf dem Homescreen.
 
 Optische Vorlagen (vom Besitzer): Höhlenkarten in Draufsicht (türkise Grotte, violette
@@ -19,7 +19,8 @@ dem Helden, Fähigkeitenleiste unten).
 ## 2. Ziele, Nicht-Ziele, Anti-Ziele
 
 **Ziele**
-- WoW-artiges Dungeon-Gefühl: Rollen, Bedrohung (Aggro), Gegnergruppen, Boss-Mechaniken.
+- WoW-artiges Dungeon-Gefühl für einen einzelnen Helden: Gegnergruppen, Elite-Gegner,
+  Boss-Mechaniken, Klassen mit Talentbäumen.
 - Düsterer, stimmungsvoller Look: dunkle Grundtöne, leuchtende Akzente (Türkis, Violett,
   Eisblau, Fackelglut), Nebel, Leuchten.
 - Stabile 60 fps auf dem iPhone des Besitzers.
@@ -29,7 +30,7 @@ dem Helden, Fähigkeitenleiste unten).
 
 **Nicht-Ziele (jetzt)**
 - Offene Welt, Questgeber, Crafting, Handel zwischen Spielern, Chat.
-- Echte Mehrspieler-Gruppen (kommt in Phase 4).
+- Gruppen, KI-Begleiter, Mehrspieler (Entscheidung des Besitzers: er spielt alles allein).
 - App-Store-Veröffentlichung.
 
 **Anti-Ziele (wäre ein Fehlschlag, selbst wenn es technisch läuft)**
@@ -69,15 +70,16 @@ WebGL2 für ältere Geräte. Version wird fest gepinnt.
 ### Mitspieler
 | Ansatz | Bewertung |
 |---|---|
-| **KI-Begleiter zuerst, Server später** (gewählt, vom Besitzer bestätigt) | Spielbar ohne Server, Gruppengefühl sofort; Spiellogik wird so gebaut, dass sie später auf einem Server laufen kann |
-| Sofort Mehrspieler-Server | Hohe Kosten und Aufwand, ohne Mitspieler leer |
-| Nur Solo ohne Gruppe | Verliert den WoW-Kern (Rollen) |
+| **Solo, ohne Begleiter** (gewählt, Entscheidung des Besitzers) | Einfacher, schneller, volle Kontrolle; Klassen und Dungeons werden für einen Helden ausbalanciert |
+| KI-Begleiter | Verworfen: der Besitzer will keine Gruppe |
+| Mehrspieler-Server | Verworfen: kein Bedarf, hohe Kosten |
 
 ## 5. Entscheidungen des Besitzers
 
 1. Look, Spielablauf und Beute-System wie in der Präsentation: freigegeben.
 2. Eigene Dungeons nach WoW-Bauprinzip statt Kopien: freigegeben.
-3. Erst KI-Begleiter, Mehrspieler später: freigegeben.
+3. Solo: keine Gruppe, keine KI-Begleiter, kein Mehrspieler. Nichtspieler-Figuren im Lager
+   (Händler usw.) sind erwünscht. (Ersetzt die frühere Freigabe „erst KI-Begleiter“.)
 4. Name „Echo der Tiefe“: freigegeben.
 5. Beute-Farben Grün, Blau, Lila, Gold; Gold nur von Bossen.
 6. Veröffentlichung über sein Vercel-Konto: freigegeben.
@@ -101,29 +103,31 @@ Abbruch = zurück ins Lager, Beute bleibt).
 - Automatischer Grundangriff auf das Ziel in Reichweite.
 - Fähigkeiten mit globaler Abklingzeit (1,0 s) und eigenen Abklingzeiten; Ressource je Klasse
   (Wut, Mana, Energie).
-- Bedrohung (Aggro): Gegner greifen an, wer die meiste Bedrohung erzeugt; Tank-Fähigkeiten
-  erzeugen viel Bedrohung, Spott erzwingt sie.
+- Keine Bedrohungs-Mechanik: alle Gegner greifen den Helden an. Deshalb hat jede Klasse
+  eigene Mittel zum Überleben (Selbstheilung, Schild, Kontrolle, Ausweichen) und es gibt Heiltränke
+  (Abklingzeit 30 s).
 - Ausweichrolle (Abklingzeit 6 s) zum Verlassen von Bodeneffekten.
 - Zauber von Gegnern haben sichtbare Zauberleisten und können teils unterbrochen werden.
 - Bodeneffekte werden 1–1,5 s vorher klar angezeigt (leuchtende Markierung).
-- Spieler und Begleiter sterben einzeln; stirbt die ganze Gruppe: zurück zum letzten
-  Kontrollpunkt (Eingang oder nach dem letzten Boss), Gegner seitdem setzen sich zurück.
+- Stirbt der Held: zurück zum letzten Kontrollpunkt (Eingang oder nach dem letzten Boss),
+  Gegner seitdem setzen sich zurück; Ausrüstung verliert etwas Haltbarkeit (Reparatur beim Schmied).
+- Gegnergruppen für einen Helden: 2–4 normale Gegner oder 1 Elite mit Gefolge.
 
 ### 6.3 Klassen (Entscheidung des Besitzers: vier spielbare Klassen ab Phase 1)
-| Klasse | Rolle | Ressource | Waffe | Kernfähigkeiten (Start) |
-|---|---|---|---|---|
-| Wächter | Tank | Wut | Schwert und Schild | Schildschlag, Spott, Donnerhieb (Fläche), Schildwall (Abwehr) |
-| Berserker | Nahkampf | Wut | Zweihänder oder zwei Waffen | Wuchtschlag, Wirbelwind (Fläche), Ansturm (heranspringen), Kniesehne (verlangsamt) |
-| Arkanist | Magier, Fernkampf | Mana | Stab | Feuerkugel, Frostlanze (verlangsamt), Flammenring (Fläche), Gegenzauber (Unterbrechen) |
-| Schattenklinge | Schurke, Nahkampf | Energie + Kombopunkte | Zwei Dolche | Finstere Klinge, Giftstich, Ausweiden (Finisher), Tritt (Unterbrechen) |
+| Klasse | Typ | Ressource | Waffe | Kernfähigkeiten (Start) | Überleben |
+|---|---|---|---|---|---|
+| Wächter | Tank (robust, wenig Schaden) | Wut | Schwert und Schild | Schildschlag, Donnerhieb (Fläche), Schildwurf (Fernkampf), Schildwall | Blocken, Schildwall, hohe Rüstung |
+| Berserker | Nahkämpfer | Wut | Zweihänder oder zwei Waffen | Wuchtschlag, Wirbelwind (Fläche), Ansturm (heranspringen), Kniesehne (verlangsamt) | Blutrausch (heilt bei Treffern), Wut senkt erlittenen Schaden |
+| Arkanist | Magier, Fernkampf | Mana | Stab | Feuerkugel, Frostlanze (verlangsamt), Frostnova (einfrieren), Gegenzauber | Eisbarriere (Schild), Blinzeln (Teleport), Abstand halten |
+| Schattenklinge | Schurke, Nahkampf | Energie + Kombopunkte | Zwei Dolche | Finstere Klinge, Giftstich, Ausweiden (Finisher), Tritt (Unterbrechen) | Ausweichen, Betäuben, Tarnung zum Neustart eines Kampfes |
 
-**Heiler (Lichtweber):** in Phase 1 nur als KI-Begleiter, nicht spielbar (Builder-Entscheidung,
-damit jede Gruppe geheilt wird). Spielbar frühestens ab Phase 2, wenn der Besitzer das möchte.
+Kein Heiler: Da allein gespielt wird, gibt es keine Heiler-Klasse; Selbstheilung steckt in den
+Klassen und Tränken.
 
 **Talentbäume – je Klasse zwei:**
 | Klasse | Baum 1 | Baum 2 |
 |---|---|---|
-| Wächter | **Bollwerk:** Blocken, Schadensreduktion, Gruppe schützen | **Blutwacht:** Lebensentzug, Selbstheilung über verursachten Schaden |
+| Wächter | **Bollwerk:** Blocken, Schadensreduktion, Schaden zurückwerfen | **Blutwacht:** Lebensentzug, Selbstheilung über verursachten Schaden |
 | Berserker | **Schlächter:** schwere Einzelschläge, Hinrichten unter 20 % Leben | **Raserei:** zwei Waffen, schnelle Angriffe, Wut-Stapel |
 | Arkanist | **Feuer:** Brand-Effekte, Explosionen, Flächenschaden | **Frost:** Verlangsamen, Einfrieren, kritische Eislanzen |
 | Schattenklinge | **Gift:** Gifte und Schaden über Zeit | **Schatten:** Tarnung, Hinterhalt, Sprung hinter das Ziel, hoher Sofortschaden |
@@ -140,16 +144,19 @@ Regeln (klassisch, Builder-Entscheidung zu den Zahlen):
 
 Weitere Grundfähigkeiten bekommt jede Klasse alle paar Stufen.
 
-### 6.4 KI-Begleiter
-- Die Gruppe hat immer fünf: Tank, Heiler, drei Schaden. Der Spieler füllt die Rolle seiner
-  Klasse, Begleiter füllen den Rest (z. B. Spieler = Arkanist → Begleiter: Wächter, Lichtweber,
-  Berserker, Schattenklinge). Spielt der Spieler nicht den Tank, führt der Wächter-Begleiter:
-  er läuft zu Gegnergruppen erst, wenn der Spieler das Signal „Weiter“ gibt oder nahe bei ihm steht.
-- Folgen dem Spieler in Formation, greifen dessen Ziel an.
-- Rollenlogik: Heiler heilt nach Dringlichkeit und weicht Bodeneffekten aus; Schaden
-  unterbricht Zauber, wenn möglich; alle verlassen Bodeneffekte.
-- Befehle über ein kleines Menü: „Ziel angreifen“, „zurückziehen“, „hier warten“.
-- Bewusst nicht perfekt: kleine Reaktionsverzögerung (0,3–0,6 s), damit der Spieler zählt.
+### 6.4 Das Lager und seine Figuren (Nichtspieler)
+Das Lager ist eine Höhle mit Lagerfeuer, Zelten und Fackeln, frei begehbar. Figuren dort
+(Builder-Entscheidung zur Auswahl, Phase 1):
+| Figur | Aufgabe |
+|---|---|
+| Händlerin | Kauft Beute für Gold-Münzen, verkauft einfache Ausrüstung |
+| Alchemist | Verkauft Heil- und Manatränke, Elixiere (befristete Stärkung) |
+| Schmied | Repariert Ausrüstung; verbessert Gegenstände um +1 bis +5 (Gold-Münzen und Material aus Dungeons, Chance auf Fehlschlag ab +3) |
+| Lehrmeister | Neue Grundfähigkeiten ab bestimmten Stufen, Talente kostenlos umverteilen |
+| Truhe | Lagerplatz für Gegenstände |
+| Pfadfinderin | Dungeon und Schwierigkeit wählen, Rekorde anzeigen |
+
+Figuren haben kurze Sätze (Text, keine Sprachausgabe) und eine Leerlauf-Animation.
 
 ### 6.5 Dungeons
 Bauprinzip (alle Dungeons): ein Hauptweg mit Seitenpfaden, 3–4 Bosse, Gegnergruppen aus
@@ -167,20 +174,21 @@ Kontrollpunkt nach jedem Boss, Endboss als Höhepunkt mit Phasen.
 
 **Phase-1-Dungeon „Versunkene Grotte“ (detailliert):**
 1. Eingang: Strand in einer Höhle, Licht fällt von oben (Lichtschacht), 2 Gruppen Krabbenwesen.
+   Fühlt sich wie eine Einführung an (Steuerung lernen).
 2. Schmugglerlager: 3 Gruppen Schmuggler (Schläger, Armbrustschütze, Feldscher als Heiler).
    **Boss 1 – Kapitän Rask:** wirft Pulverfässer (Bodeneffekt), ruft zwei Schläger bei 50 %.
-3. Ereignis: Flut steigt – die Gruppe muss über Felsinseln zu einer höheren Ebene, während
+3. Ereignis: Flut steigt – der Held muss über Felsinseln zu einer höheren Ebene, während
    Wellen von Krabbenwesen angreifen (ca. 90 s).
 4. Leuchtende Becken: 3 Gruppen Wasserwesen (Zauberer mit unterbrechbarem „Wasserstrahl“).
    **Boss 2 – Die Muschelhexe:** Schutzblase, die erst zerschlagen werden muss; unterbrechbare
-   Heilung.
+   Heilung; Fluch (Schaden über Zeit), den der Held in einem der leuchtenden Becken abwäscht.
 5. Tiefe Kammer am See. **Endboss – Gezeitenkrake:** Tentakel schlagen auf markierte Flächen;
-   Phase 2 (unter 40 %): Tentakel greifen Begleiter, Wasser steigt, Kampffläche schrumpft.
+   Phase 2 (unter 40 %): ein Tentakel packt den Held (befreien durch Angriffe auf den Tentakel
+   oder Ausweichrolle), Wasser steigt, Kampffläche schrumpft.
 
 **Fallen, Hebeltür, Flüche (aus der Präsentation, Phase 1 in kleiner Form):**
 Druckplatten-Fallen im Schmugglerlager (sichtbar, wenn man aufpasst), eine Hebeltür vor
-der tiefen Kammer (zwei Hebel, je von einem Seitenpfad), die Muschelhexe belegt Gruppenmitglieder
-mit einem Fluch, den der Lichtweber-Begleiter entfernt.
+der tiefen Kammer (zwei Hebel, je von einem Seitenpfad), der Fluch der Muschelhexe (siehe oben).
 
 **Abwechslung bei Wiederholung (Builder-Entscheidung):** Bei jedem Lauf werden die Gruppen
 aus einem Pool zusammengestellt (Typen, Anzahl, Positionen leicht variiert), und jede dritte
@@ -190,11 +198,11 @@ Gruppe kann ein „Elite“-Merkmal haben (z. B. „gepanzert“, „rasend“).
 - Stufe 1–60. Erfahrung bis zur nächsten Stufe: `XP(L) = round(250 · L^1.6)` (Startwert, Balance
   später). Gegner geben Erfahrung abhängig von Stufe und Typ; Bosse viel.
 - Zielspielzeit: Stufe 1–10 ca. 3 h, 10–30 ca. 15 h, 30–60 ca. 40 h.
-- Gegner in einem Dungeon passen sich der Gruppenstufe innerhalb der Dungeon-Spanne an.
+- Gegner in einem Dungeon passen sich der Heldenstufe innerhalb der Dungeon-Spanne an.
 - **Gegenstandsstufe (iLvl):** Durchschnitt der getragenen Ausrüstung, bestimmt, welche
   Schwierigkeit machbar ist.
 - **Schwierigkeit unter Stufe 60 (Builder-Entscheidung):** „Normal“ und „Heroisch“.
-  Heroisch wird freigeschaltet, wenn die Gruppe die Höchststufe des Dungeons erreicht
+  Heroisch wird freigeschaltet, wenn der Held die Höchststufe des Dungeons erreicht
   (Grotte: Stufe 10): Gegner auf Höchststufe +2, mehr Leben und Schaden, höheres iLvl, doppelte
   Chance auf Lila und Gold. In Phase 1 also: Grotte normal (1–10), danach heroisch.
 - **Tiefenstufen (ab Stufe 60):** Jeder Dungeon mit Stufe +1, +2, … ohne Obergrenze; Gegner
@@ -214,16 +222,17 @@ Gruppe kann ein „Elite“-Merkmal haben (z. B. „gepanzert“, „rasend“).
 | Episch | Lila | 5 % | Meist Bosse | 3–4 Zusatzwerte, Set-Boni |
 | Legendär | Gold | 1–2 % pro Boss | **Nur Bosse** | Einzigartige Fähigkeit |
 
-- Bosse geben immer mindestens ein blaues Teil. Beute wird für den Spieler gewürfelt;
-  Begleiter haben feste, mit der Spielerstufe wachsende Werte (kein eigener Beute-Anteil).
+- Bosse geben immer mindestens ein blaues Teil. Beute passt bevorzugt (75 %) zur gespielten
+  Klasse.
+- Material aus Dungeons (für den Schmied) und Gold-Münzen von allen Gegnern.
 - **Umfang Phase 1 (Builder-Entscheidung):** alle vier Farbstufen; drei legendäre Gegenstände
   mit echter Spezialfähigkeit (z. B. „Schildschlag wirft Welle zurück“); Set-Boni erst ab Phase 3.
-- Händler im Lager: kauft Beute für Gold-Münzen, verkauft Tränke.
+- Handel, Tränke, Verbesserung: siehe Lager (6.4).
 
 ### 6.8 Steuerung und Oberfläche
 Querformat. Links schwebender Joystick (Laufen), rechte Bildschirmhälfte wischen = Kamera,
-unten rechts sechs Fähigkeiten + Ausweichrolle, Gegner antippen = Ziel. Oben links
-Gruppenleben, oben Mitte Boss-Leben, oben rechts Minikarte. Safe Areas (Dynamic Island,
+unten rechts sechs Fähigkeiten + Ausweichrolle + Trank, Gegner antippen = Ziel. Oben links
+Leben und Ressource des Helden, oben Mitte Boss-Leben, oben rechts Minikarte. Safe Areas (Dynamic Island,
 Home-Leiste) werden berücksichtigt. Kein Zoom, kein Text-Markieren.
 
 ## 7. Grafik und Stil
@@ -233,7 +242,7 @@ Home-Leiste) werden berücksichtigt. Kein Zoom, kein Text-Markieren.
 - Ziel ist stimmungsvoller, leicht stilisierter Realismus (kein Fotorealismus wie in
   PC-Spielen): handgemachte Wirkung der Höhlenkarten in 3D.
 - Licht: in Blender vorberechnete Lichtkarten und Umgebungsverdeckung; Fackeln und
-  Kristalle als leuchtende Materialien; 2–4 Echtzeit-Lichter nahe der Gruppe.
+  Kristalle als leuchtende Materialien; 2–4 Echtzeit-Lichter nahe dem Helden.
 - Effekte: Nebel, Leuchten (Bloom, halbe Auflösung), Vignette, Tonemapping in einem Durchgang;
   Partikel für Zauber, Wasser, Staub.
 - Schatten: Kontaktschatten unter Figuren; höchstens eine Schattenkarte.
@@ -243,12 +252,12 @@ Home-Leiste) werden berücksichtigt. Kein Zoom, kein Text-Markieren.
 ### 8.1 Aufbau
 - TypeScript, Vite, Three.js (gepinnt).
 - **Spiellogik getrennt von der Darstellung:** Simulation mit festem Takt (30 Hz) in einem
-  eigenen Modul ohne Three.js-Abhängigkeit, damit sie später auf einem Server laufen kann.
+  eigenen Modul ohne Three.js-Abhängigkeit (sauber testbar).
   Darstellung interpoliert zwischen Simulationsschritten.
 - Daten (Klassen, Fähigkeiten, Gegner, Beute-Tabellen, Dungeons) als JSON/TS-Daten, nicht im Code
   verstreut, damit Balance leicht anpassbar ist.
-- Kollision: Navigationsnetz pro Dungeon (aus Blender exportiert) für Laufwege von Spieler,
-  Begleitern und Gegnern.
+- Kollision: Navigationsnetz pro Dungeon (aus Blender exportiert) für Laufwege von Held,
+  Gegnern und Lager-Figuren.
 
 ### 8.2 Leistungsbudget (Startwerte, am Gerät zu prüfen)
 - Ziel 60 fps fest (ProMotion-120 Hz nicht nötig); optionaler Akku-Modus 30 fps.
@@ -261,14 +270,14 @@ Home-Leiste) werden berücksichtigt. Kein Zoom, kein Text-Markieren.
   (Cycles auf CPU), Export als glTF/GLB.
 - Nachbearbeitung mit `gltf-transform` (Meshopt, KTX2).
 - **Figuren und Animationen (Entscheidung des Besitzers): alles selbst in Blender per Skript
-  gebaut** – Held, Begleiter, Gegner, Bosse inklusive Rig und Animationen (Laufen, Angriff,
+  gebaut** – Held (4 Klassen), Lager-Figuren, Gegner, Bosse inklusive Rig und Animationen (Laufen, Angriff,
   Zaubern, Treffer, Tod). Kein Mixamo, keine bezahlten KI-Generatoren. Der Look darf dadurch
   einfacher und kantiger sein; Wirkung entsteht über Licht, Materialien, Silhouette und Effekte.
 - **Qualitäts-Bausteine für Blender (alle kostenlos, CC0 bzw. in Blender enthalten):**
   Poly Haven (fotogescannte Felsmodelle, Texturen, HDRIs; 37 Felsmodelle erreichbar),
   ambientCG (PBR-Materialien für Stein, Eis, Moos, Holz, Metall), Rigify (in Blender enthalten,
   für Skelette der Figuren), MakeHuman/MPFB (realistische Menschenkörper als Basis für Held und
-  Begleiter, Lizenz der Ausgabe CC0 – Einsatz headless wird zu Beginn getestet). Rüstung,
+  Lager-Figuren, Lizenz der Ausgabe CC0 – Einsatz headless wird zu Beginn getestet). Rüstung,
   Gegner und Bosse werden darauf aufbauend per Skript modelliert.
 - CC0-Assets (z. B. Kenney, Quaternius) nur, wo sie zum düsteren Stil passen (Requisiten,
   Texturen). Herkunft und Lizenz jeder Datei in `ASSET_CREDITS.md`.
@@ -297,23 +306,23 @@ Home-Leiste) werden berücksichtigt. Kein Zoom, kein Text-Markieren.
 ### 8.6 Messen am Gerät
 - Leistungsanzeige im Spiel (fps, Bildzeit, Zeichenaufrufe, Dreiecke), per Einstellung ein-
   und ausschaltbar.
-- Zuerst eine Benchmark-Szene (volle Grotten-Dichte, 5 Helden, 15 Gegner, Effekte), die der
+- Zuerst eine Benchmark-Szene (volle Grotten-Dichte, Held, 15 Gegner, Zauber-Effekte), die der
   Besitzer über einen Vorschau-Link am iPhone öffnet, bevor der Rest gebaut wird.
 
 ## 9. Fahrplan
 
 | Phase | Inhalt | Abnahme |
 |---|---|---|
-| **1 – Probe-Dungeon** | Lager (einfach), Versunkene Grotte komplett, 4 Klassen spielbar (Wächter, Berserker, Arkanist, Schattenklinge) mit je 2 Talentbäumen (Reihen 1–3), Heiler als KI-Begleiter, Gruppe immer aus 5 (Spieler + 4 KI-Begleiter), Stufe 1–10, Beute aller Stufen, adaptiver Sound, PWA, Vercel | Auf dem iPhone 17 Pro Max: 60 fps im Dungeon, ein kompletter Lauf ohne Fehler, Spielstand bleibt nach Neustart |
-| 2 – Ausbau | Glutstollen + Kristallschlund, Talentreihen 4–5, Stufe 1–30, ggf. Heiler spielbar | |
+| **1 – Probe-Dungeon** | Lager mit 6 Figuren (6.4), Versunkene Grotte komplett, 4 Klassen spielbar (Wächter, Berserker, Arkanist, Schattenklinge) mit je 2 Talentbäumen (Reihen 1–3), solo, Stufe 1–10, Beute aller Stufen, adaptiver Sound, PWA, Vercel | Auf dem iPhone 17 Pro Max: 60 fps im Dungeon, ein kompletter Lauf ohne Fehler, Spielstand bleibt nach Neustart |
+| 2 – Ausbau | Glutstollen + Kristallschlund, Talentreihen 4–5, Stufe 1–30 | |
 | 3 – Endgame | Alle 6 Dungeons, Stufe 60, Tiefenstufen, Sets | |
-| 4 – Mehrspieler | Server (z. B. Colyseus), Konten, echte Gruppen | |
 
 Nach jeder Phase testet der Besitzer auf dem iPhone und gibt Rückmeldung.
 
 ## 10. Wenn Präsentation und Dokument sich widersprechen
 
 Dieses Dokument gilt. Was aus der Präsentation fehlte (Fallen, Hebeltür, Flüche), ist oben ergänzt.
+Die Präsentation zeigt noch Gruppe und KI-Begleiter; das ist überholt (Solo).
 
 ## 11. Dem Builder überlassen
 
