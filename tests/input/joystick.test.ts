@@ -12,7 +12,7 @@ describe('Joystick', () => {
   it('ignores movement inside the dead zone', () => {
     const j = new Joystick();
     j.start(100, 300);
-    j.move(100, 296);
+    j.move(100, 293); // 7 px: inside 0.14 x 52 px
     expect(j.value).toEqual({ x: 0, z: 0 });
   });
   it('clamps to length 1', () => {
@@ -27,7 +27,7 @@ describe('Joystick', () => {
   it('scales linearly between dead zone and full deflection', () => {
     const j = new Joystick();
     j.start(0, 0);
-    j.move(28, 0);
+    j.move(26, 0);
     expect(j.value.x).toBeCloseTo(0.5);
   });
   it('is zero after end() and before start()', () => {

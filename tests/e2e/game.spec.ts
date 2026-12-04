@@ -18,41 +18,46 @@ async function open(page: Page, query = ''): Promise<string[]> {
   return errors;
 }
 
-test('the game starts, walks, targets by tap and fights', async ({ page }) => {
+test('the game starts, walks screen-relative and fights with the attack held', async ({ page }) => {
   const errors = await open(page);
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 10_000 });
   await expect(page.locator('.hud-hero')).toBeVisible();
-  await expect(page.locator('#controls [data-ability="shield_bash"]')).toBeVisible();
+  await expect(page.locator('#controls [data-ability="attack"]')).toBeVisible();
   const start = await info(page);
   expect(start.enemiesAlive).toBe(9);
-  expect(start.target).toBeNull();
 
-  // Tap the first crab where it is drawn: it becomes the target.
-  const crab = start.enemyIds[0];
-  const at = await screenOf(page, crab);
-  expect(at).not.toBeNull();
-  expect(at!.x).toBeGreaterThan(956 * 0.45); // in the camera half, where a tap is a tap
-  await page.touchscreen.tap(at!.x, at!.y);
-  await expect.poll(async () => (await info(page)).target, { timeout: 20_000 }).toBe(crab);
+  // The hero (entity 1) stands in the middle of the screen.
+  const heroAt = await page.evaluate(() => window.__game!.screenPos(1));
+  expect(heroAt).not.toBeNull();
+  expect(Math.abs(heroAt!.x - 478)).toBeLessThan(80);
+  expect(Math.abs(heroAt!.y - 220)).toBeLessThan(110);
 
-  // Hold the joystick up for 2 s: the hero walks away from the camera (+x at the start).
+  // Hold the joystick to the right for 2 s: the hero walks to the right of the screen (+x).
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 150, y: 320, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 150, y: 300, id: 1 }] });
   for (let i = 1; i <= 6; i++) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 150, y: 320 - i * 15, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 150 + i * 12, y: 300, id: 1 }] });
   }
   await page.waitForTimeout(2000);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const walked = await info(page);
   expect(walked.heroPos.x - start.heroPos.x).toBeGreaterThan(1);
-  expect(Math.abs(walked.heroPos.z - start.heroPos.z)).toBeLessThan(walked.heroPos.x - start.heroPos.x);
+  expect(Math.abs(walked.heroPos.z - start.heroPos.z)).toBeLessThan((walked.heroPos.x - start.heroPos.x) / 3);
 
-  // The crabs come; auto-attack and their hits build Wut. Then Schildschlag: its 30 shows up.
-  await expect.poll(async () => (await info(page)).rage, { timeout: 120_000, intervals: [500] }).toBeGreaterThanOrEqual(15);
-  const button = await page.locator('#controls [data-ability="shield_bash"]').boundingBox();
-  await page.touchscreen.tap(button!.x + button!.width / 2, button!.y + button!.height / 2);
-  // Only Schildschlag deals exactly 30 (auto-attack 12-16, crabs 6-9).
-  await expect(page.locator('.hud-float.dealt', { hasText: /^30$/ })).toBeVisible({ timeout: 20_000 });
+  // On towards the first crabs (right and down the screen) with a thumb held on the right half: the attack
+  // swings at whatever comes into reach and the numbers show up.
+  const toward = await page.evaluate(() => {
+    const h = window.__game!.heroPos;
+    const dx = 0.6 - h.x, dz = 4.6 - h.z, l = Math.hypot(dx, dz);
+    return { x: dx / l, y: dz / l }; // stick y down = +z on screen
+  });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 150, y: 300, id: 1 }, { x: 640, y: 80, id: 2 }] });
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [{ x: 150 + toward.x * 60, y: 300 + toward.y * 60, id: 1 }, { x: 640, y: 80, id: 2 }],
+  });
+  await expect(page.locator('.hud-float.dealt, .hud-float.crit').first()).toBeVisible({ timeout: 120_000 });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => window.__bench.error)).toBeNull();

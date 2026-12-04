@@ -19,44 +19,53 @@
   inset: 0;
   pointer-events: none;
 }
-/* Slot centres are --cx / --cy px from the bottom-right corner of the safe area (20 px in from the edges). */
-#controls .slot {
-  --size: 60px;
+/* Runenmark's pad: 228 x 228 px in the bottom-right corner; button centres are --cx / --cy px from its
+   bottom-right corner. Scaled by --ps on short screens (set from the window height). */
+#controls .pad {
   position: absolute;
-  right: calc(var(--safe-right) + 20px + var(--cx) * 1px - var(--size) / 2);
-  bottom: calc(var(--safe-bottom) + 20px + var(--cy) * 1px - var(--size) / 2);
+  right: max(16px, var(--safe-right));
+  bottom: calc(max(10px, var(--safe-bottom)) + 6px);
+  width: 228px;
+  height: 228px;
+  transform: scale(var(--ps, 1));
+  transform-origin: 100% 100%;
+  pointer-events: none;
+}
+#controls .pad-btn {
+  position: absolute;
+  right: calc(var(--cx) * 1px - var(--size) / 2);
+  bottom: calc(var(--cy) * 1px - var(--size) / 2);
   width: var(--size);
   height: var(--size);
   padding: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0;
   border-radius: 50%;
-  border: 1.5px solid rgba(63, 214, 193, 0.7);
-  background: rgba(10, 15, 28, 0.62);
-  box-shadow: 0 0 0 1px rgba(10, 15, 28, 0.6), inset 0 0 10px rgba(63, 214, 193, 0.12);
-  color: var(--ice, #9fd3ff);
-  font: 500 9.5px/1.05 'Inter', system-ui, sans-serif;
-  letter-spacing: 0;
+  border: 2px solid rgba(92, 255, 140, 0.7);
+  background: radial-gradient(circle at 50% 40%, rgba(24, 40, 30, 0.78), rgba(6, 10, 12, 0.82));
+  box-shadow: 0 0 0 1px rgba(6, 10, 12, 0.7), 0 0 10px rgba(92, 255, 140, 0.18), inset 0 0 10px rgba(92, 255, 140, 0.12);
+  color: #7dffa8;
   pointer-events: auto;
   touch-action: none;
   -webkit-appearance: none;
   appearance: none;
   cursor: pointer;
+  transition: transform 60ms ease-out;
 }
-#controls .slot-big { --size: 68px; border-color: rgba(240, 162, 74, 0.75); }
-#controls .slot .icon { display: flex; }
-#controls .slot .name { width: 52px; text-align: center; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; }
-#controls .slot[data-down] {
-  background: rgba(63, 214, 193, 0.28);
-  transform: scale(0.94);
+#controls .pad-btn .icon { display: flex; width: 58%; height: 58%; }
+#controls .pad-btn .icon svg { width: 100%; height: 100%; filter: drop-shadow(0 0 3px rgba(92, 255, 140, 0.55)); }
+#controls .pad-attack {
+  border: 3px solid #d8a84a;
+  background: radial-gradient(circle at 50% 40%, rgba(40, 46, 30, 0.82), rgba(8, 10, 8, 0.86));
+  box-shadow: 0 0 0 1px rgba(6, 10, 12, 0.7), 0 0 14px rgba(216, 168, 74, 0.3), inset 0 0 14px rgba(92, 255, 140, 0.16);
 }
-#controls .slot[data-locked] {
-  border-color: rgba(159, 211, 255, 0.28);
-  color: rgba(159, 211, 255, 0.4);
-  cursor: default;
+#controls .pad-attack .icon { width: 62%; height: 62%; }
+#controls .pad-btn[data-ability='potion'] { border-color: rgba(255, 96, 96, 0.75); color: #ff8a8a; }
+#controls .pad-btn[data-ability='potion'] .icon svg { filter: drop-shadow(0 0 3px rgba(255, 96, 96, 0.5)); }
+#controls .pad-btn[data-down] {
+  background: rgba(92, 255, 140, 0.26);
+  transform: scale(0.92);
 }
 .stick-base {
   position: absolute;
@@ -68,24 +77,24 @@
 .stick-base::before {
   content: '';
   position: absolute;
-  left: -56px;
-  top: -56px;
-  width: 112px;
-  height: 112px;
+  left: -52px;
+  top: -52px;
+  width: 104px;
+  height: 104px;
   border-radius: 50%;
-  border: 1.5px solid rgba(159, 211, 255, 0.45);
-  background: rgba(10, 15, 28, 0.35);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: rgba(10, 15, 28, 0.25);
 }
 .stick-base[hidden] { display: none; }
 .stick-knob {
   position: absolute;
-  left: -22px;
-  top: -22px;
-  width: 44px;
-  height: 44px;
+  left: -24px;
+  top: -24px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: rgba(63, 214, 193, 0.4);
-  border: 1.5px solid rgba(63, 214, 193, 0.9);
+  background: rgba(255, 255, 255, 0.3);
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
 }
 /* Test page */
 #debug {

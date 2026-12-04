@@ -42,10 +42,9 @@ interface GameDebug {
   game: Game;
   /** Game speed factor (0 freezes the game, the frame keeps rendering). */
   timeScale(s: number): void;
-  setRage(rage: number): void;
   /** Puts the hero at (x, z) on the floor plan. */
   teleport(x: number, z: number): void;
-  /** Overrides the input with `cmd` for the following ticks (its ability and target fire once); null gives the input back. */
+  /** Overrides the input with `cmd` for the following ticks (its ability fires once); null gives the input back. */
   command(cmd: Command | null): void;
   /** Overrides the input with what `fn` returns for every tick (null result = the input); null removes it. */
   bot(fn: ((world: World) => Command | null) | null): void;
@@ -275,7 +274,7 @@ function overlayRoot(): HTMLElement {
   return stage;
 }
 
-/** Touch controls (phone) and keyboard / mouse (desktop), read as one. */
+/** Touch controls (phone) and keyboard (desktop), read as one. */
 function mountInput(): InputSource {
   const touch = mountTouchControls(overlayRoot(), DEFAULT_BUTTONS);
   const keys = mountKeyboard();
@@ -292,7 +291,6 @@ function debugHooks(game: Game): GameDebug {
   return {
     game,
     timeScale: (s) => void (game.timeScale = Math.max(0, s)),
-    setRage: (rage) => void (game.world.heroState.rage = rage),
     teleport: (x, z) => {
       const h = game.world.hero;
       h.pos = { x, z };
@@ -304,7 +302,7 @@ function debugHooks(game: Game): GameDebug {
       game.bot = () => {
         if (!pending) return null;
         const out = pending;
-        pending = { ...out, ability: null, target: null };
+        pending = { ...out, ability: null };
         return out;
       };
     },

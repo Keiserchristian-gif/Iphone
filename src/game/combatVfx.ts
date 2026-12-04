@@ -3,46 +3,78 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
-  CylinderGeometry,
+  DoubleSide,
+  DynamicDrawUsage,
   Group,
+  InstancedBufferAttribute,
   Mesh,
   PointLight,
+  Shape,
+  ShapeGeometry,
   Vector3,
 } from 'three';
-import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from 'three/webgpu';
-import { cameraPosition, float, hash, instanceIndex, mix, mx_noise_float, positionGeometry, positionWorld, smoothstep, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { MeshBasicNodeMaterial, SpriteNodeMaterial } from 'three/webgpu';
+import {
+  float,
+  hash,
+  instanceIndex,
+  instancedBufferAttribute,
+  mix,
+  mx_noise_float,
+  positionGeometry,
+  smoothstep,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+} from 'three/tsl';
 import { instancedQuad } from '../render/vfx';
 import type { HeightField } from '../scenes/heightField';
 import { disposeTree } from '../scenes/scene';
 
-/** Colour of the target ring (spec: turquoise #3FD6C1). */
-export const TARGET_RING_COLOR = '#3FD6C1';
-/** Thunder clap: the ring reaches this radius (m, the ability's range) ... */
-const CLAP_RADIUS = 5;
-/** ... in this many seconds; the dust settles over CLAP_DUST_SECONDS. */
-const CLAP_RING_SECONDS = 0.5;
-const CLAP_DUST_SECONDS = 1.3;
-const CLAP_DUST = 44;
+/** The Dämonenjägerin's neon green (glaive blades, sparks, slashes, aura). */
+export const NEON = new Color('#5cff8c');
+/** Linear RGB of NEON, scaled past the bloom threshold where it should glow. */
+const neon = (gain: number) => vec3(NEON.r * gain, NEON.g * gain, NEON.b * gain);
+
+// ---------------------------------------------------------------- sizes and times
+/** Hit sparks: bursts of SPARKS_PER_BURST sprites from one pool, the oldest burst reused first. */
+const SPARK_BURSTS = 10;
+const SPARKS_PER_BURST = 12;
+const SPARK_LIFE = 0.36;
+/** Slash arcs: one per swing, a few at once (cadence 0.27 s, an arc lives SLASH_LIFE). */
+const SLASHES = 3;
+const SLASH_LIFE = 0.24;
+/** The arc band runs from SLASH_INNER to `reach` (m), SLASH_HEIGHT above the hero's feet. */
+const SLASH_INNER = 0.45;
+const SLASH_HEIGHT = 0.95;
+/** Enemy telegraph cones (one per enemy that winds up; there are 9 enemies). */
+const TELEGRAPHS = 10;
+/** A cone is re-draped once its enemy has moved this far during the wind-up (m). */
+const TELEGRAPH_REDRAPE = 0.08;
+/** Thrown glaive: radius (m), height above the floor, spin (rad/s), trail. */
+const GLAIVE_RADIUS = 0.42;
+const GLAIVE_HEIGHT = 1.1;
+const GLAIVE_SPIN = 26;
+const GLAIVE_TRAIL = 14;
+const GLAIVE_TRAIL_LENGTH = 2.2;
+/** Klingenwirbel: blades whirl at this radius band (m) around the hero. */
+const WHIRL_RADIUS = 2.6;
+/** Schattensprung: afterimages along the path, fading over DASH_FADE after the dash. */
+const DASH_GHOSTS = 18;
+const DASH_FADE = 0.35;
+/** Dämonengestalt: flames round the hero, a glow on the floor; the slam's ring reaches SLAM_RADIUS. */
+const AURA_FLAMES = 26;
+const AURA_GLOW_RADIUS = 2.8;
+const SLAM_RADIUS = 4.1;
+const SLAM_SECONDS = 0.55;
 const POTION_SECONDS = 1.5;
 const POTION_SPARKS = 30;
-const SHIELD_TRAIL = 14;
-/** Longest trail behind the flying shield (m). */
-const SHIELD_TRAIL_LENGTH = 2.4;
-/** Height of the flying shield above the ground (m). */
-const SHIELD_HEIGHT = 1.15;
-/** Radius of the flying shield (m): 1.3x the hero's own, so it reads at 8-14 m. */
-const SHIELD_RADIUS = 0.47;
-/**
- * The flying shield's face is turned towards the camera every frame and tipped back by this much from
- * upright-flat (rad, ~52 deg). Seen from the follow camera (above and behind) the disc then shows nearly
- * its whole face whatever the throw direction; a fixed world tilt went edge-on for most directions.
- */
-const SHIELD_TILT = 0.9;
-const SHIELD_SPIN = 22; // rad/s
-const VFX_LIGHT_RANGE = 9;
-/** The target ring is re-draped on the floor only once its target has moved this far (m). */
-const RING_REDRAPE = 0.05;
+const VFX_LIGHT_RANGE = 8;
 
+export type SparkKind = 'hit' | 'crit' | 'taken';
+
+// ---------------------------------------------------------------- geometry
 /** A flat disc of `rings` x `segments` quads in the unit circle (x/z), uv = the unit coordinates (-1..1). */
 function unitDisc(rings: number, segments: number): BufferGeometry {
   const count = 1 + rings * segments;
@@ -72,342 +104,666 @@ function unitDisc(rings: number, segments: number): BufferGeometry {
   g.setAttribute('position', new BufferAttribute(position, 3));
   g.setAttribute('uv', new BufferAttribute(uvs, 2));
   g.setIndex(index);
+  g.userData.unit = uvs.slice(); // the unit x/z of every vertex, for `drape`
   return g;
 }
 
 /**
- * Lays a unit disc mesh on the floor: centred at (x, z), `radius` metres, every vertex at the floor's
- * height plus `lift`. The mesh sits at the centre; nothing is allocated.
+ * A flat ring sector around local +z (facing yaw 0), from radius `inner` to 1 (unit), `arc` rad wide, facing
+ * +y. uv.x runs -1..1 across the arc (from local -x to +x), uv.y 0..1 from the inner to the outer edge.
  */
-function drape(mesh: Mesh, floor: HeightField, x: number, z: number, radius: number, lift: number): void {
+export function sectorGeometry(arc: number, inner: number, rings: number, segments: number): BufferGeometry {
+  const count = (rings + 1) * (segments + 1);
+  const position = new Float32Array(count * 3);
+  const uvs = new Float32Array(count * 2);
+  const unit = new Float32Array(count * 2);
+  for (let r = 0; r <= rings; r++) {
+    const radius = inner + ((1 - inner) * r) / rings;
+    for (let s = 0; s <= segments; s++) {
+      const i = r * (segments + 1) + s;
+      const u = (s / segments) * 2 - 1;
+      const a = (u * arc) / 2;
+      const x = Math.sin(a) * radius, z = Math.cos(a) * radius;
+      position[i * 3] = x;
+      position[i * 3 + 2] = z;
+      uvs[i * 2] = u;
+      uvs[i * 2 + 1] = r / rings;
+      unit[i * 2] = x;
+      unit[i * 2 + 1] = z;
+    }
+  }
+  const index: number[] = [];
+  for (let r = 0; r < rings; r++) {
+    for (let s = 0; s < segments; s++) {
+      const a = r * (segments + 1) + s, b = a + 1, c = a + segments + 1, d = c + 1;
+      index.push(a, c, b, b, c, d); // faces +y
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(position, 3));
+  g.setAttribute('uv', new BufferAttribute(uvs, 2));
+  g.setIndex(index);
+  g.userData.unit = unit;
+  return g;
+}
+
+/**
+ * Lays a disc or sector mesh on the floor: centred at (x, z), turned by `yaw` (rotation about +y), scaled to
+ * `radius` metres, every vertex at the floor's height plus `lift`. Nothing is allocated.
+ */
+function drape(mesh: Mesh, floor: HeightField, x: number, z: number, yaw: number, radius: number, lift: number): void {
   const y0 = floor.heightAt(x, z);
   mesh.position.set(x, y0, z);
+  mesh.rotation.set(0, yaw, 0);
+  const c = Math.cos(yaw), s = Math.sin(yaw);
   const position = mesh.geometry.getAttribute('position') as BufferAttribute;
-  const unit = mesh.geometry.getAttribute('uv') as BufferAttribute;
+  const unit = mesh.geometry.userData.unit as Float32Array;
   for (let i = 0; i < position.count; i++) {
-    const ux = unit.getX(i) * radius, uz = unit.getY(i) * radius;
-    position.setXYZ(i, ux, floor.heightAt(x + ux, z + uz) - y0 + lift, uz);
+    const ux = unit[i * 2] * radius, uz = unit[i * 2 + 1] * radius;
+    // local (ux, uz) turned by yaw, as three's rotation.y does
+    const wx = ux * c + uz * s, wz = -ux * s + uz * c;
+    position.setXYZ(i, ux, floor.heightAt(x + wx, z + wz) - y0 + lift, uz);
   }
   position.needsUpdate = true;
   mesh.geometry.computeBoundingSphere();
 }
 
-const linear = (hex: string) => {
-  const c = new Color(hex); // three converts sRGB hex to the linear working space
-  return vec3(c.r, c.g, c.b);
-};
+/** A flat four-bladed glaive (hooked crescent blades round a hub) in x/z, facing +y, `radius` m. */
+function glaiveGeometry(radius: number): BufferGeometry {
+  const shapes: Shape[] = [];
+  const steps = 10;
+  for (let b = 0; b < 4; b++) {
+    const a0 = (b / 4) * Math.PI * 2;
+    const blade = new Shape();
+    // outer edge from the hub to the tip, inner edge back: at every angle the outer edge lies further out
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const a = a0 + 1.1 * t, r = radius * (0.25 + 0.75 * t);
+      if (i === 0) blade.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else blade.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const t = i / steps;
+      const a = a0 + 0.4 + 0.7 * t, r = radius * (0.25 + 0.6 * t);
+      blade.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    shapes.push(blade);
+  }
+  const hub = new Shape();
+  hub.absarc(0, 0, radius * 0.3, 0, Math.PI * 2, false);
+  shapes.push(hub);
+  const g = new ShapeGeometry(shapes, 6);
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+
+function additive<M extends MeshBasicNodeMaterial | SpriteNodeMaterial>(m: M): M {
+  m.blending = AdditiveBlending;
+  m.transparent = true;
+  m.depthWrite = false;
+  m.fog = false;
+  return m;
+}
 
 export interface CombatVfx {
   root: Group;
   /** The one real-time light shared by all effects (intensity 0 while idle). */
   light: PointLight;
-  /** Ring under the current target; `radius` 0 hides it. */
-  setTarget(x: number, z: number, radius: number): void;
-  /** Starts the thunder clap ring and dust at (x, z) now. */
-  thunderClap(x: number, z: number): void;
-  /** Starts a shield flight from (x, z); its position comes from `shieldAt`. */
-  shieldStart(id: number, x: number, z: number): void;
-  /** Moves the flying shield (render position on the floor plan). */
-  shieldAt(id: number, x: number, z: number): void;
-  shieldEnd(id: number): void;
+  /** A burst of sparks at (x, y, z) flying mostly along (dx, dz). */
+  sparks(x: number, y: number, z: number, dx: number, dz: number, kind: SparkKind): void;
+  /** A neon slash arc round (x, z) facing `yaw`, `reach` m out, `arc` rad wide; `combo` 0..2; it starts in `delay` s. */
+  slash(x: number, z: number, yaw: number, reach: number, arc: number, combo: number, delay: number): void;
+  /**
+   * An enemy's red wind-up cone, call every frame: `progress` 0..1 fills it from the enemy outwards until
+   * the blow, above 1 it flashes and fades; null hides it.
+   */
+  telegraph(id: number, x: number, z: number, yaw: number, reach: number, arc: number, progress: number | null): void;
+  /** Starts a thrown glaive's flight from (x, z); its position comes from `glaiveAt`. */
+  glaiveStart(id: number, x: number, z: number): void;
+  glaiveAt(id: number, x: number, z: number): void;
+  glaiveEnd(id: number): void;
+  /** Klingenwirbel round the hero this frame: strength 0 hides it. */
+  whirl(strength: number): void;
+  /** Schattensprung from (x, z); the ghosts trail the hero until `dashEnd`. */
+  dashStart(x: number, z: number): void;
+  dashEnd(): void;
+  /** Dämonengestalt's aura this frame: 0 off, 1 full. */
+  aura(strength: number): void;
+  /** The demon leap lands at (x, z) now. */
+  slam(x: number, z: number): void;
   /** Starts the green potion sparks around the hero. */
   potion(): void;
-  /** Stops every running effect (clap, dust, sparks, flying shield, light) at once: restart, respawn. */
+  /** Stops every running effect at once (restart, respawn). */
   reset(): void;
-  /**
-   * Advances every effect to render time `now` (s); `hero` is the hero's feet, `eye` the camera position
-   * (the flying shield turns its face to it; without it the shield keeps its last heading).
-   */
-  update(now: number, hero: Vector3, eye?: Vector3): void;
+  /** Advances every effect to render time `now` (s); `hero` is the hero's feet. */
+  update(now: number, hero: Vector3): void;
   /** Makes everything visible for one shader compile; returns the function that undoes it. */
   revealForPrewarm(): () => void;
   dispose(): void;
 }
 
 /**
- * The combat effects: target ring, thunder clap (ground ring + dust), the thrown shield with its trail
- * (a copy: the hero's own shield stays on his arm, as the clip was made),
- * potion sparks, and one shared light. Every effect is a single pre-built mesh driven by uniforms (each
- * ability's cooldown is longer than its effect, so one of each is enough): nothing is allocated per event.
+ * The combat effects. Everything is built up front and driven by uniforms and a few instanced attributes:
+ * nothing is allocated per hit. Sparks, slashes and cones come from fixed pools; the glaive, the whirl, the
+ * dash ghosts, the aura, the slam ring and the potion sparks exist once each (their cooldowns are longer
+ * than they last). One shared point light flashes for the brightest effect.
  */
 export function createCombatVfx(floor: HeightField): CombatVfx {
   const root = new Group();
   root.name = 'CombatVfx';
   const time = uniform(0);
 
-  // ---- target ring: turquoise, additive, draped on the floor under the target
-  const ringMaterial = new MeshBasicNodeMaterial();
+  // ---- hit sparks: per-instance origin + birth time and velocity + kind
+  const sparkCount = SPARK_BURSTS * SPARKS_PER_BURST;
+  const sparkA = new InstancedBufferAttribute(new Float32Array(sparkCount * 4).fill(-1e3), 4);
+  const sparkB = new InstancedBufferAttribute(new Float32Array(sparkCount * 4), 4);
+  sparkA.setUsage(DynamicDrawUsage);
+  sparkB.setUsage(DynamicDrawUsage);
+  const sparkMaterial = additive(new SpriteNodeMaterial());
+  {
+    const a = instancedBufferAttribute<'vec4'>(sparkA, 'vec4');
+    const b = instancedBufferAttribute<'vec4'>(sparkB, 'vec4');
+    const age = time.sub(a.w);
+    const t = age.div(SPARK_LIFE).clamp(0, 1);
+    const travel = t.oneMinus().pow(2).oneMinus().mul(SPARK_LIFE); // eases out
+    sparkMaterial.positionNode = a.xyz.add(b.xyz.mul(travel)).add(vec3(0, age.mul(age).mul(-3.5), 0));
+    const size = t.oneMinus().mul(0.11).add(0.03).mul(b.w.greaterThan(0.5).select(float(1.25), float(1)));
+    sparkMaterial.scaleNode = vec2(size, size);
+    const soft = uv().sub(0.5).length().mul(2).clamp(0, 1).oneMinus().pow(1.6);
+    // kind: 0 green, 1 crit (green with a white-gold core), 2 red (the hero is hit)
+    const colour = b.w.greaterThan(1.5).select(vec3(3.2, 0.35, 0.2), b.w.greaterThan(0.5).select(vec3(3.5, 3.0, 1.2), neon(3)));
+    const alive = age.greaterThanEqual(0).and(age.lessThan(SPARK_LIFE)).select(float(1), float(0));
+    sparkMaterial.colorNode = colour.mul(soft).mul(t.oneMinus().pow(0.7)).mul(alive);
+  }
+  const sparkMesh = instancedQuad(sparkMaterial, sparkCount, 'HitSparks');
+  sparkMesh.renderOrder = 8;
+  root.add(sparkMesh);
+  let nextBurst = 0;
+  let lastSparkAt = -1e3;
+
+  // ---- slash arcs
+  interface Slash { pivot: Group; mesh: Mesh; age: { value: number }; start: number; sweep: { value: number }; gain: { value: number } }
+  const slashes: Slash[] = [];
+  for (let i = 0; i < SLASHES; i++) {
+    const age = uniform(1e3);
+    const sweep = uniform(1); // +1: sweeps from -x to +x (right to left as seen from behind), -1 back
+    const gain = uniform(1);
+    const m = additive(new MeshBasicNodeMaterial());
+    const p = age.div(SLASH_LIFE).clamp(0, 1);
+    const across = uv().x.mul(sweep); // -1 where the blade starts .. 1 where it ends
+    const head = p.mul(3.2).sub(1.1); // the blade's position along the arc
+    const behind = head.sub(across);
+    const trail = behind.greaterThanEqual(0).select(behind.mul(-2.6).exp(), float(0));
+    const edge = uv().y.pow(2.2); // brightest at the outer edge, where the blade tip runs
+    const fade = p.oneMinus().pow(1.3).mul(smoothstep(0, 0.03, age));
+    const ends = smoothstep(1, 0.8, uv().x.abs());
+    m.colorNode = mix(neon(2.4), vec3(2.6, 3, 2.6), edge.mul(trail).pow(3)).mul(trail).mul(edge).mul(fade).mul(ends).mul(gain);
+    m.side = DoubleSide; // tilted, it may be seen from below
+    const mesh = new Mesh(sectorGeometry(2.6, SLASH_INNER / 1.75, 4, 28), m);
+    mesh.name = `Slash_${i}`;
+    mesh.renderOrder = 8;
+    mesh.frustumCulled = false;
+    const pivot = new Group();
+    pivot.add(mesh);
+    pivot.visible = false;
+    root.add(pivot);
+    slashes.push({ pivot, mesh, age, start: -1e3, sweep, gain });
+  }
+  let nextSlash = 0;
+
+  // ---- telegraph cones
+  interface Telegraph { mesh: Mesh; progress: { value: number }; owner: number | null; at: { x: number; z: number; yaw: number; reach: number; arc: number } }
+  const telegraphs: Telegraph[] = [];
+  const coneGeometries = new Map<number, BufferGeometry>();
+  for (let i = 0; i < TELEGRAPHS; i++) {
+    const progress = uniform(0);
+    const m = new MeshBasicNodeMaterial();
+    const r = uv().y; // 0 at the enemy, 1 at the reach
+    const side = uv().x.abs();
+    const fill = progress.clamp(0, 1);
+    const outline = smoothstep(0.9, 0.98, r).max(smoothstep(0.93, 0.99, side)).mul(r.greaterThan(0.08).select(float(1), float(0)));
+    const filled = r.lessThan(fill).select(float(1), float(0));
+    const front = smoothstep(0.06, 0, fill.sub(r).abs());
+    const release = smoothstep(1, 1.05, progress).mul(smoothstep(1.3, 1.08, progress)); // flash at the blow
+    const base = float(0.16);
+    const alpha = base.add(filled.mul(0.26)).add(outline.mul(0.55)).add(front.mul(0.3)).add(release.mul(0.5)).clamp(0, 0.92);
+    m.colorNode = mix(vec3(0.9, 0.04, 0.02), vec3(1.6, 0.4, 0.25), front.add(release).clamp(0, 1));
+    m.opacityNode = alpha.mul(smoothstep(0, 0.08, progress));
+    m.transparent = true;
+    m.depthWrite = false;
+    m.fog = false;
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -2;
+    m.polygonOffsetUnits = -4;
+    const mesh = new Mesh(sectorGeometry(2.0, 0.08, 6, 24), m);
+    mesh.name = `Telegraph_${i}`;
+    mesh.renderOrder = 4;
+    mesh.visible = false;
+    root.add(mesh);
+    telegraphs.push({ mesh, progress, owner: null, at: { x: NaN, z: NaN, yaw: NaN, reach: NaN, arc: 2.0 } });
+  }
+  coneGeometries.set(2.0, telegraphs[0].mesh.geometry);
+  const usedTelegraphs = new Set<Telegraph>();
+
+  // ---- thrown glaive and its trail
+  const glaiveMaterial = new MeshBasicNodeMaterial();
+  {
+    const r = positionGeometry.xz.length().div(GLAIVE_RADIUS);
+    glaiveMaterial.colorNode = mix(vec3(2.4, 3.2, 2.6), neon(2.6), smoothstep(0.2, 0.55, r));
+    glaiveMaterial.side = DoubleSide;
+    glaiveMaterial.fog = false;
+  }
+  const glaive = new Mesh(glaiveGeometry(GLAIVE_RADIUS), glaiveMaterial);
+  glaive.name = 'ThrownGlaive';
+  glaive.renderOrder = 7;
+  glaive.visible = false;
+  root.add(glaive);
+  const glaiveHead = uniform(new Vector3());
+  const glaiveBack = uniform(new Vector3(0, 0, 1));
+  const glaiveTrailMaterial = additive(new SpriteNodeMaterial());
+  {
+    const k = float(instanceIndex).div(GLAIVE_TRAIL - 1); // 0 head .. 1 tail
+    glaiveTrailMaterial.positionNode = glaiveHead.add(glaiveBack.mul(k));
+    const size = k.oneMinus().mul(0.7).add(0.15);
+    glaiveTrailMaterial.scaleNode = vec2(size, size);
+    const soft = uv().sub(0.5).length().mul(2).clamp(0, 1).oneMinus().pow(2);
+    glaiveTrailMaterial.colorNode = neon(1.6).mul(soft).mul(k.oneMinus().pow(1.4)).mul(smoothstep(0.03, 0.2, k));
+  }
+  const glaiveTrail = instancedQuad(glaiveTrailMaterial, GLAIVE_TRAIL, 'GlaiveTrail');
+  glaiveTrail.renderOrder = 7;
+  glaiveTrail.visible = false;
+  root.add(glaiveTrail);
+  let glaiveId: number | null = null;
+  const glaiveFrom = { x: 0, z: 0 };
+  const glaivePos = new Vector3();
+  let glaiveSpin = 0;
+
+  // ---- Klingenwirbel: three blade streaks racing round the hero
+  const whirlGain = uniform(0);
+  const whirlMaterial = additive(new MeshBasicNodeMaterial());
   {
     const r = uv().length();
-    const band = smoothstep(0.68, 0.84, r).mul(smoothstep(0.9, 1.0, r).oneMinus());
-    const fill = smoothstep(0.2, 0.84, r).oneMinus().mul(0.1);
-    const pulse = time.mul(4.2).sin().mul(0.18).add(0.9);
-    ringMaterial.colorNode = linear(TARGET_RING_COLOR).mul(band.mul(1.5).add(fill)).mul(pulse);
+    const a = uv().y.atan(uv().x).div(Math.PI * 2);
+    const f = a.mul(3).add(time.mul(3.4)).fract();
+    const streak = f.pow(16).add(f.pow(60).mul(2)); // a bright leading edge with a short fading tail
+    const band = smoothstep(0.45, 0.68, r).mul(smoothstep(1.0, 0.86, r));
+    const glow = smoothstep(0.6, 0.85, r).mul(smoothstep(1.0, 0.85, r)).mul(0.05);
+    whirlMaterial.colorNode = neon(2.2).mul(streak.mul(band).add(glow)).mul(whirlGain);
   }
-  ringMaterial.blending = AdditiveBlending;
-  ringMaterial.transparent = true;
-  ringMaterial.depthWrite = false;
-  ringMaterial.fog = false;
-  ringMaterial.polygonOffset = true;
-  ringMaterial.polygonOffsetFactor = -2;
-  ringMaterial.polygonOffsetUnits = -4;
-  const ring = new Mesh(unitDisc(4, 40), ringMaterial);
-  ring.name = 'TargetRing';
-  ring.renderOrder = 4;
-  ring.visible = false;
-  root.add(ring);
+  whirlMaterial.side = DoubleSide;
+  const whirlMesh = new Mesh(unitDisc(6, 64), whirlMaterial);
+  whirlMesh.name = 'Whirl';
+  whirlMesh.scale.setScalar(WHIRL_RADIUS);
+  whirlMesh.renderOrder = 8;
+  whirlMesh.visible = false;
+  whirlMesh.frustumCulled = false;
+  root.add(whirlMesh);
 
-  // ---- thunder clap: expanding ground ring
-  const clapAge = uniform(1e3);
-  const clapMaterial = new MeshBasicNodeMaterial();
-  {
-    const r = uv().length(); // 0 centre .. 1 = CLAP_RADIUS
-    const p = clapAge.div(CLAP_RING_SECONDS).clamp(0, 1);
-    const front = p.oneMinus().pow(2.2).oneMinus(); // eases out
-    const angle = uv().y.atan(uv().x);
-    const crack = mx_noise_float(vec3(angle.sin().mul(3), angle.cos().mul(3), r.mul(6).sub(clapAge.mul(3)))).mul(0.5).add(0.75);
-    const edge = r.sub(front).div(0.05);
-    const band = edge.mul(edge).negate().exp();
-    const wake = smoothstep(front.sub(0.45), front, r).mul(r.lessThan(front).select(float(1), float(0))).mul(0.22);
-    const fade = p.oneMinus().pow(1.1).mul(smoothstep(0.0, 0.04, clapAge));
-    // A readable shockwave, never the brightest thing on screen: the front dims as it spreads, and where
-    // it sweeps past the follow camera (~5.6 m behind the hero, inside CLAP_RADIUS) it fades out before
-    // it can cross the lens as a full-width streak.
-    const spread = mix(float(1), float(0.3), smoothstep(0.25, 1.0, r));
-    const nearLens = smoothstep(3.0, 6.5, positionWorld.distance(cameraPosition));
-    clapMaterial.colorNode = vec3(0.55, 0.82, 1.0).mul(band.mul(1.1).add(wake)).mul(crack).mul(fade).mul(spread).mul(nearLens);
-  }
-  clapMaterial.blending = AdditiveBlending;
-  clapMaterial.transparent = true;
-  clapMaterial.depthWrite = false;
-  clapMaterial.fog = false;
-  clapMaterial.polygonOffset = true;
-  clapMaterial.polygonOffsetFactor = -2;
-  clapMaterial.polygonOffsetUnits = -4;
-  const clap = new Mesh(unitDisc(12, 64), clapMaterial);
-  clap.name = 'ThunderClapRing';
-  clap.renderOrder = 5;
-  clap.visible = false;
-  clap.frustumCulled = false;
-  root.add(clap);
-
-  // ---- thunder clap: dust thrown outwards
-  const clapCentre = uniform(new Vector3());
-  const dustMaterial = new SpriteNodeMaterial();
+  // ---- Schattensprung: afterimages along the path
+  const dashFrom = uniform(new Vector3());
+  const dashTo = uniform(new Vector3());
+  const dashFade = uniform(0);
+  const dashMaterial = additive(new SpriteNodeMaterial());
   {
     const id = float(instanceIndex);
-    const angle = hash(id.add(1.3)).mul(Math.PI * 2);
-    const speed = hash(id.add(7.1)).mul(0.45).add(0.55);
-    const q = clapAge.div(CLAP_DUST_SECONDS).clamp(0, 1);
-    const reach = q.oneMinus().pow(2.5).oneMinus().mul(CLAP_RADIUS * 0.95).mul(speed);
-    const rise = q.mul(hash(id.add(3.7)).mul(0.9).add(0.3)).add(0.12);
-    dustMaterial.positionNode = clapCentre.add(vec3(angle.cos().mul(reach), rise, angle.sin().mul(reach)));
-    const size = q.mul(1.1).add(0.35).mul(hash(id.add(9.9)).mul(0.5).add(0.75));
-    dustMaterial.scaleNode = vec2(size, size);
-    const soft = uv().sub(0.5).length().mul(2).clamp(0, 1).oneMinus().pow(1.8);
-    dustMaterial.colorNode = vec3(0.36, 0.33, 0.29);
-    dustMaterial.opacityNode = soft.mul(q.oneMinus().pow(1.6)).mul(smoothstep(0.0, 0.06, clapAge)).mul(0.5);
+    const k = id.div(DASH_GHOSTS - 1);
+    const jitter = vec3(hash(id.add(1.7)).sub(0.5).mul(0.5), hash(id.add(4.1)).mul(1.4).add(0.25), hash(id.add(8.3)).sub(0.5).mul(0.5));
+    dashMaterial.positionNode = mix(dashFrom, dashTo, k).add(jitter);
+    const size = hash(id.add(2.2)).mul(0.35).add(0.35).mul(k.mul(0.5).add(0.5));
+    dashMaterial.scaleNode = vec2(size, size);
+    const soft = uv().sub(0.5).length().mul(2).clamp(0, 1).oneMinus().pow(2.2);
+    dashMaterial.colorNode = mix(vec3(0.15, 0.5, 0.25), neon(1.1), k).mul(soft).mul(k.mul(0.7).add(0.3)).mul(dashFade);
   }
-  dustMaterial.transparent = true;
-  dustMaterial.depthWrite = false;
-  const dust = instancedQuad(dustMaterial, CLAP_DUST, 'ThunderClapDust');
-  dust.renderOrder = 6;
-  dust.visible = false;
-  root.add(dust);
+  const dashMesh = instancedQuad(dashMaterial, DASH_GHOSTS, 'DashGhosts');
+  dashMesh.renderOrder = 7;
+  dashMesh.visible = false;
+  root.add(dashMesh);
+  let dashing = false;
+  let dashEndAt = -1e3;
 
-  // ---- thrown shield: a spinning wood disc with a steel rim and boss, and a short glowing trail
-  const shieldMaterial = new MeshStandardNodeMaterial();
+  // ---- Dämonengestalt: green flames round the hero and a glow on the floor
+  const auraGain = uniform(0);
+  const auraCentre = uniform(new Vector3());
+  const flameMaterial = additive(new SpriteNodeMaterial());
   {
-    const r = positionGeometry.xz.length().div(SHIELD_RADIUS);
-    const steel = r.greaterThan(0.86).or(r.lessThan(0.22));
-    const grain = mx_noise_float(vec3(positionGeometry.x.mul(30), 0, positionGeometry.z.mul(4))).mul(0.12).add(1);
-    shieldMaterial.colorNode = steel.select(vec3(0.5, 0.52, 0.56), vec3(0.3, 0.17, 0.08).mul(grain));
-    shieldMaterial.metalnessNode = steel.select(float(0.9), float(0.0));
-    shieldMaterial.roughnessNode = steel.select(float(0.35), float(0.7));
-    // a cool glow on the steel and a warm one on the wood, so it reads as a shield even in the dark
-    shieldMaterial.emissiveNode = steel.select(vec3(0.15, 0.24, 0.3), vec3(0.09, 0.05, 0.02).mul(grain));
+    const id = float(instanceIndex);
+    const phase = hash(id.add(3.1));
+    const climb = time.mul(hash(id.add(6.6)).mul(0.6).add(0.9)).add(phase).fract();
+    const angle = hash(id.add(1.9)).mul(Math.PI * 2).add(time.mul(0.8));
+    const radius = hash(id.add(7.7)).mul(0.35).add(0.35).mul(climb.mul(-0.4).add(1));
+    flameMaterial.positionNode = auraCentre.add(vec3(angle.cos().mul(radius), climb.mul(2.1).add(0.1), angle.sin().mul(radius)));
+    const size = climb.oneMinus().mul(0.42).add(0.1);
+    flameMaterial.scaleNode = vec2(size, size.mul(1.4));
+    const p = uv().sub(0.5).mul(vec2(2, 2));
+    const lick = mx_noise_float(vec3(p.x.mul(2), p.y.mul(2).sub(time.mul(3)), id)).mul(0.3);
+    const body = p.length().add(lick).clamp(0, 1).oneMinus().pow(1.5);
+    flameMaterial.colorNode = mix(neon(2.2), vec3(0.05, 0.35, 0.12), climb).mul(body).mul(climb.oneMinus().pow(0.8)).mul(auraGain);
   }
-  const shield = new Mesh(new CylinderGeometry(SHIELD_RADIUS, SHIELD_RADIUS, 0.065, 24), shieldMaterial);
-  shield.name = 'ThrownShield';
-  shield.renderOrder = 2;
-  const shieldPivot = new Group();
-  shieldPivot.add(shield);
-  shieldPivot.visible = false;
-  shieldPivot.rotation.order = 'YXZ'; // yaw towards the camera, then the tilt about the pivot's own x
-  shieldPivot.rotation.x = SHIELD_TILT;
-  root.add(shieldPivot);
+  const flames = instancedQuad(flameMaterial, AURA_FLAMES, 'DemonFlames');
+  flames.renderOrder = 8;
+  flames.visible = false;
+  root.add(flames);
+  const glowMaterial = additive(new MeshBasicNodeMaterial());
+  {
+    const r = uv().length();
+    const pulse = time.mul(5).sin().mul(0.15).add(0.85);
+    glowMaterial.colorNode = neon(0.5).mul(smoothstep(1, 0.2, r).pow(1.5).add(smoothstep(0.88, 0.97, r).mul(smoothstep(1, 0.97, r)).mul(1.2))).mul(pulse).mul(auraGain);
+  }
+  glowMaterial.polygonOffset = true;
+  glowMaterial.polygonOffsetFactor = -2;
+  glowMaterial.polygonOffsetUnits = -4;
+  const glow = new Mesh(unitDisc(5, 48), glowMaterial);
+  glow.name = 'DemonGlow';
+  glow.renderOrder = 4;
+  glow.visible = false;
+  root.add(glow);
+  const glowAt = { x: NaN, z: NaN };
 
-  const shieldHead = uniform(new Vector3());
-  const shieldBack = uniform(new Vector3(0, 0, 1)); // direction to the tail, times the trail length
-  /** Trail brightness: lower when the trail points along the view, where its sprites pile up on one spot. */
-  const trailGain = uniform(2.2);
-  const trailMaterial = new SpriteNodeMaterial();
+  // ---- the demon slam: a green shockwave on the floor
+  const slamAge = uniform(1e3);
+  const slamMaterial = additive(new MeshBasicNodeMaterial());
   {
-    const k = float(instanceIndex).div(SHIELD_TRAIL - 1); // 0 head .. 1 tail
-    trailMaterial.positionNode = shieldHead.add(shieldBack.mul(k));
-    const size = k.oneMinus().mul(0.62).add(0.16);
-    trailMaterial.scaleNode = vec2(size, size);
-    const soft = uv().sub(0.5).length().mul(2).clamp(0, 1).oneMinus().pow(2);
-    // It starts a little behind the disc: thrown away from the camera, the trail lies in front of the shield
-    // on screen, and a bright head would cover it.
-    const fadeIn = smoothstep(0.04, 0.3, k);
-    trailMaterial.colorNode = mix(vec3(0.9, 0.75, 0.45), vec3(0.3, 0.65, 1.0), k).mul(soft).mul(k.oneMinus().pow(1.2)).mul(fadeIn).mul(trailGain);
+    const r = uv().length();
+    const p = slamAge.div(SLAM_SECONDS).clamp(0, 1);
+    const front = p.oneMinus().pow(2.4).oneMinus();
+    const angle = uv().y.atan(uv().x);
+    const crack = mx_noise_float(vec3(angle.sin().mul(3), angle.cos().mul(3), r.mul(6).sub(slamAge.mul(3)))).mul(0.5).add(0.75);
+    const edge = r.sub(front).div(0.06);
+    const band = edge.mul(edge).negate().exp();
+    const wake = smoothstep(front.sub(0.5), front, r).mul(r.lessThan(front).select(float(1), float(0))).mul(0.3);
+    slamMaterial.colorNode = neon(2.4).mul(band.add(wake)).mul(crack).mul(p.oneMinus().pow(1.2));
   }
-  trailMaterial.blending = AdditiveBlending;
-  trailMaterial.transparent = true;
-  trailMaterial.depthWrite = false;
-  trailMaterial.fog = false;
-  const trail = instancedQuad(trailMaterial, SHIELD_TRAIL, 'ShieldTrail');
-  trail.renderOrder = 7;
-  trail.visible = false;
-  root.add(trail);
+  slamMaterial.polygonOffset = true;
+  slamMaterial.polygonOffsetFactor = -2;
+  slamMaterial.polygonOffsetUnits = -4;
+  const slamRing = new Mesh(unitDisc(10, 64), slamMaterial);
+  slamRing.name = 'SlamRing';
+  slamRing.renderOrder = 5;
+  slamRing.visible = false;
+  slamRing.frustumCulled = false;
+  root.add(slamRing);
+  let slamAt = -1e3;
+  const slamCentre = new Vector3();
 
   // ---- potion: green sparks rising around the hero
   const potionAge = uniform(1e3);
   const potionCentre = uniform(new Vector3());
-  const sparkMaterial = new SpriteNodeMaterial();
+  const potionMaterial = additive(new SpriteNodeMaterial());
   {
     const id = float(instanceIndex);
     const phase = hash(id.add(2.9));
     const angle = hash(id.add(5.3)).mul(Math.PI * 2).add(potionAge.mul(1.6));
     const radius = hash(id.add(8.1)).mul(0.3).add(0.3);
     const climb = potionAge.mul(0.9).add(phase).fract();
-    sparkMaterial.positionNode = potionCentre.add(vec3(angle.cos().mul(radius), climb.mul(1.9).add(0.1), angle.sin().mul(radius)));
+    potionMaterial.positionNode = potionCentre.add(vec3(angle.cos().mul(radius), climb.mul(1.9).add(0.1), angle.sin().mul(radius)));
     const size = hash(id.add(4.4)).mul(0.07).add(0.07);
-    sparkMaterial.scaleNode = vec2(size, size);
+    potionMaterial.scaleNode = vec2(size, size);
     const soft = uv().sub(0.5).length().mul(2).clamp(0, 1).oneMinus().pow(2);
     const twinkle = potionAge.mul(17).add(id.mul(3.1)).sin().mul(0.35).add(0.75);
     const life = smoothstep(0.0, 0.15, potionAge).mul(smoothstep(POTION_SECONDS - 0.45, POTION_SECONDS, potionAge).oneMinus());
-    sparkMaterial.colorNode = vec3(0.35, 1.0, 0.45).mul(soft).mul(twinkle).mul(life).mul(climb.oneMinus().mul(2.6));
+    potionMaterial.colorNode = vec3(1.0, 0.35, 0.3).mul(soft).mul(twinkle).mul(life).mul(climb.oneMinus().mul(2.6));
   }
-  sparkMaterial.blending = AdditiveBlending;
-  sparkMaterial.transparent = true;
-  sparkMaterial.depthWrite = false;
-  sparkMaterial.fog = false;
-  const sparks = instancedQuad(sparkMaterial, POTION_SPARKS, 'PotionSparks');
-  sparks.renderOrder = 7;
-  sparks.visible = false;
-  root.add(sparks);
+  const potionSparks = instancedQuad(potionMaterial, POTION_SPARKS, 'PotionSparks');
+  potionSparks.renderOrder = 7;
+  potionSparks.visible = false;
+  root.add(potionSparks);
+  let potionAt = -1e3;
 
   // ---- the shared light
-  const light = new PointLight(0xffffff, 0, VFX_LIGHT_RANGE, 2);
+  const light = new PointLight(NEON, 0, VFX_LIGHT_RANGE, 2);
   light.name = 'VfxLight';
   root.add(light);
-  const clapColor = new Color(0.6, 0.8, 1.0);
-  const shieldColor = new Color(0.75, 0.85, 1.0);
-  const potionColor = new Color(0.35, 1.0, 0.45);
+  const potionColor = new Color(1.0, 0.4, 0.35);
+  let flashAt = -1e3;
+  let flashStrength = 0;
+  const flashPos = new Vector3();
 
   let now = 0;
-  let clapAt = -1e3;
-  let potionAt = -1e3;
-  let shieldId: number | null = null;
-  const shieldFrom = { x: 0, z: 0 };
-  const shieldPos = new Vector3();
-  let shieldSpin = 0;
+  let whirlStrength = 0;
+  let auraStrength = 0;
+  const heroPos = new Vector3();
 
-  /** Where the target ring was last draped (NaN: never); it is only re-draped when the target moves. */
-  const ringAt = { x: NaN, z: NaN, radius: NaN };
-
-  const placeShield = (x: number, z: number): void => {
-    shieldPos.set(x, floor.heightAt(x, z) + SHIELD_HEIGHT, z);
-    shieldPivot.position.copy(shieldPos);
-    shieldHead.value.copy(shieldPos);
-    // The trail points back towards where the shield came from, at most SHIELD_TRAIL_LENGTH long.
-    const dx = shieldFrom.x - x, dz = shieldFrom.z - z;
+  const placeGlaive = (x: number, z: number): void => {
+    glaivePos.set(x, floor.heightAt(x, z) + GLAIVE_HEIGHT, z);
+    glaive.position.copy(glaivePos);
+    glaiveHead.value.copy(glaivePos);
+    const dx = glaiveFrom.x - x, dz = glaiveFrom.z - z;
     const d = Math.hypot(dx, dz);
-    const len = Math.min(SHIELD_TRAIL_LENGTH, d);
-    if (d > 1e-6) shieldBack.value.set((dx / d) * len, 0, (dz / d) * len);
-    else shieldBack.value.set(0, 0, 0);
+    const len = Math.min(GLAIVE_TRAIL_LENGTH, d);
+    if (d > 1e-6) glaiveBack.value.set((dx / d) * len, 0, (dz / d) * len);
+    else glaiveBack.value.set(0, 0, 0);
+  };
+  const flash = (x: number, y: number, z: number, strength: number): void => {
+    if (strength < flashStrength * Math.max(0, 1 - (now - flashAt) / 0.12)) return;
+    flashAt = now;
+    flashStrength = strength;
+    flashPos.set(x, y, z);
   };
 
-  return {
+  const vfx: CombatVfx = {
     root,
     light,
-    setTarget(x, z, radius) {
-      if (radius <= 0) {
-        ring.visible = false;
+    sparks(x, y, z, dx, dz, kind) {
+      const b = nextBurst;
+      nextBurst = (nextBurst + 1) % SPARK_BURSTS;
+      const l = Math.hypot(dx, dz) || 1;
+      const fx = dx / l, fz = dz / l;
+      const k = kind === 'taken' ? 2 : kind === 'crit' ? 1 : 0;
+      const speed = kind === 'crit' ? 9 : 6.5;
+      const a = sparkA.array as Float32Array, v = sparkB.array as Float32Array;
+      for (let i = 0; i < SPARKS_PER_BURST; i++) {
+        const j = (b * SPARKS_PER_BURST + i) * 4;
+        // a cone round the hit direction, a few thrown wide; pseudo-random from the slot (no sim rng here)
+        const r1 = Math.sin((i + 1) * 12.9898 + b * 78.233 + now * 3.7) * 43758.5453;
+        const r2 = Math.sin((i + 1) * 39.3468 + b * 11.135 + now * 1.3) * 24634.6345;
+        const u = r1 - Math.floor(r1), w = r2 - Math.floor(r2);
+        const spread = (u - 0.5) * (i % 4 === 0 ? 3.2 : 1.6);
+        const c = Math.cos(spread), s = Math.sin(spread);
+        const sp = speed * (0.45 + 0.55 * w);
+        a[j] = x;
+        a[j + 1] = y;
+        a[j + 2] = z;
+        a[j + 3] = now;
+        v[j] = (fx * c - fz * s) * sp;
+        v[j + 1] = (w - 0.25) * 3.5;
+        v[j + 2] = (fx * s + fz * c) * sp;
+        v[j + 3] = k;
+      }
+      sparkA.needsUpdate = true;
+      sparkB.needsUpdate = true;
+      lastSparkAt = now;
+      flash(x, y + 0.3, z, kind === 'crit' ? 9 : kind === 'taken' ? 0 : 5);
+    },
+    slash(x, z, yaw, reach, arc, combo, delay) {
+      const s = slashes[nextSlash];
+      nextSlash = (nextSlash + 1) % SLASHES;
+      if (arc !== (s.mesh.userData.arc ?? 2.6)) {
+        s.mesh.geometry.dispose();
+        s.mesh.geometry = sectorGeometry(arc, SLASH_INNER / reach, 4, 28);
+        s.mesh.userData.arc = arc;
+      }
+      s.start = now + delay;
+      s.age.value = -delay;
+      s.pivot.position.set(x, floor.heightAt(x, z) + SLASH_HEIGHT - (combo === 2 ? 0.15 : 0), z);
+      s.pivot.rotation.set(0, yaw, 0);
+      // alternate the sweep, tilt the blade's plane a little; the third hit is wide and flat
+      s.sweep.value = combo === 1 ? -1 : 1;
+      s.mesh.rotation.set(0, 0, combo === 0 ? 0.22 : combo === 1 ? -0.22 : 0);
+      s.mesh.scale.setScalar(reach * (combo === 2 ? 1.12 : 1));
+      s.gain.value = combo === 2 ? 1.35 : 1;
+      s.pivot.visible = true;
+    },
+    telegraph(id, x, z, yaw, reach, arc, progress) {
+      let t = telegraphs.find((c) => c.owner === id);
+      if (progress === null) {
+        if (t) {
+          t.owner = null;
+          t.mesh.visible = false;
+        }
         return;
       }
-      ring.visible = true;
-      if (radius === ringAt.radius && Math.hypot(x - ringAt.x, z - ringAt.z) <= RING_REDRAPE) return;
-      ringAt.x = x;
-      ringAt.z = z;
-      ringAt.radius = radius;
-      drape(ring, floor, x, z, radius, 0.04);
+      if (!t) {
+        t = telegraphs.find((c) => c.owner === null);
+        if (!t) return;
+        t.owner = id;
+        t.at.x = NaN;
+      }
+      usedTelegraphs.add(t);
+      if (t.at.arc !== arc) {
+        let g = coneGeometries.get(arc);
+        if (!g) {
+          g = sectorGeometry(arc, 0.08, 6, 24);
+          coneGeometries.set(arc, g);
+        }
+        // geometries are shared per arc; draping writes positions, so a cone with its own arc gets a copy
+        t.mesh.geometry = g.clone();
+        t.mesh.geometry.userData.unit = g.userData.unit;
+        t.at.arc = arc;
+        t.at.x = NaN;
+      }
+      if (Number.isNaN(t.at.x) || Math.hypot(x - t.at.x, z - t.at.z) > TELEGRAPH_REDRAPE || t.at.yaw !== yaw || t.at.reach !== reach) {
+        drape(t.mesh, floor, x, z, yaw, reach, 0.05);
+        t.at.x = x;
+        t.at.z = z;
+        t.at.yaw = yaw;
+        t.at.reach = reach;
+      }
+      t.progress.value = progress;
+      t.mesh.visible = true;
     },
-    thunderClap(x, z) {
-      clapAt = now;
-      drape(clap, floor, x, z, CLAP_RADIUS, 0.06);
-      clapCentre.value.set(x, floor.heightAt(x, z), z);
+    glaiveStart(id, x, z) {
+      glaiveId = id;
+      glaiveFrom.x = x;
+      glaiveFrom.z = z;
+      placeGlaive(x, z);
     },
-    shieldStart(id, x, z) {
-      shieldId = id;
-      shieldFrom.x = x;
-      shieldFrom.z = z;
-      placeShield(x, z);
+    glaiveAt(id, x, z) {
+      if (id !== glaiveId) return;
+      // the trail points back along the last leg: a bounce starts a new one
+      const dx = x - glaivePos.x, dz = z - glaivePos.z;
+      const back = glaiveBack.value;
+      if (Math.hypot(back.x, back.z) > 1e-6 && dx * back.x + dz * back.z > 0.02) {
+        glaiveFrom.x = glaivePos.x;
+        glaiveFrom.z = glaivePos.z;
+      }
+      placeGlaive(x, z);
     },
-    shieldAt(id, x, z) {
-      if (id === shieldId) placeShield(x, z);
+    glaiveEnd(id) {
+      if (id === glaiveId) glaiveId = null;
     },
-    shieldEnd(id) {
-      if (id === shieldId) shieldId = null;
+    whirl(strength) {
+      whirlStrength = strength;
+    },
+    dashStart(x, z) {
+      dashing = true;
+      dashFrom.value.set(x, floor.heightAt(x, z), z);
+    },
+    dashEnd() {
+      if (dashing) dashEndAt = now;
+      dashing = false;
+    },
+    aura(strength) {
+      auraStrength = strength;
+    },
+    slam(x, z) {
+      slamAt = now;
+      slamCentre.set(x, floor.heightAt(x, z), z);
+      drape(slamRing, floor, x, z, 0, SLAM_RADIUS, 0.07);
+      flash(x, slamCentre.y + 1, z, 30);
     },
     potion() {
       potionAt = now;
     },
     reset() {
-      clapAt = -1e3;
-      potionAt = -1e3;
-      shieldId = null;
-      clap.visible = dust.visible = sparks.visible = shieldPivot.visible = trail.visible = false;
+      potionAt = slamAt = dashEndAt = flashAt = -1e3;
+      glaiveId = null;
+      dashing = false;
+      whirlStrength = auraStrength = 0;
+      (sparkA.array as Float32Array).fill(-1e3);
+      sparkA.needsUpdate = true;
+      lastSparkAt = -1e3;
+      for (const s of slashes) {
+        s.start = -1e3;
+        s.pivot.visible = false;
+      }
+      for (const t of telegraphs) {
+        t.owner = null;
+        t.mesh.visible = false;
+      }
+      sparkMesh.visible = glaive.visible = glaiveTrail.visible = whirlMesh.visible = dashMesh.visible = false;
+      flames.visible = glow.visible = slamRing.visible = potionSparks.visible = false;
       light.intensity = 0;
     },
-    update(t, hero, eye) {
+    update(t, hero) {
       const dt = Math.max(0, t - now);
       now = t;
       time.value = t;
+      heroPos.copy(hero);
 
-      const clapT = t - clapAt;
-      clapAge.value = clapT;
-      const clapOn = clapT >= 0 && clapT < CLAP_DUST_SECONDS;
-      clap.visible = clapOn && clapT < CLAP_RING_SECONDS;
-      dust.visible = clapOn;
+      sparkMesh.visible = t - lastSparkAt < SPARK_LIFE + 0.05;
+      for (const s of slashes) {
+        s.age.value = t - s.start;
+        if (s.pivot.visible && t - s.start > SLASH_LIFE) s.pivot.visible = false;
+      }
+      // cones not refreshed this frame belong to enemies that stopped winding up
+      for (const c of telegraphs) {
+        if (c.owner !== null && !usedTelegraphs.has(c)) {
+          c.owner = null;
+          c.mesh.visible = false;
+        }
+      }
+      usedTelegraphs.clear();
 
-      const potionT = t - potionAt;
-      potionAge.value = potionT;
-      sparks.visible = potionT >= 0 && potionT < POTION_SECONDS;
-      potionCentre.value.copy(hero);
-
-      const flying = shieldId !== null;
-      shieldPivot.visible = flying;
-      trail.visible = flying;
+      const flying = glaiveId !== null;
+      glaive.visible = glaiveTrail.visible = flying;
       if (flying) {
-        shieldSpin += SHIELD_SPIN * dt;
-        shield.rotation.y = shieldSpin; // about the disc's own axis
-        if (eye) {
-          const ex = eye.x - shieldPos.x, ez = eye.z - shieldPos.z;
-          const el = Math.hypot(ex, ez);
-          if (el > 1e-3) shieldPivot.rotation.y = Math.atan2(ex, ez);
-          const b = shieldBack.value, bl = Math.hypot(b.x, b.z);
-          const along = el > 1e-3 && bl > 1e-6 ? Math.abs(b.x * ex + b.z * ez) / (bl * el) : 0;
-          trailGain.value = 2.2 * (1 - 0.7 * along * along);
+        glaiveSpin += GLAIVE_SPIN * dt;
+        glaive.rotation.y = glaiveSpin;
+      }
+
+      whirlMesh.visible = whirlStrength > 0.01;
+      whirlGain.value = whirlStrength;
+      if (whirlMesh.visible) whirlMesh.position.set(hero.x, hero.y + 0.9, hero.z);
+
+      if (dashing) dashTo.value.set(hero.x, hero.y, hero.z);
+      const dashT = t - dashEndAt;
+      dashFade.value = dashing ? 1 : Math.max(0, 1 - dashT / DASH_FADE);
+      dashMesh.visible = dashFade.value > 0;
+
+      auraGain.value = auraStrength;
+      flames.visible = glow.visible = auraStrength > 0.01;
+      if (flames.visible) {
+        auraCentre.value.copy(hero);
+        if (Number.isNaN(glowAt.x) || Math.hypot(hero.x - glowAt.x, hero.z - glowAt.z) > 0.15) {
+          drape(glow, floor, hero.x, hero.z, 0, AURA_GLOW_RADIUS, 0.05);
+          glowAt.x = hero.x;
+          glowAt.z = hero.z;
         }
       }
 
-      // The light goes to the brightest effect: clap flash, then the shield, then the potion.
-      const clapFlash = clapT >= 0 && clapT < 0.45 ? 26 * (1 - clapT / 0.45) ** 2 : 0;
-      const potionGlow = sparks.visible ? 5 * Math.min(1, potionT / 0.15) * Math.min(1, (POTION_SECONDS - potionT) / 0.4) : 0;
-      if (clapFlash > 0) {
-        light.color.copy(clapColor);
-        light.intensity = clapFlash;
-        light.position.set(clapCentre.value.x, clapCentre.value.y + 1.2, clapCentre.value.z);
+      const slamT = t - slamAt;
+      slamAge.value = slamT;
+      slamRing.visible = slamT >= 0 && slamT < SLAM_SECONDS;
+
+      const potionT = t - potionAt;
+      potionAge.value = potionT;
+      potionSparks.visible = potionT >= 0 && potionT < POTION_SECONDS;
+      potionCentre.value.copy(hero);
+
+      // The light: a hit or slam flash, else the glaive, the aura, the whirl or the potion.
+      const flashT = t - flashAt;
+      const flashI = flashT >= 0 && flashT < 0.16 ? flashStrength * (1 - flashT / 0.16) ** 2 : 0;
+      const potionGlow = potionSparks.visible ? 4 * Math.min(1, potionT / 0.15) * Math.min(1, (POTION_SECONDS - potionT) / 0.4) : 0;
+      light.color.copy(NEON);
+      if (flashI > 0.05) {
+        light.intensity = flashI;
+        light.position.copy(flashPos);
       } else if (flying) {
-        light.color.copy(shieldColor);
-        light.intensity = 1.6;
-        // Above and in front of the face (towards the camera): a light in the disc's own plane leaves both faces
-        // dark, one straight between the disc and the camera mirrors off the steel as a white blot.
-        const yaw = shieldPivot.rotation.y;
-        light.position.set(shieldPos.x + Math.sin(yaw) * 0.6, shieldPos.y + 1.1, shieldPos.z + Math.cos(yaw) * 0.6);
+        light.intensity = 3;
+        light.position.set(glaivePos.x, glaivePos.y + 0.6, glaivePos.z);
+      } else if (auraStrength > 0.01 || whirlStrength > 0.01) {
+        light.intensity = 4.5 * Math.max(auraStrength, whirlStrength);
+        light.position.set(hero.x, hero.y + 1.3, hero.z);
       } else if (potionGlow > 0) {
         light.color.copy(potionColor);
         light.intensity = potionGlow;
@@ -417,7 +773,7 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
       }
     },
     revealForPrewarm() {
-      const objects = [ring, clap, dust, shieldPivot, trail, sparks];
+      const objects = [sparkMesh, glaive, glaiveTrail, whirlMesh, dashMesh, flames, glow, slamRing, potionSparks, ...slashes.map((s) => s.pivot), telegraphs[0].mesh];
       const was = objects.map((o) => o.visible);
       for (const o of objects) o.visible = true;
       return () => objects.forEach((o, i) => (o.visible = was[i]));
@@ -425,6 +781,8 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
     dispose() {
       root.removeFromParent();
       disposeTree(root);
+      for (const g of coneGeometries.values()) g.dispose();
     },
   };
+  return vfx;
 }

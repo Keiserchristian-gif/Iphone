@@ -55,25 +55,27 @@ describe('animController', () => {
     expect(animController(hero('death', 10), 13, 0)).toMatchObject({ clip: 'death', loop: false, time: 1.2 });
   });
 
-  it('attack 0.4 s after its start plays at 0.4 s, not looping, even while moving', () => {
-    const p = animController(hero('attack', 2), 2.4, 4.5);
-    expect(p.clip).toBe('attack');
-    expect(p.time).toBeCloseTo(0.4, 6);
+  it('attack_2 0.3 s after its start plays at 0.3 s, not looping, even while moving', () => {
+    const p = animController(hero('attack_2', 2), 2.3, 4.5);
+    expect(p.clip).toBe('attack_2');
+    expect(p.time).toBeCloseTo(0.3, 6);
     expect(p.loop).toBe(false);
   });
 
   it('a finished one-shot falls back to locomotion', () => {
-    expect(animController(hero('shield_bash', 2), 2.7, 0).clip).toBe('idle');
+    expect(animController(hero('attack_1', 2), 2.45, 0).clip).toBe('idle');
     expect(animController(crab('hit', 2), 2.5, 2).clip).toBe('walk');
   });
 
   it('a render time just before the one-shot started clamps to its first frame', () => {
-    expect(animController(hero('roll', 2), 1.98, 0)).toMatchObject({ clip: 'roll', time: 0 });
+    expect(animController(hero('dash', 2), 1.98, 0)).toMatchObject({ clip: 'dash', time: 0 });
   });
 
-  it('every ability clip is a one-shot', () => {
-    for (const clip of ['shield_bash', 'thunder_clap', 'shield_throw', 'shield_wall', 'roll', 'drink', 'hit', 'block']) {
+  it('every ability clip is a one-shot; Klingenwirbel spins on over its 1.1 s', () => {
+    for (const clip of ['attack_1', 'attack_2', 'attack_3', 'dash', 'throw_glaive', 'leap_slam', 'drink', 'hit']) {
       expect(animController(hero(clip, 1), 1.1, 0)).toMatchObject({ clip, loop: false });
     }
+    expect(animController(hero('spin', 1), 2.0, 0)).toMatchObject({ clip: 'spin', loop: true, time: 1.0 });
+    expect(animController(hero('spin', 1), 2.15, 0).clip).toBe('idle');
   });
 });

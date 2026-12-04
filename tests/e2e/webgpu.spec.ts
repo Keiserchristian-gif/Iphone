@@ -25,7 +25,9 @@ test.setTimeout(400_000);
 
 interface Fx {
   seen: string[];
-  queue: Array<{ ability: AbilityId; target: number | null }>;
+  queue: AbilityId[];
+  /** The bot holds the basic attack while this is set. */
+  attack: boolean;
 }
 declare global {
   interface Window {
@@ -33,19 +35,14 @@ declare global {
   }
 }
 
-/** Queues an ability (GCD, cooldown and Wut cleared first) and waits until the sim reports it. */
-async function fire(page: Page, ability: AbilityId, target: number | null = null): Promise<void> {
+/** Queues an ability (its cooldown cleared first) and waits until the sim reports it. */
+async function fire(page: Page, ability: AbilityId): Promise<void> {
   const before = await page.evaluate(() => window.__fx.seen.length);
-  await page.evaluate(
-    ([ability, target]) => {
-      const w = window.__gameDebug!.game.world;
-      w.heroState.gcdUntil = 0;
-      w.heroState.cooldowns[ability as AbilityId] = 0;
-      w.heroState.rage = 100;
-      window.__fx.queue.push({ ability: ability as AbilityId, target: target as number | null });
-    },
-    [ability, target] as const,
-  );
+  await page.evaluate((ability) => {
+    const w = window.__gameDebug!.game.world;
+    w.heroState.cooldowns[ability] = 0;
+    window.__fx.queue.push(ability);
+  }, ability);
   await page.waitForFunction(
     ([ability, before]) => window.__fx.seen.slice(before as number).includes(`ability:${ability}`),
     [ability, before] as const,
@@ -85,36 +82,44 @@ test('the game runs on WebGPU and every effect renders without an error', async 
   // A bot that logs every sim event and fires queued abilities; otherwise the hero stands still.
   await page.evaluate(() => {
     const dbg = window.__gameDebug!;
-    window.__fx = { seen: [], queue: [] };
+    window.__fx = { seen: [], queue: [], attack: false };
     dbg.bot((world) => {
       for (const ev of world.events) window.__fx.seen.push(ev.type === 'ability' ? `ability:${ev.ability}` : ev.type);
-      const next = window.__fx.queue.shift();
-      return { move: { x: 0, z: 0 }, cameraYaw: 0, ability: next?.ability ?? null, target: next?.target ?? null };
+      return { move: { x: 0, z: 0 }, cameraYaw: 0, attack: window.__fx.attack, ability: window.__fx.queue.shift() ?? null };
     });
     dbg.timeScale(1);
   });
 
-  // Next to the first crab group: it pulls, the crabs hit the hero.
-  const [crab, thug] = await page.evaluate(() => [window.__game!.enemyIds[0], window.__game!.enemyIds[6]]);
+  // Next to the first crab group: it pulls, the crabs wind up (red cones) and hit the hero.
   await page.evaluate(() => window.__gameDebug!.teleport(-1.2, -0.6));
   await page.waitForFunction(() => window.__fx.seen.includes('damage'), null, { timeout: 120_000, polling: 200 });
 
-  await fire(page, 'shield_bash', crab); // Schildschlag
-  await frames(page, 12);
-  await fire(page, 'thunder_clap'); // Donnerhieb: ground ring, dust, light
+  // Glevenhieb held: slash arcs, sparks, hit-stop, flashes, enemy health bars.
+  await page.evaluate(() => (window.__fx.attack = true));
+  await page.waitForFunction(() => window.__fx.seen.filter((t) => t === 'swingHit').length >= 2, null, { timeout: 60_000, polling: 100 });
+  await page.evaluate(() => (window.__fx.attack = false));
+  await frames(page, 6);
+  await fire(page, 'whirl'); // Klingenwirbel: whirling blades
   await frames(page, 20);
-  await fire(page, 'shield_throw', thug); // Schildwurf: flying shield and trail
+  await fire(page, 'glaive'); // Gleve werfen: spinning glaive and trail
   await page.waitForFunction(() => window.__fx.seen.includes('projectile'), null, { timeout: 60_000, polling: 100 });
   await frames(page, 6);
-  await fire(page, 'shield_wall');
-  await fire(page, 'roll');
+  await fire(page, 'dash'); // Schattensprung: ghosts
   await frames(page, 6);
+  await fire(page, 'demon'); // Dämonengestalt: aura, slam ring, light
+  await frames(page, 30);
   await page.evaluate(() => (window.__gameDebug!.game.world.hero.hp = 60));
-  await fire(page, 'potion'); // Heiltrank: green sparks
+  await fire(page, 'potion'); // Heiltrank: sparks
   await frames(page, 20);
-  // a hit taken: flash on the hero (and the crabs' flashes from the hero's hits above)
+  const feedback = await page.evaluate(() => window.__game!.feedback);
+  expect(feedback.slashes).toBeGreaterThan(0);
+  expect(feedback.sparks).toBeGreaterThan(0);
+  expect(feedback.hitStops).toBeGreaterThan(0);
+  expect(feedback.telegraphs).toBeGreaterThan(0);
+  // a hit taken: flash on the hero, red sparks (both crab groups may be down by now: on to the thugs)
+  await page.evaluate(() => window.__gameDebug!.teleport(8, 3.4));
   const hits = await page.evaluate(() => window.__fx.seen.filter((t) => t === 'damage').length);
-  await page.waitForFunction((n) => window.__fx.seen.filter((t) => t === 'damage').length > n, hits, { timeout: 60_000, polling: 200 });
+  await page.waitForFunction((n) => window.__fx.seen.filter((t) => t === 'damage').length > n, hits, { timeout: 180_000, polling: 200 });
   await frames(page, 6);
 
   // Death: the hero falls, the death overlay shows, he respawns.

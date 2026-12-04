@@ -1,13 +1,13 @@
 import type { Vec2 } from '../sim/navGrid';
 
-/** Finger travel, in CSS px, that counts as full deflection. */
-export const FULL_DEFLECTION_PX = 56;
-/** Finger travel, in CSS px, below which the stick reads zero. */
-export const DEAD_ZONE_PX = 8;
+/** Finger travel, in CSS px, that counts as full deflection (Runenmark's 52 px ring). */
+export const FULL_DEFLECTION_PX = 52;
+/** Finger travel, in CSS px, below which the stick reads zero (0.14 of full deflection). */
+export const DEAD_ZONE_PX = 0.14 * FULL_DEFLECTION_PX;
 
 /**
  * Floating virtual stick: the base sits wherever the finger landed. `value` is x right, z up on the
- * screen (up = +z, "away from the camera"; the sim rotates it by the camera yaw), length <= 1.
+ * screen (up = +z, "away from the camera"; the camera never turns, so the stick is screen-relative), length <= 1.
  */
 export class Joystick {
   private originX = 0;

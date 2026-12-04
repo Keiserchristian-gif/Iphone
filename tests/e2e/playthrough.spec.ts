@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { installBot, type BotResult } from './support/bot';
+import { botBrain, installBot, type BotResult } from './support/bot';
 
-// The whole encounter at 16x sim speed on the software rasteriser; 240 s of sim time is the budget.
+// The whole encounter at 16x sim speed on the software rasteriser; 240 s of sim time is the budget, at most
+// one death. SEED=n picks the seed (default 11).
 test.setTimeout(600_000);
 test.use({ viewport: { width: 956, height: 440 } });
 
@@ -18,7 +19,7 @@ async function open(page: Page): Promise<string[]> {
 
 test('a bot clears all three groups within 240 s of sim time', async ({ page }) => {
   const errors = await open(page);
-  await page.evaluate(installBot);
+  await page.evaluate(([install, brain]) => new Function(`return (${install})`)()(brain), [installBot.toString(), botBrain.toString()] as const);
   const result = await page
     .waitForFunction(() => {
       const r = window.__bot!;
@@ -28,6 +29,7 @@ test('a bot clears all three groups within 240 s of sim time', async ({ page }) 
   console.log('play-through', JSON.stringify(result));
   expect(result.clearedAt, JSON.stringify(result)).not.toBeNull();
   expect(result.clearedAt!).toBeLessThanOrEqual(SIM_BUDGET);
+  expect(result.deaths).toBeLessThanOrEqual(1);
   await expect(page.locator('.hud-cleared')).toBeVisible();
   await expect(page.locator('.hud-cleared .hud-banner')).toHaveText('Der Strand ist gesäubert');
   expect((await page.evaluate(() => window.__game!.enemiesAlive))).toBe(0);
@@ -45,7 +47,7 @@ test('standing still among the thugs ends in death and a respawn with the encoun
         if (ev.type === 'heroDeath') log.died = true;
         if (ev.type === 'respawn') (log.respawned = true), (log.at = world.time);
       }
-      return { move: { x: 0, z: 0 }, cameraYaw: 0, ability: null, target: null };
+      return { move: { x: 0, z: 0 }, cameraYaw: 0, attack: false, ability: null };
     });
     dbg.teleport(8, 3.4); // inside camp_thugs' aggro radius; the hero never moves or fights back
   });

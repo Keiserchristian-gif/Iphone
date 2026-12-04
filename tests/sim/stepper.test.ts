@@ -4,7 +4,7 @@ import { World } from '../../src/sim/world';
 import type { Command } from '../../src/sim/types';
 import { testGrid } from './fixtures';
 
-const idle: Command = { move: { x: 0, z: 0 }, cameraYaw: 0, ability: null, target: null };
+const idle: Command = { move: { x: 0, z: 0 }, cameraYaw: 0, attack: false, ability: null };
 const mk = () => {
   const w = new World(testGrid(), 1, { pos: { x: -6, z: 6 }, yaw: 0 });
   let n = 0;

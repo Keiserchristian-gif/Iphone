@@ -1,6 +1,7 @@
-import { Color, FogExp2, PerspectiveCamera, Scene, Vector3, type InstancedMesh, type Mesh } from 'three';
-import type { WebGPURenderer } from 'three/webgpu';
-import { ABILITIES } from '../data/guardian';
+import { Color, FogExp2, PerspectiveCamera, Scene, Vector3, type InstancedMesh, type Material, type Mesh, type Object3D } from 'three';
+import type { MeshStandardNodeMaterial, WebGPURenderer } from 'three/webgpu';
+import { float, interleavedGradientNoise, positionWorld, screenCoordinate, smoothstep, uniform } from 'three/tsl';
+import { ABILITIES, BASIC } from '../data/demonHunter';
 import { grottoEntrance } from '../data/encounters/grottoEntrance';
 import navJson from '../data/nav/grotto_nav.json';
 import type { InputSource } from '../input/frame';
@@ -9,31 +10,31 @@ import type { Vec3 } from '../render/thirdPersonCamera';
 import { createBlobShadows, setBlobSpot, type BlobSpot } from '../render/vfx';
 import { createGrottoWorld, type PreparedAssets } from '../scenes/grottoWorld';
 import { disposeTree, type GameScene } from '../scenes/scene';
-import { TriangleGrid } from '../scenes/triangleGrid';
 import { wrapPi } from '../sim/angles';
 import { NavGrid, type NavJson } from '../sim/navGrid';
 import { Stepper } from '../sim/stepper';
-import { TICK, type Command, type Entity, type EntityId, type SimEvent } from '../sim/types';
+import { TICK, type Command, type Entity, type EntityId, type HitKind, type SimEvent } from '../sim/types';
 import { World } from '../sim/world';
 import type { Hud, HudWorld } from '../ui/hud';
 import { animController, locomotionRate } from './animController';
 import { createCombatVfx } from './combatVfx';
 import { CommandFeed } from './commands';
 import { BLOB_RADIUS, FIGURE_URLS, FigureView } from './figureView';
-import { createFollowCamera, followCamera, type WallTest } from './followCamera';
-import { pickEntity, type PickTarget } from './picking';
+import {
+  CAMERA_FOV, CAMERA_YAW, createTopDownCamera, punchCamera, shakeCamera, snapTopDownCamera, topDownCamera,
+} from './followCamera';
 
 // ---------------------------------------------------------------- look (as the look-dev scene)
-const FOG_DENSITY = 0.022;
-const CAMERA_FOV = 50;
+const FOG_DENSITY = 0.016;
 
 // ---------------------------------------------------------------- figures
 /** Seconds after `death` before a dead enemy starts to sink, how long it sinks and how deep (m). */
 const SINK_DELAY = 4;
 const SINK_SECONDS = 1.5;
 const SINK_DEPTH: Record<Entity['kind'], number> = { hero: 0, crab: 0.9, thug: 1.4 };
-/** Seconds a hit flash lasts. */
-const FLASH_SECONDS = 0.18;
+/** Seconds a hit flash lasts, and its peak: a tint (see `bindFlash`), kept well short of white. */
+const FLASH_SECONDS = 0.12;
+const FLASH_PEAK = 0.55;
 /** How quickly the rendered speed follows the measured one (s). */
 const SPEED_SMOOTHING = 0.12;
 /** A jump of more than this in one frame is a teleport (respawn), not movement (m). */
@@ -41,15 +42,31 @@ const TELEPORT = 2;
 /** A figure's ambient light is sampled again once it has moved this far (m), and eases to it at this rate (1/s). */
 const AMBIENT_RESAMPLE = 0.3;
 const AMBIENT_EASE = 4;
-/** Tap targets: generous upright cylinders (m), easier to hit with a thumb than the bodies themselves. */
-const PICK_SHAPE: Record<'crab' | 'thug', { radius: number; height: number }> = {
-  crab: { radius: 1.0, height: 1.1 },
-  thug: { radius: 0.7, height: 2.0 },
-};
-/** Target ring radius under each kind (m). */
-const RING_RADIUS: Record<'crab' | 'thug', number> = { crab: 1.25, thug: 0.85 };
 /** Height on a figure that `screenPos` reports (m above its feet). */
 const SCREEN_ANCHOR = 0.6;
+/** The bone of the Dämonenjägerin's right glaive (glTF `glaive.R`; three.js drops the dot). */
+const GLAIVE_BONE = 'glaiveR';
+/** Where hit sparks fly from on each kind (m above the feet). */
+const HIT_HEIGHT: Record<Entity['kind'], number> = { hero: 1.1, crab: 0.55, thug: 1.15 };
+
+// ---------------------------------------------------------------- hit feedback (presentation only)
+/** Hit-stop (s of frozen game time) when the hero's blow lands, by kind; a crit freezes CRIT_STOP. */
+const HIT_STOP: Record<HitKind, number> = { basic: 0.03, dash: 0.04, whirl: 0.012, glaive: 0.02, slam: 0.075, aura: 0, enemy: 0.03 };
+const CRIT_STOP = 0.075;
+/** Camera shake per hit, by kind; a crit adds CRIT_SHAKE and a zoom punch. */
+const HIT_SHAKE: Record<HitKind, number> = { basic: 0.13, dash: 0.18, whirl: 0.08, glaive: 0.1, slam: 0.55, aura: 0.02, enemy: 0.38 };
+const CRIT_SHAKE = 0.16;
+const CRIT_PUNCH = 0.7;
+/** The slash arc appears this long before the blow lands (s). */
+const SLASH_LEAD = 0.06;
+/** A telegraph cone flashes this long after the blow (s). */
+const TELEGRAPH_AFTER = 0.14;
+
+// ---------------------------------------------------------------- walls between the camera and the hero
+/** Rock closer than this (m) to the line from the camera to the hero's chest is cut away, dithered. */
+const CUT_RADIUS = 2.1;
+/** ... but only above the hero's feet + CUT_FLOOR (m), so the ground he stands on stays. */
+const CUT_FLOOR = 0.35;
 
 /** The fixed debug camera of `?gamecam=overview`: high over the entrance, all three groups in view. */
 const OVERVIEW = { position: new Vector3(0.5, 24, 10), lookAt: new Vector3(0.5, 0, -0.5) };
@@ -59,12 +76,12 @@ export interface GameInfo {
   /** Set by the app once the first frame is on screen. */
   ready: boolean;
   heroPos: { x: number; z: number };
-  target: EntityId | null;
   hp: number;
-  rage: number;
   enemiesAlive: number;
   /** Ids of the encounter's enemies, in spawn order. */
   enemyIds: EntityId[];
+  /** Counters of the hit feedback shown so far (tests). */
+  feedback: { hitStops: number; slashes: number; telegraphs: number; sparks: number };
   /** CSS px of an entity (a little above its feet) in the last frame, or null when not on screen. */
   screenPos(id: EntityId): { x: number; y: number } | null;
 }
@@ -108,37 +125,36 @@ interface Actor {
   ambientTarget: Color;
   /** Render time of the last hit. */
   hitAt: number;
-  pick: PickTarget | null;
 }
 
 const lerpAngle = (a: number, b: number, t: number): number => a + wrapPi(b - a) * t;
 
-/** All the triangles of the meshes under `node`, world space, in one grid for segment tests. */
-function wallGrid(node: { traverse(fn: (o: unknown) => void): void } | undefined): TriangleGrid | null {
-  if (!node) return null;
-  const positions: number[] = [];
-  const index: number[] = [];
-  const v = new Vector3();
-  node.traverse((o) => {
-    const mesh = o as Mesh;
-    if (!mesh.isMesh) return;
-    mesh.updateWorldMatrix(true, false);
-    const attribute = mesh.geometry.getAttribute('position');
-    const base = positions.length / 3;
-    for (let i = 0; i < attribute.count; i++) {
-      v.fromBufferAttribute(attribute, i).applyMatrix4(mesh.matrixWorld);
-      positions.push(v.x, v.y, v.z);
-    }
-    const src = mesh.geometry.index;
-    if (src) for (let i = 0; i < src.count; i++) index.push(base + src.getX(i));
-    else for (let i = 0; i < attribute.count; i++) index.push(base + i);
-  });
-  return index.length ? TriangleGrid.build(new Float32Array(positions), new Uint32Array(index), 2) : null;
+/**
+ * The cave's walls and rocks with a cut-out: fragments near the line from the camera to the hero and above
+ * his feet are dropped in a dither pattern that thickens towards the line, so a wall in front of him turns
+ * to a see-through screen instead of hiding him. Returns the material and the uniforms to move every frame.
+ */
+function cutawayMaterial(source: MeshStandardNodeMaterial) {
+  const material = source.clone() as MeshStandardNodeMaterial;
+  material.setupLightMap = source.setupLightMap; // set on the instance by bakedMaterial; clone() does not copy it
+  material.name = `${source.name}Cutaway`;
+  const eye = uniform(new Vector3());
+  const chest = uniform(new Vector3());
+  const feetY = uniform(0);
+  const seg = chest.sub(eye);
+  const t = positionWorld.sub(eye).dot(seg).div(seg.dot(seg).max(1e-4)).clamp(0, 1);
+  const off = positionWorld.sub(eye.add(seg.mul(t))).length();
+  const near = smoothstep(CUT_RADIUS, CUT_RADIUS * 0.45, off);
+  const above = smoothstep(feetY.add(CUT_FLOOR), feetY.add(CUT_FLOOR + 0.6), positionWorld.y);
+  const before = smoothstep(1.0, 0.92, t); // nothing behind the hero is cut
+  const cut = near.mul(above).mul(before).mul(0.92);
+  material.maskNode = cut.lessThan(interleavedGradientNoise(screenCoordinate).mul(0.98).add(0.01)).or(cut.lessThan(float(0.02)));
+  return { material, eye, chest, feetY };
 }
 
 /**
  * The playable game: the grotto world, the sim (30 Hz) with the entrance encounter, a figure per entity
- * drawn at the interpolated sim state, the follow camera, combat effects and the HUD.
+ * drawn at the interpolated sim state, the fixed top-down camera, combat effects, hit feedback and the HUD.
  */
 export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAssets, o: GameSceneOptions): Game {
   const file = (url: string) => {
@@ -155,6 +171,28 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   scene.add(grotto.root);
   const { floor, probe } = grotto;
 
+  // ---- seen from above: no ceiling, and the rock in front of the hero cut away
+  const cave = prepared.grotto.scene;
+  const ceiling = cave.getObjectByName('Ceiling');
+  const ceilingWasVisible = ceiling?.visible ?? true;
+  if (ceiling) ceiling.visible = false;
+  const swapped: Array<{ mesh: Mesh; original: Material }> = [];
+  const cutaways = new Map<Material, ReturnType<typeof cutawayMaterial>>();
+  for (const name of ['Walls', 'Rocks']) {
+    cave.getObjectByName(name)?.traverse((node: Object3D) => {
+      const mesh = node as Mesh;
+      if (!mesh.isMesh) return;
+      const original = mesh.material as Material;
+      let cut = cutaways.get(original);
+      if (!cut) {
+        cut = cutawayMaterial(original as MeshStandardNodeMaterial);
+        cutaways.set(original, cut);
+      }
+      swapped.push({ mesh, original });
+      mesh.material = cut.material;
+    });
+  }
+
   // ---- simulation: the JSON spawns are authoritative (R7)
   const nav = NavGrid.fromJson(navJson as NavJson);
   const spawn = (navJson as NavJson).heroSpawn;
@@ -170,7 +208,6 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
     const figure = new FigureView(file(FIGURE_URLS[entity.kind]), black);
     figure.root.name = `${entity.kind}_${entity.id}`;
     scene.add(figure.root);
-    const kind = entity.kind;
     actors.push({
       entity,
       figure,
@@ -181,12 +218,10 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       sampledAt: { x: NaN, z: NaN },
       ambientTarget: new Color(),
       hitAt: -1e3,
-      pick: kind === 'hero' ? null : { id: entity.id, pos: { x: 0, y: 0, z: 0 }, ...PICK_SHAPE[kind] },
     });
   }
   const heroActor = actors.find((a) => a.entity === world.hero)!;
   const byId = new Map(actors.map((a) => [a.entity.id, a]));
-  const pickTargets: PickTarget[] = [];
 
   const blobs: InstancedMesh = createBlobShadows(
     actors.map((a) => ({ position: a.pos, normal: { x: 0, y: 1, z: 0 }, radius: BLOB_RADIUS[a.entity.kind] })),
@@ -198,17 +233,18 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   // ---- effects
   const vfx = createCombatVfx(floor);
   scene.add(vfx.root);
-  let clapAt: number | null = null; // sim time the thunder clap lands
+  let slamAt: number | null = null; // sim time the demon leap lands
   /** Projectile positions before the current tick, for interpolation (entries reused). */
   const projectilePrev = new Map<number, { x: number; z: number }>();
   const freePrev: Array<{ x: number; z: number }> = [];
+  /** The last blow of each enemy that wound up, so its cone can flash when it lands. */
+  const lastBlow = new Map<EntityId, { at: number; yaw: number }>();
+  /** Game seconds left to freeze (hit-stop). */
+  let hitStop = 0;
 
   // ---- camera
-  const camera = new PerspectiveCamera(CAMERA_FOV, 2, 0.1, 90);
-  const walls = wallGrid(prepared.grotto.scene.getObjectByName('Walls'));
-  const wallTest: WallTest | null = walls ? (from, to) => walls.raycast(from, to) : null;
-  // Start behind the hero: the camera yaw that looks along his facing.
-  const cam = createFollowCamera(world.hero.yaw + Math.PI, wallTest);
+  const camera = new PerspectiveCamera(CAMERA_FOV, 2, 0.1, 80);
+  const cam = createTopDownCamera(heroActor.pos);
   let camY = heroActor.pos.y;
   const overview = o.camera === 'overview';
   const lookAt = new Vector3();
@@ -229,11 +265,10 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   const info: GameInfo = {
     ready: false,
     heroPos: { x: world.hero.pos.x, z: world.hero.pos.z },
-    target: null,
     hp: world.hero.hp,
-    rage: 0,
     enemiesAlive: world.enemies.length,
     enemyIds: world.enemies.map((en) => en.entity.id),
+    feedback: { hitStops: 0, slashes: 0, telegraphs: 0, sparks: 0 },
     screenPos(id) {
       const a = byId.get(id);
       if (!a) return null;
@@ -243,7 +278,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   };
 
   const events: SimEvent[] = [];
-  let clock = 0; // render seconds (scaled), for animation fades and effects
+  let clock = 0; // render seconds (scaled, stopped by hit-stop), for animation fades and effects
   let alpha = 0;
   /** The HUD reads the sim at render time, so floating numbers and countdowns move every frame, not every tick. */
   let hudTime = 0;
@@ -261,27 +296,43 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       return world.heroState; // replaced on respawn: read through
     },
   };
-  /** Camera back behind the hero (start, respawn, restart). */
-  const cameraBehindHero = (): void => {
-    cam.yaw = wrapPi(world.hero.yaw + Math.PI);
-    cam.sinceTurn = 0;
-  };
 
   function onEvent(ev: SimEvent, tickTime: number): void {
     switch (ev.type) {
       case 'damage': {
         const a = byId.get(ev.target);
-        if (a && ev.amount > 0) a.hitAt = clock;
+        if (!a || ev.amount <= 0) return;
+        a.hitAt = clock;
+        const hero = world.hero;
+        const src = world.entities.get(ev.source);
+        const fromX = src ? src.pos.x : hero.pos.x, fromZ = src ? src.pos.z : hero.pos.z;
+        const t = a.entity;
+        const y = floor.heightAt(t.pos.x, t.pos.z) + HIT_HEIGHT[t.kind];
+        vfx.sparks(t.pos.x, y, t.pos.z, t.pos.x - fromX, t.pos.z - fromZ, t === hero ? 'taken' : ev.crit ? 'crit' : 'hit');
+        info.feedback.sparks++;
+        const stop = ev.crit ? CRIT_STOP : HIT_STOP[ev.kind];
+        if (stop > hitStop) {
+          hitStop = stop;
+          info.feedback.hitStops++;
+        }
+        shakeCamera(cam, HIT_SHAKE[ev.kind] + (ev.crit ? CRIT_SHAKE : 0));
+        if (ev.crit) punchCamera(cam, CRIT_PUNCH);
+        return;
+      }
+      case 'swing': {
+        const h = world.hero;
+        const reach = BASIC.reach + (ev.combo === 2 ? 0.15 : 0);
+        vfx.slash(h.pos.x, h.pos.z, ev.yaw, reach, BASIC.arc, ev.combo, Math.max(0, BASIC.impact - SLASH_LEAD));
+        info.feedback.slashes++;
         return;
       }
       case 'ability':
-        if (ev.ability === 'thunder_clap') clapAt = tickTime + ABILITIES.thunder_clap.impact;
-        return;
-      case 'heal':
-        if (ev.target === world.hero.id) vfx.potion();
+        if (ev.ability === 'demon') slamAt = tickTime + ABILITIES.demon.impact;
+        else if (ev.ability === 'dash') vfx.dashStart(world.heroState.dashFrom.x, world.heroState.dashFrom.z);
+        else if (ev.ability === 'potion') vfx.potion();
         return;
       case 'projectile': {
-        vfx.shieldStart(ev.id, ev.from.x, ev.from.z);
+        vfx.glaiveStart(ev.id, ev.from.x, ev.from.z);
         const prev = freePrev.pop() ?? { x: 0, z: 0 };
         prev.x = ev.from.x;
         prev.z = ev.from.z;
@@ -289,29 +340,31 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
         return;
       }
       case 'projectileEnd': {
-        vfx.shieldEnd(ev.id);
+        vfx.glaiveEnd(ev.id);
         const prev = projectilePrev.get(ev.id);
         if (prev) freePrev.push(prev);
         projectilePrev.delete(ev.id);
         return;
       }
       case 'heroDeath':
-        clapAt = null;
+        slamAt = null;
         feed.clear();
         return;
       case 'respawn':
         feed.clear();
         resetEffects();
-        cameraBehindHero();
+        snapTopDownCamera(cam, heroActor.pos.set(world.hero.pos.x, floor.heightAt(world.hero.pos.x, world.hero.pos.z), world.hero.pos.z));
         return;
     }
   }
 
-  /** Stops every running effect and hit flash (restart, respawn): nothing of the last fight carries over. */
+  /** Stops every running effect, hit flash and freeze (restart, respawn): nothing of the last fight carries over. */
   function resetEffects(): void {
-    clapAt = null;
+    slamAt = null;
+    hitStop = 0;
+    lastBlow.clear();
     for (const [id, prev] of projectilePrev) {
-      vfx.shieldEnd(id);
+      vfx.glaiveEnd(id);
       freePrev.push(prev);
     }
     projectilePrev.clear();
@@ -323,7 +376,6 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   }
 
   function placeActors(simTime: number, dt: number): void {
-    pickTargets.length = 0;
     actors.forEach((a, i) => {
       const e = a.entity;
       const x = e.prevPos.x + (e.pos.x - e.prevPos.x) * alpha;
@@ -349,7 +401,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       root.position.copy(a.pos);
       root.rotation.y = a.yaw;
       if (root.visible) a.figure.pose(animController(e, simTime, a.speed, a.phase), clock);
-      a.figure.flash.value = Math.max(0, 1 - (clock - a.hitAt) / FLASH_SECONDS);
+      a.figure.flash.value = FLASH_PEAK * Math.max(0, 1 - (clock - a.hitAt) / FLASH_SECONDS);
 
       // Ambient light from the bake under the figure, eased so it does not pop.
       const first = Number.isNaN(a.sampledAt.x);
@@ -369,17 +421,45 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       blobSpot.normal = floor.normalAt(x, z);
       blobSpot.radius = root.visible ? BLOB_RADIUS[e.kind] * (1 - sink) : 0;
       setBlobSpot(blobs, i, blobSpot);
-
-      if (a.pick && e.alive) {
-        a.pick.pos.x = x;
-        a.pick.pos.y = y;
-        a.pick.pos.z = z;
-        pickTargets.push(a.pick);
-      }
     });
   }
 
-  function aimCamera(yawDelta: number, dt: number): void {
+  /** The hero's state as effects: whirl, dash ghosts, demon aura and slam, and every enemy's wind-up cone. */
+  function placeEffects(simTime: number): void {
+    const hs = world.heroState;
+    const alive = world.hero.alive;
+    const fade = (from: number, until: number, fadeIn: number, fadeOut: number): number =>
+      simTime < from || simTime >= until ? 0 : Math.min(1, (simTime - from) / fadeIn, (until - simTime) / fadeOut);
+    vfx.whirl(alive ? fade(hs.whirlStartedAt, hs.whirlUntil, 0.08, 0.15) : 0);
+    vfx.aura(alive ? fade(hs.demonUntil - ABILITIES.demon.duration, hs.demonUntil, 0.3, 0.6) : 0);
+    if (!alive || simTime > hs.dashUntil) vfx.dashEnd();
+    if (slamAt !== null && simTime >= slamAt) {
+      vfx.slam(heroActor.pos.x, heroActor.pos.z);
+      punchCamera(cam, 1);
+      slamAt = null;
+    }
+
+    for (const en of world.enemies) {
+      const a = byId.get(en.entity.id)!;
+      const { reach, arc } = en.def.attack;
+      let progress: number | null = null;
+      let yaw = en.attackYaw;
+      if (en.entity.alive && en.hitAt !== null && en.windupAt !== null) {
+        progress = Math.max(0, (simTime - en.windupAt) / Math.max(1e-3, en.hitAt - en.windupAt));
+        if (!lastBlow.has(en.entity.id)) info.feedback.telegraphs++;
+        lastBlow.set(en.entity.id, { at: en.hitAt, yaw });
+      } else {
+        const blow = lastBlow.get(en.entity.id);
+        if (blow && en.entity.alive && simTime >= blow.at - TICK && simTime < blow.at + TELEGRAPH_AFTER) {
+          progress = 1 + Math.max(0, simTime - blow.at) / (TELEGRAPH_AFTER / 0.3);
+          yaw = blow.yaw;
+        } else if (blow) lastBlow.delete(en.entity.id);
+      }
+      vfx.telegraph(en.entity.id, a.pos.x, a.pos.z, yaw, reach, arc, progress);
+    }
+  }
+
+  function aimCamera(dt: number): void {
     if (overview) {
       camera.position.copy(OVERVIEW.position);
       camera.lookAt(OVERVIEW.lookAt);
@@ -387,11 +467,16 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       const h = heroActor.pos;
       // Smooth the height a little: the floor is bumpy.
       camY += (h.y - camY) * Math.min(1, dt * 8);
-      const pose = followCamera(cam, { x: h.x, y: camY, z: h.z }, { yawDelta, heroYaw: heroActor.yaw, heroSpeed: heroActor.speed }, dt);
+      const pose = topDownCamera(cam, { x: h.x, y: camY, z: h.z }, dt);
       camera.position.set(pose.position.x, pose.position.y, pose.position.z);
       camera.lookAt(lookAt.set(pose.lookAt.x, pose.lookAt.y, pose.lookAt.z));
     }
     camera.updateMatrixWorld();
+    for (const cut of cutaways.values()) {
+      cut.eye.value.copy(camera.position);
+      cut.chest.value.set(heroActor.pos.x, heroActor.pos.y + 1.0, heroActor.pos.z);
+      cut.feetY.value = heroActor.pos.y;
+    }
   }
 
   const game: Game = {
@@ -403,22 +488,18 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
     bot: null,
     update(frameDt: number): void {
       const dt = Math.max(0, frameDt) * game.timeScale;
-      clock += dt;
+      // Hit-stop: the game (sim, animation, effects) stands still for a few hundredths; the camera shake goes on.
+      const freeze = Math.min(dt, hitStop);
+      hitStop -= freeze;
+      const play = dt - freeze;
+      clock += play;
 
-      // Input: a tap picks on the frame the player saw (last frame's camera and figures).
       const frame = o.input?.read() ?? null;
-      if (frame) {
-        let target: EntityId | 'clear' | null = null;
-        if (frame.tap) {
-          const ndc = { x: (frame.tap.x / window.innerWidth) * 2 - 1, y: -(frame.tap.y / window.innerHeight) * 2 + 1 };
-          target = pickEntity(ndc, camera, pickTargets) ?? 'clear';
-        }
-        feed.accept(frame, target, world.hero.alive);
-      }
+      if (frame) feed.accept(frame, world.hero.alive);
 
       events.length = 0;
       alpha = stepper.advance(
-        dt,
+        play,
         () => {
           for (const p of world.projectiles) {
             const prev = projectilePrev.get(p.id);
@@ -427,7 +508,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
               prev.z = p.pos.z;
             }
           }
-          const fed = feed.next(cam.yaw);
+          const fed = feed.next(CAMERA_YAW);
           return game.bot?.(world) ?? fed;
         },
         () => {
@@ -440,24 +521,18 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       // Render time on the sim clock: between the last two ticks.
       const simTime = world.time - (1 - alpha) * TICK;
 
-      placeActors(simTime, dt);
-
-      // Effects.
-      if (clapAt !== null && simTime >= clapAt) {
-        vfx.thunderClap(heroActor.pos.x, heroActor.pos.z);
-        clapAt = null;
-      }
+      // While a glaive flies (the effects draw it), the hero's right hand is empty, also once her throw clip is over.
+      heroActor.figure.hideBone(GLAIVE_BONE, world.projectiles.length > 0);
+      placeActors(simTime, play);
+      placeEffects(simTime);
       for (const p of world.projectiles) {
         const prev = projectilePrev.get(p.id);
         if (!prev) continue;
-        vfx.shieldAt(p.id, prev.x + (p.pos.x - prev.x) * alpha, prev.z + (p.pos.z - prev.z) * alpha);
+        vfx.glaiveAt(p.id, prev.x + (p.pos.x - prev.x) * alpha, prev.z + (p.pos.z - prev.z) * alpha);
       }
-      const t = world.heroState.target !== null ? byId.get(world.heroState.target) : undefined;
-      if (t && t.entity.alive && t.entity.kind !== 'hero') vfx.setTarget(t.pos.x, t.pos.z, RING_RADIUS[t.entity.kind]);
-      else vfx.setTarget(0, 0, 0);
 
-      aimCamera(frame?.cameraYawDelta ?? 0, dt);
-      vfx.update(clock, heroActor.pos, camera.position);
+      aimCamera(dt);
+      vfx.update(clock, heroActor.pos);
       grotto.update(clock, heroActor.pos);
 
       hudTime = simTime;
@@ -465,9 +540,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
 
       info.heroPos.x = world.hero.pos.x;
       info.heroPos.z = world.hero.pos.z;
-      info.target = world.heroState.target;
       info.hp = world.hero.hp;
-      info.rage = world.heroState.rage;
       let alive = 0;
       for (const en of world.enemies) if (en.entity.alive) alive++;
       info.enemiesAlive = alive;
@@ -479,8 +552,8 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
     restart(): void {
       world.restart();
       feed.clear();
-      cameraBehindHero();
       resetEffects();
+      snapTopDownCamera(cam, heroActor.pos.set(world.hero.pos.x, floor.heightAt(world.hero.pos.x, world.hero.pos.z), world.hero.pos.z));
     },
     revealForPrewarm(): () => void {
       const hideVfx = vfx.revealForPrewarm();
@@ -495,6 +568,9 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       for (const a of actors) a.figure.dispose();
       disposeTree(blobs);
       vfx.dispose();
+      for (const { mesh, original } of swapped) mesh.material = original;
+      for (const cut of cutaways.values()) cut.material.dispose();
+      if (ceiling) ceiling.visible = ceilingWasVisible;
       grotto.dispose();
       scene.clear();
     },

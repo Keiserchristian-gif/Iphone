@@ -7,7 +7,7 @@ export interface Vec3 {
 /** Maps a world point to CSS px on screen, or null when it is behind the camera / off the view. */
 export type Project = (p: Vec3) => { x: number; y: number } | null;
 
-export type FloatKind = 'dealt' | 'taken' | 'heal';
+export type FloatKind = 'dealt' | 'crit' | 'minor' | 'taken' | 'heal';
 
 /** At most this many numbers are alive; a new one beyond it removes the oldest. */
 export const FLOAT_MAX = 24;

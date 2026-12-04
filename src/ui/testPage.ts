@@ -1,5 +1,5 @@
 import { ENEMIES, type EnemyKind } from '../data/enemies';
-import { ABILITIES, GUARDIAN } from '../data/guardian';
+import { ABILITIES, HERO } from '../data/demonHunter';
 import { DEFAULT_BUTTONS, mountTouchControls } from '../input/touchControls';
 import type { AbilityId, Entity, SimEvent } from '../sim/types';
 import { mountHud, type HudWorld } from './hud';
@@ -9,12 +9,12 @@ type FakeEntity = Pick<Entity, 'id' | 'kind' | 'pos' | 'hp' | 'maxHp' | 'alive'>
 /** What `window.__hudTest` offers Playwright. Nothing runs by itself: every call updates the HUD once, at the fake time. */
 export interface HudTestHooks {
   setHp(hp: number): void;
-  setRage(rage: number): void;
-  /** Targets a fresh enemy of that kind (hp defaults to full), or clears the target. */
-  setTarget(kind: EnemyKind | null, hp?: number): void;
-  targetMaxHp(): number;
+  /** Makes the enemy a fresh one of that kind (hp defaults to full). */
+  setEnemy(kind: EnemyKind, hp?: number): void;
+  enemyMaxHp(): number;
   startCooldown(id: AbilityId, seconds: number): void;
-  startGcd(seconds: number): void;
+  /** Dämonengestalt for this many seconds from now (0 ends it). */
+  setDemon(seconds: number): void;
   setPotions(n: number): void;
   /** Updates the HUD with these events at the current fake time. */
   emit(events: SimEvent[]): void;
@@ -41,14 +41,14 @@ export function mountHudTestPage(body: HTMLElement): void {
   body.append(stage);
   mountTouchControls(stage, DEFAULT_BUTTONS);
 
-  const hero: FakeEntity = { id: 1, kind: 'hero', pos: { x: -3, z: 1 }, hp: GUARDIAN.maxHp, maxHp: GUARDIAN.maxHp, alive: true };
+  const hero: FakeEntity = { id: 1, kind: 'hero', pos: { x: -3, z: 1 }, hp: HERO.maxHp, maxHp: HERO.maxHp, alive: true };
   const enemy: FakeEntity = { id: 2, kind: 'crab', pos: { x: 4, z: -3 }, hp: ENEMIES.crab.maxHp, maxHp: ENEMIES.crab.maxHp, alive: true };
   const cooldowns = Object.fromEntries(Object.keys(ABILITIES).map((k) => [k, 0])) as Record<AbilityId, number>;
   const world: HudWorld = {
     time: 100,
     hero,
     entities: new Map([[hero.id, hero], [enemy.id, enemy]]),
-    heroState: { rage: 40, gcdUntil: 0, cooldowns, target: null, potions: ABILITIES.potion.charges },
+    heroState: { cooldowns, potions: ABILITIES.potion.charges, demonUntil: 0 },
   };
   let restarts = 0;
   const hud = mountHud(stage, { restart: () => void restarts++ });
@@ -62,20 +62,16 @@ export function mountHudTestPage(body: HTMLElement): void {
 
   const hooks: HudTestHooks = {
     setHp: (hp) => { hero.hp = hp; refresh(); },
-    setRage: (r) => { world.heroState.rage = r; refresh(); },
-    setTarget: (kind, hp) => {
-      if (kind === null) world.heroState.target = null;
-      else {
-        enemy.kind = kind;
-        enemy.maxHp = ENEMIES[kind].maxHp;
-        enemy.hp = hp ?? enemy.maxHp;
-        world.heroState.target = enemy.id;
-      }
+    setEnemy: (kind, hp) => {
+      enemy.kind = kind;
+      enemy.maxHp = ENEMIES[kind].maxHp;
+      enemy.hp = hp ?? enemy.maxHp;
+      enemy.alive = enemy.hp > 0;
       refresh();
     },
-    targetMaxHp: () => enemy.maxHp,
+    enemyMaxHp: () => enemy.maxHp,
     startCooldown: (id, s) => { cooldowns[id] = world.time + s; refresh(); },
-    startGcd: (s) => { world.heroState.gcdUntil = world.time + s; refresh(); },
+    setDemon: (s) => { world.heroState.demonUntil = world.time + s; refresh(); },
     setPotions: (n) => { world.heroState.potions = n; refresh(); },
     emit: (events) => refresh(events),
     advance: (s) => { world.time += s; refresh(); },

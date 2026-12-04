@@ -8,3 +8,8 @@ const hashed = import.meta.glob<string>('./models/*.glb', { query: '?url', impor
 export function modelUrl(name: string): string {
   return hashed[`./models/${name}.glb`] ?? `models/${name}.glb`;
 }
+
+/** Whether `name.glb` was bundled. */
+export function hasModel(name: string): boolean {
+  return `./models/${name}.glb` in hashed;
+}

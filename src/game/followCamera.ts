@@ -1,103 +1,91 @@
-import { cameraPose, type Vec3 } from '../render/thirdPersonCamera';
-import { wrapPi } from '../sim/angles';
-
-/** First hit on the walls along the segment `from` → `to`: distance from `from` in m, or null. */
-export type WallTest = (from: Vec3, to: Vec3) => number | null;
-
-/** Boom of the third-person camera (see `cameraPose`). */
-const DISTANCE = 6;
-const HEIGHT = 2.6;
-const PITCH = -0.28;
-/** Shoulder height the camera looks at (as in `cameraPose`). */
-const SHOULDER = 1.6;
-/** The camera never comes closer to the shoulder than this (m), even against a wall. */
-export const MIN_BOOM = 2.5;
-/** Space kept between the camera and a wall in front of it (m). */
-const WALL_MARGIN = 0.3;
-/** How fast a pulled-in boom grows back once the wall is gone (m/s). */
-const BOOM_RELEASE = 4;
-/** Seconds without a camera turn before the camera starts to swing behind a running hero. */
-export const AUTO_FOLLOW_DELAY = 1.5;
-/** Fastest swing behind the hero (rad/s), and how quickly it eases in (1/s of the remaining angle). */
-export const AUTO_FOLLOW_RATE = 1.5;
-const AUTO_FOLLOW_EASE = 2.5;
-/** The hero counts as running from this speed (m/s; the run clip starts at 3 m/s). */
-const AUTO_FOLLOW_SPEED = 3;
-/** A hero running more than this far off the camera's view (rad) is not followed: running at the camera
- *  would otherwise swing it round and turn the camera-relative stick with it. */
-const AUTO_FOLLOW_MAX_ANGLE = (100 * Math.PI) / 180;
-
-export interface FollowCameraState {
-  /** Camera yaw as the sim reads it (`Command.cameraYaw`): 0 = camera on +z looking towards -z. */
-  yaw: number;
-  /** Seconds since the player last turned the camera. */
-  sinceTurn: number;
-  /** Current boom length, shoulder to camera (m). */
-  boom: number;
-  walls: WallTest | null;
-}
-
-export interface FollowInput {
-  /** Radians the player turned the camera this frame (InputFrame.cameraYawDelta; positive = swipe right). */
-  yawDelta: number;
-  /** Hero facing (sim yaw: facing = (sin, cos) in x/z). */
-  heroYaw?: number;
-  /** Hero speed as rendered (m/s). */
-  heroSpeed?: number;
-}
-
-const FULL_BOOM = Math.hypot(DISTANCE * Math.cos(PITCH), HEIGHT - SHOULDER);
-
-export function createFollowCamera(yaw: number, walls: WallTest | null = null): FollowCameraState {
-  return { yaw: wrapPi(yaw), sinceTurn: 0, boom: FULL_BOOM, walls };
-}
+import type { Vec3 } from '../render/thirdPersonCamera';
 
 /**
- * The game camera for one frame. A swipe to the right turns the view to the right: positive `yawDelta`
- * decreases the yaw (with `cameraPose`, a larger yaw swings the camera towards +x, which turns the view
- * left). When the player has not turned the camera for 1.5 s and the hero runs, the yaw eases behind the
- * hero at up to 1.5 rad/s. A wall between the hero's shoulder and the camera pulls the camera in along the
- * boom (never closer than 2.5 m); it eases back out once the way is clear.
+ * Runenmark's camera: a fixed 3/4 view from above, never turned. Yaw 0 puts the camera on the +z side
+ * looking towards -z, so the grotto's long axis (x, from the beach to the camp) runs across the screen
+ * and the stick is screen-relative: stick right = +x = right on screen.
  */
-export function followCamera(
-  state: FollowCameraState,
-  heroPos: Vec3,
-  input: FollowInput,
-  dt: number,
-): { position: Vec3; lookAt: Vec3; yaw: number } {
+export const CAMERA_YAW = 0;
+/** Downward tilt of the view (rad, 55°). */
+export const CAMERA_PITCH = (55 * Math.PI) / 180;
+/** Vertical field of view (deg): on a phone in landscape (aspect ~2.17) about 15.8 m of ground across. */
+export const CAMERA_FOV = 38;
+/** From the camera to the point it looks at (m). */
+export const CAMERA_DISTANCE = 10.6;
+/** The point looked at is this far above the hero's feet (m): the hero sits in the middle of the screen. */
+export const LOOK_HEIGHT = 0.8;
+/** The look-at point follows the hero with `1 - exp(-FOLLOW_RATE * dt)` per frame. */
+export const FOLLOW_RATE = 10;
+/** Shake: trauma (0..1) falls by this per second; the offset is trauma² × SHAKE_AMPLITUDE (m). */
+const SHAKE_DECAY = 3.2;
+const SHAKE_AMPLITUDE = 0.32;
+/** Zoom punch: the boom is shortened by `punch` × this share, the punch falling by PUNCH_DECAY per second. */
+const PUNCH_SHARE = 0.07;
+const PUNCH_DECAY = 6;
+
+export interface TopDownCameraState {
+  /** The smoothed point the camera looks at (hero's feet + LOOK_HEIGHT). */
+  focus: Vec3;
+  /** Shake, 0..1. */
+  trauma: number;
+  /** Zoom punch, 0..1. */
+  punch: number;
+  /** Seconds the camera has run (drives the shake noise). */
+  time: number;
+}
+
+export function createTopDownCamera(hero: Vec3): TopDownCameraState {
+  return { focus: { x: hero.x, y: hero.y + LOOK_HEIGHT, z: hero.z }, trauma: 0, punch: 0, time: 0 };
+}
+
+/** Puts the camera on the hero at once (start, respawn, restart). */
+export function snapTopDownCamera(state: TopDownCameraState, hero: Vec3): void {
+  state.focus = { x: hero.x, y: hero.y + LOOK_HEIGHT, z: hero.z };
+  state.trauma = 0;
+  state.punch = 0;
+}
+
+/** Adds shake (a hit lands: ~0.15, a crit ~0.3, the hero is hit ~0.35); capped at 1. */
+export function shakeCamera(state: TopDownCameraState, amount: number): void {
+  state.trauma = Math.min(1, state.trauma + amount);
+}
+
+/** A short zoom towards the hero (crits, the demon slam). */
+export function punchCamera(state: TopDownCameraState, amount: number): void {
+  state.punch = Math.max(state.punch, Math.min(1, amount));
+}
+
+/** Smooth noise in -1..1 from a few sines (no allocation, deterministic in `t`). */
+const wobble = (t: number, seed: number): number =>
+  (Math.sin(t * 37.1 + seed * 1.7) * 0.6 + Math.sin(t * 61.7 + seed * 4.3) * 0.4) * (0.75 + 0.25 * Math.sin(t * 13.3 + seed));
+
+/**
+ * The camera for one frame: the look-at point eases towards the hero's feet + LOOK_HEIGHT, the camera
+ * stands CAMERA_DISTANCE behind it along the fixed yaw and pitch (shortened by a zoom punch), and a
+ * shake offsets both by the same small amount (the view shifts, it does not swing).
+ */
+export function topDownCamera(state: TopDownCameraState, hero: Vec3, dt: number): { position: Vec3; lookAt: Vec3 } {
   const step = dt > 0 ? dt : 0;
-  if (input.yawDelta !== 0) {
-    state.yaw = wrapPi(state.yaw - input.yawDelta);
-    state.sinceTurn = 0;
-  } else {
-    state.sinceTurn += step;
-  }
+  state.time += step;
+  const k = 1 - Math.exp(-FOLLOW_RATE * step);
+  const f = state.focus;
+  f.x += (hero.x - f.x) * k;
+  f.y += (hero.y + LOOK_HEIGHT - f.y) * k;
+  f.z += (hero.z - f.z) * k;
 
-  if (state.sinceTurn >= AUTO_FOLLOW_DELAY && input.heroYaw !== undefined && (input.heroSpeed ?? 0) >= AUTO_FOLLOW_SPEED) {
-    const diff = wrapPi(input.heroYaw + Math.PI - state.yaw);
-    if (Math.abs(diff) <= AUTO_FOLLOW_MAX_ANGLE) {
-      const rate = Math.min(AUTO_FOLLOW_RATE, AUTO_FOLLOW_EASE * Math.abs(diff));
-      const turn = Math.min(Math.abs(diff), rate * step);
-      state.yaw = wrapPi(state.yaw + Math.sign(diff) * turn);
-    }
-  }
+  const shake = state.trauma * state.trauma * SHAKE_AMPLITUDE;
+  const sx = shake * wobble(state.time, 1), sy = shake * wobble(state.time, 2) * 0.5, sz = shake * wobble(state.time, 3);
+  state.trauma = Math.max(0, state.trauma - SHAKE_DECAY * step);
 
-  const full = cameraPose(heroPos, state.yaw, { distance: DISTANCE, height: HEIGHT, pitch: PITCH });
-  const shoulder = full.lookAt;
-  let allowed = FULL_BOOM;
-  const hit = state.walls?.(shoulder, full.position) ?? null;
-  if (hit !== null) allowed = Math.max(MIN_BOOM, Math.min(FULL_BOOM, hit - WALL_MARGIN));
-  // In at once (never look through the wall), out gently.
-  state.boom = allowed < state.boom ? allowed : Math.min(allowed, state.boom + BOOM_RELEASE * step);
-
-  const k = state.boom / FULL_BOOM;
+  const boom = CAMERA_DISTANCE * (1 - PUNCH_SHARE * state.punch);
+  state.punch = Math.max(0, state.punch - PUNCH_DECAY * step);
+  const ground = boom * Math.cos(CAMERA_PITCH);
   return {
     position: {
-      x: shoulder.x + (full.position.x - shoulder.x) * k,
-      y: shoulder.y + (full.position.y - shoulder.y) * k,
-      z: shoulder.z + (full.position.z - shoulder.z) * k,
+      x: f.x + Math.sin(CAMERA_YAW) * ground + sx,
+      y: f.y + boom * Math.sin(CAMERA_PITCH) + sy,
+      z: f.z + Math.cos(CAMERA_YAW) * ground + sz,
     },
-    lookAt: { x: shoulder.x, y: shoulder.y, z: shoulder.z },
-    yaw: state.yaw,
+    lookAt: { x: f.x + sx, y: f.y + sy, z: f.z + sz },
   };
 }

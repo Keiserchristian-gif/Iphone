@@ -7,72 +7,95 @@ function countingFloor(): HeightField & { calls: number } {
   const f = { calls: 0, heightAt: (x: number, z: number) => { f.calls++; return 0.1 * x + 0.05 * z; } };
   return f as unknown as HeightField & { calls: number };
 }
+const visible = (vfx: ReturnType<typeof createCombatVfx>, name: string) => vfx.root.getObjectByName(name)!.visible;
 
 describe('combat VFX', () => {
-  it('the target ring is re-draped only when its target moved more than 5 cm (or the radius changed)', () => {
+  it('a telegraph cone is draped once per wind-up, re-draped only when its enemy moved, and dropped when not refreshed', () => {
     const floor = countingFloor();
     const vfx = createCombatVfx(floor);
-    const ring = vfx.root.getObjectByName('TargetRing')!;
+    const hero = new Vector3();
+    vfx.update(1, hero);
     floor.calls = 0;
-    vfx.setTarget(2, 3, 1.25);
+    vfx.telegraph(5, 2, 3, 0.5, 2.6, 2.0, 0.1);
     const perDrape = floor.calls;
     expect(perDrape).toBeGreaterThan(100);
-    vfx.setTarget(2.03, 3.02, 1.25); // 3.6 cm: same place
-    vfx.setTarget(2, 3, 1.25);
+    vfx.update(1.05, hero);
+    vfx.telegraph(5, 2.03, 3.02, 0.5, 2.6, 2.0, 0.4); // 3.6 cm: same place
     expect(floor.calls).toBe(perDrape);
-    vfx.setTarget(0, 0, 0);
-    expect(ring.visible).toBe(false);
-    vfx.setTarget(2, 3, 1.25); // shown again where it was: no new drape
-    expect(ring.visible).toBe(true);
-    expect(floor.calls).toBe(perDrape);
-    vfx.setTarget(2.1, 3, 1.25);
+    const cone = vfx.root.children.find((o) => o.name.startsWith('Telegraph_') && o.visible)!;
+    expect(cone.position.x).toBeCloseTo(2);
+    expect(cone.rotation.y).toBeCloseTo(0.5);
+    vfx.update(1.1, hero);
+    vfx.telegraph(5, 2.2, 3, 0.5, 2.6, 2.0, 0.7);
     expect(floor.calls).toBe(2 * perDrape);
-    expect(ring.position.x).toBeCloseTo(2.1);
-    vfx.setTarget(2.1, 3, 0.85);
-    expect(floor.calls).toBe(3 * perDrape);
+    vfx.update(1.15, hero); // enemy 5 no longer winds up: its cone goes
+    vfx.update(1.2, hero);
+    expect(vfx.root.children.filter((o) => o.name.startsWith('Telegraph_') && o.visible)).toHaveLength(0);
+    // ten enemies at once all get a cone
+    for (let id = 0; id < 10; id++) vfx.telegraph(id, id, 0, 0, 2, 2, 0.5);
+    expect(vfx.root.children.filter((o) => o.name.startsWith('Telegraph_') && o.visible)).toHaveLength(10);
+    vfx.telegraph(3, 3, 0, 0, 2, 2, null);
+    expect(vfx.root.children.filter((o) => o.name.startsWith('Telegraph_') && o.visible)).toHaveLength(9);
     vfx.dispose();
   });
 
-  it('reset() stops a running clap, potion, flying shield and the light', () => {
+  it('slashes come from a pool and hide after their short life', () => {
+    const vfx = createCombatVfx(countingFloor());
+    const hero = new Vector3();
+    vfx.update(2, hero);
+    for (let i = 0; i < 5; i++) vfx.slash(0, 0, 0, 1.75, 2.6, i % 3, 0.05);
+    vfx.update(2.1, hero);
+    expect(vfx.root.children.filter((o) => o.children[0]?.name.startsWith('Slash_') && o.visible).length).toBe(3);
+    vfx.update(2.5, hero);
+    expect(vfx.root.children.filter((o) => o.children[0]?.name.startsWith('Slash_') && o.visible).length).toBe(0);
+    vfx.dispose();
+  });
+
+  it('reset() stops sparks, slashes, cones, glaive, whirl, dash, aura, slam, potion and the light', () => {
     const vfx = createCombatVfx(countingFloor());
     const hero = new Vector3();
     vfx.update(10, hero);
-    vfx.thunderClap(0, 0);
+    vfx.sparks(0, 1, 0, 1, 0, 'crit');
+    vfx.slash(0, 0, 0, 1.75, 2.6, 0, 0);
+    vfx.telegraph(1, 1, 1, 0, 2, 2, 0.5);
+    vfx.glaiveStart(7, 0, 0);
+    vfx.whirl(1);
+    vfx.dashStart(0, 0);
+    vfx.aura(1);
+    vfx.slam(0, 0);
     vfx.potion();
-    vfx.shieldStart(7, 0, 0);
-    vfx.update(10.1, hero);
-    expect(vfx.root.getObjectByName('ThunderClapRing')!.visible).toBe(true);
+    vfx.update(10.05, hero);
+    for (const name of ['HitSparks', 'ThrownGlaive', 'Whirl', 'DashGhosts', 'DemonFlames', 'SlamRing', 'PotionSparks']) {
+      expect(visible(vfx, name), name).toBe(true);
+    }
     expect(vfx.light.intensity).toBeGreaterThan(0);
     vfx.reset();
-    vfx.update(10.15, hero);
+    vfx.update(10.1, hero);
     expect(vfx.light.intensity).toBe(0);
-    for (const o of vfx.root.children) if (o !== vfx.light) expect(o.visible, o.name).toBe(false);
+    vfx.root.traverse((o) => {
+      if (o !== vfx.light && o !== vfx.root && o.parent === vfx.root) expect(o.visible, o.name || o.children[0]?.name).toBe(false);
+    });
     vfx.dispose();
   });
 
-  it('the flying shield shows its face to the camera whatever the throw and camera direction', () => {
+  it('the glaive spins, and its trail restarts at a bounce', () => {
     const vfx = createCombatVfx({ heightAt: () => 0 } as unknown as HeightField);
-    const shield = vfx.root.getObjectByName('ThrownShield')!;
+    const glaive = vfx.root.getObjectByName('ThrownGlaive')!;
     const hero = new Vector3();
-    const normal = new Vector3();
-    const toEye = new Vector3();
-    let t = 1;
-    for (const throwYaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2, 0.7]) {
-      for (const camYaw of [0, Math.PI / 2, Math.PI, -2.3]) {
-        vfx.shieldStart(1, 0, 0);
-        const sx = Math.sin(throwYaw) * 8, sz = Math.cos(throwYaw) * 8;
-        vfx.shieldAt(1, sx, sz);
-        // follow camera: 5.6 m behind the hero (at the origin), 2.6 m up
-        const eye = new Vector3(Math.sin(camYaw) * 5.6, 2.6, Math.cos(camYaw) * 5.6);
-        vfx.update((t += 0.05), hero, eye);
-        shield.updateWorldMatrix(true, false);
-        normal.set(0, 1, 0).transformDirection(shield.matrixWorld);
-        toEye.copy(eye).sub(shield.getWorldPosition(new Vector3())).normalize();
-        // |cos| of the angle between the disc's axis and the view ray: 1 = face-on, 0 = edge-on
-        expect(Math.abs(normal.dot(toEye)), `throw ${throwYaw} cam ${camYaw}`).toBeGreaterThan(0.75);
-        vfx.shieldEnd(1);
-      }
-    }
+    vfx.update(1, hero);
+    vfx.glaiveStart(3, 0, 0);
+    vfx.glaiveAt(3, 2, 0);
+    vfx.update(1.05, hero);
+    const spin = glaive.rotation.y;
+    vfx.glaiveAt(3, 4, 0);
+    vfx.update(1.1, hero);
+    expect(glaive.rotation.y).toBeGreaterThan(spin);
+    expect(glaive.position.x).toBeCloseTo(4);
+    expect(glaive.position.y).toBeGreaterThan(0.8);
+    vfx.glaiveAt(3, 4, 2); // bounced: now flying towards +z
+    vfx.glaiveEnd(3);
+    vfx.update(1.15, hero);
+    expect(glaive.visible).toBe(false);
     vfx.dispose();
   });
 });

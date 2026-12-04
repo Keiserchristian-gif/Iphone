@@ -1,82 +1,93 @@
 import type { AbilityId } from '../sim/types';
 import './controls.css';
-import { CAMERA_RAD_PER_PX, type InputFrame, type InputSource } from './frame';
+import type { InputFrame, InputSource } from './frame';
 import { Joystick } from './joystick';
 
 export type { InputFrame } from './frame';
 
-export type AbilityButton =
-  | { id: AbilityId; label: string; locked?: false }
-  | { id: string; label: string; locked: true };
+/** A pad button: the held basic attack or an ability. */
+export interface PadButton {
+  id: AbilityId | 'attack';
+  /** German name (aria label; the buttons show icons only). */
+  label: string;
+}
 
-/** The joystick floats in this left share of the screen; the rest turns the camera. */
-const JOYSTICK_ZONE = 0.45;
-const TAP_MAX_MS = 250;
-const TAP_MAX_PX = 10;
+/** The floating joystick appears where a finger lands on this left share of the screen; a finger anywhere
+ *  else (not on a button) holds the basic attack. */
+const JOYSTICK_ZONE = 0.5;
 
 /**
- * Centre of each slot, in CSS px from the bottom-right corner of the safe area (20 px in from the edges).
- * A fan for the right thumb on three rings (R 100 / 190 / 280, angle measured up from the bottom edge):
- * Schildschlag and Donnerhieb nearest the corner, Schildwurf and Schildwall on the middle ring between
- * roll (below) and potion (above), the locked slots 5 and 6 on the outer end. Gaps are >= 10 px.
+ * Runenmark's pad: centres in CSS px from the pad's bottom-right corner (x to the left, y up) and diameters.
+ * The big attack button sits in the corner, the others fan round it for the right thumb.
  */
-const ARC: Array<[number, number]> = [[93, 37], [37, 93], [158, 106], [106, 157], [242, 140], [161, 229]];
-const ROLL_POS: [number, number] = [187, 35];
-const POTION_POS: [number, number] = [35, 187];
-
-const SVG = (body: string) =>
-  `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-const ICONS: Record<string, string> = {
-  shield_bash: SVG('<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M12 8v8M8 12h8"/>'),
-  thunder_clap: SVG('<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>'),
-  shield_throw: SVG('<path d="M8 4l5 2v5c0 3-2 5-5 6-3-1-5-3-5-6V6z"/><path d="M15 14h7M19 11l3 3-3 3"/>'),
-  shield_wall: SVG('<path d="M3 6h18v4H3zM3 14h18v4H3zM9 6v4M15 14v4"/>'),
-  roll: SVG('<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/>'),
-  potion: SVG('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8 15h8"/>'),
-  lock: SVG('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+export const PAD_LAYOUT: Readonly<Record<PadButton['id'], { x: number; y: number; size: number }>> = {
+  attack: { x: 46, y: 46, size: 92 },
+  dash: { x: 146, y: 53, size: 54 },
+  whirl: { x: 117, y: 117, size: 54 },
+  glaive: { x: 53, y: 146, size: 54 },
+  demon: { x: 193, y: 119, size: 54 },
+  potion: { x: 203, y: 41, size: 50 },
 };
 
-type Role = 'joystick' | 'camera' | 'button';
+const SVG = (body: string) =>
+  `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+/** Icons drawn for 54 px buttons: bold strokes, one idea each. */
+export const ICONS: Readonly<Record<PadButton['id'], string>> = {
+  // Glevenhieb: two crescent glaive blades crossing
+  attack: SVG(
+    '<path d="M10 38 L38 10"/><path d="M38 10c-7-1-13 2-16 8 6-1 11 1 14 6 2-6 3-10 2-14z" fill="currentColor" fill-opacity=".25"/>' +
+      '<path d="M10 10 L38 38"/><path d="M10 10c-1 7 2 13 8 16-1-6 1-11 6-14-6-2-10-3-14-2z" fill="currentColor" fill-opacity=".25"/>',
+  ),
+  // Schattensprung: a figure leaping forward with speed lines
+  dash: SVG('<path d="M6 16h10M4 24h12M6 32h10"/><path d="M22 12l14 12-14 12"/><path d="M30 12l14 12-14 12" stroke-opacity=".55"/>'),
+  // Klingenwirbel: three blades round a hub
+  whirl: SVG(
+    '<circle cx="24" cy="24" r="4"/><path d="M24 20c0-8 6-13 14-12-3 5-7 8-12 9"/><path d="M27.5 26c7 4 8 12 3 18-2-6-2-10 0-15"/>' +
+      '<path d="M20.5 26c-7 4-15 1-17-6 6-1 10 1 13 5"/>',
+  ),
+  // Gleve werfen: a spinning four-point glaive with a trail
+  glaive: SVG(
+    '<path d="M30 10l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="currentColor" fill-opacity=".25"/><circle cx="30" cy="24" r="2"/>' +
+      '<path d="M4 20h8M2 28h10" stroke-opacity=".6"/>',
+  ),
+  // Dämonengestalt: a horned demon head
+  demon: SVG(
+    '<path d="M10 6c-2 8 1 13 6 15M38 6c2 8-1 13-6 15"/><path d="M14 20c0-4 4-6 10-6s10 2 10 6v6c0 8-5 14-10 14s-10-6-10-14z"/>' +
+      '<path d="M18 26l4 2M30 26l-4 2"/><path d="M20 34c3 2 5 2 8 0"/>',
+  ),
+  // Heiltrank: a round flask
+  potion: SVG('<path d="M19 6h10M21 6v9l-9 15a6 6 0 0 0 5 9h14a6 6 0 0 0 5-9l-9-15V6"/><path d="M15 28h18"/>'),
+};
+
+type Role = 'joystick' | 'attack' | 'button';
 interface Track {
   role: Role;
-  lastX: number;
-  startX: number;
-  startY: number;
-  startT: number;
-  /** Furthest the finger got from its start (px): a tap never strayed. */
-  maxDist: number;
   button?: HTMLElement;
 }
 
-function makeSlot(b: AbilityButton, pos: [number, number], big = false): HTMLButtonElement {
+function makeButton(b: PadButton): HTMLButtonElement {
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = big ? 'slot slot-big' : 'slot';
+  const pos = PAD_LAYOUT[b.id];
+  el.className = b.id === 'attack' ? 'pad-btn pad-attack' : 'pad-btn';
   el.dataset.ability = b.id;
-  el.style.setProperty('--cx', String(pos[0]));
-  el.style.setProperty('--cy', String(pos[1]));
+  el.style.setProperty('--cx', String(pos.x));
+  el.style.setProperty('--cy', String(pos.y));
+  el.style.setProperty('--size', `${pos.size}px`);
   el.setAttribute('aria-label', b.label);
   const icon = document.createElement('span');
   icon.className = 'icon';
-  icon.innerHTML = b.locked ? ICONS.lock : (ICONS[b.id] ?? '');
+  icon.innerHTML = ICONS[b.id];
   el.append(icon);
-  if (b.locked) {
-    el.dataset.locked = '';
-    el.setAttribute('aria-disabled', 'true');
-  } else {
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = b.label.replace(/^(Schild|Donner|Ausweich|Heil)(?=.)/, '$1\u00AD');
-    el.append(name);
-  }
   return el;
 }
 
 /**
- * Touch input on `root`: one finger on the floating joystick (left), others swiping the camera
- * (right) or on the buttons, all at once. The buttons are rendered once into `#controls`.
+ * Touch input on `root` (Runenmark): one finger on the floating joystick (left half), others holding the
+ * attack (the big button, or anywhere on the right half) or pressing the ability buttons, all at once.
+ * Buttons fire on touch-down. The buttons are rendered once into `#controls`.
  */
-export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]): InputSource {
+export function mountTouchControls(root: HTMLElement, buttons: PadButton[]): InputSource {
   root.classList.add('game-root');
   const layer = document.createElement('div');
   layer.id = 'controls';
@@ -87,23 +98,34 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
   stickBase.append(stickKnob);
   stickBase.hidden = true;
   layer.append(stickBase);
-
-  let arc = 0;
-  for (const b of buttons) {
-    if (b.id === 'roll') layer.append(makeSlot(b, ROLL_POS, true));
-    else if (b.id === 'potion') layer.append(makeSlot(b, POTION_POS, true));
-    else layer.append(makeSlot(b, ARC[Math.min(arc++, ARC.length - 1)]));
-  }
+  const pad = document.createElement('div');
+  pad.className = 'pad';
+  for (const b of buttons) pad.append(makeButton(b));
+  layer.append(pad);
   root.append(layer);
+  /** Runenmark's pad scale: 1 on a phone in landscape (390-440 px tall), down to 0.68 on shorter screens. */
+  const scalePad = (): void => pad.style.setProperty('--ps', String(Math.min(1, Math.max(0.68, (window.innerHeight - 146) / 238))));
+  scalePad();
+  window.addEventListener('resize', scalePad);
 
   const stick = new Joystick();
   const tracks = new Map<number, Track>();
   let stickPointer: number | null = null;
-  let yaw = 0;
   let pressed: AbilityId[] = [];
-  let tap: { x: number; y: number } | null = null;
+  /** An attack touch began since the last read (a tap shorter than a frame still swings). */
+  let attackTapped = false;
 
-  const slotAt = (e: PointerEvent): HTMLElement | null => (e.target as Element | null)?.closest?.('.slot') ?? null;
+  const buttonAt = (e: PointerEvent): HTMLElement | null => (e.target as Element | null)?.closest?.('.pad-btn') ?? null;
+  const attackHeld = (): boolean => {
+    for (const t of tracks.values()) if (t.role === 'attack') return true;
+    return false;
+  };
+  const drawAttack = (): void => {
+    const btn = pad.querySelector<HTMLElement>('[data-ability="attack"]');
+    if (!btn) return;
+    if (attackHeld()) btn.dataset.down = '';
+    else delete btn.dataset.down;
+  };
 
   function drawStick(): void {
     stickBase.hidden = !stick.active;
@@ -126,26 +148,34 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
     } else if (t.role === 'button') {
       delete t.button!.dataset.down;
     }
+    drawAttack();
   }
 
   const onDown = (e: PointerEvent): void => {
     if (tracks.has(e.pointerId)) return;
-    const base: Omit<Track, 'role'> = { lastX: e.clientX, startX: e.clientX, startY: e.clientY, startT: e.timeStamp, maxDist: 0 };
-    const slot = slotAt(e);
-    if (slot) {
+    const button = buttonAt(e);
+    if (button) {
       e.preventDefault();
-      tracks.set(e.pointerId, { ...base, role: 'button', button: slot });
-      slot.dataset.down = '';
-      if (!('locked' in slot.dataset)) pressed.push(slot.dataset.ability as AbilityId);
+      const id = button.dataset.ability as PadButton['id'];
+      if (id === 'attack') {
+        tracks.set(e.pointerId, { role: 'attack' });
+        attackTapped = true;
+      } else {
+        tracks.set(e.pointerId, { role: 'button', button });
+        button.dataset.down = '';
+        pressed.push(id);
+      }
     } else if (e.clientX < root.getBoundingClientRect().width * JOYSTICK_ZONE) {
       if (stickPointer !== null) return;
       stickPointer = e.pointerId;
-      tracks.set(e.pointerId, { ...base, role: 'joystick' });
+      tracks.set(e.pointerId, { role: 'joystick' });
       stick.start(e.clientX, e.clientY);
       drawStick();
     } else {
-      tracks.set(e.pointerId, { ...base, role: 'camera' });
+      tracks.set(e.pointerId, { role: 'attack' });
+      attackTapped = true;
     }
+    drawAttack();
     try {
       root.setPointerCapture(e.pointerId);
     } catch {
@@ -154,32 +184,11 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
   };
   const onMove = (e: PointerEvent): void => {
     const t = tracks.get(e.pointerId);
-    if (!t) return;
-    t.maxDist = Math.max(t.maxDist, Math.hypot(e.clientX - t.startX, e.clientY - t.startY));
-    if (t.role === 'joystick') {
-      stick.move(e.clientX, e.clientY);
-      drawStick();
-    } else if (t.role === 'camera') {
-      yaw += (e.clientX - t.lastX) * CAMERA_RAD_PER_PX;
-      t.lastX = e.clientX;
-    }
+    if (t?.role !== 'joystick') return;
+    stick.move(e.clientX, e.clientY);
+    drawStick();
   };
-  const onUp = (e: PointerEvent): void => {
-    const t = tracks.get(e.pointerId);
-    if (!t) return;
-    // A short touch that never strayed is a tap, in the joystick zone too (enemies left of centre can be
-    // targeted); the stick it started never left its dead zone.
-    if (
-      (t.role === 'camera' || t.role === 'joystick') &&
-      e.timeStamp - t.startT < TAP_MAX_MS &&
-      Math.max(t.maxDist, Math.hypot(e.clientX - t.startX, e.clientY - t.startY)) < TAP_MAX_PX
-    ) {
-      tap = { x: e.clientX, y: e.clientY };
-    }
-    release(e.pointerId);
-  };
-  const onCancel = (e: PointerEvent): void => release(e.pointerId);
-  const onLostCapture = (e: PointerEvent): void => release(e.pointerId);
+  const onUp = (e: PointerEvent): void => release(e.pointerId);
   const stop = (e: Event): void => e.preventDefault();
   /** The page lost focus or went to the background: no pointer event may arrive for the fingers, so let go of everything. */
   function releaseAll(): void {
@@ -188,8 +197,7 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
     stickPointer = null;
     drawStick();
     pressed = [];
-    yaw = 0;
-    tap = null;
+    attackTapped = false;
   }
   const onBlur = (): void => releaseAll();
   const onVisibility = (): void => {
@@ -199,8 +207,8 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
   root.addEventListener('pointerdown', onDown);
   root.addEventListener('pointermove', onMove);
   root.addEventListener('pointerup', onUp);
-  root.addEventListener('pointercancel', onCancel);
-  root.addEventListener('lostpointercapture', onLostCapture);
+  root.addEventListener('pointercancel', onUp);
+  root.addEventListener('lostpointercapture', onUp);
   root.addEventListener('contextmenu', stop);
   root.addEventListener('dblclick', stop);
   document.addEventListener('gesturestart', stop);
@@ -210,24 +218,24 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
 
   return {
     read(): InputFrame {
-      const frame: InputFrame = { move: stick.value, cameraYawDelta: yaw, pressed, tap };
-      yaw = 0;
+      const frame: InputFrame = { move: stick.value, attack: attackHeld() || attackTapped, pressed };
       pressed = [];
-      tap = null;
+      attackTapped = false;
       return frame;
     },
     dispose(): void {
       root.removeEventListener('pointerdown', onDown);
       root.removeEventListener('pointermove', onMove);
       root.removeEventListener('pointerup', onUp);
-      root.removeEventListener('pointercancel', onCancel);
-      root.removeEventListener('lostpointercapture', onLostCapture);
+      root.removeEventListener('pointercancel', onUp);
+      root.removeEventListener('lostpointercapture', onUp);
       root.removeEventListener('contextmenu', stop);
       root.removeEventListener('dblclick', stop);
       document.removeEventListener('gesturestart', stop);
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVisibility);
       document.removeEventListener('gesturechange', stop);
+      window.removeEventListener('resize', scalePad);
       stick.end();
       tracks.clear();
       layer.remove();
@@ -235,14 +243,12 @@ export function mountTouchControls(root: HTMLElement, buttons: AbilityButton[]):
   };
 }
 
-/** The six ability slots plus roll and potion, in the order of the arc. */
-export const DEFAULT_BUTTONS: AbilityButton[] = [
-  { id: 'shield_bash', label: 'Schildschlag' },
-  { id: 'thunder_clap', label: 'Donnerhieb' },
-  { id: 'shield_throw', label: 'Schildwurf' },
-  { id: 'shield_wall', label: 'Schildwall' },
-  { id: 'slot5', label: 'Gesperrt', locked: true },
-  { id: 'slot6', label: 'Gesperrt', locked: true },
-  { id: 'roll', label: 'Ausweichrolle' },
+/** The Dämonenjägerin's pad: attack, Schattensprung, three skills, potion. */
+export const DEFAULT_BUTTONS: PadButton[] = [
+  { id: 'attack', label: 'Glevenhieb' },
+  { id: 'dash', label: 'Schattensprung' },
+  { id: 'whirl', label: 'Klingenwirbel' },
+  { id: 'glaive', label: 'Gleve werfen' },
+  { id: 'demon', label: 'Dämonengestalt' },
   { id: 'potion', label: 'Heiltrank' },
 ];

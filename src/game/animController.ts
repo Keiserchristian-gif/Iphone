@@ -1,4 +1,4 @@
-import { HERO_CLIP_LENGTH } from '../data/guardian';
+import { HERO_CLIP_LENGTH } from '../data/demonHunter';
 import { ENEMY_CLIP_LENGTH } from '../data/enemies';
 import type { Entity } from '../sim/types';
 
@@ -17,6 +17,8 @@ export const RUN_SPEED = 3;
 export const LOCOMOTION_FADE = 0.15;
 /** One-shots cut in faster, so the impact pose is not blurred by the cross-fade. */
 export const ONE_SHOT_FADE = 0.1;
+/** Hero one-shots that repeat for as long as the sim plays them (Klingenwirbel spins on for 1.1 s). */
+const LOOPED_ONE_SHOTS: ReadonlySet<string> = new Set(['spin']);
 /** Enemies have no run clip: above RUN_SPEED they play walk this much faster. */
 const ENEMY_RUN_RATE = 1.6;
 
@@ -29,9 +31,9 @@ export function locomotionRate(kind: Entity['kind'], speed: number): number {
   return kind !== 'hero' && speed >= RUN_SPEED ? ENEMY_RUN_RATE : 1;
 }
 
-/** One-shot clip lengths (s) as exported (tools/blender, Task 3). */
+/** How long (s) each one-shot shows: the hero's as the sim plays them, the enemies' as exported. */
 const ONE_SHOT: Readonly<Record<Entity['kind'], Readonly<Record<string, number>>>> = {
-  hero: { ...HERO_CLIP_LENGTH, block: 0.6, hit: 0.35, death: 1.2 },
+  hero: HERO_CLIP_LENGTH,
   crab: ENEMY_CLIP_LENGTH,
   thug: ENEMY_CLIP_LENGTH,
 };
@@ -43,8 +45,9 @@ export function oneShotLength(kind: Entity['kind'], clip: string): number | unde
 
 /**
  * Pure mapping from the sim's animation state to the clip a figure plays at `simTime` (render time on
- * the sim clock). A one-shot (`attack`, abilities, `hit`, `death`, `roll`, `drink`) plays from its start
- * and does not loop; `death` holds its last frame. Otherwise, and once a one-shot is over, the figure's
+ * the sim clock). A one-shot (attacks, abilities, `hit`, `death`, `drink`) plays from its start at its
+ * own speed for as long as the sim shows it (a shorter clip holds its last frame, `spin` repeats);
+ * `death` holds its last frame. Otherwise, and once a one-shot is over, the figure's
  * `speed` (m/s, as rendered) picks idle / walk / run. Locomotion clips play at `phase`, the figure's
  * integrated locomotion clock (see locomotionRate); by default the sim clock offset per entity, so figures
  * of one kind do not move in step.
@@ -57,7 +60,7 @@ export function animController(
   if (length !== undefined) {
     const elapsed = Math.max(0, simTime - startedAt);
     if (clip === 'death') return { clip, time: Math.min(elapsed, length), loop: false, fade: ONE_SHOT_FADE };
-    if (elapsed < length) return { clip, time: elapsed, loop: false, fade: ONE_SHOT_FADE };
+    if (elapsed < length) return { clip, time: elapsed, loop: LOOPED_ONE_SHOTS.has(clip), fade: ONE_SHOT_FADE };
   }
   const time = phase;
   if (!(speed >= WALK_SPEED)) return { clip: 'idle', time, loop: true, fade: LOCOMOTION_FADE };

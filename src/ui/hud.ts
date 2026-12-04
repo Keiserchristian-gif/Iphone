@@ -1,6 +1,5 @@
 import './hud.css';
-import { ABILITIES, GUARDIAN, RESPAWN_DELAY } from '../data/guardian';
-import { ENEMIES } from '../data/enemies';
+import { ABILITIES, HERO, RESPAWN_DELAY } from '../data/demonHunter';
 import type { Vec2 } from '../sim/navGrid';
 import type { AbilityId, Entity, EntityId, HeroState, SimEvent } from '../sim/types';
 import { FloatingTextPool, FloatingTextView, type Project } from './floatingText';
@@ -12,15 +11,15 @@ export type { Project, Vec3 } from './floatingText';
  * scripted fake of the `?hud=test` page.
  *
  * `project` (passed to `update`) receives a world point whose `y` is relative to the ground under
- * (x, z): the HUD anchors floating numbers at y = 2.0 m above the entity's feet and the caller adds
- * the terrain height itself. It returns CSS px, or null when the point is not on screen.
+ * (x, z): the HUD anchors floating numbers and enemy health bars above the entity's feet and the caller
+ * adds the terrain height itself. It returns CSS px, or null when the point is not on screen.
  */
 export interface HudWorld {
   /** Sim seconds; every `...Until` / cooldown value of `heroState` is on this clock. */
   time: number;
   hero: Pick<Entity, 'id' | 'hp' | 'maxHp' | 'alive'>;
   entities: ReadonlyMap<EntityId, Pick<Entity, 'id' | 'kind' | 'pos' | 'hp' | 'maxHp' | 'alive'>>;
-  heroState: Pick<HeroState, 'rage' | 'gcdUntil' | 'cooldowns' | 'target' | 'potions'>;
+  heroState: Pick<HeroState, 'cooldowns' | 'potions' | 'demonUntil'>;
 }
 
 export interface Hud {
@@ -34,14 +33,22 @@ export interface HudOptions {
   restart?: () => void;
 }
 
-/** Height above the ground (m) where floating numbers start ... */
-const TEXT_ANCHOR_Y = 2.0;
-/** ... except damage the hero takes: lower and beside him (px to the left), clear of the numbers over the
- *  enemies he fights, which stand in front of him and so higher on screen. */
+/** Height above the ground (m) where floating numbers start, by kind ... */
+const TEXT_ANCHOR_Y: Record<Entity['kind'], number> = { hero: 2.0, crab: 1.6, thug: 2.3 };
+/** ... and where an enemy's health bar sits. */
+const BAR_ANCHOR_Y: Record<Entity['kind'], number> = { hero: 2.2, crab: 1.45, thug: 2.15 };
+/** Damage the hero takes: lower and beside her (px to the left), clear of the numbers over the enemies. */
 const HERO_TAKEN_Y = 1.2;
 const HERO_TAKEN_DX = -46;
 const HINT_SECONDS = 1.2;
 const MAX_HINTS = 3;
+/** Enemy health bars: at most this many on screen; a bar shows once an enemy is hurt and fades this long
+ *  (s) after its death. */
+const MAX_BARS = 12;
+const BAR_FADE = 0.4;
+/** Below this share of HP the screen's edge pulses red. */
+const LOW_HP = 0.3;
+const HURT_FLASH = 0.35;
 const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
@@ -66,8 +73,9 @@ function makeBar(cls: string, withNum: boolean): Bar {
   if (withNum) track.append(num);
   return { root, fill, num };
 }
-const setBar = (b: Bar, frac: number): void => {
-  b.fill.style.width = `${(Math.min(1, Math.max(0, frac)) * 100).toFixed(2)}%`;
+const setBar = (b: Pick<Bar, 'fill'>, frac: number): void => {
+  const w = `${(Math.min(1, Math.max(0, frac)) * 100).toFixed(2)}%`;
+  if (b.fill.style.width !== w) b.fill.style.width = w;
 };
 const setText = (e: HTMLElement, s: string): void => {
   if (e.textContent !== s) e.textContent = s;
@@ -82,18 +90,27 @@ interface SlotView {
 export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
   const hud = el('div', 'hud');
 
+  // Screen edge: red flash on a hit taken, pulsing at low HP.
+  const vignette = el('div', 'hud-vignette');
+
   // Top left: hero.
   const heroFrame = el('div', 'hud-hero');
   const heroHp = makeBar('hud-hp', true);
-  const heroRage = makeBar('hud-rage', true);
-  heroFrame.append(el('div', 'hud-name', 'Wächter'), heroHp.root, heroRage.root);
+  const demonBar = makeBar('hud-demon', false);
+  demonBar.root.hidden = true;
+  heroFrame.append(el('div', 'hud-name', HERO.name), heroHp.root, demonBar.root);
 
-  // Top centre: target.
-  const targetFrame = el('div', 'hud-target');
-  targetFrame.hidden = true;
-  const targetName = el('div', 'hud-name');
-  const targetHp = makeBar('hud-hp', false);
-  targetFrame.append(targetName, targetHp.root);
+  // Small health bars over hurt enemies.
+  const barBox = el('div', 'hud-enemy-bars');
+  const enemyBars: Array<{ root: HTMLElement; fill: HTMLElement }> = [];
+  for (let i = 0; i < MAX_BARS; i++) {
+    const r = el('div', 'hud-ebar');
+    const fill = el('div', 'hud-ebar-fill');
+    r.append(fill);
+    r.hidden = true;
+    barBox.append(r);
+    enemyBars.push({ root: r, fill });
+  }
 
   const floats = el('div', 'hud-floats');
   const hintBox = el('div', 'hud-hints');
@@ -125,17 +142,20 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
     o.restart?.();
   });
 
-  hud.append(heroFrame, targetFrame, floats, hintBox, death, cleared);
+  hud.append(vignette, barBox, heroFrame, floats, hintBox, death, cleared);
   root.append(hud);
 
   const view = new FloatingTextView(floats);
   const pool = new FloatingTextPool();
   let slots = new Map<AbilityId, SlotView>();
-  /** Potions left, a small badge on the potion slot. */
+  /** Potions left, a small badge on the potion button. */
   let potionBadge: HTMLElement | null = null;
   let deathAt: number | null = null;
+  let hurtAt = -1e3;
+  /** Enemies whose bar shows (hurt at least once), with their death time (Infinity while alive). */
+  const shownBars = new Map<EntityId, number>();
 
-  /** Task 7 owns the slot buttons; this adds a sweep and a number inside each. Looked up again until all are there. */
+  /** The touch controls own the buttons; this adds a sweep and a number inside each. Looked up again until all are there. */
   function findSlots(): void {
     if (slots.size === ABILITY_IDS.length) return;
     for (const id of ABILITY_IDS) {
@@ -177,18 +197,25 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
     const now = world.time;
     switch (ev.type) {
       case 'damage': {
-        const victim = ev.target === world.hero.id ? world.hero : world.entities.get(ev.target);
-        const pos = world.entities.get(ev.target)?.pos;
-        if (!victim || !pos) return;
+        const victim = world.entities.get(ev.target);
+        if (!victim) return;
         const hurtHero = ev.target === world.hero.id;
-        const text = `${Math.round(ev.amount)}${ev.blocked ? ' Geblockt' : ''}`;
-        if (hurtHero) pool.spawn(text, 'taken', anchor(pos, HERO_TAKEN_Y), now, ev.target, project, HERO_TAKEN_DX);
-        else pool.spawn(text, 'dealt', anchor(pos), now, ev.target, project);
+        if (hurtHero) {
+          pool.spawn(String(Math.round(ev.amount)), 'taken', anchor(victim.pos, HERO_TAKEN_Y), now, ev.target, project, HERO_TAKEN_DX);
+          if (ev.amount > 0) hurtAt = now;
+          return;
+        }
+        if (!shownBars.has(ev.target)) shownBars.set(ev.target, Infinity);
+        const kind = ev.crit ? 'crit' : ev.kind === 'aura' ? 'minor' : 'dealt';
+        pool.spawn(ev.crit ? `${Math.round(ev.amount)}!` : String(Math.round(ev.amount)), kind, anchor(victim.pos, TEXT_ANCHOR_Y[victim.kind]), now, ev.target, project);
         return;
       }
+      case 'death':
+        if (shownBars.has(ev.entity)) shownBars.set(ev.entity, now);
+        return;
       case 'heal': {
-        const pos = world.entities.get(ev.target)?.pos;
-        if (pos) pool.spawn(String(Math.round(ev.amount)), 'heal', anchor(pos), now, ev.target, project);
+        const e = world.entities.get(ev.target);
+        if (e && ev.amount > 0) pool.spawn(`+${Math.round(ev.amount)}`, 'heal', anchor(e.pos, TEXT_ANCHOR_Y.hero), now, ev.target, project);
         return;
       }
       case 'hint':
@@ -199,13 +226,15 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
         return;
       case 'respawn':
         deathAt = null;
+        shownBars.clear();
+        pool.clear();
         return;
       case 'cleared':
         cleared.hidden = false;
         return;
     }
   }
-  const anchor = (pos: Vec2, y = TEXT_ANCHOR_Y) => ({ x: pos.x, y, z: pos.z });
+  const anchor = (pos: Vec2, y: number) => ({ x: pos.x, y, z: pos.z });
 
   return {
     update(world, events, project) {
@@ -217,40 +246,55 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
       const h = world.hero;
       setBar(heroHp, h.hp / h.maxHp);
       setText(heroHp.num, `${Math.ceil(h.hp)} / ${h.maxHp}`);
-      const rage = world.heroState.rage;
-      setBar(heroRage, rage / GUARDIAN.rageMax);
-      setText(heroRage.num, String(Math.floor(rage)));
+      const demonLeft = world.heroState.demonUntil - now;
+      const demon = demonLeft > 0;
+      if (demonBar.root.hidden === demon) demonBar.root.hidden = !demon;
+      if (demon) setBar(demonBar, demonLeft / ABILITIES.demon.duration);
+      setFlag(heroFrame, 'demon', demon);
 
-      // Target.
-      const t = world.heroState.target !== null ? world.entities.get(world.heroState.target) : undefined;
-      const showTarget = !!t && t.alive && t.kind !== 'hero';
-      if (targetFrame.hidden === showTarget) targetFrame.hidden = !showTarget;
-      if (showTarget && t.kind !== 'hero') {
-        setText(targetName, ENEMIES[t.kind].name);
-        setBar(targetHp, t.hp / t.maxHp);
-      }
+      // Edge of the screen.
+      const low = h.alive && h.hp / h.maxHp < LOW_HP;
+      setFlag(vignette, 'low', low);
+      const hurt = Math.max(0, 1 - (now - hurtAt) / HURT_FLASH);
+      const op = hurt > 0 ? hurt.toFixed(2) : '';
+      if (vignette.style.opacity !== op) vignette.style.opacity = op;
 
-      // Ability slots.
-      const gcd = world.heroState.gcdUntil - now;
+      // Ability buttons.
       for (const [id, v] of slots) {
-        const def = ABILITIES[id];
-        const total = def.cooldown;
+        const total = ABILITIES[id].cooldown;
         const rem = world.heroState.cooldowns[id] - now;
         const cooling = rem > 1e-6;
         setFlag(v.slot, 'cooldown', cooling);
-        setFlag(v.slot, 'gcd', def.gcd && gcd > 1e-6);
-        setFlag(v.slot, 'norage', rage < def.rage);
         v.sweep.style.setProperty('--left', cooling ? `${Math.min(100, (rem / total) * 100).toFixed(1)}%` : '0%');
         const showNum = cooling && rem >= 1 - 1e-6;
         if (v.text.hidden === showNum) v.text.hidden = !showNum;
         if (showNum) setText(v.text, String(Math.ceil(rem - 1e-6)));
       }
-
       if (potionBadge) {
         const n = world.heroState.potions;
         setText(potionBadge, String(n));
         setFlag(potionBadge, 'empty', n <= 0);
       }
+
+      // Enemy health bars.
+      let b = 0;
+      for (const [id, diedAt] of shownBars) {
+        const e = world.entities.get(id);
+        const age = now - diedAt;
+        if (!e || age > BAR_FADE) {
+          if (age > BAR_FADE) shownBars.delete(id);
+          continue;
+        }
+        if (b >= enemyBars.length) break;
+        const p = project({ x: e.pos.x, y: BAR_ANCHOR_Y[e.kind], z: e.pos.z });
+        if (!p) continue;
+        const bar = enemyBars[b++];
+        if (bar.root.hidden) bar.root.hidden = false;
+        bar.root.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%)`;
+        bar.root.style.opacity = age > 0 ? String(1 - age / BAR_FADE) : '';
+        setBar(bar, e.hp / e.maxHp);
+      }
+      for (; b < enemyBars.length; b++) if (!enemyBars[b].root.hidden) enemyBars[b].root.hidden = true;
 
       // Hints.
       for (let i = 0; i < hintEls.length; i++) {
@@ -272,7 +316,7 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
       for (const v of slots.values()) v.sweep.remove();
       potionBadge?.remove();
       potionBadge = null;
-      for (const v of slots.values()) for (const k of ['cooldown', 'gcd', 'norage']) delete v.slot.dataset[k];
+      for (const v of slots.values()) delete v.slot.dataset.cooldown;
       slots = new Map();
       hud.remove();
     },

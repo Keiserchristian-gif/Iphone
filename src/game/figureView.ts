@@ -10,16 +10,33 @@ import {
 } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { modelUrl } from '../assets/models';
+import { hasModel, modelUrl } from '../assets/models';
 import { bindFlash, setAmbient } from '../scenes/bakedLight';
 import type { AnimPose } from './animController';
 
+/**
+ * The Dämonenjägerin's own file once it is built (tools/blender/build_demon_hunter.py); until then the
+ * guardian stands in for her, his clips mapped onto hers (CLIP_STAND_INS).
+ */
+export const HERO_MODEL = hasModel('hero_demon_hunter') ? 'hero_demon_hunter' : 'hero_guardian';
+
 /** The figure files, by role. */
 export const FIGURE_URLS = {
-  hero: modelUrl('hero_guardian'),
+  hero: modelUrl(HERO_MODEL),
   crab: modelUrl('enemy_crab'),
   thug: modelUrl('enemy_thug'),
 } as const;
+
+/** A clip the file does not have plays this one instead (the guardian standing in for the Dämonenjägerin). */
+export const CLIP_STAND_INS: Readonly<Record<string, string>> = {
+  attack_1: 'attack',
+  attack_2: 'shield_bash',
+  attack_3: 'attack',
+  spin: 'thunder_clap',
+  dash: 'roll',
+  leap_slam: 'thunder_clap',
+  throw_glaive: 'shield_throw',
+};
 
 /** Radius (m) of a figure's blob shadow. */
 export const BLOB_RADIUS: Readonly<Record<'hero' | 'crab' | 'thug', number>> = { hero: 0.85, thug: 0.8, crab: 1.3 };
@@ -79,6 +96,8 @@ export class FigureView {
   private readonly actions = new Map<string, AnimationAction>();
   private current: { clip: string; action: AnimationAction; since: number; fade: number; time: number } | null = null;
   private previous: AnimationAction | null = null;
+  /** Bones shrunk to nothing after every pose (a glaive in flight is drawn by the effects, not in the hand). */
+  private readonly hidden = new Set<Object3D>();
 
   constructor(source: GLTF, ambient: Color) {
     this.clone = cloneFigure(source);
@@ -88,6 +107,10 @@ export class FigureView {
     this.mixer = new AnimationMixer(this.root);
     // Every action up front: nothing is allocated when a clip first plays.
     for (const clip of source.animations as AnimationClip[]) this.actions.set(clip.name, this.mixer.clipAction(clip));
+    for (const [wanted, standIn] of Object.entries(CLIP_STAND_INS)) {
+      const action = this.actions.get(standIn);
+      if (!this.actions.has(wanted) && action) this.actions.set(wanted, action);
+    }
   }
 
   /**
@@ -121,6 +144,16 @@ export class FigureView {
       }
     }
     this.mixer.update(0);
+    for (const bone of this.hidden) bone.scale.setScalar(1e-4);
+  }
+
+  /** Hides (or shows again) the bone `name` and everything on it, from the next `pose` on. False if the file has no such bone. */
+  hideBone(name: string, hide: boolean): boolean {
+    const bone = this.root.getObjectByName(name);
+    if (!bone) return false;
+    if (hide) this.hidden.add(bone);
+    else this.hidden.delete(bone);
+    return true;
   }
 
   dispose(): void {

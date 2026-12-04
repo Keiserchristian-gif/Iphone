@@ -18,8 +18,7 @@
 }
 
 /* Frames */
-.hud-hero,
-.hud-target {
+.hud-hero {
   position: absolute;
   top: var(--hud-top);
   display: flex;
@@ -30,8 +29,8 @@
   border-radius: 6px;
   background: rgba(10, 15, 28, 0.62);
 }
-.hud-hero { left: var(--hud-left); width: 168px; }
-.hud-target { left: 50%; width: 190px; margin-left: -95px; align-items: stretch; text-align: center; }
+.hud-hero { left: var(--hud-left); width: 168px; border-color: rgba(92, 255, 140, 0.4); }
+.hud-hero[data-demon] { border-color: rgba(92, 255, 140, 0.95); box-shadow: 0 0 10px rgba(92, 255, 140, 0.45); }
 
 .hud-bar { display: block; }
 .hud-track {
@@ -42,10 +41,9 @@
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
-.hud-rage .hud-track { height: 9px; }
-.hud-target .hud-track { height: 10px; }
+.hud-demon .hud-track { height: 4px; }
 .hud-fill { height: 100%; width: 100%; background: #b33a3a; }
-.hud-rage .hud-fill { background: #c8462e; }
+.hud-demon .hud-fill { background: #5cff8c; box-shadow: 0 0 6px #5cff8c; }
 .hud-num {
   position: absolute;
   inset: 0;
@@ -57,9 +55,37 @@
   color: #fff;
   text-shadow: 0 0 2px #000, 0 1px 1px #000;
 }
-.hud-rage .hud-num { font-size: 8px; }
 
-/* Cooldown sweep inside Task 7's ability slots */
+/* Small health bars over hurt enemies */
+.hud-enemy-bars { position: absolute; inset: 0; }
+.hud-ebar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 46px;
+  height: 5px;
+  border-radius: 2px;
+  background: rgba(10, 12, 20, 0.85);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  will-change: transform;
+}
+.hud-ebar-fill { height: 100%; width: 100%; background: #d9443a; }
+
+/* Screen edge: red flash on a hit taken, slow pulse at low HP */
+.hud-vignette {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  box-shadow: inset 0 0 90px 30px rgba(200, 20, 20, 0.75);
+}
+.hud-vignette[data-low] { animation: hud-low 1.1s ease-in-out infinite; }
+@keyframes hud-low {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.7; }
+}
+
+/* Cooldown sweep inside the pad's ability buttons */
 .hud-cd {
   position: absolute;
   inset: 0;
@@ -77,7 +103,7 @@
   color: #fff;
   text-shadow: 0 0 3px #000, 0 1px 2px #000;
 }
-/* Potions left, on the potion slot's upper right */
+/* Potions left, on the potion button's upper right */
 .hud-badge {
   position: absolute;
   top: -4px;
@@ -96,8 +122,6 @@
   pointer-events: none;
 }
 .hud-badge[data-empty] { border-color: rgba(159, 211, 255, 0.35); color: rgba(159, 211, 255, 0.5); }
-#controls .slot[data-gcd] { filter: grayscale(1) brightness(0.8); }
-#controls .slot[data-norage] { opacity: 0.45; }
 
 /* Floating combat text */
 .hud-floats { position: absolute; inset: 0; }
@@ -112,6 +136,8 @@
   text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.6);
 }
 .hud-float.dealt { color: #fff; }
+.hud-float.crit { color: #ffb02e; font-size: 24px; font-weight: 800; }
+.hud-float.minor { color: #a8ffbf; font-size: 13px; }
 .hud-float.taken { color: #ff5a4d; }
 .hud-float.heal { color: #6fd36b; }
 
@@ -119,7 +145,7 @@
 .hud-hints {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 96px);
+  top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 54px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -174,6 +200,5 @@
   cursor: pointer;
 }
 .hud-again:active { background: rgba(63, 214, 193, 0.25); }
-/* While cooling down the number is the point; the icon steps back and the name is hidden. */
-#controls .slot[data-cooldown] .icon { opacity: 0.3; }
-#controls .slot[data-cooldown] .name { opacity: 0; }
+/* While cooling down the number is the point; the icon steps back. */
+#controls .pad-btn[data-cooldown] .icon { opacity: 0.3; }

@@ -102,8 +102,9 @@ export const ABILITIES = {
   },
   glaive: {
     name: 'Gleve werfen', cooldown: 7, clip: 'throw_glaive',
-    /** The glaive leaves the hand this long after the press (s). */
-    release: 0.25,
+    /** The glaive leaves the hand this long after the press (s): the `release` event of throw_glaive, where the
+     *  clip hides the right glaive and the game flies its own. */
+    release: 0.17,
     /** First target: auto-aim within this (m); without one the glaive flies `range` along the aim and back to nothing. */
     range: 9.6,
     /** Bounces to the nearest enemy not hit yet within this of the last one (m) ... */
@@ -135,18 +136,18 @@ export const ABILITIES = {
   },
 } as const satisfies Record<AbilityId, AbilityBase & { readonly [extra: string]: unknown }>;
 
-/** Hero one-shot clips and how long they play in the game (s). The figure scales each clip of its file to
- *  this length, so the sim's timing holds whatever the exported clip lasts. */
+/** Hero one-shot clips and how long the figure shows them (s; presentation only, the sim's timing is in
+ *  BASIC / ABILITIES). Lengths of hero_demon_hunter.glb; `spin` repeats over the whole Klingenwirbel. */
 export const HERO_CLIP_LENGTH: Readonly<Record<string, number>> = {
-  attack_1: 0.3,
-  attack_2: 0.3,
-  attack_3: 0.3,
+  attack_1: 0.4,
+  attack_2: 0.4,
+  attack_3: 0.43,
   dash: 0.4,
   spin: 1.1,
   throw_glaive: 0.5,
   leap_slam: 0.8,
-  drink: 0.6,
-  hit: 0.3,
+  drink: 0.8,
+  hit: 0.35,
   death: 1.2,
 };
 
