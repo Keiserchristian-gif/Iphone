@@ -1,4 +1,5 @@
 import './hud.css';
+import { BOSS_HINTS } from '../data/boss';
 import { ABILITIES, HERO, RESPAWN_DELAY } from '../data/demonHunter';
 import type { Vec2 } from '../sim/navGrid';
 import type { AbilityId, Entity, EntityId, HeroState, SimEvent } from '../sim/types';
@@ -20,6 +21,20 @@ export interface HudWorld {
   hero: Pick<Entity, 'id' | 'hp' | 'maxHp' | 'alive'>;
   entities: ReadonlyMap<EntityId, Pick<Entity, 'id' | 'kind' | 'pos' | 'hp' | 'maxHp' | 'alive'>>;
   heroState: Pick<HeroState, 'cooldowns' | 'potions' | 'demonUntil'>;
+  /** The boss of the encounter, if there is one: its bar shows at the top while it is engaged. */
+  boss?: HudBoss | null;
+}
+
+export interface HudBoss {
+  name: string;
+  hp: number;
+  maxHp: number;
+  alive: boolean;
+  /** Pulled and fighting (not idle, not walking home after a leash). */
+  engaged: boolean;
+  phase: 1 | 2;
+  /** Share of max HP where phase 2 starts (a mark on the bar). */
+  phase2At: number;
 }
 
 export interface Hud {
@@ -49,6 +64,12 @@ const BAR_FADE = 0.4;
 /** Below this share of HP the screen's edge pulses red. */
 const LOW_HP = 0.3;
 const HURT_FLASH = 0.35;
+/** The boss's victory banner stays this long (s). */
+const VICTORY_SECONDS = 5;
+/** The boss's phase-2 announcement stays longer than a hint. */
+const PHASE2_HINT_SECONDS = 3;
+const VICTORY_TEXT = 'Abgrundkrabbe besiegt!';
+const CLEARED_TEXT = 'Der Strand ist gesäubert';
 const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
@@ -133,7 +154,24 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
   cleared.hidden = true;
   const again = el('button', 'hud-again', 'Erneut spielen');
   again.type = 'button';
-  cleared.append(el('div', 'hud-banner', 'Der Strand ist gesäubert'), again);
+  const clearedBanner = el('div', 'hud-banner', CLEARED_TEXT);
+  cleared.append(clearedBanner, again);
+
+  // Top centre: the boss's health bar while it is engaged, with a mark where phase 2 starts.
+  const bossFrame = el('div', 'hud-boss');
+  bossFrame.hidden = true;
+  const bossName = el('div', 'hud-boss-name');
+  const bossTrack = el('div', 'hud-boss-track');
+  const bossLag = el('div', 'hud-boss-lag');
+  const bossFill = el('div', 'hud-boss-fill');
+  const bossMark = el('div', 'hud-boss-mark');
+  const bossNum = el('span', 'hud-boss-num');
+  bossTrack.append(bossLag, bossFill, bossMark, bossNum);
+  bossFrame.append(bossName, bossTrack);
+  /** The boss's victory banner (not a pause: the fight around it goes on). */
+  const victory = el('div', 'hud-victory');
+  victory.hidden = true;
+  victory.append(el('div', 'hud-banner', VICTORY_TEXT));
   // The button is the only thing that takes touches; keep them from reaching the game's controls.
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'])
     again.addEventListener(t, (e) => e.stopPropagation());
@@ -142,7 +180,7 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
     o.restart?.();
   });
 
-  hud.append(vignette, barBox, heroFrame, floats, hintBox, death, cleared);
+  hud.append(vignette, barBox, heroFrame, bossFrame, floats, hintBox, victory, death, cleared);
   root.append(hud);
 
   const view = new FloatingTextView(floats);
@@ -154,6 +192,10 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
   let hurtAt = -1e3;
   /** Enemies whose bar shows (hurt at least once), with their death time (Infinity while alive). */
   const shownBars = new Map<EntityId, number>();
+  /** Time of the boss's death while its banner shows, else null. */
+  let victoryAt: number | null = null;
+  /** The boss bar's trailing "damage taken" part (share of max HP), easing down to the HP. */
+  let bossLagFrac = 1;
 
   /** The touch controls own the buttons; this adds a sweep and a number inside each. Looked up again until all are there. */
   function findSlots(): void {
@@ -181,7 +223,7 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
     } else if (name in e.dataset) delete e.dataset[name];
   };
 
-  function showHint(text: string, now: number): void {
+  function showHint(text: string, now: number, seconds = HINT_SECONDS): void {
     // The same text that is still showing is refreshed, not stacked.
     let i = hintEls.findIndex((h, k) => !h.hidden && hintUntil[k] > now && h.textContent === text);
     if (i < 0) {
@@ -190,7 +232,7 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
       hintEls[i].textContent = text;
       hintEls[i].hidden = false;
     }
-    hintUntil[i] = now + HINT_SECONDS;
+    hintUntil[i] = Math.max(hintUntil[i], now + seconds);
   }
 
   function onEvent(world: HudWorld, ev: SimEvent, project: Project): void {
@@ -205,7 +247,8 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
           if (ev.amount > 0) hurtAt = now;
           return;
         }
-        if (!shownBars.has(ev.target)) shownBars.set(ev.target, Infinity);
+        // the boss has its bar at the top
+        if (victim.kind !== 'boss' && !shownBars.has(ev.target)) shownBars.set(ev.target, Infinity);
         const kind = ev.crit ? 'crit' : ev.kind === 'aura' ? 'minor' : 'dealt';
         pool.spawn(ev.crit ? `${Math.round(ev.amount)}!` : String(Math.round(ev.amount)), kind, anchor(victim.pos, TEXT_ANCHOR_Y[victim.kind]), now, ev.target, project);
         return;
@@ -221,15 +264,23 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
       case 'hint':
         showHint(ev.text, now);
         return;
+      case 'boss':
+        if (ev.what === 'defeated') victoryAt = now;
+        if (ev.what === 'phase2') showHint(BOSS_HINTS.phase2, now, PHASE2_HINT_SECONDS);
+        return;
       case 'heroDeath':
         deathAt = now;
         return;
       case 'respawn':
         deathAt = null;
+        victoryAt = null;
         shownBars.clear();
         pool.clear();
         return;
       case 'cleared':
+        // the boss was the last: its victory is the encounter's
+        setText(clearedBanner, victoryAt !== null ? VICTORY_TEXT : CLEARED_TEXT);
+        victoryAt = null;
         cleared.hidden = false;
         return;
     }
@@ -275,6 +326,25 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
         setText(potionBadge, String(n));
         setFlag(potionBadge, 'empty', n <= 0);
       }
+
+      // Boss bar and victory banner.
+      const boss = world.boss ?? null;
+      const showBoss = !!boss && boss.alive && boss.engaged;
+      if (bossFrame.hidden === showBoss) bossFrame.hidden = !showBoss;
+      if (showBoss) {
+        const frac = Math.max(0, boss.hp / boss.maxHp);
+        setText(bossName, boss.name);
+        setBar({ fill: bossFill }, frac);
+        bossLagFrac = Math.max(frac, bossLagFrac - 0.0035); // the lost part drains after the hit
+        setBar({ fill: bossLag }, bossLagFrac);
+        const mark = `${(boss.phase2At * 100).toFixed(1)}%`;
+        if (bossMark.style.left !== mark) bossMark.style.left = mark;
+        setText(bossNum, `${Math.ceil(boss.hp)} / ${boss.maxHp}`);
+        setFlag(bossFrame, 'phase2', boss.phase === 2);
+      } else bossLagFrac = 1;
+      if (victoryAt !== null && now - victoryAt > VICTORY_SECONDS) victoryAt = null;
+      const won = victoryAt !== null;
+      if (victory.hidden === won) victory.hidden = !won;
 
       // Enemy health bars.
       let b = 0;

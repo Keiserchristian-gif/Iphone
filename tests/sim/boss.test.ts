@@ -69,7 +69,7 @@ describe('the Abgrundkrabbe: data and spawning', () => {
     expect(bossGroup(3)).toEqual({ id: 'boss_abgrundkrabbe', aggroRadius: BOSS.aggroRadius, members: [{ kind: 'boss', spawn: 3 }] });
     const w = new World(openGrid(), 1, { pos: { x: -10, z: 0 }, yaw: 0 });
     w.spawnEncounter([bossGroup(1, 'boss_test')], [{ x: 9, z: 9 }, HOME]);
-    const b = w.boss!;
+    const b = w.bossEnemy!;
     expect(b.entity).toMatchObject({ kind: 'boss', hp: ENEMIES.boss.maxHp, alive: true, pos: HOME });
     expect(b.group.id).toBe('boss_test');
     expect(b.boss!.brood).toHaveLength(BOSS.summon.pool);

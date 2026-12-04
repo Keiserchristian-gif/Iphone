@@ -28,6 +28,8 @@ const SHAKE_AMPLITUDE = 0.32;
 /** Zoom punch: the boom is shortened by `punch` × this share, the punch falling by PUNCH_DECAY per second. */
 const PUNCH_SHARE = 0.07;
 const PUNCH_DECAY = 6;
+/** The boom eases to `zoomTarget` × CAMERA_DISTANCE at this rate (1/s): pulled back for the boss. */
+const ZOOM_RATE = 1.8;
 
 export interface TopDownCameraState {
   /** The smoothed point the camera looks at (hero's feet + LOOK_HEIGHT). */
@@ -42,10 +44,16 @@ export interface TopDownCameraState {
   ahead: { x: number; z: number };
   /** The hero's position at the last frame (for his speed). */
   last: { x: number; z: number };
+  /** Boom length factor (1 = CAMERA_DISTANCE), easing to `zoomTarget` (set it; the boss fight pulls back). */
+  zoom: number;
+  zoomTarget: number;
 }
 
 export function createTopDownCamera(hero: Vec3): TopDownCameraState {
-  return { focus: { x: hero.x, y: hero.y + LOOK_HEIGHT, z: hero.z }, trauma: 0, punch: 0, time: 0, ahead: { x: 0, z: 0 }, last: { x: hero.x, z: hero.z } };
+  return {
+    focus: { x: hero.x, y: hero.y + LOOK_HEIGHT, z: hero.z }, trauma: 0, punch: 0, time: 0, ahead: { x: 0, z: 0 }, last: { x: hero.x, z: hero.z },
+    zoom: 1, zoomTarget: 1,
+  };
 }
 
 /** Puts the camera on the hero at once (start, respawn, restart). */
@@ -56,6 +64,7 @@ export function snapTopDownCamera(state: TopDownCameraState, hero: Vec3): void {
   state.ahead.x = state.ahead.z = 0;
   state.last.x = hero.x;
   state.last.z = hero.z;
+  state.zoom = state.zoomTarget;
 }
 
 /** Adds shake (a hit lands: ~0.15, a crit ~0.3, the hero is hit ~0.35); capped at 1. */
@@ -101,7 +110,8 @@ export function topDownCamera(state: TopDownCameraState, hero: Vec3, dt: number)
   const sx = shake * wobble(state.time, 1), sy = shake * wobble(state.time, 2) * 0.5, sz = shake * wobble(state.time, 3);
   state.trauma = Math.max(0, state.trauma - SHAKE_DECAY * step);
 
-  const boom = CAMERA_DISTANCE * (1 - PUNCH_SHARE * state.punch);
+  state.zoom += (state.zoomTarget - state.zoom) * (1 - Math.exp(-ZOOM_RATE * step));
+  const boom = CAMERA_DISTANCE * state.zoom * (1 - PUNCH_SHARE * state.punch);
   state.punch = Math.max(0, state.punch - PUNCH_DECAY * step);
   const ground = boom * Math.cos(CAMERA_PITCH);
   return {

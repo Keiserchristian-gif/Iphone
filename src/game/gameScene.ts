@@ -1,6 +1,7 @@
 import { Color, FogExp2, PerspectiveCamera, PointLight, Scene, Vector3, type InstancedMesh, type Material, type Mesh, type Object3D } from 'three';
 import type { MeshStandardNodeMaterial, WebGPURenderer } from 'three/webgpu';
 import { float, interleavedGradientNoise, positionWorld, screenCoordinate, smoothstep, uniform } from 'three/tsl';
+import { BOSS, BOSS_GROTTO_TEST_SPAWN } from '../data/boss';
 import { ABILITIES, BASIC } from '../data/demonHunter';
 import { grottoEntrance } from '../data/encounters/grottoEntrance';
 import navJson from '../data/nav/grotto_nav.json';
@@ -15,8 +16,10 @@ import { NavGrid, type NavJson } from '../sim/navGrid';
 import { Stepper } from '../sim/stepper';
 import { TICK, type Command, type Entity, type EntityId, type HitKind, type SimEvent } from '../sim/types';
 import { World } from '../sim/world';
-import type { Hud, HudWorld } from '../ui/hud';
+import type { Hud, HudBoss, HudWorld } from '../ui/hud';
+import type { Enemy } from '../sim/enemyAi';
 import { animController, locomotionRate } from './animController';
+import { applyBossLook } from './bossLook';
 import { createCombatVfx } from './combatVfx';
 import { CommandFeed } from './commands';
 import { BLOB_RADIUS, FIGURE_URLS, FigureView } from './figureView';
@@ -62,6 +65,19 @@ const SLASH_LEAD = 0.06;
 /** A telegraph cone flashes this long after the blow (s). */
 const TELEGRAPH_AFTER = 0.14;
 
+// ---------------------------------------------------------------- the boss (presentation only)
+/** The camera pulls back this much while the boss is engaged: its circle and strip fit on screen. */
+const BOSS_ZOOM = 1.42;
+/** Camera shake: its stomp lands, its rush starts, its roar (phase 2), its death. */
+const QUAKE_SHAKE = 0.8;
+const RUSH_SHAKE = 0.35;
+const ROAR_SHAKE = 0.9;
+const BOSS_DEATH_SHAKE = 0.7;
+/** Its abyssal glow: a cyan point light over its back (intensity, range, height above its feet). */
+const BOSS_LIGHT = { color: 0x4dffd2, intensity: 9, range: 10, height: 3.2 };
+/** A brood crab rises out of the sand over this long (s) when called. */
+const EMERGE_SECONDS = 0.45;
+
 // ---------------------------------------------------------------- walls between the camera and the hero
 /** Rock closer than this (m) to the line from the camera to the hero's chest is cut away, dithered. */
 const CUT_RADIUS = 2.1;
@@ -82,6 +98,8 @@ export interface GameInfo {
   enemyIds: EntityId[];
   /** Counters of the hit feedback shown so far (tests). */
   feedback: { hitStops: number; slashes: number; telegraphs: number; sparks: number };
+  /** The boss (`?boss=1` or an encounter with one), else null. */
+  boss: { id: EntityId; hp: number; maxHp: number; engaged: boolean; phase: 1 | 2; state: string; move: string | null } | null;
   /** CSS px of an entity (a little above its feet) in the last frame, or null when not on screen. */
   screenPos(id: EntityId): { x: number; y: number } | null;
 }
@@ -95,6 +113,8 @@ export interface GameSceneOptions {
   camera?: 'follow' | 'overview';
   /** Most sim ticks one frame may run (default 5); `?debug=1&simspeed=N` raises it. */
   maxSteps?: number;
+  /** The boss alone instead of the entrance encounter, at BOSS_GROTTO_TEST_SPAWN; default: the `?boss=1` flag. */
+  boss?: boolean;
 }
 
 export interface Game extends GameScene {
@@ -125,9 +145,18 @@ interface Actor {
   ambientTarget: Color;
   /** Render time of the last hit. */
   hitAt: number;
+  /** Its AI record (enemies), for the boss's poses and the brood's hiding. */
+  enemy: Enemy | undefined;
+  /** Render time a brood crab was called (it rises out of the sand), and whether it was alive last frame. */
+  emergeAt: number;
+  wasAlive: boolean;
 }
 
 const lerpAngle = (a: number, b: number, t: number): number => a + wrapPi(b - a) * t;
+const smooth = (e0: number, e1: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
 
 /**
  * The cave's walls and rocks with a cut-out: fragments near the line from the camera to the hero and above
@@ -197,7 +226,11 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   const nav = NavGrid.fromJson(navJson as NavJson);
   const spawn = (navJson as NavJson).heroSpawn;
   const world = new World(nav, o.seed, { pos: { x: spawn.x, z: spawn.z }, yaw: spawn.yaw });
-  world.spawnEncounter(grottoEntrance, (navJson as NavJson).enemySpawns);
+  // `?boss=1`: the Abgrundkrabbe alone, until map1 brings its BossSpawn
+  const bossTest = o.boss ?? (typeof location !== 'undefined' && new URLSearchParams(location.search).get('boss') === '1');
+  if (bossTest) world.spawnBoss(BOSS_GROTTO_TEST_SPAWN);
+  else world.spawnEncounter(grottoEntrance, (navJson as NavJson).enemySpawns);
+  const boss = world.bossEnemy ?? null;
   const stepper = new Stepper(world, o.maxSteps);
   const feed = new CommandFeed();
 
@@ -207,8 +240,16 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   for (const entity of world.entities.values()) {
     const figure = new FigureView(file(FIGURE_URLS[entity.kind]), black);
     figure.root.name = `${entity.kind}_${entity.id}`;
+    if (entity.kind === 'boss') {
+      figure.root.scale.setScalar(BOSS.scale);
+      applyBossLook(figure.root);
+    }
     scene.add(figure.root);
+    const enemy = world.enemyOf(entity.id);
     actors.push({
+      enemy,
+      emergeAt: -1e3,
+      wasAlive: entity.alive,
       entity,
       figure,
       pos: new Vector3(entity.pos.x, floor.heightAt(entity.pos.x, entity.pos.z), entity.pos.z),
@@ -234,6 +275,10 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   const LV = (globalThis as any).__lantern ?? {};
   const lantern = new PointLight(0xcfe8ff, LV.i ?? 22, LV.r ?? 9.5, 1.6);
   scene.add(lantern);
+  const bossLight = boss ? new PointLight(BOSS_LIGHT.color, BOSS_LIGHT.intensity, BOSS_LIGHT.range, 1.6) : null;
+  if (bossLight) scene.add(bossLight);
+  /** The boss's rush was seen starting (one shake per rush). */
+  let rushSeen = false;
 
   // ---- effects
   const vfx = createCombatVfx(floor);
@@ -242,8 +287,9 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   /** Projectile positions before the current tick, for interpolation (entries reused). */
   const projectilePrev = new Map<number, { x: number; z: number }>();
   const freePrev: Array<{ x: number; z: number }> = [];
-  /** The last blow of each enemy that wound up, so its cone can flash when it lands. */
-  const lastBlow = new Map<EntityId, { at: number; yaw: number }>();
+  /** The last blow of each enemy that wound up and its telegraph, so it can flash when the blow lands. */
+  interface Blow { at: number; x: number; z: number; yaw: number; reach: number; arc: number; width: number; line: boolean }
+  const lastBlow = new Map<EntityId, Blow>();
   /** Game seconds left to freeze (hit-stop). */
   let hitStop = 0;
 
@@ -274,6 +320,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
     enemiesAlive: world.enemies.length,
     enemyIds: world.enemies.map((en) => en.entity.id),
     feedback: { hitStops: 0, slashes: 0, telegraphs: 0, sparks: 0 },
+    boss: null,
     screenPos(id) {
       const a = byId.get(id);
       if (!a) return null;
@@ -300,7 +347,21 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
     get heroState() {
       return world.heroState; // replaced on respawn: read through
     },
+    get boss() {
+      return hudBoss();
+    },
   };
+  const bossView: HudBoss = { name: BOSS.name, hp: 0, maxHp: 0, alive: false, engaged: false, phase: 1, phase2At: BOSS.phase2At };
+  function hudBoss(): HudBoss | null {
+    if (!boss) return null;
+    const en = boss.entity;
+    bossView.hp = en.hp;
+    bossView.maxHp = en.maxHp;
+    bossView.alive = en.alive;
+    bossView.engaged = en.alive && boss.group.aggroed && (boss.state === 'chase' || boss.state === 'attack');
+    bossView.phase = boss.boss!.phase;
+    return bossView;
+  }
 
   function onEvent(ev: SimEvent, tickTime: number): void {
     switch (ev.type) {
@@ -351,6 +412,24 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
         projectilePrev.delete(ev.id);
         return;
       }
+      case 'boss': {
+        const a = byId.get(ev.entity);
+        if (!a) return;
+        if (ev.what === 'quake') {
+          vfx.quake(a.pos.x, a.pos.z, BOSS.stomp.radius);
+          shakeCamera(cam, QUAKE_SHAKE);
+          punchCamera(cam, 0.6);
+        } else if (ev.what === 'phase2') {
+          shakeCamera(cam, ROAR_SHAKE);
+          punchCamera(cam, 0.8);
+        } else if (ev.what === 'summon') {
+          shakeCamera(cam, 0.3);
+        } else if (ev.what === 'defeated') {
+          shakeCamera(cam, BOSS_DEATH_SHAKE);
+          punchCamera(cam, 0.5);
+        }
+        return;
+      }
       case 'heroDeath':
         slamAt = null;
         feed.clear();
@@ -367,6 +446,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   function resetEffects(): void {
     slamAt = null;
     hitStop = 0;
+    rushSeen = false;
     lastBlow.clear();
     for (const [id, prev] of projectilePrev) {
       vfx.glaiveEnd(id);
@@ -394,11 +474,29 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       a.yaw = lerpAngle(e.prevYaw, e.yaw, alpha);
       let y = floor.heightAt(x, z);
 
-      // Dead enemies sink into the sand after a while and stay hidden until they respawn.
+      // Dead enemies sink into the sand after a while and stay hidden until they respawn; a boss's brood
+      // waits hidden (dormant) and rises out of the sand when called.
       let sink = 0;
       if (!e.alive && e.kind !== 'hero' && e.anim.clip === 'death') {
         sink = Math.min(1, Math.max(0, (simTime - e.anim.startedAt - SINK_DELAY) / SINK_SECONDS));
         y -= sink * SINK_DEPTH[e.kind];
+      }
+      if (a.enemy?.state === 'dormant') sink = 1;
+      if (a.enemy?.broodOf) {
+        if (e.alive && !a.wasAlive) a.emergeAt = clock;
+        const rise = Math.min(1, (clock - a.emergeAt) / EMERGE_SECONDS);
+        if (rise < 1) {
+          y -= (1 - rise) * (1 - rise) * SINK_DEPTH[e.kind];
+          if (rise === 0) vfx.sparks(x, y + 0.6, z, 0, 0, 'hit');
+        }
+      }
+      a.wasAlive = e.alive;
+      // The boss's Panzerstampfer: it rears up and hops, then slams down on the blow.
+      const b = a.enemy?.boss;
+      if (b && b.move === 'stomp' && a.enemy!.windupAt !== null && a.enemy!.hitAt !== null) {
+        const t = (simTime - a.enemy!.windupAt) / Math.max(1e-3, a.enemy!.hitAt - a.enemy!.windupAt);
+        const up = smooth(0.25, 0.75, t) * (1 - smooth(0.84, 1, t));
+        y += BOSS.stomp.hop * up;
       }
       a.pos.set(x, y, z);
       const root = a.figure.root;
@@ -421,7 +519,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       amb.set(amb.x + (a.ambientTarget.r - amb.x) * k, amb.y + (a.ambientTarget.g - amb.y) * k, amb.z + (a.ambientTarget.b - amb.z) * k);
 
       blobSpot.position.x = x;
-      blobSpot.position.y = a.pos.y + sink * SINK_DEPTH[e.kind];
+      blobSpot.position.y = floor.heightAt(x, z);
       blobSpot.position.z = z;
       blobSpot.normal = floor.normalAt(x, z);
       blobSpot.radius = root.visible ? BLOB_RADIUS[e.kind] * (1 - sink) : 0;
@@ -445,22 +543,62 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
     }
 
     for (const en of world.enemies) {
-      const a = byId.get(en.entity.id)!;
-      const { reach, arc } = en.def.attack;
+      const id = en.entity.id;
+      const a = byId.get(id)!;
+      const b = en.boss;
       let progress: number | null = null;
-      let yaw = en.attackYaw;
-      if (en.entity.alive && en.hitAt !== null && en.windupAt !== null) {
+      let blow = lastBlow.get(id);
+      if (en.entity.alive && en.hitAt !== null && en.windupAt !== null && (!b || b.tele)) {
         progress = Math.max(0, (simTime - en.windupAt) / Math.max(1e-3, en.hitAt - en.windupAt));
-        if (!lastBlow.has(en.entity.id)) info.feedback.telegraphs++;
-        lastBlow.set(en.entity.id, { at: en.hitAt, yaw });
-      } else {
-        const blow = lastBlow.get(en.entity.id);
-        if (blow && en.entity.alive && simTime >= blow.at - TICK && simTime < blow.at + TELEGRAPH_AFTER) {
-          progress = 1 + Math.max(0, simTime - blow.at) / (TELEGRAPH_AFTER / 0.3);
-          yaw = blow.yaw;
-        } else if (blow) lastBlow.delete(en.entity.id);
+        if (!blow || blow.at !== en.hitAt) {
+          info.feedback.telegraphs++;
+          blow = { at: en.hitAt, x: a.pos.x, z: a.pos.z, yaw: en.attackYaw, reach: en.def.attack.reach, arc: en.def.attack.arc, width: 0, line: false };
+          lastBlow.set(id, blow);
+        }
+        if (b?.tele) {
+          // the boss's shapes are laid where it stood at the wind-up's start
+          const t = b.tele;
+          Object.assign(blow, { x: t.x, z: t.z, yaw: t.yaw, reach: t.reach, arc: t.shape === 'circle' ? Math.PI * 2 : t.arc, width: t.width, line: t.shape === 'line' });
+        } else {
+          blow.x = a.pos.x;
+          blow.z = a.pos.z;
+        }
+      } else if (b?.charge && b.tele && en.entity.alive) {
+        // the strip stays lit while the boss rushes along it
+        const run = Math.min(1, (simTime - b.charge.startAt) * BOSS.charge.speed / Math.max(1e-3, b.charge.travel));
+        progress = 1.02 + 0.2 * run;
+        if (!rushSeen) {
+          rushSeen = true;
+          shakeCamera(cam, RUSH_SHAKE);
+        }
+      } else if (blow && en.entity.alive && simTime >= blow.at - TICK && simTime < blow.at + TELEGRAPH_AFTER) {
+        progress = 1 + Math.max(0, simTime - blow.at) / (TELEGRAPH_AFTER / 0.3);
+      } else if (blow && (!b?.charge || !en.entity.alive)) {
+        lastBlow.delete(id);
+        blow = undefined;
       }
-      vfx.telegraph(en.entity.id, a.pos.x, a.pos.z, yaw, reach, arc, progress);
+      if (b && !b.charge) rushSeen = false;
+      if (progress === null || !blow) vfx.telegraph(id, 0, 0, 0, 0, 0, null);
+      else if (blow.line) vfx.telegraphLine(id, blow.x, blow.z, blow.yaw, blow.reach, blow.width, progress);
+      else vfx.telegraph(id, blow.x, blow.z, blow.yaw, blow.reach, blow.arc, progress);
+    }
+
+    if (boss) {
+      const a = byId.get(boss.entity.id)!;
+      const zoomed = boss.entity.alive && boss.group.aggroed && world.hero.alive;
+      cam.zoomTarget = zoomed ? BOSS_ZOOM : 1;
+      if (bossLight) {
+        bossLight.position.set(a.pos.x, a.pos.y + BOSS_LIGHT.height, a.pos.z);
+        const fade = boss.entity.alive ? 1 : Math.max(0, 1 - (simTime - boss.entity.anim.startedAt) / 1.5);
+        bossLight.intensity = BOSS_LIGHT.intensity * fade * (a.figure.root.visible ? 1 : 0);
+      }
+      info.boss = info.boss ?? { id: boss.entity.id, hp: 0, maxHp: 0, engaged: false, phase: 1, state: '', move: null };
+      info.boss.hp = boss.entity.hp;
+      info.boss.maxHp = boss.entity.maxHp;
+      info.boss.engaged = hudBoss()!.engaged;
+      info.boss.phase = boss.boss!.phase;
+      info.boss.state = boss.state;
+      info.boss.move = boss.boss!.move;
     }
   }
 

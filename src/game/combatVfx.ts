@@ -68,6 +68,11 @@ const AURA_FLAMES = 26;
 const AURA_GLOW_RADIUS = 2.8;
 const SLAM_RADIUS = 4.1;
 const SLAM_SECONDS = 0.55;
+/** The boss's Panzerstampfer: the same shockwave in the abyss's cyan, a little longer. */
+const QUAKE_SECONDS = 0.7;
+/** Linear RGB of the shockwaves (past the bloom threshold). */
+const SLAM_COLOR = new Vector3(NEON.r * 2.4, NEON.g * 2.4, NEON.b * 2.4);
+const QUAKE_COLOR = new Vector3(0.35, 2.6, 2.3);
 const POTION_SECONDS = 1.5;
 const POTION_SPARKS = 30;
 const VFX_LIGHT_RANGE = 8;
@@ -148,10 +153,46 @@ export function sectorGeometry(arc: number, inner: number, rings: number, segmen
 }
 
 /**
+ * A flat strip along local +z from 0 to 1 and from -1 to 1 across (x), facing +y, with the sector's uv layout:
+ * uv.x -1..1 across, uv.y 0..1 along. `drape` scales it to its length and half width.
+ */
+export function stripGeometry(rings: number, segments: number): BufferGeometry {
+  const count = (rings + 1) * (segments + 1);
+  const position = new Float32Array(count * 3);
+  const uvs = new Float32Array(count * 2);
+  const unit = new Float32Array(count * 2);
+  for (let r = 0; r <= rings; r++) {
+    for (let s = 0; s <= segments; s++) {
+      const i = r * (segments + 1) + s;
+      const u = (s / segments) * 2 - 1, v = r / rings;
+      position[i * 3] = u;
+      position[i * 3 + 2] = v;
+      uvs[i * 2] = u;
+      uvs[i * 2 + 1] = v;
+      unit[i * 2] = u;
+      unit[i * 2 + 1] = v;
+    }
+  }
+  const index: number[] = [];
+  for (let r = 0; r < rings; r++) {
+    for (let s = 0; s < segments; s++) {
+      const a = r * (segments + 1) + s, b = a + 1, c = a + segments + 1, d = c + 1;
+      index.push(a, c, b, b, c, d); // faces +y
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(position, 3));
+  g.setAttribute('uv', new BufferAttribute(uvs, 2));
+  g.setIndex(index);
+  g.userData.unit = unit;
+  return g;
+}
+
+/**
  * Lays a disc or sector mesh on the floor: centred at (x, z), turned by `yaw` (rotation about +y), scaled to
  * `radius` metres, every vertex at the floor's height plus `lift`. Nothing is allocated.
  */
-function drape(mesh: Mesh, floor: HeightField, x: number, z: number, yaw: number, radius: number, lift: number): void {
+function drape(mesh: Mesh, floor: HeightField, x: number, z: number, yaw: number, radius: number, lift: number, radiusX = radius): void {
   const y0 = floor.heightAt(x, z);
   mesh.position.set(x, y0, z);
   mesh.rotation.set(0, yaw, 0);
@@ -159,7 +200,7 @@ function drape(mesh: Mesh, floor: HeightField, x: number, z: number, yaw: number
   const position = mesh.geometry.getAttribute('position') as BufferAttribute;
   const unit = mesh.geometry.userData.unit as Float32Array;
   for (let i = 0; i < position.count; i++) {
-    const ux = unit[i * 2] * radius, uz = unit[i * 2 + 1] * radius;
+    const ux = unit[i * 2] * radiusX, uz = unit[i * 2 + 1] * radius;
     // local (ux, uz) turned by yaw, as three's rotation.y does
     const wx = ux * c + uz * s, wz = -ux * s + uz * c;
     position.setXYZ(i, ux, floor.heightAt(x + wx, z + wz) - y0 + lift, uz);
@@ -215,9 +256,11 @@ export interface CombatVfx {
   slash(x: number, z: number, yaw: number, reach: number, arc: number, combo: number, delay: number): void;
   /**
    * An enemy's red wind-up cone, call every frame: `progress` 0..1 fills it from the enemy outwards until
-   * the blow, above 1 it flashes and fades; null hides it.
+   * the blow, above 1 it flashes and fades; null hides it. An `arc` of a full turn draws a circle.
    */
   telegraph(id: number, x: number, z: number, yaw: number, reach: number, arc: number, progress: number | null): void;
+  /** The same for a strip from (x, z) `length` m along `yaw`, `width` m wide (the boss's Abgrundwelle). */
+  telegraphLine(id: number, x: number, z: number, yaw: number, length: number, width: number, progress: number | null): void;
   /** Starts a thrown glaive's flight from (x, z); its position comes from `glaiveAt`. */
   glaiveStart(id: number, x: number, z: number): void;
   glaiveAt(id: number, x: number, z: number): void;
@@ -231,6 +274,8 @@ export interface CombatVfx {
   aura(strength: number): void;
   /** The demon leap lands at (x, z) now. */
   slam(x: number, z: number): void;
+  /** The boss's Panzerstampfer lands at (x, z) now: a cyan shockwave `radius` m out. */
+  quake(x: number, z: number, radius: number): void;
   /** Starts the green potion sparks around the hero. */
   potion(): void;
   /** Stops every running effect at once (restart, respawn). */
@@ -312,16 +357,24 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
   let nextSlash = 0;
 
   // ---- telegraph cones
-  interface Telegraph { mesh: Mesh; progress: { value: number }; owner: number | null; at: { x: number; z: number; yaw: number; reach: number; arc: number } }
+  /** `shape`: the cone's arc (rad) as a key, or 'line'. */
+  interface Telegraph {
+    mesh: Mesh;
+    progress: { value: number };
+    edges: { value: number };
+    owner: number | null;
+    at: { x: number; z: number; yaw: number; reach: number; width: number; shape: number | 'line' };
+  }
   const telegraphs: Telegraph[] = [];
   const coneGeometries = new Map<number, BufferGeometry>();
   for (let i = 0; i < TELEGRAPHS; i++) {
     const progress = uniform(0);
+    const edges = uniform(1); // 0: no side edges (a full circle has a seam there)
     const m = new MeshBasicNodeMaterial();
     const r = uv().y; // 0 at the enemy, 1 at the reach
     const side = uv().x.abs();
     const fill = progress.clamp(0, 1);
-    const outline = smoothstep(0.9, 0.98, r).max(smoothstep(0.93, 0.99, side)).mul(r.greaterThan(0.08).select(float(1), float(0)));
+    const outline = smoothstep(0.9, 0.98, r).max(smoothstep(0.93, 0.99, side).mul(edges)).mul(r.greaterThan(0.08).select(float(1), float(0)));
     const filled = r.lessThan(fill).select(float(1), float(0));
     const front = smoothstep(0.06, 0, fill.sub(r).abs());
     const release = smoothstep(1, 1.05, progress).mul(smoothstep(1.3, 1.08, progress)); // flash at the blow
@@ -340,9 +393,44 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
     mesh.renderOrder = 4;
     mesh.visible = false;
     root.add(mesh);
-    telegraphs.push({ mesh, progress, owner: null, at: { x: NaN, z: NaN, yaw: NaN, reach: NaN, arc: 2.0 } });
+    telegraphs.push({ mesh, progress, edges, owner: null, at: { x: NaN, z: NaN, yaw: NaN, reach: NaN, width: NaN, shape: 2.0 } });
   }
   coneGeometries.set(2.0, telegraphs[0].mesh.geometry);
+  const lineGeometry = stripGeometry(8, 6);
+  const FULL_TURN = Math.PI * 2 - 1e-3;
+
+  /** A telegraph of `id` from the pool, its geometry set for `shape` (a copy per mesh: draping writes positions). */
+  const claimTelegraph = (id: number, shape: number | 'line'): Telegraph | null => {
+    let t = telegraphs.find((c) => c.owner === id);
+    if (!t) {
+      t = telegraphs.find((c) => c.owner === null);
+      if (!t) return null;
+      t.owner = id;
+      t.at.x = NaN;
+    }
+    usedTelegraphs.add(t);
+    if (t.at.shape !== shape) {
+      let g: BufferGeometry;
+      if (shape === 'line') g = lineGeometry;
+      else {
+        g = coneGeometries.get(shape) ?? sectorGeometry(shape, 0.08, shape >= FULL_TURN ? 10 : 6, shape >= FULL_TURN ? 64 : 24);
+        coneGeometries.set(shape, g);
+      }
+      t.mesh.geometry = g.clone();
+      t.mesh.geometry.userData.unit = g.userData.unit;
+      t.at.shape = shape;
+      t.at.x = NaN;
+      t.edges.value = shape === 'line' || shape < FULL_TURN ? 1 : 0;
+    }
+    return t;
+  };
+  const releaseTelegraph = (id: number): void => {
+    const t = telegraphs.find((c) => c.owner === id);
+    if (t) {
+      t.owner = null;
+      t.mesh.visible = false;
+    }
+  };
   const usedTelegraphs = new Set<Telegraph>();
 
   // ---- thrown glaive and its trail
@@ -461,17 +549,19 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
 
   // ---- the demon slam: a green shockwave on the floor
   const slamAge = uniform(1e3);
+  const slamLife = uniform(SLAM_SECONDS);
+  const slamColor = uniform(SLAM_COLOR.clone());
   const slamMaterial = additive(new MeshBasicNodeMaterial());
   {
     const r = uv().length();
-    const p = slamAge.div(SLAM_SECONDS).clamp(0, 1);
+    const p = slamAge.div(slamLife).clamp(0, 1);
     const front = p.oneMinus().pow(2.4).oneMinus();
     const angle = uv().y.atan(uv().x);
     const crack = mx_noise_float(vec3(angle.sin().mul(3), angle.cos().mul(3), r.mul(6).sub(slamAge.mul(3)))).mul(0.5).add(0.75);
     const edge = r.sub(front).div(0.06);
     const band = edge.mul(edge).negate().exp();
     const wake = smoothstep(front.sub(0.5), front, r).mul(r.lessThan(front).select(float(1), float(0))).mul(0.3);
-    slamMaterial.colorNode = neon(2.4).mul(band.add(wake)).mul(crack).mul(p.oneMinus().pow(1.2));
+    slamMaterial.colorNode = slamColor.mul(band.add(wake)).mul(crack).mul(p.oneMinus().pow(1.2));
   }
   slamMaterial.polygonOffset = true;
   slamMaterial.polygonOffsetFactor = -2;
@@ -594,39 +684,30 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
       s.pivot.visible = true;
     },
     telegraph(id, x, z, yaw, reach, arc, progress) {
-      let t = telegraphs.find((c) => c.owner === id);
-      if (progress === null) {
-        if (t) {
-          t.owner = null;
-          t.mesh.visible = false;
-        }
-        return;
-      }
-      if (!t) {
-        t = telegraphs.find((c) => c.owner === null);
-        if (!t) return;
-        t.owner = id;
-        t.at.x = NaN;
-      }
-      usedTelegraphs.add(t);
-      if (t.at.arc !== arc) {
-        let g = coneGeometries.get(arc);
-        if (!g) {
-          g = sectorGeometry(arc, 0.08, 6, 24);
-          coneGeometries.set(arc, g);
-        }
-        // geometries are shared per arc; draping writes positions, so a cone with its own arc gets a copy
-        t.mesh.geometry = g.clone();
-        t.mesh.geometry.userData.unit = g.userData.unit;
-        t.at.arc = arc;
-        t.at.x = NaN;
-      }
+      if (progress === null) return releaseTelegraph(id);
+      const t = claimTelegraph(id, Math.min(arc, Math.PI * 2));
+      if (!t) return;
       if (Number.isNaN(t.at.x) || Math.hypot(x - t.at.x, z - t.at.z) > TELEGRAPH_REDRAPE || t.at.yaw !== yaw || t.at.reach !== reach) {
         drape(t.mesh, floor, x, z, yaw, reach, 0.05);
         t.at.x = x;
         t.at.z = z;
         t.at.yaw = yaw;
         t.at.reach = reach;
+      }
+      t.progress.value = progress;
+      t.mesh.visible = true;
+    },
+    telegraphLine(id, x, z, yaw, length, width, progress) {
+      if (progress === null) return releaseTelegraph(id);
+      const t = claimTelegraph(id, 'line');
+      if (!t) return;
+      if (Number.isNaN(t.at.x) || Math.hypot(x - t.at.x, z - t.at.z) > TELEGRAPH_REDRAPE || t.at.yaw !== yaw || t.at.reach !== length || t.at.width !== width) {
+        drape(t.mesh, floor, x, z, yaw, length, 0.05, width / 2);
+        t.at.x = x;
+        t.at.z = z;
+        t.at.yaw = yaw;
+        t.at.reach = length;
+        t.at.width = width;
       }
       t.progress.value = progress;
       t.mesh.visible = true;
@@ -667,9 +748,19 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
     },
     slam(x, z) {
       slamAt = now;
+      slamLife.value = SLAM_SECONDS;
+      slamColor.value.copy(SLAM_COLOR);
       slamCentre.set(x, floor.heightAt(x, z), z);
       drape(slamRing, floor, x, z, 0, SLAM_RADIUS, 0.07);
       flash(x, slamCentre.y + 1, z, 18);
+    },
+    quake(x, z, radius) {
+      slamAt = now;
+      slamLife.value = QUAKE_SECONDS;
+      slamColor.value.copy(QUAKE_COLOR);
+      slamCentre.set(x, floor.heightAt(x, z), z);
+      drape(slamRing, floor, x, z, 0, radius, 0.07);
+      flash(x, slamCentre.y + 1.5, z, 14);
     },
     potion() {
       potionAt = now;
@@ -743,7 +834,7 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
 
       const slamT = t - slamAt;
       slamAge.value = slamT;
-      slamRing.visible = slamT >= 0 && slamT < SLAM_SECONDS;
+      slamRing.visible = slamT >= 0 && slamT < slamLife.value;
 
       const potionT = t - potionAt;
       potionAge.value = potionT;
@@ -782,6 +873,7 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
       root.removeFromParent();
       disposeTree(root);
       for (const g of coneGeometries.values()) g.dispose();
+      lineGeometry.dispose();
     },
   };
   return vfx;

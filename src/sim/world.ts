@@ -63,7 +63,7 @@ export class World {
   }
 
   /** The first boss of the encounter (alive or not), or undefined. */
-  get boss(): Enemy | undefined {
+  get bossEnemy(): Enemy | undefined {
     return this.enemies.find((e) => e.boss);
   }
 
