@@ -124,7 +124,7 @@ export interface GameSceneOptions {
   map?: GameMap;
   /** Most sim ticks one frame may run (default 5); `?debug=1&simspeed=N` raises it. */
   maxSteps?: number;
-  /** The boss alone instead of the entrance encounter, at BOSS_GROTTO_TEST_SPAWN; default: the `?boss=1` flag. */
+  /** The boss alone instead of the encounter, at the map's boss spawn (grotto: BOSS_GROTTO_TEST_SPAWN); default: the `?boss=1` flag. */
   boss?: boolean;
 }
 
@@ -240,12 +240,15 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   /** The fixed debug camera of `?gamecam=overview`. */
   const OVERVIEW = { position: new Vector3(...map.overview.position), lookAt: new Vector3(...map.overview.lookAt) };
   const nav = NavGrid.fromJson(navJson as NavJson);
-  const spawn = (navJson as NavJson).heroSpawn;
-  const world = new World(nav, o.seed, { pos: { x: spawn.x, z: spawn.z }, yaw: spawn.yaw });
-  // `?boss=1`: the Abgrundkrabbe alone, until map1 brings its BossSpawn
   const bossTest = o.boss ?? (typeof location !== 'undefined' && new URLSearchParams(location.search).get('boss') === '1');
-  if (bossTest) world.spawnBoss(BOSS_GROTTO_TEST_SPAWN);
-  else world.spawnEncounter(grottoEntrance, (navJson as NavJson).enemySpawns);
+  // `?boss=1`: the boss alone, the hero in front of its arena (the grotto: at the usual start).
+  const spawn = (bossTest && map.bossApproach) || (navJson as NavJson).heroSpawn;
+  const world = new World(nav, o.seed, { pos: { x: spawn.x, z: spawn.z }, yaw: spawn.yaw });
+  if (bossTest) world.spawnBoss(map.bossSpawn ?? BOSS_GROTTO_TEST_SPAWN);
+  else {
+    world.spawnEncounter(grottoEntrance, (navJson as NavJson).enemySpawns);
+    if (map.bossSpawn) world.spawnBoss(map.bossSpawn); // the Abgrundkrabbe waits in map 1's arena
+  }
   const boss = world.bossEnemy ?? null;
   const stepper = new Stepper(world, o.maxSteps);
   const feed = new CommandFeed();

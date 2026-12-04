@@ -90,7 +90,9 @@ test('map 1 (the default) loads with its packs, the hero walks and the budget ho
   const errors = await open(page, '');
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 10_000 });
   const start = await info(page);
-  expect(start.enemiesAlive).toBe(47);
+  expect(start.enemiesAlive).toBeGreaterThanOrEqual(48); // 47 in packs + the Abgrundkrabbe (+ hidden brood)
+  expect(start.boss).toBeTruthy(); // waiting in the arena
+  expect(start.boss!.engaged).toBe(false);
   // The hero starts on the beach (map1_nav.json), not in the grotto.
   expect(Math.hypot(start.heroPos.x + 51, start.heroPos.z - 12)).toBeLessThan(1);
   await page.keyboard.down('d');

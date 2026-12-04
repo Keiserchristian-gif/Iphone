@@ -30,3 +30,18 @@ test('the boss bar shows once the Abgrundkrabbe is pulled', async ({ page }) => 
   expect(pulled.boss!.engaged).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('map 1: ?boss=1 starts the hero at the arena gate and the boss stands in the arena', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?webgl=1&boss=1&debug=1&seed=7');
+  await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 120_000 });
+  const before = await info(page);
+  expect(Math.hypot(before.heroPos.x - 30, before.heroPos.z + 14)).toBeLessThan(1);
+  expect(before.boss!.engaged).toBe(false);
+  // The boss stands at MAP1_BOSS_SPAWN (44, -14): walking up to it pulls it.
+  await page.evaluate(() => window.__gameDebug!.teleport(37, -14));
+  await expect(page.locator('.hud-boss')).toBeVisible({ timeout: 30_000 });
+  expect((await info(page)).boss!.engaged).toBe(true);
+  expect(errors).toEqual([]);
+});

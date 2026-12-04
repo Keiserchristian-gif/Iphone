@@ -21,6 +21,8 @@ export interface GameMap {
   encounter: EncounterGroup[];
   /** The boss's place, when the map has one (glTF x/z, yaw as `heroSpawn`). */
   bossSpawn: { x: number; z: number; yaw: number } | null;
+  /** `?boss=1` (the boss alone): where the hero starts, in front of the boss arena; null: the hero spawn. */
+  bossApproach: { x: number; z: number; yaw: number } | null;
   /** `?gamecam=overview`: a fixed camera over the map (glTF world). */
   overview: { position: [number, number, number]; lookAt: [number, number, number] };
 }
@@ -33,6 +35,7 @@ export const MAPS: Readonly<Record<MapId, GameMap>> = {
     nav: map1Nav as NavJson,
     encounter: map1Encounter,
     bossSpawn: MAP1_BOSS_SPAWN,
+    bossApproach: { x: 30, z: -14, yaw: Math.PI / 2 }, // in the gate corridor, facing the arena (+x)
     overview: { position: [-4, 62, 22], lookAt: [-4, 0, -3] },
   },
   grotto: {
@@ -42,6 +45,7 @@ export const MAPS: Readonly<Record<MapId, GameMap>> = {
     nav: grottoNav as NavJson,
     encounter: grottoEntrance,
     bossSpawn: null,
+    bossApproach: null,
     overview: { position: [0.5, 24, 10], lookAt: [0.5, 0, -0.5] },
   },
 };
