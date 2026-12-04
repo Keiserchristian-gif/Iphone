@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CAMERA_DISTANCE, CAMERA_FOV, CAMERA_PITCH, CAMERA_YAW, LOOK_HEIGHT, createTopDownCamera, punchCamera, shakeCamera, snapTopDownCamera,
+  CAMERA_DISTANCE, CAMERA_FOV, CAMERA_PITCH, CAMERA_YAW, FOLLOW_RATE, LOOK_AHEAD, LOOK_HEIGHT, createTopDownCamera, punchCamera, shakeCamera, snapTopDownCamera,
   topDownCamera,
 } from '../../src/game/followCamera';
 import { stickToWorld } from '../../src/sim/abilities';
@@ -10,22 +10,34 @@ const ORIGIN: Vec3 = { x: 0, y: 0, z: 0 };
 const dist3 = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 describe('top-down camera', () => {
-  it('looks down at 55° from ~10.6 m, centred on the hero', () => {
+  it('looks down at 42° from ~7.2 m, centred on the hero', () => {
     const s = createTopDownCamera(ORIGIN);
     const p = topDownCamera(s, ORIGIN, 1 / 60);
     expect(p.lookAt).toEqual({ x: 0, y: LOOK_HEIGHT, z: 0 });
     expect(dist3(p.position, p.lookAt)).toBeCloseTo(CAMERA_DISTANCE, 6);
     const pitch = Math.atan2(p.position.y - p.lookAt.y, Math.hypot(p.position.x - p.lookAt.x, p.position.z - p.lookAt.z));
-    expect((pitch * 180) / Math.PI).toBeCloseTo(55, 4);
+    expect((pitch * 180) / Math.PI).toBeCloseTo(42, 4);
     expect(p.position.z).toBeGreaterThan(0); // on the +z side, looking towards -z
     expect(Math.abs(p.position.x)).toBeLessThan(1e-9);
   });
 
-  it('shows about 15-16 m of ground across on a phone in landscape', () => {
+  it('shows about 12-14 m across on a phone in landscape, so the hero is big enough to read', () => {
     const aspect = 932 / 430;
     const across = 2 * CAMERA_DISTANCE * Math.tan(((CAMERA_FOV / 2) * Math.PI) / 180) * aspect;
-    expect(across).toBeGreaterThan(15);
-    expect(across).toBeLessThan(16.5);
+    expect(across).toBeGreaterThan(12);
+    expect(across).toBeLessThan(14);
+  });
+
+  it('leads the hero by LOOK_AHEAD in the way he runs, and not after a teleport', () => {
+    const s = createTopDownCamera(ORIGIN);
+    let p = topDownCamera(s, ORIGIN, 1 / 60);
+    for (let i = 1; i <= 180; i++) p = topDownCamera(s, { x: (i * 6) / 60, y: 0, z: 0 }, 1 / 60);
+    // At a steady 6 m/s the focus trails its target by speed / FOLLOW_RATE.
+    expect(p.lookAt.x - 18).toBeCloseTo(LOOK_AHEAD - 6 / FOLLOW_RATE, 1);
+    const t = createTopDownCamera(ORIGIN);
+    const q = topDownCamera(t, { x: 30, y: 0, z: 0 }, 1 / 60);
+    expect(t.ahead.x).toBe(0);
+    expect(q.lookAt.x).toBeLessThan(30);
   });
 
   it('follows with 1 - exp(-10 dt) and never turns', () => {

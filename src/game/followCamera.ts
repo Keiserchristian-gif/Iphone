@@ -7,16 +7,16 @@ import type { Vec3 } from '../render/thirdPersonCamera';
  */
 export const CAMERA_YAW = 0;
 const OV = (globalThis as any).__camOverride ?? {};
-/** Downward tilt of the view (rad, 55°). */
-export const CAMERA_PITCH = ((OV.pitch ?? 55) * Math.PI) / 180;
-/** Vertical field of view (deg): on a phone in landscape (aspect ~2.17) about 15.8 m of ground across. */
-export const CAMERA_FOV = OV.fov ?? 38;
+/** Downward tilt of the view (rad, 42°): low enough to see the hero's figure and what lies ahead. */
+export const CAMERA_PITCH = ((OV.pitch ?? 42) * Math.PI) / 180;
+/** Vertical field of view (deg). With CAMERA_DISTANCE the hero is about a quarter of the screen's height. */
+export const CAMERA_FOV = OV.fov ?? 45;
 /** From the camera to the point it looks at (m). */
-export const CAMERA_DISTANCE = OV.dist ?? 10.6;
+export const CAMERA_DISTANCE = OV.dist ?? 7.2;
 /** The point looked at is this far above the hero's feet (m): the hero sits in the middle of the screen. */
-export const LOOK_HEIGHT = OV.look ?? 0.8;
+export const LOOK_HEIGHT = OV.look ?? 1.0;
 /** The view leads the hero by up to this far (m) in the direction he runs, eased by LOOK_AHEAD_RATE. */
-export const LOOK_AHEAD = OV.ahead ?? 0;
+export const LOOK_AHEAD = OV.ahead ?? 1.2;
 const LOOK_AHEAD_RATE = 3;
 /** Below this speed (m/s) the look-ahead shrinks in proportion; at or above it, it is full. */
 const LOOK_AHEAD_SPEED = 3;

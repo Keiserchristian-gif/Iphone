@@ -1,4 +1,4 @@
-import { Color, FogExp2, PerspectiveCamera, Scene, Vector3, type InstancedMesh, type Material, type Mesh, type Object3D } from 'three';
+import { Color, FogExp2, PerspectiveCamera, PointLight, Scene, Vector3, type InstancedMesh, type Material, type Mesh, type Object3D } from 'three';
 import type { MeshStandardNodeMaterial, WebGPURenderer } from 'three/webgpu';
 import { float, interleavedGradientNoise, positionWorld, screenCoordinate, smoothstep, uniform } from 'three/tsl';
 import { ABILITIES, BASIC } from '../data/demonHunter';
@@ -229,6 +229,11 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   blobs.frustumCulled = false; // they move; the bounds are computed once
   scene.add(blobs);
   const blobSpot: BlobSpot = { position: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 }, radius: 0 };
+
+  // ---- the hero's own light: a soft cool glow above her, so she and the ground around her read on a phone
+  const LV = (globalThis as any).__lantern ?? {};
+  const lantern = new PointLight(0xcfe8ff, LV.i ?? 22, LV.r ?? 9.5, 1.6);
+  scene.add(lantern);
 
   // ---- effects
   const vfx = createCombatVfx(floor);
@@ -472,6 +477,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
       camera.lookAt(lookAt.set(pose.lookAt.x, pose.lookAt.y, pose.lookAt.z));
     }
     camera.updateMatrixWorld();
+    lantern.position.set(heroActor.pos.x, heroActor.pos.y + (LV.h ?? 3.2), heroActor.pos.z + 1.2);
     for (const cut of cutaways.values()) {
       cut.eye.value.copy(camera.position);
       cut.chest.value.set(heroActor.pos.x, heroActor.pos.y + 1.0, heroActor.pos.z);
