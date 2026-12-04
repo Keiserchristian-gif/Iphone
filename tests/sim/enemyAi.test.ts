@@ -34,12 +34,12 @@ describe('enemy definitions', () => {
   });
 
   it('spawnEncounter creates full-HP idle enemies at their spawns', () => {
-    const spawns = [{ x: 4, z: -8 }, { x: 4, z: -6.5 }];
+    const spawns = [{ x: 4, z: -8 }, { x: 4, z: -6 }];
     const w = setup({ x: -8, z: -8 }, [group('a', 'crab', [0]), group('b', 'thug', [1])], spawns);
     expect(w.enemies).toHaveLength(2);
     const [c, t] = w.enemies;
     expect(c.entity).toMatchObject({ kind: 'crab', hp: 60, maxHp: 60, radius: 0.5, alive: true, pos: { x: 4, z: -8 } });
-    expect(t.entity).toMatchObject({ kind: 'thug', hp: 110, maxHp: 110, radius: 0.4, alive: true, pos: { x: 4, z: -6.5 } });
+    expect(t.entity).toMatchObject({ kind: 'thug', hp: 110, maxHp: 110, radius: 0.4, alive: true, pos: { x: 4, z: -6 } });
     expect(c.state).toBe('idle');
     expect(c.group.id).toBe('a');
     expect(w.entities.get(c.entity.id)).toBe(c.entity);
@@ -52,10 +52,34 @@ describe('enemy definitions', () => {
     const ps = w.enemies.map((e) => e.entity.pos);
     for (const p of ps) {
       expect(w.nav.canStand(p, 0.5)).toBe(true);
-      expect(dist(p, spawns[0])).toBeLessThanOrEqual(1.2 + 1e-9);
+      // three bodies of 1.0 m (+ 0.05 m each) on a ring: 1.05 / sin(60 deg) x 1.05 = 1.27 m
+      expect(dist(p, spawns[0])).toBeLessThanOrEqual(1.28);
     }
-    for (let i = 0; i < ps.length; i++) for (let k = i + 1; k < ps.length; k++) expect(dist(ps[i], ps[k])).toBeGreaterThanOrEqual(1.0);
+    const need = 2 * ENEMIES.crab.bodyRadius + ENEMY_AI.spawnClearance;
+    for (let i = 0; i < ps.length; i++) for (let k = i + 1; k < ps.length; k++) expect(dist(ps[i], ps[k])).toBeGreaterThanOrEqual(need - 1e-9);
     expect(make().enemies.map((e) => e.entity.pos)).toEqual(ps);
+  });
+
+  it('on the committed grotto grid every two enemies stand with their drawn bodies apart at spawn (and stay so idle)', () => {
+    const nav = grottoGrid();
+    const hs = nav.heroSpawn!;
+    const w = new World(nav, 3, { pos: { x: hs.x, z: hs.z }, yaw: hs.yaw });
+    w.spawnEncounter(grottoEntrance, nav.enemySpawns);
+    const check = () => {
+      const es = w.enemies;
+      for (let i = 0; i < es.length; i++) {
+        expect(nav.canStand(es[i].entity.pos, es[i].def.radius), es[i].group.id).toBe(true);
+        for (let k = i + 1; k < es.length; k++) {
+          const need = es[i].def.bodyRadius + es[k].def.bodyRadius;
+          expect(dist(es[i].entity.pos, es[k].entity.pos), `${es[i].group.id}#${i} - ${es[k].group.id}#${k}`).toBeGreaterThanOrEqual(need);
+        }
+      }
+    };
+    check();
+    const homes = w.enemies.map((e) => ({ ...e.entity.pos }));
+    run(w, ticksFor(2)); // idle: separation must not shove anybody off home
+    expect(w.enemies.map((e) => e.entity.pos)).toEqual(homes);
+    check();
   });
 });
 
@@ -212,7 +236,6 @@ describe('movement', () => {
       min = Math.min(min, dist(a.pos, b.pos));
       expect(w.nav.walkable(a.pos.x, a.pos.z) && w.nav.walkable(b.pos.x, b.pos.z)).toBe(true);
     }
-    console.log(`[separation] closest crab pair ${min.toFixed(3)} m`);
     expect(min).toBeGreaterThanOrEqual(2 * ENEMIES.crab.bodyRadius - 0.05);
     for (const c of [a, b]) {
       expect(dist(c.pos, w.hero.pos)).toBeLessThanOrEqual(ENEMIES.crab.attack.range + 1e-9);
@@ -270,7 +293,6 @@ describe('movement', () => {
       w.step(idle({ move: { x: Math.cos(a), z: Math.sin(a) } }));
       chasing += w.enemies.filter((e) => e.state === 'chase').length;
     }
-    console.log(`[replans] ${(calls / secs).toFixed(1)} per s, ${(chasing / ticksFor(secs)).toFixed(1)} enemies chasing on average`);
     expect(chasing / ticksFor(secs)).toBeGreaterThan(6);
     expect(calls / secs).toBeLessThanOrEqual(30);
   });

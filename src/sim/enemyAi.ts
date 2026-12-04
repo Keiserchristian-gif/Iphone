@@ -59,53 +59,85 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** Positions for the members sharing spawn `s` (their radii). A point fits when the disc can stand there,
- *  walk straight to the spawn and keeps clear of every member placed so far (`placed` included).
- *  Several members first try a ring of ENEMY_AI.sharedSpawnOffset around the spawn, evenly spread and
- *  rotated until all fit (the spawn stays their centre). Otherwise (one member, or a spawn near a wall)
- *  each member takes the spawn itself or else the first fitting ring point in angle order; last resort is
- *  the nearest fitting cell. */
-function placeAround(world: World, s: Vec2, radii: number[], placed: Array<{ p: Vec2; r: number }>): Vec2[] {
+/** A member to place: its nav radius (standing, walking to the spawn) and the room its drawn body needs
+ *  (`spawnSpace`) to keep clear of every other member. */
+interface Footprint {
+  nav: number;
+  space: number;
+}
+
+/** Positions for the members sharing spawn `s`. A point fits when the member's nav disc can stand there and
+ *  walk straight to the formation's centre (itself reached straight from the spawn), and its body keeps clear
+ *  of every member placed so far (`placed` included). The centre is the spawn or, when that does not work
+ *  (a spawn near a wall), the nearest point on rings of ENEMY_AI.spawnCentreStep around it, up to
+ *  ENEMY_AI.spawnCentreShift. Several members stand on a ring around the centre, evenly spread and rotated
+ *  until all fit; the ring is ENEMY_AI.sharedSpawnOffset, or wider when the bodies need it. One member
+ *  stands on the centre. Last resort, member by member: the nearest standable point that keeps clear of
+ *  everyone placed, searched outwards from the spawn. */
+function placeAround(world: World, s: Vec2, members: Footprint[], placed: Array<{ p: Vec2; r: number }>): Vec2[] {
   const nav = world.nav;
-  const n = radii.length;
-  const off = ENEMY_AI.sharedSpawnOffset;
+  const n = members.length;
   const step = ENEMY_AI.sharedSpawnAngleStep;
   const steps = Math.round((2 * Math.PI) / step);
-  const ring = (a: number): Vec2 => ({ x: s.x + off * Math.sin(a), z: s.z + off * Math.cos(a) });
-  const fits = (p: Vec2, r: number, others: Array<{ p: Vec2; r: number }>) =>
-    nav.canStand(p, r) && dist(nav.clampMove(s, p, r), p) <= LEN_EPS && others.every((o) => dist(p, o.p) >= o.r + r);
+  const widest = Math.max(...members.map((m) => m.space));
+  const widestNav = Math.max(...members.map((m) => m.nav));
+  // n bodies on a ring of radius `off` are 2 off sin(pi / n) apart: wide enough for the widest two
+  const off = n > 1 ? Math.max(ENEMY_AI.sharedSpawnOffset, (widest / Math.sin(Math.PI / n)) * 1.05) : 0;
+  const around = (c: Vec2, a: number, r: number): Vec2 => ({ x: c.x + r * Math.sin(a), z: c.z + r * Math.cos(a) });
+  const straight = (from: Vec2, to: Vec2, r: number) => dist(nav.clampMove(from, to, r), to) <= LEN_EPS;
+  const fits = (c: Vec2, p: Vec2, m: Footprint, others: Array<{ p: Vec2; r: number }>) =>
+    nav.canStand(p, m.nav) && straight(c, p, m.nav) && others.every((o) => dist(p, o.p) >= o.r + m.space);
 
-  if (n > 1) {
-    for (let i = 0; i < steps; i++) {
+  const centres: Vec2[] = [{ x: s.x, z: s.z }];
+  for (let r = ENEMY_AI.spawnCentreStep; r <= ENEMY_AI.spawnCentreShift + 1e-9; r += ENEMY_AI.spawnCentreStep)
+    for (let i = 0; i < steps; i++) centres.push(around(s, i * step, r));
+  for (const c of centres) {
+    if (!nav.canStand(c, widestNav) || !straight(s, c, widestNav)) continue;
+    for (let i = 0; i < (n > 1 ? steps : 1); i++) {
       const taken = [...placed];
       const ps: Vec2[] = [];
       for (let k = 0; k < n; k++) {
-        const p = ring(i * step + (k * 2 * Math.PI) / n);
-        if (!fits(p, radii[k], taken)) break;
+        const p = n > 1 ? around(c, i * step + (k * 2 * Math.PI) / n, off) : { x: c.x, z: c.z };
+        if (!fits(c, p, members[k], taken)) break;
         ps.push(p);
-        taken.push({ p, r: radii[k] });
+        taken.push({ p, r: members[k].space });
       }
       if (ps.length === n) return ps;
     }
   }
 
   const taken = [...placed];
-  const out: Vec2[] = [];
-  for (let k = 0; k < n; k++) {
-    const r = radii[k];
-    const candidates = [{ x: s.x, z: s.z }, ...Array.from({ length: steps }, (_, i) => ring(i * step))];
-    const p = candidates.find((c) => fits(c, r, taken)) ?? nav.nearestWalkable(ring((k * 2 * Math.PI) / n), r);
-    out.push(p);
-    taken.push({ p, r });
-  }
-  return out;
+  return members.map((m) => {
+    const p = outward(world, s, m, taken);
+    taken.push({ p, r: m.space });
+    return p;
+  });
 }
+
+/** Last resort of `placeAround`: the standable point nearest to `s` (rings of 0.25 m, up to
+ *  ENEMY_AI.spawnSearchRadius) whose body keeps clear of everyone in `taken`; failing that, nearestWalkable. */
+function outward(world: World, s: Vec2, m: Footprint, taken: Array<{ p: Vec2; r: number }>): Vec2 {
+  const nav = world.nav;
+  const dr = 0.25;
+  for (let r = 0; r <= ENEMY_AI.spawnSearchRadius + 1e-9; r += dr) {
+    const n = r === 0 ? 1 : Math.max(8, Math.ceil((2 * Math.PI * r) / dr));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 2 * Math.PI;
+      const p = { x: s.x + r * Math.sin(a), z: s.z + r * Math.cos(a) };
+      if (nav.canStand(p, m.nav) && taken.every((o) => dist(p, o.p) >= o.r + m.space)) return p;
+    }
+  }
+  return nav.nearestWalkable(s, m.nav);
+}
+
+/** Room a member's body needs at spawn (m): two members stand their bodies plus spawnClearance apart. */
+const spawnSpace = (def: EnemyDef): number => def.bodyRadius + ENEMY_AI.spawnClearance / 2;
 
 /** Creates the groups' enemies at their spawns, idle, facing HeroSpawn. Appends to World.enemies/groups. */
 export function spawnGroups(world: World, groups: EncounterGroup[], spawns: Vec2[]): void {
   const placed: Array<{ p: Vec2; r: number }> = world.enemies
     .filter((e) => e.entity.alive)
-    .map((e) => ({ p: e.home, r: e.def.radius }));
+    .map((e) => ({ p: e.home, r: spawnSpace(e.def) }));
   for (const gd of groups) {
     const group: EnemyGroup = { id: gd.id, def: gd, aggroed: false, pullRequested: false, members: [] };
     const bySpawn = new Map<number, number[]>(); // spawn index -> member indices
@@ -117,11 +149,14 @@ export function spawnGroups(world: World, groups: EncounterGroup[], spawns: Vec2
     });
     const pos: Vec2[] = new Array(gd.members.length);
     for (const [s, idx] of bySpawn) {
-      const radii = idx.map((i) => ENEMIES[gd.members[i].kind].radius);
-      const ps = placeAround(world, spawns[s], radii, placed);
+      const members = idx.map((i): Footprint => {
+        const def = ENEMIES[gd.members[i].kind];
+        return { nav: def.radius, space: spawnSpace(def) };
+      });
+      const ps = placeAround(world, spawns[s], members, placed);
       idx.forEach((i, k) => {
         pos[i] = ps[k];
-        placed.push({ p: ps[k], r: radii[k] });
+        placed.push({ p: ps[k], r: members[k].space });
       });
     }
     const look = world.heroSpawn.pos;
@@ -337,8 +372,6 @@ function resolveSwings(world: World): void {
   }
 }
 
-const engaged = (e: Enemy): boolean => e.state === 'chase' || e.state === 'attack';
-
 function push(world: World, en: Entity, dx: number, dz: number): void {
   en.pos = world.nav.clampMove(en.pos, { x: en.pos.x + dx, z: en.pos.z + dz }, en.radius);
 }
@@ -352,7 +385,6 @@ function separate(world: World): void {
       const a = list[i].entity;
       if (!a.alive) continue;
       const ra = list[i].def.bodyRadius;
-      const engagedA = engaged(list[i]);
       if (hero.alive) {
         const dx = a.pos.x - hero.pos.x, dz = a.pos.z - hero.pos.z;
         const d = Math.hypot(dx, dz), need = ra + hero.radius;
@@ -365,9 +397,8 @@ function separate(world: World): void {
         const b = list[k].entity;
         if (!b.alive) continue;
         const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
-        // engaged pairs keep their drawn bodies apart; idle members keep the nav spacing so a
-        // spawn layout fitted with nav radii is not shoved apart at home
-        const need = engagedA && engaged(list[k]) ? ra + list[k].def.bodyRadius : a.radius + b.radius;
+        // every pair keeps its drawn bodies apart (spawn layouts are fitted with body radii too)
+        const need = ra + list[k].def.bodyRadius;
         const d = Math.hypot(dx, dz);
         if (d >= need) continue;
         // coincident: split along a direction fixed by the pair's indices (deterministic)

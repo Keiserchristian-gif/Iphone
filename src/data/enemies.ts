@@ -78,8 +78,18 @@ export const ENEMY_AI = {
   turnRate: 10,
   /** Separation passes per tick (pairwise push-apart, clamped to walkable). */
   separationPasses: 3,
-  /** Members sharing a spawn stand on a ring of this radius around it (m) ... */
-  sharedSpawnOffset: 1.2,
+  /** Members sharing a spawn stand on a ring of at least this radius around it (m; wider when their
+   *  bodies need it: three crabs get ~1.27 m) ... */
+  sharedSpawnOffset: 0.7,
   /** ... rotated in steps of this angle until every member fits (rad). */
   sharedSpawnAngleStep: Math.PI / 12,
+  /** A spawn whose formation does not fit (near a wall) moves the formation's centre in rings of this
+   *  step (m) ... */
+  spawnCentreStep: 0.25,
+  /** ... up to this far from the spawn (m). */
+  spawnCentreShift: 1.5,
+  /** At spawn, two members keep their drawn bodies this much further apart than touching (m). */
+  spawnClearance: 0.1,
+  /** Spawn placement's last resort searches this far out from the spawn (m). */
+  spawnSearchRadius: 6,
 } as const;
