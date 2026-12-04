@@ -45,6 +45,17 @@ export function floatingOffset(age: number): number {
   return FLOAT_RISE * (1 - (1 - t) * (1 - t)); // eases out
 }
 
+/** A crit pops in: it starts CRIT_POP times its size and settles within CRIT_POP_SECONDS. */
+export const CRIT_POP = 1.7;
+export const CRIT_POP_SECONDS = 0.16;
+
+/** Size factor of a number of `kind` born `age` seconds ago (1 for everything but a young crit). */
+export function floatScale(kind: FloatKind, age: number): number {
+  if (kind !== 'crit' || !(age < CRIT_POP_SECONDS)) return 1;
+  const t = 1 - Math.max(0, age) / CRIT_POP_SECONDS;
+  return 1 + (CRIT_POP - 1) * t * t;
+}
+
 /** The alive numbers, oldest first. No DOM: the view below draws it. */
 export class FloatingTextPool {
   readonly items: FloatItem[] = [];
@@ -129,7 +140,10 @@ export class FloatingTextView {
         el.dataset.born = String(it.born);
       }
       const age = now - it.born;
-      el.style.transform = `translate(${(p.x + it.dx).toFixed(1)}px, ${(p.y - it.dy - floatingOffset(age)).toFixed(1)}px) translate(-50%, -100%)`;
+      const scale = floatScale(it.kind, age);
+      el.style.transform =
+        `translate(${(p.x + it.dx).toFixed(1)}px, ${(p.y - it.dy - floatingOffset(age)).toFixed(1)}px) translate(-50%, -100%)` +
+        (scale === 1 ? '' : ` scale(${scale.toFixed(3)})`);
       el.style.opacity = String(Math.min(1, (FLOAT_LIFE - age) / 0.3));
     }
   }

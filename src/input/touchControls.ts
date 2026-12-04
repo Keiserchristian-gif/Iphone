@@ -45,7 +45,7 @@ export const ICONS: Readonly<Record<PadButton['id'], string>> = {
     '<circle cx="24" cy="24" r="4"/><path d="M24 20c0-8 6-13 14-12-3 5-7 8-12 9"/><path d="M27.5 26c7 4 8 12 3 18-2-6-2-10 0-15"/>' +
       '<path d="M20.5 26c-7 4-15 1-17-6 6-1 10 1 13 5"/>',
   ),
-  // Gleve werfen: a spinning four-point glaive with a trail
+  // Zorngleve: a spinning four-point glaive with a trail
   glaive: SVG(
     '<path d="M30 10l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="currentColor" fill-opacity=".25"/><circle cx="30" cy="24" r="2"/>' +
       '<path d="M4 20h8M2 28h10" stroke-opacity=".6"/>',
@@ -243,12 +243,13 @@ export function mountTouchControls(root: HTMLElement, buttons: PadButton[]): Inp
   };
 }
 
-/** The Dämonenjägerin's pad: attack, Schattensprung, three skills, potion. */
+/** The Dämonenjägerin's pad: attack (builds Zorn), Schattensprung, Klingenwirbel, the Zorngleve (spends Zorn),
+ *  Dämonengestalt, potion. */
 export const DEFAULT_BUTTONS: PadButton[] = [
   { id: 'attack', label: 'Glevenhieb' },
   { id: 'dash', label: 'Schattensprung' },
   { id: 'whirl', label: 'Klingenwirbel' },
-  { id: 'glaive', label: 'Gleve werfen' },
+  { id: 'glaive', label: 'Zorngleve' },
   { id: 'demon', label: 'Dämonengestalt' },
   { id: 'potion', label: 'Heiltrank' },
 ];
