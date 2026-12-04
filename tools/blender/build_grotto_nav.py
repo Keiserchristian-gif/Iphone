@@ -1,6 +1,11 @@
 """Rasterise the grotto walk grid -> src/data/nav/grotto_nav.json (+ docs/lookdev/nav_debug.png).
 
 Run:  .venv/bin/python tools/blender/build_grotto_nav.py
+      .venv/bin/python tools/blender/build_grotto_nav.py --map map1   (Echo-Grotte, build_map1.py)
+
+`--map` picks a preset (GLB, JSON, debug PNG, blocker and water node names); see MAPS. Nodes are
+matched with their descendants, so chunked meshes under one parent (map1's Floor / Walls) count as one.
+Besides the spawns, the JSON carries `bossSpawn` and `wingExits` when the GLB has BossSpawn / WingExit_*.
 
 Reads the built src/assets/models/grotto_lookdev.glb (no rebake). The GLB is meshopt-compressed,
 which Blender cannot import, so it is first decoded to a temp copy with the repo's gltf-transform.
@@ -21,6 +26,7 @@ Spawn yaw: rotation about +Y with facing (local +Z in glTF) = (sin yaw, cos yaw)
 """
 from __future__ import annotations
 
+import argparse
 import base64
 import json
 import math
@@ -39,6 +45,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 ROOT = common.ROOT
+MAPS = {
+    "grotto": dict(glb="grotto_lookdev.glb", json="grotto_nav.json", png="nav_debug.png", px=6,
+                   blockers=("Walls", "Rocks", "Props"), water=r"Pool_\d+"),
+    "map1": dict(glb="map1.glb", json="map1_nav.json", png="map1_nav.png", px=3,
+                 blockers=("Walls", "Rocks", "Props", "Ruins", "Glow"), water=r"Pool_\d+|Sea|HallWater"),
+}
 GLB = ROOT / "src" / "assets" / "models" / "grotto_lookdev.glb"
 OUT_JSON = ROOT / "src" / "data" / "nav" / "grotto_nav.json"
 OUT_PNG = ROOT / "docs" / "lookdev" / "nav_debug.png"
@@ -68,12 +80,24 @@ def decode_glb(dst: Path) -> None:
     subprocess.run([str(tool), "copy", str(GLB), str(dst)], check=True, capture_output=True)
 
 
+def meshes_of(obj) -> list:
+    """The object and all its descendants that are meshes."""
+    out = [obj] if obj.type == "MESH" else []
+    for child in obj.children_recursive:
+        if child.type == "MESH":
+            out.append(child)
+    return out
+
+
 def world_bvh(obj) -> BVHTree:
-    mesh = obj.data
-    mesh.calc_loop_triangles()
-    m = obj.matrix_world
-    verts = [m @ v.co for v in mesh.vertices]
-    tris = [tuple(t.vertices) for t in mesh.loop_triangles]
+    verts, tris = [], []
+    for ob in meshes_of(obj):
+        mesh = ob.data
+        mesh.calc_loop_triangles()
+        m = ob.matrix_world
+        base = len(verts)
+        verts += [m @ v.co for v in mesh.vertices]
+        tris += [tuple(base + i for i in t.vertices) for t in mesh.loop_triangles]
     return BVHTree.FromPolygons(verts, tris)
 
 
@@ -90,6 +114,14 @@ def spawn_yaw(obj) -> float:
 
 
 def main() -> int:
+    global GLB, OUT_JSON, OUT_PNG, PX
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--map", default="grotto", choices=sorted(MAPS))
+    preset = MAPS[ap.parse_args().map]
+    GLB = ROOT / "src" / "assets" / "models" / preset["glb"]
+    OUT_JSON = ROOT / "src" / "data" / "nav" / preset["json"]
+    OUT_PNG = ROOT / "docs" / "lookdev" / preset["png"]
+    PX = preset["px"]
     tmp = Path(tempfile.mkdtemp(prefix="grotto_nav_"))
     try:
         decoded = tmp / "grotto.glb"
@@ -101,11 +133,11 @@ def main() -> int:
 
     objs = {o.name: o for o in bpy.data.objects}
     floor = world_bvh(objs["Floor"])
-    pools = [world_bvh(o) for n, o in sorted(objs.items()) if n.startswith("Pool_")]
-    blockers = {"Walls": world_bvh(objs["Walls"]), "Rocks": world_bvh(objs["Rocks"]), "Props": world_bvh(objs["Props"])}
-    blocker_code = {"Walls": WALL, "Rocks": ROCK, "Props": PROP}
+    pools = [world_bvh(o) for n, o in sorted(objs.items()) if re.fullmatch(preset["water"], n) and o.type == "MESH"]
+    blockers = {n: world_bvh(objs[n]) for n in preset["blockers"] if n in objs}
+    blocker_code = {n: {"Walls": WALL, "Rocks": ROCK}.get(n, PROP) for n in blockers}
 
-    fb = [objs["Floor"].matrix_world @ Vector(c) for c in objs["Floor"].bound_box]
+    fb = [ob.matrix_world @ Vector(c) for ob in meshes_of(objs["Floor"]) for c in ob.bound_box]
     gx0, gx1 = min(v.x for v in fb), max(v.x for v in fb)
     gz0, gz1 = min(-v.y for v in fb), max(-v.y for v in fb)
     origin_x = math.floor(gx0 / CELL) * CELL
@@ -269,6 +301,11 @@ def main() -> int:
         "walkable": base64.b64encode(bytes(bits)).decode("ascii"),
         "heroSpawn": hero, "enemySpawns": [{"x": e["x"], "z": e["z"]} for e in enemies],
     }
+    if "BossSpawn" in objs:
+        data["bossSpawn"] = spawn("BossSpawn")
+    exits = sorted((n for n in objs if re.fullmatch(r"WingExit_\d+", n)), key=lambda s: int(s.split("_")[1]))
+    if exits:
+        data["wingExits"] = [{"name": n, **spawn(n)} for n in exits]
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(data, separators=(",", ":")) + "\n")
     print(f"grid {width}x{height} origin ({origin_x}, {origin_z}); walkable {count}/{width * height} "
