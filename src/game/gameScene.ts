@@ -13,7 +13,7 @@ import { TriangleGrid } from '../scenes/triangleGrid';
 import { wrapPi } from '../sim/angles';
 import { NavGrid, type NavJson } from '../sim/navGrid';
 import { Stepper } from '../sim/stepper';
-import { TICK, type Entity, type EntityId, type SimEvent } from '../sim/types';
+import { TICK, type Command, type Entity, type EntityId, type SimEvent } from '../sim/types';
 import { World } from '../sim/world';
 import type { Hud, HudWorld } from '../ui/hud';
 import { animController, locomotionRate } from './animController';
@@ -76,6 +76,8 @@ export interface GameSceneOptions {
   hud?: Hud | null;
   /** `overview`: the fixed debug camera (`?gamecam=overview`). */
   camera?: 'follow' | 'overview';
+  /** Most sim ticks one frame may run (default 5); `?debug=1&simspeed=N` raises it. */
+  maxSteps?: number;
 }
 
 export interface Game extends GameScene {
@@ -83,6 +85,8 @@ export interface Game extends GameScene {
   info: GameInfo;
   /** Game speed factor (1 = real time); debug only. */
   timeScale: number;
+  /** Debug only: when set, asked for the command of every tick instead of the player's input; null result = use the input. */
+  bot: ((world: World) => Command | null) | null;
   /** „Erneut spielen“: the encounter from the start. */
   restart(): void;
   /** Shows every effect for one shader compile (see `PostFx.prewarm`); returns the function that hides them again. */
@@ -156,7 +160,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   const spawn = (navJson as NavJson).heroSpawn;
   const world = new World(nav, o.seed, { pos: { x: spawn.x, z: spawn.z }, yaw: spawn.yaw });
   world.spawnEncounter(grottoEntrance, (navJson as NavJson).enemySpawns);
-  const stepper = new Stepper(world);
+  const stepper = new Stepper(world, o.maxSteps);
   const feed = new CommandFeed();
 
   // ---- figures
@@ -396,6 +400,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
     world,
     info,
     timeScale: 1,
+    bot: null,
     update(frameDt: number): void {
       const dt = Math.max(0, frameDt) * game.timeScale;
       clock += dt;
@@ -422,7 +427,8 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
               prev.z = p.pos.z;
             }
           }
-          return feed.next(cam.yaw);
+          const fed = feed.next(cam.yaw);
+          return game.bot?.(world) ?? fed;
         },
         () => {
           for (const ev of world.events) {

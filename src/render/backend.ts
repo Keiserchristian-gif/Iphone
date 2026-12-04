@@ -22,6 +22,8 @@ export interface Flags {
   gamecam: 'overview' | null;
   /** `?debug=1`: test hooks (`window.__gameDebug`). */
   debug: boolean;
+  /** `?simspeed=N`: runs N times as many sim ticks per frame; only honoured together with `?debug=1`. */
+  simspeed: number | null;
   /** `?seed=N`: the sim's random seed (else a random one). */
   seed: number | null;
 }
@@ -46,6 +48,7 @@ export function readFlags(search: string): Flags {
     bench: p.get('bench') === '1',
     gamecam: p.get('gamecam') === 'overview' ? 'overview' : null,
     debug: p.get('debug') === '1',
+    simspeed: /^\d+(\.\d+)?$/.test(p.get('simspeed') ?? '') && Number(p.get('simspeed')) >= 1 ? Math.min(64, Number(p.get('simspeed'))) : null,
     seed: /^\d+$/.test(p.get('seed') ?? '') ? Number(p.get('seed')) : null,
   };
 }

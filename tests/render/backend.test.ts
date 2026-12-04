@@ -20,7 +20,7 @@ describe('clampPixelRatio', () => {
 
 describe('readFlags', () => {
   it('parses all flags', () => {
-    expect(readFlags('?webgl=1&shot=3&perf=1&asset=missing&scale=1&bench=1&gamecam=overview&debug=1&seed=42')).toEqual({
+    expect(readFlags('?webgl=1&shot=3&perf=1&asset=missing&scale=1&bench=1&gamecam=overview&debug=1&simspeed=8&seed=42')).toEqual({
       webgl: true,
       shot: 3,
       perf: true,
@@ -29,13 +29,19 @@ describe('readFlags', () => {
       bench: true,
       gamecam: 'overview',
       debug: true,
+      simspeed: 8,
       seed: 42,
     });
   });
   it('defaults', () => {
     expect(readFlags('')).toEqual({
-      webgl: false, shot: null, perf: false, asset: null, fixedScale: false, bench: false, gamecam: null, debug: false, seed: null,
+      webgl: false, shot: null, perf: false, asset: null, fixedScale: false, bench: false, gamecam: null, debug: false, simspeed: null, seed: null,
     });
+  });
+  it('reads simspeed as a number >= 1, capped at 64', () => {
+    expect(readFlags('?simspeed=0').simspeed).toBeNull();
+    expect(readFlags('?simspeed=x').simspeed).toBeNull();
+    expect(readFlags('?simspeed=200').simspeed).toBe(64);
   });
   it('ignores asset names that are not plain file stems', () => {
     expect(readFlags('?asset=../secret').asset).toBeNull();

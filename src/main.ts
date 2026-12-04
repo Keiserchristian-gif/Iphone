@@ -6,6 +6,8 @@ import { FrameClock } from './perf/frameClock';
 import { FrameStats } from './perf/frameStats';
 import { mountPerfOverlay } from './perf/perfOverlay';
 import { RefreshEstimator, ResolutionScaler } from './perf/resolutionScaler';
+import type { Command } from './sim/types';
+import type { World } from './sim/world';
 import { createGameScene, type Game, type GameInfo } from './game/gameScene';
 import { mergeFrames, type InputSource } from './input/frame';
 import { mountKeyboard } from './input/keyboard';
@@ -43,6 +45,10 @@ interface GameDebug {
   setRage(rage: number): void;
   /** Puts the hero at (x, z) on the floor plan. */
   teleport(x: number, z: number): void;
+  /** Overrides the input with `cmd` for the following ticks (its ability and target fire once); null gives the input back. */
+  command(cmd: Command | null): void;
+  /** Overrides the input with what `fn` returns for every tick (null result = the input); null removes it. */
+  bot(fn: ((world: World) => Command | null) | null): void;
 }
 declare global {
   interface Window {
@@ -228,9 +234,14 @@ async function start(loading: LoadingScreen): Promise<void> {
       input: mountInput(),
       hud: mountHud(overlayRoot(), { restart: () => game?.restart() }),
       camera: flags.gamecam ?? 'follow',
+      // `?simspeed=N` is a debug flag: without `?debug=1` it does nothing.
+      maxSteps: flags.debug && flags.simspeed ? Math.ceil(0.1 * flags.simspeed * 30) + 2 : undefined,
     });
     window.__game = game.info;
-    if (flags.debug) window.__gameDebug = debugHooks(game);
+    if (flags.debug) {
+      window.__gameDebug = debugHooks(game);
+      if (flags.simspeed) game.timeScale = flags.simspeed;
+    }
     // The overview is a debug camera for the budget test: nothing on top of the cave.
     if (flags.gamecam === 'overview') overlayRoot().hidden = true;
   }
@@ -287,6 +298,17 @@ function debugHooks(game: Game): GameDebug {
       h.pos = { x, z };
       h.prevPos = { x, z };
     },
+    command: (cmd) => {
+      if (!cmd) return void (game.bot = null);
+      let pending: Command | null = { ...cmd, move: { ...cmd.move } };
+      game.bot = () => {
+        if (!pending) return null;
+        const out = pending;
+        pending = { ...out, ability: null, target: null };
+        return out;
+      };
+    },
+    bot: (fn) => void (game.bot = fn),
   };
 }
 
