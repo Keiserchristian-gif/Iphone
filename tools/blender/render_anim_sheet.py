@@ -3,6 +3,8 @@
 Run (after build_guardian.py and build_enemies_lookdev.py):
       .venv/bin/python -u tools/blender/render_anim_sheet.py
       .venv/bin/python -u tools/blender/render_anim_sheet.py --samples 8 --out /tmp/sheet.png
+      .venv/bin/python -u tools/blender/render_anim_sheet.py --set demon_hunter --cols 6
+          (after build_demon_hunter.py -> docs/lookdev/anim_sheet_demon_hunter.png)
 
 Renders the shipped GLBs from src/assets/models (not the Blender scenes), so the sheet shows what
 the game gets: the clips as exported, sampled at the given times. The meshopt compression is
@@ -61,6 +63,31 @@ CELLS = [
     ("enemy_thug", "hit", 0.1, FRONT, 4.4),
     ("enemy_thug", "death", 1.2, FRONT, 5.4),
 ]
+
+# second hero (tools/blender/build_demon_hunter.py): every clip at its event or a telling frame
+HUNTER_CELLS = [
+    ("hero_demon_hunter", "idle", 1.0, BEHIND, 4.6),
+    ("hero_demon_hunter", "idle", 1.0, FRONT, 4.6),
+    ("hero_demon_hunter", "walk", 0.25, BEHIND, 4.6),
+    ("hero_demon_hunter", "run", 0.15, BEHIND, 4.6),
+    ("hero_demon_hunter", "attack_1", 0.13, BEHIND, 4.6),
+    ("hero_demon_hunter", "attack_2", 0.13, BEHIND, 4.6),
+    ("hero_demon_hunter", "attack_3", 0.17, BEHIND, 4.6),
+    ("hero_demon_hunter", "spin", 0.3, BEHIND, 4.6),
+    ("hero_demon_hunter", "dash", 0.13, BEHIND, 4.6),
+    ("hero_demon_hunter", "leap_slam", 0.33, BEHIND, 5.4),
+    ("hero_demon_hunter", "leap_slam", 0.5, BEHIND, 5.0),
+    ("hero_demon_hunter", "throw_glaive", 0.17, BEHIND, 4.6),
+    ("hero_demon_hunter", "throw_glaive", 0.3, BEHIND, 4.6),
+    ("hero_demon_hunter", "beam", 0.75, FRONT, 4.6),
+    ("hero_demon_hunter", "hit", 0.1, BEHIND, 4.6),
+    ("hero_demon_hunter", "death", 0.7, BEHIND, 5.0),
+    ("hero_demon_hunter", "death", 1.2, BEHIND, 5.0),
+    ("hero_demon_hunter", "drink", 0.45, FRONT, 4.6),
+]
+SETS = {"default": (CELLS, OUT), "demon_hunter": (HUNTER_CELLS, OUT.with_name("anim_sheet_demon_hunter.png"))}
+WHO = {"hero_guardian": "Waechter", "enemy_crab": "Krabbe", "enemy_thug": "Schlaeger",
+       "hero_demon_hunter": "Jaegerin"}
 
 DECODE_JS = """
 import { NodeIO } from '@gltf-transform/core';
@@ -218,11 +245,15 @@ def compose(paths, cols, out, gap=6):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--set", choices=sorted(SETS), default="default",
+                    help="default: guardian and enemies; demon_hunter: the second hero's clips")
+    ap.add_argument("--out", default=None, help="default: docs/lookdev/anim_sheet[_demon_hunter].png")
     ap.add_argument("--samples", type=int, default=24)
     ap.add_argument("--cols", type=int, default=5)
     ap.add_argument("--cell", default="360x430", help="cell size in pixels, WxH")
     args = ap.parse_args()
+    cells_spec, default_out = SETS[args.set]
+    out = Path(args.out or default_out)
     size = tuple(int(v) for v in args.cell.split("x"))
     work = Path(tempfile.mkdtemp(prefix="anim_sheet_"))
 
@@ -230,11 +261,11 @@ def main():
     bpy.context.scene.render.fps = FPS
     cam, label = stage()
     figures, extras = {}, {}
-    for name in dict.fromkeys(c[0] for c in CELLS):
+    for name in dict.fromkeys(c[0] for c in cells_spec):
         path, extras[name] = decode(name, work)
         figures[name] = import_figure(path, extras[name])
     cells = []
-    for i, (name, clip, seconds, direction, distance) in enumerate(CELLS):
+    for i, (name, clip, seconds, direction, distance) in enumerate(cells_spec):
         for other, (objs, *_) in figures.items():
             for ob in objs:
                 ob.hide_render = other != name
@@ -242,15 +273,15 @@ def main():
         pose(rig, actions[clip], seconds)
         events = extras[name][clip].get("events", {})
         ev = " ".join(f"{k} {v:g}s" for k, v in events.items())
-        who = {"hero_guardian": "Waechter", "enemy_crab": "Krabbe", "enemy_thug": "Schlaeger"}[name]
+        who = WHO[name]
         aim(cam, label, mesh, direction, distance, f"{who}: {clip} @ {seconds:g}s" + (f"\n{ev}" if ev else ""),
             size)
         path = work / f"cell_{i:02d}.png"
         render_cell(path, size, args.samples)
         cells.append(path)
         print(f"[sheet] {name} {clip} @ {seconds}s events={events}")
-    compose(cells, args.cols, Path(args.out))
-    print(f"[sheet] wrote {args.out}")
+    compose(cells, args.cols, out)
+    print(f"[sheet] wrote {out}")
 
 
 if __name__ == "__main__":
