@@ -28,8 +28,8 @@ import type { Vec3 } from './thirdPersonCamera';
 
 export const TORCH_GLOW = '#F0A24A';
 
-/** A mesh drawn `count` times; the material tells the copies apart by `instanceIndex`. */
-function instancedQuad(material: SpriteNodeMaterial, count: number, name: string): Mesh {
+/** A quad drawn `count` times in one draw call; the material tells the copies apart by `instanceIndex`. */
+export function instancedQuad(material: SpriteNodeMaterial, count: number, name: string): Mesh {
   const mesh = new Mesh(new PlaneGeometry(1, 1), material);
   mesh.name = name;
   (mesh as Mesh & { count: number }).count = count;
@@ -197,17 +197,25 @@ export function createBlobShadows(spots: BlobSpot[]): InstancedMesh {
   const quad = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2); // lies in x/z, faces +y
   const mesh = new InstancedMesh(quad, material, spots.length);
   mesh.name = 'BlobShadows';
-  const up = new Vector3(0, 1, 0);
-  const m = new Matrix4(), q = new Quaternion(), normal = new Vector3(), pos = new Vector3(), scale = new Vector3();
-  spots.forEach((spot, i) => {
-    normal.set(spot.normal.x, spot.normal.y, spot.normal.z);
-    q.setFromUnitVectors(up, normal);
-    pos.set(spot.position.x, spot.position.y, spot.position.z).addScaledVector(normal, 0.03);
-    m.compose(pos, q, scale.set(spot.radius, 1, spot.radius));
-    mesh.setMatrixAt(i, m);
-  });
-  mesh.instanceMatrix.needsUpdate = true;
+  spots.forEach((spot, i) => setBlobSpot(mesh, i, spot));
   mesh.computeBoundingSphere();
   mesh.renderOrder = 1;
   return mesh;
+}
+
+const UP = new Vector3(0, 1, 0);
+const blobMatrix = new Matrix4(), blobQuaternion = new Quaternion();
+const blobNormal = new Vector3(), blobPosition = new Vector3(), blobScale = new Vector3();
+
+/**
+ * Moves blob `i` to `spot` (radius 0 hides it). For blobs that move every frame, also switch the
+ * mesh's frustum culling off: its bounds are only computed once.
+ */
+export function setBlobSpot(mesh: InstancedMesh, i: number, spot: BlobSpot): void {
+  blobNormal.set(spot.normal.x, spot.normal.y, spot.normal.z);
+  blobQuaternion.setFromUnitVectors(UP, blobNormal);
+  blobPosition.set(spot.position.x, spot.position.y, spot.position.z).addScaledVector(blobNormal, 0.03);
+  blobMatrix.compose(blobPosition, blobQuaternion, blobScale.set(spot.radius, 1, spot.radius));
+  mesh.setMatrixAt(i, blobMatrix);
+  mesh.instanceMatrix.needsUpdate = true;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseBackend, clampPixelRatio, readFlags } from '../../src/render/backend';
+import { chooseBackend, clampPixelRatio, readFlags, useLookdev } from '../../src/render/backend';
 
 describe('chooseBackend', () => {
   it('uses webgpu when available', () => {
@@ -20,20 +20,36 @@ describe('clampPixelRatio', () => {
 
 describe('readFlags', () => {
   it('parses all flags', () => {
-    expect(readFlags('?webgl=1&shot=3&perf=1&asset=missing&scale=1&bench=1')).toEqual({
+    expect(readFlags('?webgl=1&shot=3&perf=1&asset=missing&scale=1&bench=1&gamecam=overview&debug=1&seed=42')).toEqual({
       webgl: true,
       shot: 3,
       perf: true,
       asset: 'missing',
       fixedScale: true,
       bench: true,
+      gamecam: 'overview',
+      debug: true,
+      seed: 42,
     });
   });
   it('defaults', () => {
-    expect(readFlags('')).toEqual({ webgl: false, shot: null, perf: false, asset: null, fixedScale: false, bench: false });
+    expect(readFlags('')).toEqual({
+      webgl: false, shot: null, perf: false, asset: null, fixedScale: false, bench: false, gamecam: null, debug: false, seed: null,
+    });
   });
   it('ignores asset names that are not plain file stems', () => {
     expect(readFlags('?asset=../secret').asset).toBeNull();
     expect(readFlags('?asset=').asset).toBeNull();
+  });
+  it('ignores unknown game cameras and seeds that are not whole numbers', () => {
+    expect(readFlags('?gamecam=top').gamecam).toBeNull();
+    expect(readFlags('?seed=1.5').seed).toBeNull();
+    expect(readFlags('?seed=abc').seed).toBeNull();
+  });
+  it('chooses the scene: look-dev for ?shot / ?bench, else the game', () => {
+    expect(useLookdev(readFlags('?shot=2'))).toBe(true);
+    expect(useLookdev(readFlags('?bench=1'))).toBe(true);
+    expect(useLookdev(readFlags('?webgl=1'))).toBe(false);
+    expect(useLookdev(readFlags('?shot='))).toBe(false);
   });
 });

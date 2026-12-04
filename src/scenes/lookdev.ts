@@ -12,18 +12,16 @@ import {
 import type { WebGPURenderer } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { BACKGROUND } from '../render/createRenderer';
 import { modelUrl } from '../assets/models';
+import { BLOB_RADIUS, cloneFigure, FIGURE_URLS, type FigureClone } from '../game/figureView';
 import { cameraPose, type Vec3 } from '../render/thirdPersonCamera';
 import { createBlobShadows, createFireball, type BlobSpot, type FireballPath } from '../render/vfx';
 import { setAmbient } from './bakedLight';
 import { createGrottoWorld, type PreparedAssets } from './grottoWorld';
 import { disposeTree, type GameScene } from './scene';
 
-const HERO_URL = modelUrl('hero_guardian');
-const CRAB_URL = modelUrl('enemy_crab');
-const THUG_URL = modelUrl('enemy_thug');
+const { hero: HERO_URL, crab: CRAB_URL, thug: THUG_URL } = FIGURE_URLS;
 export const environmentUrl = (asset: string | null): string => modelUrl(asset ?? 'grotto_lookdev');
 
 /** Files the scene needs; `asset` replaces the grotto (see `readFlags`). */
@@ -55,7 +53,6 @@ const ENEMIES: ReadonlyArray<{ spawn: number; kind: EnemyKind }> = [
   { spawn: 14, kind: 'crab' },
   { spawn: 17, kind: 'crab' },
 ];
-const BLOB_RADIUS: Record<EnemyKind | 'hero', number> = { hero: 0.85, thug: 0.8, crab: 1.3 };
 
 /** The fireball's lap in normal play: a wide loop over the middle of the cave. */
 const FIREBALL_LOOP: FireballPath = {
@@ -139,6 +136,7 @@ export interface Lookdev extends GameScene {
 }
 
 interface Figure {
+  clone: FigureClone;
   root: Object3D;
   mixer: AnimationMixer;
   /** Seconds added to the scene time, so the figures do not move in step. */
@@ -148,12 +146,12 @@ interface Figure {
 }
 
 function spawnFigure(source: GLTF, clipName: string, offset: number): Figure {
-  const root = cloneSkinned(source.scene);
-  const mixer = new AnimationMixer(root);
+  const clone = cloneFigure(source);
+  const mixer = new AnimationMixer(clone.root);
   const clip = source.animations.find((c: AnimationClip) => c.name === clipName);
   if (!clip) throw new Error(`Model has no animation "${clipName}"`);
   mixer.clipAction(clip).play();
-  return { root, mixer, offset, frozenAt: null };
+  return { clone, root: clone.root, mixer, offset, frozenAt: null };
 }
 
 const Y_AXIS = new Vector3(0, 1, 0);
@@ -268,7 +266,7 @@ export function createLookdev(renderer: WebGPURenderer, prepared: PreparedAssets
       for (const figure of figures) {
         figure.mixer.stopAllAction();
         figure.mixer.uncacheRoot(figure.root);
-        figure.root.removeFromParent(); // the geometries and materials belong to the prepared files
+        figure.clone.dispose(); // its skeletons; the geometries and materials belong to the prepared files
       }
       disposeTree(blobShadows);
       disposeTree(fireball.mesh);

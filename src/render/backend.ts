@@ -18,6 +18,17 @@ export interface Flags {
   fixedScale: boolean;
   /** `?bench=1` runs the look-dev benchmark scene (also what `?shot=N` does). */
   bench: boolean;
+  /** `?gamecam=overview`: the game's fixed debug camera over all enemies (budget test). */
+  gamecam: 'overview' | null;
+  /** `?debug=1`: test hooks (`window.__gameDebug`). */
+  debug: boolean;
+  /** `?seed=N`: the sim's random seed (else a random one). */
+  seed: number | null;
+}
+
+/** `?shot=N` and `?bench=1` run the look-dev benchmark scene; everything else is the game. */
+export function useLookdev(flags: Flags): boolean {
+  return flags.shot !== null || flags.bench;
 }
 
 export function readFlags(search: string): Flags {
@@ -33,5 +44,8 @@ export function readFlags(search: string): Flags {
     asset,
     fixedScale: p.get('scale') === '1',
     bench: p.get('bench') === '1',
+    gamecam: p.get('gamecam') === 'overview' ? 'overview' : null,
+    debug: p.get('debug') === '1',
+    seed: /^\d+$/.test(p.get('seed') ?? '') ? Number(p.get('seed')) : null,
   };
 }

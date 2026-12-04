@@ -1,6 +1,7 @@
 import { Color, Vector2, Vector3, type Mesh, type MeshStandardMaterial, type Object3D, type Texture } from 'three';
 import { IrradianceNode, type MeshStandardNodeMaterial, type Node, type WebGPURenderer } from 'three/webgpu';
-import { diffuseColor, luminance, materialEmissive, materialLightMap, metalness, normalWorld, uniform } from 'three/tsl';
+import { diffuseColor, luminance, materialEmissive, materialLightMap, metalness, normalWorld, uniform, vec3 } from 'three/tsl';
+import { TriangleGrid } from './triangleGrid';
 
 /** Light map texels hold the radiance of a white diffuse surface divided by 4 (see build_grotto_lookdev.py). */
 const LIGHTMAP_RANGE = 4;
@@ -59,7 +60,7 @@ export class LightProbe {
     private readonly lightMap: Texture,
     private readonly pixels: Uint8ClampedArray,
     private readonly size: number,
-    private readonly floors: Array<{ positions: Float32Array; index: ArrayLike<number>; mesh: Mesh }>,
+    private readonly floors: Array<{ grid: TriangleGrid; mesh: Mesh }>,
   ) {}
 
   /** `floorMeshes` must carry the light-map UVs in `uv1`; their world matrices must be current. */
@@ -82,31 +83,23 @@ export class LightProbe {
         positions.set([v.x, v.y, v.z], i * 3);
       }
       const index = mesh.geometry.index?.array ?? Array.from({ length: attribute.count }, (_, i) => i);
-      return { positions, index, mesh };
+      // Sorted into 1 m cells: a sample tests a handful of triangles instead of the whole floor.
+      return { grid: TriangleGrid.build(positions, index, 1), mesh };
     });
     return new LightProbe(lightMap, pixels, size, floors);
   }
 
   /** Light-map UV of the floor point below/above (x, z), or null off the floor. */
   private uvAt(x: number, z: number): Vector2 | null {
-    for (const { positions, index, mesh } of this.floors) {
+    for (const { grid, mesh } of this.floors) {
+      const hit = grid.triangleAt(x, z);
+      if (!hit) continue;
       const uv1 = mesh.geometry.getAttribute('uv1');
-      for (let t = 0; t < index.length; t += 3) {
-        const a = index[t], b = index[t + 1], c = index[t + 2];
-        const ax = positions[a * 3], az = positions[a * 3 + 2];
-        const bx = positions[b * 3], bz = positions[b * 3 + 2];
-        const cx = positions[c * 3], cz = positions[c * 3 + 2];
-        const det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
-        if (Math.abs(det) < 1e-9) continue;
-        const wa = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / det;
-        const wb = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / det;
-        const wc = 1 - wa - wb;
-        if (wa < 0 || wb < 0 || wc < 0) continue;
-        return new Vector2(
-          wa * uv1.getX(a) + wb * uv1.getX(b) + wc * uv1.getX(c),
-          wa * uv1.getY(a) + wb * uv1.getY(b) + wc * uv1.getY(c),
-        );
-      }
+      const { a, b, c, wa, wb, wc } = hit;
+      return new Vector2(
+        wa * uv1.getX(a) + wb * uv1.getX(b) + wc * uv1.getX(c),
+        wa * uv1.getY(a) + wb * uv1.getY(b) + wc * uv1.getY(c),
+      );
     }
     return null;
   }
@@ -137,18 +130,35 @@ export class LightProbe {
 /** Key of the per-mesh ambient colour in `Object3D.userData` (see `setAmbient`). */
 const AMBIENT_KEY = 'ambient';
 const NO_AMBIENT = new Vector3(0, 0, 0);
+/** Key of the per-mesh hit flash (`{ value: 0..1 }`) in `Object3D.userData` (see `bindFlash`). */
+const FLASH_KEY = 'flash';
+/** Emissive colour of a full hit flash (linear, a little above the bloom threshold). */
+const FLASH_COLOR = vec3(1.5, 1.2, 0.95);
 
-/** Gives every mesh under `root` the ambient light (linear RGB) that `ambientMaterial` shades with. */
-export function setAmbient(root: Object3D, ambient: Color): void {
+/**
+ * Gives every mesh under `root` the ambient light (linear RGB) that `ambientMaterial` shades with.
+ * Returns the colour they share: changing it later changes the figure's ambient light.
+ */
+export function setAmbient(root: Object3D, ambient: Color): Vector3 {
   const rgb = new Vector3(ambient.r, ambient.g, ambient.b);
   root.traverse((node) => {
     if ((node as Mesh).isMesh) node.userData[AMBIENT_KEY] = rgb;
   });
+  return rgb;
+}
+
+/** Gives every mesh under `root` one shared hit flash; set its `value` (0..1) to make the figure glow. */
+export function bindFlash(root: Object3D): { value: number } {
+  const flash = { value: 0 };
+  root.traverse((node) => {
+    if ((node as Mesh).isMesh) node.userData[FLASH_KEY] = flash;
+  });
+  return flash;
 }
 
 /**
- * Figure material lit by its mesh's ambient colour on top of the real-time lights. The colour is a
- * per-object uniform, so all copies of a figure share one material (and one shader).
+ * Figure material lit by its mesh's ambient colour on top of the real-time lights, plus a hit flash.
+ * Both are per-object uniforms, so all copies of a figure share one material (and one shader).
  */
 export function ambientMaterial(
   renderer: WebGPURenderer,
@@ -163,6 +173,10 @@ export function ambientMaterial(
   const facing = normalWorld.y.mul(0.4).add(0.6);
   // Metal mirrors its surroundings (environment map) rather than scattering them.
   const scatter = metalness.mul(0.6).oneMinus();
-  material.emissiveNode = materialEmissive.add(diffuseColor.rgb.mul(ambient).mul(facing).mul(scatter).mul(strength));
+  // Hit flash, also per object: a figure glows briefly when it takes damage.
+  const flash = uniform(0).onObjectUpdate(({ object }) => (object?.userData[FLASH_KEY] as { value: number } | undefined)?.value ?? 0);
+  material.emissiveNode = materialEmissive
+    .add(diffuseColor.rgb.mul(ambient).mul(facing).mul(scatter).mul(strength))
+    .add(FLASH_COLOR.mul(flash));
   return material;
 }

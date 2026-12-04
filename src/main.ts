@@ -6,11 +6,17 @@ import { FrameClock } from './perf/frameClock';
 import { FrameStats } from './perf/frameStats';
 import { mountPerfOverlay } from './perf/perfOverlay';
 import { RefreshEstimator, ResolutionScaler } from './perf/resolutionScaler';
-import { clampPixelRatio, readFlags, type Backend } from './render/backend';
+import { createGameScene, type Game, type GameInfo } from './game/gameScene';
+import { mergeFrames, type InputSource } from './input/frame';
+import { mountKeyboard } from './input/keyboard';
+import { DEFAULT_BUTTONS, mountTouchControls } from './input/touchControls';
+import { clampPixelRatio, readFlags, useLookdev, type Backend } from './render/backend';
 import { createRenderer } from './render/createRenderer';
 import { createPostFx, type PostFx } from './render/postfx';
 import { prepareAssets } from './scenes/grottoWorld';
 import { createLookdev, environmentUrl, lookdevAssetUrls, type Lookdev } from './scenes/lookdev';
+import type { GameScene } from './scenes/scene';
+import { mountHud } from './ui/hud';
 import { showFatal } from './ui/fatal';
 import { mountLoading, type LoadingScreen } from './ui/loading';
 import { isPortrait } from './ui/orientation';
@@ -29,9 +35,21 @@ interface Bench {
   /** Last error seen while running (lost device, failed frame, renderer error), else null. */
   error: string | null;
 }
+/** `?debug=1` only: hooks for tests and staged screenshots. */
+interface GameDebug {
+  game: Game;
+  /** Game speed factor (0 freezes the game, the frame keeps rendering). */
+  timeScale(s: number): void;
+  setRage(rage: number): void;
+  /** Puts the hero at (x, z) on the floor plan. */
+  teleport(x: number, z: number): void;
+}
 declare global {
   interface Window {
     __bench: Bench;
+    /** The game's state for tests; absent on the look-dev pages. */
+    __game?: GameInfo;
+    __gameDebug?: GameDebug;
   }
 }
 
@@ -74,7 +92,8 @@ async function start(loading: LoadingScreen): Promise<void> {
   const gameClock = new GameClock();
   const refresh = new RefreshEstimator();
   const renderSize = new Vector2();
-  let scene: { lookdev: Lookdev; post: PostFx; scaler: ResolutionScaler | null } | null = null;
+  let scene: { view: GameScene; lookdev: Lookdev | null; game: Game | null; post: PostFx; scaler: ResolutionScaler | null } | null =
+    null;
   let appliedScale = 1;
   let settled = 0;
   let paused = false;
@@ -109,7 +128,7 @@ async function start(loading: LoadingScreen): Promise<void> {
 
   function resize(): void {
     renderer.setSize(window.innerWidth, window.innerHeight, false);
-    scene?.lookdev.resize(window.innerWidth / Math.max(1, window.innerHeight));
+    scene?.view.resize(window.innerWidth / Math.max(1, window.innerHeight));
   }
   window.addEventListener('resize', resize);
   resize();
@@ -141,7 +160,7 @@ async function start(loading: LoadingScreen): Promise<void> {
     if (frameMs !== null) stats.push(frameMs);
 
     if (scene) {
-      const { lookdev, post, scaler } = scene;
+      const { view, lookdev, game, post, scaler } = scene;
       const scale = scaler && frameMs !== null ? scaler.update(frameMs) : appliedScale;
       if (scaler) bench.refreshMs = scaler.refreshMs;
       if (scale !== appliedScale) {
@@ -151,14 +170,16 @@ async function start(loading: LoadingScreen): Promise<void> {
         clock.restart(RESCALE_FRAMES);
       }
 
-      lookdev.update(dt, 0);
-      const frozen = lookdev.freezeAt !== null && lookdev.time >= lookdev.freezeAt;
+      view.update(dt, 0);
+      const freezeAt = lookdev?.freezeAt ?? null;
+      const frozen = freezeAt !== null && lookdev!.time >= freezeAt;
       post.render();
 
       bench.drawCalls = renderer.info.render.drawCalls;
       bench.triangles = renderer.info.render.triangles;
-      if (!bench.ready && (lookdev.freezeAt === null || (frozen && ++settled >= SETTLE_FRAMES))) {
+      if (!bench.ready && (freezeAt === null || (frozen && ++settled >= SETTLE_FRAMES))) {
         bench.ready = true;
+        if (game) game.info.ready = true;
         loading.done();
       }
     } else if (frameMs !== null) {
@@ -196,18 +217,77 @@ async function start(loading: LoadingScreen): Promise<void> {
   const assets = await loadingAssets;
   if (stopped) return;
   const prepared = prepareAssets(assets, renderer, environmentUrl(flags.asset));
-  // `?shot=N` and `?bench=1` are the look-dev benchmark; until the game scene exists (Task 9) so is everything else.
-  const lookdev = createLookdev(renderer, prepared, { shot: flags.shot });
-  const post = createPostFx(renderer, lookdev.scene, lookdev.camera);
-  lookdev.resize(window.innerWidth / Math.max(1, window.innerHeight));
-  lookdev.update(0, 0);
-  await post.prewarm();
+  // `?shot=N` and `?bench=1` are the look-dev benchmark; everything else is the game.
+  let lookdev: Lookdev | null = null;
+  let game: Game | null = null;
+  if (useLookdev(flags)) {
+    lookdev = createLookdev(renderer, prepared, { shot: flags.shot });
+  } else {
+    game = createGameScene(renderer, prepared, {
+      seed: flags.seed ?? Math.floor(Math.random() * 0x7fffffff),
+      input: mountInput(),
+      hud: mountHud(overlayRoot(), { restart: () => game?.restart() }),
+      camera: flags.gamecam ?? 'follow',
+    });
+    window.__game = game.info;
+    if (flags.debug) window.__gameDebug = debugHooks(game);
+    // The overview is a debug camera for the budget test: nothing on top of the cave.
+    if (flags.gamecam === 'overview') overlayRoot().hidden = true;
+  }
+  const view: GameScene = lookdev ?? game!;
+  const post = createPostFx(renderer, view.scene, view.camera);
+  view.resize(window.innerWidth / Math.max(1, window.innerHeight));
+  view.update(0, 0);
+  // Every effect is shown while the shaders compile, so none compiles mid-fight.
+  const unreveal = game?.revealForPrewarm();
+  try {
+    await post.prewarm();
+  } finally {
+    unreveal?.();
+  }
   if (stopped) return;
   // A staged still must not change resolution under the screenshot; `?scale=1` switches it off to compare.
-  const scaled = lookdev.freezeAt === null && !flags.fixedScale;
-  scene = { lookdev, post, scaler: scaled ? new ResolutionScaler({ refreshMs: refresh.intervalMs }) : null };
+  const scaled = (lookdev?.freezeAt ?? null) === null && !flags.fixedScale;
+  scene = { view, lookdev, game, post, scaler: scaled ? new ResolutionScaler({ refreshMs: refresh.intervalMs }) : null };
   clock.restart(WARMUP_FRAMES);
   resize();
+}
+
+/** The layer the game's controls and HUD live in, above the canvas and below the loading / error screens. */
+let stage: HTMLElement | null = null;
+function overlayRoot(): HTMLElement {
+  if (!stage) {
+    stage = document.createElement('div');
+    stage.id = 'stage';
+    document.body.append(stage);
+  }
+  return stage;
+}
+
+/** Touch controls (phone) and keyboard / mouse (desktop), read as one. */
+function mountInput(): InputSource {
+  const touch = mountTouchControls(overlayRoot(), DEFAULT_BUTTONS);
+  const keys = mountKeyboard();
+  return {
+    read: () => mergeFrames(touch.read(), keys.read()),
+    dispose: () => {
+      touch.dispose();
+      keys.dispose();
+    },
+  };
+}
+
+function debugHooks(game: Game): GameDebug {
+  return {
+    game,
+    timeScale: (s) => void (game.timeScale = Math.max(0, s)),
+    setRage: (rage) => void (game.world.heroState.rage = rage),
+    teleport: (x, z) => {
+      const h = game.world.hero;
+      h.pos = { x, z };
+      h.prevPos = { x, z };
+    },
+  };
 }
 
 if (new URLSearchParams(location.search).get('controls') === 'test') {

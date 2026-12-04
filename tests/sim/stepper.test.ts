@@ -49,3 +49,29 @@ describe('Stepper', () => {
     expect(b).toBeLessThan(1);
   });
 });
+
+describe('Stepper per-tick hooks', () => {
+  it('asks for a command before every tick and reports after it', () => {
+    const { s, count } = mk();
+    const asked: number[] = [];
+    const after: number[] = [];
+    const a = s.advance(
+      0.1,
+      (i) => {
+        asked.push(i);
+        return idle;
+      },
+      (i) => after.push(i),
+    );
+    expect(count()).toBe(3);
+    expect(asked).toEqual([0, 1, 2]);
+    expect(after).toEqual([0, 1, 2]);
+    expect(a).toBeGreaterThanOrEqual(0);
+  });
+  it('asks nothing when no tick runs', () => {
+    const { s } = mk();
+    let asked = 0;
+    s.advance(0.01, () => (asked++, idle));
+    expect(asked).toBe(0);
+  });
+});
