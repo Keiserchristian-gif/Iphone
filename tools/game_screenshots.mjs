@@ -30,7 +30,7 @@ try {
     page.on('pageerror', (e) => {
       throw e;
     });
-    await page.goto(`http://localhost:${PORT}/?webgl=1&debug=1&seed=3${query}`);
+    await page.goto(`http://localhost:${PORT}/?webgl=1&map=grotto&debug=1&seed=3${query}`);
     await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 120_000 });
     await page.waitForTimeout(800); // the loading screen fades out
     return page;

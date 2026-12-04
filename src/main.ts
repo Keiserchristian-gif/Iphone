@@ -9,6 +9,7 @@ import { RefreshEstimator, ResolutionScaler } from './perf/resolutionScaler';
 import type { Command } from './sim/types';
 import type { World } from './sim/world';
 import { createGameScene, type Game, type GameInfo } from './game/gameScene';
+import { mapFromSearch } from './data/maps';
 import { mergeFrames, type InputSource } from './input/frame';
 import { mountKeyboard } from './input/keyboard';
 import { DEFAULT_BUTTONS, mountTouchControls } from './input/touchControls';
@@ -68,6 +69,9 @@ const RESCALE_FRAMES = 5;
 const DEVICE_LOST = 'Grafik verloren – bitte Seite neu laden.';
 
 const flags = readFlags(location.search);
+/** The game's map (`?map=grotto`: the old grotto); the look-dev pages keep the grotto. */
+const map = mapFromSearch(location.search);
+const environment = flags.asset ?? (useLookdev(flags) ? null : map.model);
 const rotate = document.getElementById('rotate') as HTMLElement;
 const bench: Bench = { drawCalls: 0, triangles: 0, backend: null, ready: false, scale: 1, refreshMs: 0, error: null };
 window.__bench = bench;
@@ -83,7 +87,7 @@ layout();
 let stopped = false;
 
 async function start(loading: LoadingScreen): Promise<void> {
-  const loadingAssets = loadAssets(lookdevAssetUrls(flags.asset), (p) => loading.progress(p));
+  const loadingAssets = loadAssets(lookdevAssetUrls(environment), (p) => loading.progress(p));
   loadingAssets.catch(() => {}); // reported below; this only keeps it from counting as unhandled meanwhile
 
   const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -222,7 +226,7 @@ async function start(loading: LoadingScreen): Promise<void> {
 
   const assets = await loadingAssets;
   if (stopped) return;
-  const prepared = prepareAssets(assets, renderer, environmentUrl(flags.asset));
+  const prepared = prepareAssets(assets, renderer, environmentUrl(environment));
   // `?shot=N` and `?bench=1` are the look-dev benchmark; everything else is the game.
   let lookdev: Lookdev | null = null;
   let game: Game | null = null;
@@ -234,6 +238,7 @@ async function start(loading: LoadingScreen): Promise<void> {
       input: mountInput(),
       hud: withSound(mountHud(overlayRoot(), { restart: () => game?.restart() })),
       camera: flags.gamecam ?? 'follow',
+      map,
       // `?simspeed=N` is a debug flag: without `?debug=1` it does nothing.
       maxSteps: flags.debug && flags.simspeed ? Math.ceil(0.1 * flags.simspeed * 30) + 2 : undefined,
     });

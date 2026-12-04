@@ -3,8 +3,7 @@ import type { MeshStandardNodeMaterial, WebGPURenderer } from 'three/webgpu';
 import { float, interleavedGradientNoise, positionWorld, screenCoordinate, smoothstep, uniform } from 'three/tsl';
 import { BOSS, BOSS_GROTTO_TEST_SPAWN } from '../data/boss';
 import { ABILITIES, BASIC } from '../data/demonHunter';
-import { grottoEntrance } from '../data/encounters/grottoEntrance';
-import navJson from '../data/nav/grotto_nav.json';
+import { MAPS, type GameMap } from '../data/maps';
 import type { InputSource } from '../input/frame';
 import { BACKGROUND } from '../render/createRenderer';
 import type { Vec3 } from '../render/thirdPersonCamera';
@@ -84,8 +83,8 @@ const CUT_RADIUS = 2.1;
 /** ... but only above the hero's feet + CUT_FLOOR (m), so the ground he stands on stays. */
 const CUT_FLOOR = 0.35;
 
-/** The fixed debug camera of `?gamecam=overview`: high over the entrance, all three groups in view. */
-const OVERVIEW = { position: new Vector3(0.5, 24, 10), lookAt: new Vector3(0.5, 0, -0.5) };
+/** Meshes of these names (and their children) are cut away between the camera and the hero. */
+const CUT_NODES = ['Walls', 'Rocks', 'Ruins'];
 
 /** What `window.__game` shows; updated every frame. */
 export interface GameInfo {
@@ -111,6 +110,8 @@ export interface GameSceneOptions {
   hud?: Hud | null;
   /** `overview`: the fixed debug camera (`?gamecam=overview`). */
   camera?: 'follow' | 'overview';
+  /** The map to play (its environment must be the prepared one); default map 1. */
+  map?: GameMap;
   /** Most sim ticks one frame may run (default 5); `?debug=1&simspeed=N` raises it. */
   maxSteps?: number;
   /** The boss alone instead of the entrance encounter, at BOSS_GROTTO_TEST_SPAWN; default: the `?boss=1` flag. */
@@ -207,7 +208,7 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   if (ceiling) ceiling.visible = false;
   const swapped: Array<{ mesh: Mesh; original: Material }> = [];
   const cutaways = new Map<Material, ReturnType<typeof cutawayMaterial>>();
-  for (const name of ['Walls', 'Rocks']) {
+  for (const name of CUT_NODES) {
     cave.getObjectByName(name)?.traverse((node: Object3D) => {
       const mesh = node as Mesh;
       if (!mesh.isMesh) return;
@@ -223,6 +224,11 @@ export function createGameScene(renderer: WebGPURenderer, prepared: PreparedAsse
   }
 
   // ---- simulation: the JSON spawns are authoritative (R7)
+  const map = o.map ?? MAPS.map1;
+  const navJson = map.nav;
+  const grottoEntrance = map.encounter; // the map's encounter (the name predates map 1)
+  /** The fixed debug camera of `?gamecam=overview`. */
+  const OVERVIEW = { position: new Vector3(...map.overview.position), lookAt: new Vector3(...map.overview.lookAt) };
   const nav = NavGrid.fromJson(navJson as NavJson);
   const spawn = (navJson as NavJson).heroSpawn;
   const world = new World(nav, o.seed, { pos: { x: spawn.x, z: spawn.z }, yaw: spawn.yaw });

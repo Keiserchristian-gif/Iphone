@@ -75,7 +75,7 @@ test('the game runs on WebGPU and every effect renders without an error', async 
   });
   test.skip(!adapter, 'no WebGPU adapter in this browser (navigator.gpu missing or requestAdapter() gave null)');
 
-  await page.goto('/?perf=1&debug=1&seed=7');
+  await page.goto('/?perf=1&debug=1&seed=7&map=grotto');
   await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 240_000 });
   expect(await page.evaluate(() => window.__bench.backend)).toBe('webgpu');
 

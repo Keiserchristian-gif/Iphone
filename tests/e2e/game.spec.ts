@@ -10,7 +10,8 @@ type Info = Omit<GameInfo, 'screenPos'>;
 const info = (page: Page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__game)) as Info);
 const screenOf = (page: Page, id: number) => page.evaluate((id) => window.__game!.screenPos(id), id);
 
-async function open(page: Page, query = ''): Promise<string[]> {
+/** Opens the game; most tests here play the old grotto (`map=grotto`), whose layout they know. */
+async function open(page: Page, query = '&map=grotto'): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`/?webgl=1&seed=7${query}`);
@@ -64,7 +65,7 @@ test('the game starts, walks screen-relative and fights with the attack held', a
 });
 
 test('the budget holds with all nine enemies in view (?gamecam=overview)', async ({ page }) => {
-  const errors = await open(page, '&gamecam=overview');
+  const errors = await open(page, '&map=grotto&gamecam=overview');
   await page.waitForTimeout(500);
   const { enemyIds } = await info(page);
   expect(enemyIds).toHaveLength(9);
@@ -83,6 +84,27 @@ test('the budget holds with all nine enemies in view (?gamecam=overview)', async
   expect(bench.triangles).toBeGreaterThan(0);
   expect(bench.triangles).toBeLessThanOrEqual(300_000);
   expect(errors).toEqual([]);
+});
+
+test('map 1 (the default) loads with its packs, the hero walks and the budget holds', async ({ page }) => {
+  const errors = await open(page, '');
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 10_000 });
+  const start = await info(page);
+  expect(start.enemiesAlive).toBe(47);
+  // The hero starts on the beach (map1_nav.json), not in the grotto.
+  expect(Math.hypot(start.heroPos.x + 51, start.heroPos.z - 12)).toBeLessThan(1);
+  await page.keyboard.down('d');
+  await page.waitForTimeout(1500);
+  await page.keyboard.up('d');
+  const walked = await info(page);
+  expect(Math.hypot(walked.heroPos.x - start.heroPos.x, walked.heroPos.z - start.heroPos.z)).toBeGreaterThan(1);
+  const bench = await page.evaluate(() => window.__bench);
+  expect(bench.backend).toBe('webgl2');
+  expect(bench.drawCalls).toBeGreaterThan(0);
+  expect(bench.drawCalls).toBeLessThanOrEqual(150);
+  expect(bench.triangles).toBeLessThanOrEqual(300_000);
+  expect(errors).toEqual([]);
+  expect(await page.evaluate(() => window.__bench.error)).toBeNull();
 });
 
 test('look-dev pages stay on the look-dev scene; the game is the default', async ({ page }) => {

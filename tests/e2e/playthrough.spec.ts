@@ -12,7 +12,7 @@ async function open(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto(`/?webgl=1&debug=1&simspeed=16&seed=${process.env.SEED ?? 11}`);
+  await page.goto(`/?webgl=1&map=grotto&debug=1&simspeed=16&seed=${process.env.SEED ?? 11}`);
   await page.waitForFunction(() => window.__game?.ready === true, null, { timeout: 120_000 });
   return errors;
 }

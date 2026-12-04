@@ -1,6 +1,6 @@
 import { Color, Vector2, Vector3, type Mesh, type MeshStandardMaterial, type Object3D, type Texture } from 'three';
 import { IrradianceNode, type MeshStandardNodeMaterial, type Node, type WebGPURenderer } from 'three/webgpu';
-import { diffuseColor, luminance, materialEmissive, materialLightMap, metalness, normalWorld, uniform, vec3 } from 'three/tsl';
+import { diffuseColor, luminance, materialEmissive, materialLightMap, metalness, normalWorld, uniform, vec3, vertexColor } from 'three/tsl';
 import { TriangleGrid } from './triangleGrid';
 
 /** Light map texels hold the radiance of a white diffuse surface divided by 4 (see build_grotto_lookdev.py). */
@@ -47,6 +47,24 @@ export function bakedMaterial(
   material.emissiveMap = null;
   material.emissive = new Color(0x000000);
   material.setupLightMap = () => new IrradianceNode(tamedLightMap());
+  return material;
+}
+
+/**
+ * Baked light per vertex (map 1's props and ruins): the GLB carries it in COLOR_0, encoded like the
+ * light map (radiance of a white surface / LIGHTMAP_RANGE), stored as its square root. It becomes emission times the
+ * surface colour, through the same knee; real-time lights still add on top.
+ */
+export function vertexLitMaterial(renderer: WebGPURenderer, source: MeshStandardMaterial): MeshStandardNodeMaterial {
+  const material = renderer.library.fromMaterial(source) as MeshStandardNodeMaterial;
+  material.vertexColors = false; // the colours are light, not albedo
+  const encoded = vertexColor().rgb;
+  const light = encoded.mul(encoded).mul(LIGHTMAP_RANGE);
+  const radiance = luminance(light);
+  const span = KNEE_MAX - KNEE_START;
+  const bent = radiance.sub(KNEE_START).div(span).negate().exp().oneMinus().mul(span).add(KNEE_START);
+  const tamed = radiance.greaterThan(KNEE_START).select(bent, radiance);
+  material.emissiveNode = diffuseColor.rgb.mul(light.mul(tamed.div(radiance.max(1e-4))));
   return material;
 }
 

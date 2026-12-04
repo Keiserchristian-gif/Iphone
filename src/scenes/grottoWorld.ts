@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   BackSide,
   Color,
   DoubleSide,
@@ -22,7 +23,7 @@ import { createLightShaft } from '../render/lightShaft';
 import type { Vec3 } from '../render/thirdPersonCamera';
 import { createFlames, flicker, TORCH_GLOW } from '../render/vfx';
 import { createWaterMaterial } from '../render/water';
-import { ambientMaterial, bakedMaterial, LightProbe } from './bakedLight';
+import { ambientMaterial, bakedMaterial, LightProbe, vertexLitMaterial } from './bakedLight';
 import { HeightField } from './heightField';
 import { disposeTree } from './scene';
 
@@ -44,6 +45,10 @@ const TORCH_INTENSITY = 16;
 const TORCH_RANGE = 11;
 /** Real-time torch lights; they sit at the torches nearest to the hero. */
 const TORCH_LIGHT_SLOTS = 3;
+/** Self-lit props (map 1's crystals and altar, materials `Glow*`): their colour texture is their emission. */
+const GLOW_INTENSITY = 1.15;
+/** The arena's rune circle (`RuneGlow`, drawn additive) pulses slowly between these levels. */
+const RUNE_GLOW = { base: 0.55, pulse: 0.2, rate: 1.3 };
 
 // ---------------------------------------------------------------- helpers
 /** Swaps every material under `root` for what `replace` returns (asked once per material). */
@@ -127,6 +132,19 @@ export function prepareAssets(assets: Map<string, GLTF>, renderer: WebGPURendere
   let lightMap: Texture | null = null;
   replaceMaterials(grotto.scene, (m) => {
     if (m.name === 'Water') return m;
+    if (m.name.startsWith('Glow')) {
+      m.emissiveIntensity = GLOW_INTENSITY;
+      return m; // not in the bake: lit by itself and the real-time lights
+    }
+    if (m.name === 'RuneGlow') {
+      m.transparent = true;
+      m.blending = AdditiveBlending;
+      m.depthWrite = false;
+      m.polygonOffset = true; // lies flat on the arena floor
+      m.polygonOffsetFactor = -2;
+      return m;
+    }
+    if (m.name.startsWith('Prop_')) return vertexLitMaterial(renderer, m); // map 1: light baked per vertex
     if (m.name === 'SkyGlow') {
       m.emissiveIntensity = SKY_OPENING_INTENSITY;
       m.fog = false;
@@ -255,16 +273,27 @@ export function createGrottoWorld(renderer: WebGPURenderer, prepared: PreparedAs
   const staticFlamesWereVisible = staticFlames?.visible ?? true;
   if (staticFlames) staticFlames.visible = false; // replaced by animated sprites
 
-  const torches = [1, 2, 3, 4].map((i) => anchorNode(grotto, `Torch_${i}`).position);
-  const flames = createFlames(time, torches);
+  // Torch_N: warm lights (flame + real-time light slot); Flame_N: flames without a light (map 1's campfire).
+  const torches = numbered(grotto, 'Torch').map((t) => t.position);
+  const flames = createFlames(time, [...torches, ...numbered(grotto, 'Flame').map((f) => f.position)]);
   root.add(flames);
 
-  const shaft = anchorNode(grotto, 'LightShaft');
-  const shaftDirection = new Vector3(0, 0, -1).applyQuaternion(shaft.quaternion);
-  const shaftFoot = shaft.position.clone().addScaledVector(shaftDirection, shaft.position.y);
-  const shaftLength = shaft.position.y - floor.heightAt(shaftFoot.x, shaftFoot.z) + 0.3;
-  const shaftFx = createLightShaft(time, { top: shaft.position, direction: shaftDirection, length: shaftLength });
-  root.add(shaftFx);
+  // `LightShaft` (grotto) or `LightShaft_N` (map 1): a beam from the node along its -Z down to the floor.
+  const shaftNodes = grotto.getObjectByName('LightShaft') ? [anchorNode(grotto, 'LightShaft')] : numbered(grotto, 'LightShaft');
+  const shafts = shaftNodes.map((shaft) => {
+    const direction = new Vector3(0, 0, -1).applyQuaternion(shaft.quaternion);
+    const drop = shaft.position.y / Math.max(0.2, -direction.y);
+    const foot = shaft.position.clone().addScaledVector(direction, drop);
+    const length = (shaft.position.y - floor.heightAt(foot.x, foot.z)) / Math.max(0.2, -direction.y) + 0.3;
+    const fx = createLightShaft(time, { top: shaft.position, direction, length });
+    root.add(fx);
+    return fx;
+  });
+  const runes: MeshStandardMaterial[] = [];
+  grotto.traverse((node) => {
+    const mesh = node as Mesh;
+    if (mesh.isMesh && (mesh.material as Material).name === 'RuneGlow') runes.push(mesh.material as MeshStandardMaterial);
+  });
 
   const spawn = anchorNode(grotto, 'HeroSpawn');
   const enemies = numbered(grotto, 'EnemySpawn');
@@ -296,6 +325,7 @@ export function createGrottoWorld(renderer: WebGPURenderer, prepared: PreparedAs
     probe,
     update(t: number, heroPos: Vector3): void {
       time.value = t;
+      for (const rune of runes) rune.emissiveIntensity = RUNE_GLOW.base + RUNE_GLOW.pulse * Math.sin(t * RUNE_GLOW.rate);
       for (let i = 0; i < torches.length; i++) distance[i] = torches[i].distanceToSquared(heroPos);
       order.sort((a, b) => distance[a] - distance[b]);
       for (let s = 0; s < slots; s++) {
@@ -315,7 +345,7 @@ export function createGrottoWorld(renderer: WebGPURenderer, prepared: PreparedAs
       if (staticFlames) staticFlames.visible = staticFlamesWereVisible;
       water.dispose();
       disposeTree(flames);
-      disposeTree(shaftFx);
+      for (const fx of shafts) disposeTree(fx);
     },
   };
 }

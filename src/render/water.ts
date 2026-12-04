@@ -23,6 +23,7 @@ export const TURQUOISE = '#3FD6C1';
 export function createWaterMaterial(time: UniformNode<'float', number>, floor: HeightField): MeshBasicNodeMaterial {
   const bytes = floor.toBytes();
   const heights = new DataTexture(bytes.data, bytes.width, bytes.height, RedFormat, UnsignedByteType);
+  heights.unpackAlignment = 1; // one byte per texel: rows of any width
   heights.magFilter = LinearFilter;
   heights.minFilter = LinearFilter;
   heights.needsUpdate = true;

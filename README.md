@@ -36,6 +36,7 @@ Gegner holen vor jedem Schlag 0,66 s aus; ein roter Kegel am Boden zeigt, wohin 
 | `?gamecam=overview` | feste Übersichtskamera über allen Gegnern (Budget-Test), ohne HUD |
 | `?simspeed=N` | nur mit `?debug=1`: N-fache Simulationsgeschwindigkeit (Durchspiel-Test) |
 | `?seed=N` | Zufallssaat der Simulation |
+| `?map=grotto` | spielt die alte Grotte statt Karte 1 „Echo-Grotte“ (Standard) |
 
 ### Tests und Aufnahmen
 
