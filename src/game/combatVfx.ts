@@ -325,9 +325,9 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
     const filled = r.lessThan(fill).select(float(1), float(0));
     const front = smoothstep(0.06, 0, fill.sub(r).abs());
     const release = smoothstep(1, 1.05, progress).mul(smoothstep(1.3, 1.08, progress)); // flash at the blow
-    const base = float(0.16);
-    const alpha = base.add(filled.mul(0.26)).add(outline.mul(0.55)).add(front.mul(0.3)).add(release.mul(0.5)).clamp(0, 0.92);
-    m.colorNode = mix(vec3(0.9, 0.04, 0.02), vec3(1.6, 0.4, 0.25), front.add(release).clamp(0, 1));
+    const base = float(0.24);
+    const alpha = base.add(filled.mul(0.3)).add(outline.mul(0.7)).add(front.mul(0.35)).add(release.mul(0.5)).clamp(0, 0.95);
+    m.colorNode = mix(vec3(1.0, 0.07, 0.03), vec3(1.8, 0.45, 0.25), front.add(release).clamp(0, 1));
     m.opacityNode = alpha.mul(smoothstep(0, 0.08, progress));
     m.transparent = true;
     m.depthWrite = false;
@@ -572,7 +572,7 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
       sparkA.needsUpdate = true;
       sparkB.needsUpdate = true;
       lastSparkAt = now;
-      flash(x, y + 0.3, z, kind === 'crit' ? 9 : kind === 'taken' ? 0 : 5);
+      flash(x, y + 0.3, z, kind === 'crit' ? 5 : kind === 'taken' ? 0 : 2.5);
     },
     slash(x, z, yaw, reach, arc, combo, delay) {
       const s = slashes[nextSlash];
@@ -669,7 +669,7 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
       slamAt = now;
       slamCentre.set(x, floor.heightAt(x, z), z);
       drape(slamRing, floor, x, z, 0, SLAM_RADIUS, 0.07);
-      flash(x, slamCentre.y + 1, z, 30);
+      flash(x, slamCentre.y + 1, z, 18);
     },
     potion() {
       potionAt = now;
@@ -762,7 +762,7 @@ export function createCombatVfx(floor: HeightField): CombatVfx {
         light.intensity = 3;
         light.position.set(glaivePos.x, glaivePos.y + 0.6, glaivePos.z);
       } else if (auraStrength > 0.01 || whirlStrength > 0.01) {
-        light.intensity = 4.5 * Math.max(auraStrength, whirlStrength);
+        light.intensity = 1.8 * Math.max(auraStrength, whirlStrength);
         light.position.set(hero.x, hero.y + 1.3, hero.z);
       } else if (potionGlow > 0) {
         light.color.copy(potionColor);

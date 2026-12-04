@@ -50,8 +50,8 @@ async function gameShots(browser) {
   let page;
   let t0;
 
-  /** Fells the first `count` enemies fast: they are left with 1 HP and a scripted hero walks up to each, with the
-   *  game at 8x. Afterwards the game runs in real time again and the hero is as the staging wants it. */
+  /** Fells the first `count` enemies fast: they are left with 1 HP and a scripted hero walks up to each with the
+   *  attack held, with the game at 8x. Afterwards the game runs in real time again. */
   const fell = async (page, count) => {
     await page.evaluate((count) => {
       const dbg = window.__gameDebug;
@@ -59,18 +59,16 @@ async function gameShots(browser) {
       const mine = w.enemies.slice(0, count);
       for (const e of mine) e.entity.hp = 1;
       dbg.bot((world) => {
-        const cmd = { move: { x: 0, z: 0 }, cameraYaw: 0, ability: null, target: null };
+        const cmd = { move: { x: 0, z: 0 }, cameraYaw: 0, attack: false, ability: null };
         const h = world.hero;
         const live = mine.filter((e) => e.entity.alive);
         if (!live.length) return cmd;
         const d = (e) => Math.hypot(e.entity.pos.x - h.pos.x, e.entity.pos.z - h.pos.z);
         const near = live.reduce((a, b) => (d(a) < d(b) ? a : b));
         const dx = near.entity.pos.x - h.pos.x, dz = near.entity.pos.z - h.pos.z;
-        world.heroState.rage = 100;
         h.hp = h.maxHp; // staging only: the hero must not fall while it fells the rest
-        if (d(near) > 2) cmd.move = { x: dx / d(near), z: -dz / d(near) };
-        else if (world.time >= world.heroState.gcdUntil) cmd.ability = 'shield_bash';
-        cmd.target = near.entity.id;
+        if (d(near) > 1.6) cmd.move = { x: dx / d(near), z: -dz / d(near) };
+        cmd.attack = d(near) < 3;
         return cmd;
       });
       dbg.timeScale(8);
@@ -85,16 +83,16 @@ async function gameShots(browser) {
     });
   };
 
-  // 1 Running along the beach, thumb on the floating joystick (a real touch drag). The stick points up and left,
-  //   so the hero runs half across the view (his stride shows) and clear of the crab groups ahead.
+  // 1 Running along the beach towards the first crabs, thumb on the floating joystick (a real touch drag), the
+  //   pad and the HUD in view; no group pulled yet.
   if (want('fight_1')) {
     page = await open();
     const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 160, y: 330, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 170, y: 320, id: 1 }] });
     for (let i = 1; i <= 6; i++) {
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 160 - i * 7, y: 330 - i * 6, id: 1 }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 170 + i * 8, y: 320 - i * 3, id: 1 }] });
     }
-    await page.waitForFunction(() => window.__game.heroPos.z < -2.0, null, { timeout: 60_000, polling: 100 });
+    await page.waitForFunction(() => window.__game.heroPos.x > -6.2, null, { timeout: 60_000, polling: 'raf' });
     await freeze(page);
     await page.waitForTimeout(500);
     const pulled = await page.evaluate(() => window.__gameDebug.game.world.groups.filter((g) => g.aggroed).map((g) => g.id));
@@ -102,89 +100,76 @@ async function gameShots(browser) {
     await shoot(page, 'fight_1');
   }
 
-  // 2 Donnerhieb amid the three crabs of the first group.
+  // 2 Klingenwirbel amid the three crabs of the first group: the blades whirl, the second hit's sparks fly.
   if (want('fight_2')) {
     page = await open();
-    const crab = await page.evaluate(() => window.__game.enemyIds[0]);
-    const at = await page.evaluate((id) => window.__game.screenPos(id), crab);
-    await page.touchscreen.tap(at.x, at.y);
-    await page.waitForFunction((id) => window.__game.target === id, crab);
-    await page.evaluate(() => window.__gameDebug.teleport(-1.2, -0.6));
+    await page.evaluate(() => window.__gameDebug.teleport(-1.2, 1.2));
     await page.waitForFunction(
       () => {
         const w = window.__gameDebug.game.world;
         const h = w.hero.pos;
-        return w.enemies.slice(0, 3).filter((e) => Math.hypot(e.entity.pos.x - h.x, e.entity.pos.z - h.z) < 2.6).length >= 2;
+        return w.enemies.slice(0, 3).filter((e) => Math.hypot(e.entity.pos.x - h.x, e.entity.pos.z - h.z) < 2.6).length >= 3;
       },
       null,
-      { timeout: 120_000, polling: 200 },
+      { timeout: 120_000, polling: 'raf' },
     );
-    await page.waitForTimeout(600);
-    await page.evaluate(() => window.__gameDebug.setRage(100));
     t0 = await simTime(page);
-    await page.keyboard.press('2');
-    await untilSim(page, t0 + 0.45 + 0.28);
+    await page.keyboard.press('1');
+    await untilSim(page, t0 + 0.4 + 0.05);
     await freeze(page);
     await page.waitForTimeout(700);
     await shoot(page, 'fight_2');
   }
 
-  // 3 Schildwurf towards a thug: the first throw has landed (its number is still rising), the second is in flight.
+  // 3 Gleve werfen among the thugs: the glaive has struck one and is on its way to the next while a thug winds
+  //   up (its red cone on the sand).
   if (want('fight_3')) {
     page = await open();
-    await fell(page, 6); // the crabs first, so nothing hits the hero while the shot is staged
+    await fell(page, 6); // the crabs first, so nothing else joins in
+    // staged: the hero in the camp facing east, two thugs ahead of her (the glaive's first two targets) and the
+    // third beside her, below on screen, about to strike: it is outside her aim, so its red cone stays up
     await page.evaluate(() => {
-      const w = window.__gameDebug.game.world;
-      window.__gameDebug.teleport(1.8, 1.9);
+      const dbg = window.__gameDebug;
+      const w = dbg.game.world;
+      dbg.teleport(7.6, 3.6);
       w.hero.hp = w.hero.maxHp;
-      w.heroState.cooldowns.shield_bash = 0;
-      w.heroState.gcdUntil = 0;
-      window.__gameDebug.setRage(100);
+      w.hero.yaw = w.hero.prevYaw = Math.PI / 2;
+      const spots = [{ x: 9.5, z: 3.1 }, { x: 11.3, z: 4.4 }, { x: 7.5, z: 5.2 }];
+      w.enemies.slice(6).forEach((e, i) => {
+        const p = w.nav.nearestWalkable(spots[i], e.entity.radius);
+        e.entity.pos = { x: p.x, z: p.z };
+        e.entity.prevPos = { x: p.x, z: p.z };
+        e.entity.yaw = e.entity.prevYaw = Math.atan2(7.6 - p.x, 3.6 - p.z);
+      });
+      w.pullGroup('camp_thugs');
     });
-    await page.waitForTimeout(1500);
-    const thug = await page.evaluate(() => window.__game.enemyIds[6]);
-    await page.evaluate((id) => {
-      window.__gameDebug.command({ move: { x: 0, z: 0 }, cameraYaw: 0, ability: null, target: id });
-    }, thug);
-    await page.waitForFunction((id) => window.__game.target === id, thug);
-    await page.evaluate((id) => {
-      // face the thug, so the follow camera settles behind the hero looking at it
-      const w = window.__gameDebug.game.world;
-      const e = w.entities.get(id);
-      w.hero.yaw = w.hero.prevYaw = Math.atan2(e.pos.x - w.hero.pos.x, e.pos.z - w.hero.pos.z);
-      window.__gameDebug.command(null);
-    }, thug);
-    await page.waitForTimeout(3000);
-    // swipe the camera ~30 deg round (a real touch on the right half), so the throw crosses the view at an angle
-    // and its trail shows beside the shield instead of piling up behind it
-    const swipe = await page.context().newCDPSession(page);
-    await swipe.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 620, y: 70, id: 2 }] });
-    for (let i = 1; i <= 6; i++) {
-      await swipe.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 620 + i * 15, y: 70, id: 2 }] });
-    }
-    await swipe.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await page.waitForTimeout(800);
-    t0 = await simTime(page);
-    await page.keyboard.press('3');
-    await page.waitForFunction((id) => window.__gameDebug.game.world.entities.get(id).hp < 110, thug, { timeout: 60_000, polling: 'raf' });
-    await page.evaluate(() => {
-      const w = window.__gameDebug.game.world;
-      w.heroState.cooldowns.shield_throw = 0;
-      w.heroState.gcdUntil = 0;
-      w.heroState.rage = 100;
-    });
-    // slow motion, so the still is taken while the shield is about half way (it flies at 20 m/s)
-    await page.evaluate(() => window.__gameDebug.timeScale(0.15));
-    await page.keyboard.press('3');
+    // wait until the thug beside her has just begun to wind up
+    await page.waitForFunction(
+      () => {
+        const w = window.__gameDebug.game.world;
+        w.hero.hp = w.hero.maxHp;
+        const e = w.enemies[8];
+        return e.hitAt !== null && e.hitAt - w.time > 0.5;
+      },
+      null,
+      { timeout: 120_000, polling: 'raf' },
+    );
+    await page.evaluate(() => window.__gameDebug.timeScale(0.12));
+    await page.keyboard.press('2');
     await page.waitForFunction(
       () => {
         const w = window.__gameDebug.game.world;
         const p = w.projectiles[0];
-        return !!p && Math.hypot(p.pos.x - w.hero.pos.x, p.pos.z - w.hero.pos.z) > 4.2;
+        if (!p || p.hit.length < 1 || !p.target) return false;
+        const t = w.entities.get(p.target);
+        const last = w.entities.get(p.hit[p.hit.length - 1]);
+        // past half way from the thug it struck to the next one (sim position), clear of the first hit's flash
+        return Math.hypot(p.pos.x - last.pos.x, p.pos.z - last.pos.z) > 0.5 * Math.hypot(t.pos.x - last.pos.x, t.pos.z - last.pos.z);
       },
       null,
       { timeout: 60_000, polling: 'raf' },
     );
+    await page.waitForTimeout(150); // the drawn glaive catches up with the tick (interpolation)
     await freeze(page);
     await page.waitForTimeout(700);
     await shoot(page, 'fight_3');

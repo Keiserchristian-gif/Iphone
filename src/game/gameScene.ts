@@ -34,7 +34,7 @@ const SINK_SECONDS = 1.5;
 const SINK_DEPTH: Record<Entity['kind'], number> = { hero: 0, crab: 0.9, thug: 1.4 };
 /** Seconds a hit flash lasts, and its peak: a tint (see `bindFlash`), kept well short of white. */
 const FLASH_SECONDS = 0.12;
-const FLASH_PEAK = 0.55;
+const FLASH_PEAK = 0.4;
 /** How quickly the rendered speed follows the measured one (s). */
 const SPEED_SMOOTHING = 0.12;
 /** A jump of more than this in one frame is a teleport (respawn), not movement (m). */
