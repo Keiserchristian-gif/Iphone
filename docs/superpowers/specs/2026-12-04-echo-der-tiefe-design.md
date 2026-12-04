@@ -243,6 +243,12 @@ Home-Leiste) werden berücksichtigt. Kein Zoom, kein Text-Markieren.
   gebaut** – Held, Begleiter, Gegner, Bosse inklusive Rig und Animationen (Laufen, Angriff,
   Zaubern, Treffer, Tod). Kein Mixamo, keine bezahlten KI-Generatoren. Der Look darf dadurch
   einfacher und kantiger sein; Wirkung entsteht über Licht, Materialien, Silhouette und Effekte.
+- **Qualitäts-Bausteine für Blender (alle kostenlos, CC0 bzw. in Blender enthalten):**
+  Poly Haven (fotogescannte Felsmodelle, Texturen, HDRIs; 37 Felsmodelle erreichbar),
+  ambientCG (PBR-Materialien für Stein, Eis, Moos, Holz, Metall), Rigify (in Blender enthalten,
+  für Skelette der Figuren), MakeHuman/MPFB (realistische Menschenkörper als Basis für Held und
+  Begleiter, Lizenz der Ausgabe CC0 – Einsatz headless wird zu Beginn getestet). Rüstung,
+  Gegner und Bosse werden darauf aufbauend per Skript modelliert.
 - CC0-Assets (z. B. Kenney, Quaternius) nur, wo sie zum düsteren Stil passen (Requisiten,
   Texturen). Herkunft und Lizenz jeder Datei in `ASSET_CREDITS.md`.
 
