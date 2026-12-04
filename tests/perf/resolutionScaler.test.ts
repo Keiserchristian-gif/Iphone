@@ -102,12 +102,31 @@ describe('ResolutionScaler', () => {
     expect(run(r, 30 * 600, () => HZ30)).toBe(1);
   });
 
-  it('steady 30 Hz without a known interval: recognises the display rate and returns to full scale', () => {
+  it('steady 30 Hz without a known interval is taken for load: the 60 Hz interval is kept', () => {
     const r = new ResolutionScaler();
-    run(r, 30 * 120, (i) => HZ30 + (i % 3) * 0.2);
-    expect(r.refreshMs).toBeCloseTo(HZ30, 0);
-    expect(r.scale).toBe(1);
-    expect(run(r, 30 * 600, () => HZ30)).toBe(1);
+    run(r, 30 * 120, () => HZ30);
+    expect(r.refreshMs).toBeCloseTo(HZ60, 5);
+    expect(r.scale).toBe(0.6);
+  });
+
+  it('after an overload at the lowest scale it settles below full scale at 60 fps, not at 30 fps', () => {
+    const r = new ResolutionScaler();
+    const vsync = (cost: number): number => Math.max(1, Math.ceil(cost / HZ60 - 1e-9)) * HZ60;
+    // 30 s in which even x0.60 misses 60 Hz (a steady 30 fps), then a load that x0.85 holds at 60 Hz.
+    run(r, 60 * 30, (_i, s) => vsync(50 * s * s));
+    expect(r.scale).toBe(0.6);
+    expect(r.refreshMs).toBeCloseTo(HZ60, 5);
+    let at60 = 0;
+    const frames = 60 * 600;
+    run(r, frames, (_i, s) => {
+      const ms = vsync(20 * s * s);
+      if (ms < HZ60 + 1) at60++;
+      return ms;
+    });
+    expect(r.refreshMs).toBeCloseTo(HZ60, 5);
+    expect(r.scale).toBeLessThan(1);
+    expect(r.scale).toBeGreaterThanOrEqual(0.85);
+    expect(at60 / frames).toBeGreaterThan(0.9);
   });
 
   it('judges by 60 Hz again when the display leaves 30 Hz', () => {

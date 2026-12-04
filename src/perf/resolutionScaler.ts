@@ -15,8 +15,6 @@ const CALM_BLOCKS = 2;
 const MAX_CALM_BLOCKS = 64;
 /** A raised scale that lasts this many blocks has held; a step down sooner means the try failed. */
 const HOLD_BLOCKS = 4;
-/** A block is steady when its fast frames are this close to its median: a frame rate, not a struggle. */
-const STEADY = 0.9;
 
 /**
  * Dynamic resolution. Lowers the render scale while the GPU misses the display's refresh and tries
@@ -24,9 +22,10 @@ const STEADY = 0.9;
  *
  * - "Slow" is measured against the display interval, not a fixed 16 ms: under vsync no frame is
  *   faster than the interval, and in iOS Low Power Mode the interval is 33 ms. The interval comes
- *   from the caller (`refreshMs`, measured before the scene exists) and is corrected here: frames
- *   clearly faster than it lower it, and a steady slow rate that the lowest scale cannot change
- *   raises it, because resolution is then not the cause.
+ *   from the caller (`refreshMs`, measured before the scene exists), else 60 Hz is assumed. It is
+ *   never raised here: under vsync an overloaded GPU and a slower display look the same, and
+ *   mistaking the first for the second would settle the game at 30 fps. It is only lowered, when
+ *   frames arrive clearly faster than it (Low Power Mode ended, or the estimate was too high).
  * - Single dropped frames do not count; a block is slow with three of them or a raised mean.
  * - If a step up is taken back within a few blocks, the wait before the next try doubles, up to a
  *   cap. A raised scale that holds resets the wait.
@@ -72,7 +71,6 @@ export class ResolutionScaler {
   private judge(): void {
     const sorted = Float64Array.from(this.block).sort();
     const fast = sorted[Math.floor(BLOCK * 0.1)];
-    const median = sorted[BLOCK >> 1];
     let sum = 0;
     for (let i = 0; i < BLOCK; i++) sum += sorted[i];
 
@@ -96,11 +94,7 @@ export class ResolutionScaler {
     }
 
     this.calmBlocks = 0;
-    if (this.current <= this.min) {
-      // Nothing left to lower. A steady rate here is the display's own: judge by it from now on.
-      if (fast >= median * STEADY) this.refresh = median;
-      return;
-    }
+    if (this.current <= this.min) return; // nothing left to lower
     if (this.trying >= 0) {
       this.trying = -1;
       this.calmNeeded = Math.min(MAX_CALM_BLOCKS, this.calmNeeded * 2);

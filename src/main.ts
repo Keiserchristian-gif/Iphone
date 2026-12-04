@@ -53,6 +53,9 @@ window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', layout);
 layout();
 
+/** Set once the game has given up (lost device, failed frame); its message stays on screen. */
+let stopped = false;
+
 async function start(loading: LoadingScreen): Promise<void> {
   const loadingAssets = loadAssets(lookdevAssetUrls(flags.asset), (p) => loading.progress(p));
   loadingAssets.catch(() => {}); // reported below; this only keeps it from counting as unhandled meanwhile
@@ -73,7 +76,6 @@ async function start(loading: LoadingScreen): Promise<void> {
   let startedAt = 0;
   let settled = 0;
   let paused = false;
-  let stopped = false;
 
   function note(message: string): void {
     bench.error = message;
@@ -183,11 +185,13 @@ async function start(loading: LoadingScreen): Promise<void> {
   });
 
   const assets = await loadingAssets;
+  if (stopped) return;
   const lookdev = createLookdev(renderer, assets, { asset: flags.asset, shot: flags.shot });
   const post = createPostFx(renderer, lookdev.scene, lookdev.camera);
   lookdev.resize(window.innerWidth / Math.max(1, window.innerHeight));
   lookdev.update(0);
   await post.prewarm();
+  if (stopped) return;
   // A staged still must not change resolution under the screenshot; `?scale=1` switches it off to compare.
   const scaled = lookdev.freezeAt === null && !flags.fixedScale;
   scene = { lookdev, post, scaler: scaled ? new ResolutionScaler({ refreshMs: refresh.intervalMs }) : null };
@@ -199,6 +203,7 @@ async function start(loading: LoadingScreen): Promise<void> {
 const loading = mountLoading(document.body);
 start(loading).catch((err: unknown) => {
   console.error(err);
+  if (stopped) return; // the loss message is already shown and says more
   if (err instanceof AssetLoadError) loading.error(err.file);
   else loading.failed(err instanceof Error ? err.name : 'Error');
 });
