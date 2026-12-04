@@ -1,0 +1,7 @@
+node_modules
+dist
+assets-src/
+.venv/
+.superpowers/
+test-results/
+playwright-report/
