@@ -6,11 +6,12 @@ export const TICK = 1 / 30;
 export type EntityId = number;
 /** The Dämonenjägerin's buttons besides the held basic attack. */
 export type AbilityId = 'dash' | 'whirl' | 'glaive' | 'demon' | 'potion';
-export type AnimState = { clip: string; startedAt: number /* sim seconds */ };
+/** `rate`: the clip plays this much faster (default 1; the boss plays the crab's clips slower). */
+export type AnimState = { clip: string; startedAt: number /* sim seconds */; rate?: number };
 
 export interface Entity {
   id: EntityId;
-  kind: 'hero' | 'crab' | 'thug';
+  kind: 'hero' | 'crab' | 'thug' | 'boss';
   pos: Vec2;
   prevPos: Vec2;
   /** Facing direction is (sin yaw, cos yaw) in (x, z). */
@@ -54,6 +55,9 @@ export type SimEvent =
   | { type: 'hint'; text: string }
   | { type: 'death'; entity: EntityId }
   | { type: 'aggro'; group: string }
+  /** The boss: a move's wind-up started (`stomp`, `charge`, `summon`, `claw`), its stomp landed (`quake`), it
+   *  entered phase 2, gave up the chase (`leash`) or died (`defeated`). */
+  | { type: 'boss'; entity: EntityId; what: 'claw' | 'stomp' | 'charge' | 'summon' | 'quake' | 'phase2' | 'leash' | 'defeated' }
   | { type: 'heroDeath' }
   | { type: 'respawn' }
   | { type: 'cleared' };
@@ -94,6 +98,8 @@ export interface HeroState {
   lastCombatAt: number;
   /** Fractional HP regenerated but not yet added. */
   regenPool: number;
+  /** Knockback slide (m/s, decaying; the boss's stomp and charge). */
+  push: Vec2;
 }
 
 /** A thrown glaive: flies at its current target (or `dest` when it found none), bounces on. */

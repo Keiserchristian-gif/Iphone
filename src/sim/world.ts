@@ -3,8 +3,9 @@ import { mulberry32 } from './rng';
 import { TICK, type Command, type Entity, type EntityId, type HeroState, type PendingHit, type Projectile, type SimEvent } from './types';
 import { ABILITIES, BASIC, HERO, RESPAWN_DELAY } from '../data/demonHunter';
 import type { EncounterGroup } from '../data/enemies';
+import { bossGroup } from '../data/boss';
 import {
-  TIME_EPS, dashMoving, isCasting, isWhirling, newHeroState, regenerate, resolvePendingHits, updateBasicAttack, updateHeroEffects,
+  TIME_EPS, dashMoving, isCasting, isWhirling, newHeroState, regenerate, resolvePendingHits, slideHero, updateBasicAttack, updateHeroEffects,
   updateProjectiles,
 } from './combat';
 import { dashStep, pressAbility, pressBuffered, stickDirection, stickToWorld } from './abilities';
@@ -54,6 +55,18 @@ export class World {
     for (const e of this.enemies) this.enemyById.set(e.entity.id, e);
   }
 
+  /** Puts the Abgrundkrabbe (and its hidden brood) at `pos` as group `id`: spawnEncounter([bossGroup(0, id)], [pos]).
+   *  Returns its enemy record. */
+  spawnBoss(pos: Vec2, id?: string): Enemy {
+    this.spawnEncounter([bossGroup(0, id)], [pos]);
+    return this.enemies.find((e) => e.boss && e.group.id === (id ?? bossGroup(0).id))!;
+  }
+
+  /** The first boss of the encounter (alive or not), or undefined. */
+  get boss(): Enemy | undefined {
+    return this.enemies.find((e) => e.boss);
+  }
+
   /** The AI state of an enemy entity (undefined for the hero and for bare entities). */
   enemyOf(id: EntityId): Enemy | undefined {
     return this.enemyById.get(id);
@@ -68,7 +81,7 @@ export class World {
 
   /** Full reset (the „Erneut spielen“ button): as a respawn, without the event, and `cleared` re-armed. */
   restart(): void {
-    this.resetAll();
+    this.resetAll(false);
   }
 
   addEntity(kind: Entity['kind'], pos: Vec2, o: { maxHp: number; radius: number; body?: number; yaw?: number }): Entity {
@@ -108,6 +121,7 @@ export class World {
       }
       if (dashMoving(this)) dashStep(this);
       else this.moveHero(cmd);
+      slideHero(this);
     }
     resolvePendingHits(this);
     updateHeroEffects(this);
@@ -136,14 +150,14 @@ export class World {
   }
 
   private respawn(): void {
-    this.resetAll();
+    this.resetAll(true);
     this.heroState.invulnUntil = this.time + HERO.respawnInvuln;
     this.events.push({ type: 'respawn' });
   }
 
   /** Hero at HeroSpawn with full HP and a fresh HeroState; hits, projectiles and timers cleared; every
-   *  enemy back at its spawn; `cleared` re-armed. */
-  private resetAll(): void {
+   *  enemy back at its spawn (after a death a killed boss stays dead); `cleared` re-armed. */
+  private resetAll(keepDefeatedBosses: boolean): void {
     const h = this.hero;
     const { pos, yaw } = this.heroSpawn;
     h.pos = { x: pos.x, z: pos.z };
@@ -158,7 +172,7 @@ export class World {
     this.pendingHits = [];
     this.heroDiedAt = null;
     this.clearedFired = false;
-    resetEnemies(this);
+    resetEnemies(this, keepDefeatedBosses);
   }
 
   /** `cleared` needs a living hero: a hero that dies on the clearing tick respawns into a reset encounter. */

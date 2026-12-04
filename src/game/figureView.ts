@@ -25,6 +25,8 @@ export const FIGURE_URLS = {
   hero: modelUrl(HERO_MODEL),
   crab: modelUrl('enemy_crab'),
   thug: modelUrl('enemy_thug'),
+  /** The Abgrundkrabbe: the crab at BOSS.scale with its own darker materials (bossLook). */
+  boss: modelUrl('enemy_crab'),
 } as const;
 
 /** A clip the file does not have plays this one instead (the guardian standing in for the Dämonenjägerin). */
@@ -39,7 +41,7 @@ export const CLIP_STAND_INS: Readonly<Record<string, string>> = {
 };
 
 /** Radius (m) of a figure's blob shadow. */
-export const BLOB_RADIUS: Readonly<Record<'hero' | 'crab' | 'thug', number>> = { hero: 0.85, thug: 0.8, crab: 1.3 };
+export const BLOB_RADIUS: Readonly<Record<'hero' | 'crab' | 'thug' | 'boss', number>> = { hero: 0.85, thug: 0.8, crab: 1.3, boss: 3.1 };
 
 /** A copy of a skinned model: its own bones, sharing geometry and materials with the file. */
 export interface FigureClone {

@@ -31,7 +31,7 @@ const FOG_DENSITY = 0.016;
 /** Seconds after `death` before a dead enemy starts to sink, how long it sinks and how deep (m). */
 const SINK_DELAY = 4;
 const SINK_SECONDS = 1.5;
-const SINK_DEPTH: Record<Entity['kind'], number> = { hero: 0, crab: 0.9, thug: 1.4 };
+const SINK_DEPTH: Record<Entity['kind'], number> = { hero: 0, crab: 0.9, thug: 1.4, boss: 2.4 };
 /** Seconds a hit flash lasts, and its peak: a tint (see `bindFlash`), kept well short of white. */
 const FLASH_SECONDS = 0.12;
 const FLASH_PEAK = 0.4;
@@ -47,7 +47,7 @@ const SCREEN_ANCHOR = 0.6;
 /** The bone of the Dämonenjägerin's right glaive (glTF `glaive.R`; three.js drops the dot). */
 const GLAIVE_BONE = 'glaiveR';
 /** Where hit sparks fly from on each kind (m above the feet). */
-const HIT_HEIGHT: Record<Entity['kind'], number> = { hero: 1.1, crab: 0.55, thug: 1.15 };
+const HIT_HEIGHT: Record<Entity['kind'], number> = { hero: 1.1, crab: 0.55, thug: 1.15, boss: 1.4 };
 
 // ---------------------------------------------------------------- hit feedback (presentation only)
 /** Hit-stop (s of frozen game time) when the hero's blow lands, by kind; a crit freezes CRIT_STOP. */

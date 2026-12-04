@@ -59,8 +59,52 @@ export function botBrain(w: World, mem: BotMemory): Command {
 
   // 1. Telegraphs about to fire with the hero inside: get out.
   const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  // The boss's telegraphs (cone, circle, strip; the strip also while it rushes along it): out of the shape,
+  // the shortest way, with Schattensprung when ready.
+  let bx = 0, bz = 0;
+  for (const e of engaged) {
+    const t = e.boss?.tele;
+    if (!t || (e.hitAt === null ? !e.boss!.charge : e.hitAt - now > 0.55)) continue;
+    const dx = hero.pos.x - t.x, dz = hero.pos.z - t.z;
+    const d = Math.hypot(dx, dz);
+    const m = hero.radius + 0.5;
+    if (t.shape === 'circle') {
+      if (d > t.reach + m) continue;
+      bx += d > 1e-6 ? dx / d : Math.sin(t.yaw + Math.PI / 2);
+      bz += d > 1e-6 ? dz / d : Math.cos(t.yaw + Math.PI / 2);
+    } else if (t.shape === 'line') {
+      const fx = Math.sin(t.yaw), fz = Math.cos(t.yaw);
+      const along = dx * fx + dz * fz, across = dx * fz - dz * fx;
+      if (along < -m || along > t.reach + m || Math.abs(across) > t.width / 2 + m) continue;
+      const s = across >= 0 ? 1 : -1;
+      bx += fz * s;
+      bz += -fx * s;
+    } else {
+      if (d > t.reach + m || (d > 0.5 && Math.abs(wrap(Math.atan2(dx, dz) - t.yaw)) > t.arc / 2 + 0.35)) continue;
+      // sideways out of the cone, towards its back: past its flank
+      const sx = Math.cos(t.yaw), sz = -Math.sin(t.yaw);
+      const s = sx * dx + sz * dz >= 0 ? 1 : -1;
+      bx += sx * s - Math.sin(t.yaw) * 0.6;
+      bz += sz * s - Math.cos(t.yaw) * 0.6;
+    }
+  }
+  if ((bx !== 0 || bz !== 0) && now >= hs.invulnUntil - 0.05) {
+    const l = Math.hypot(bx, bz);
+    let dx = bx / l, dz = bz / l;
+    if (!w.nav.canStand({ x: hero.pos.x + dx * 2.5, z: hero.pos.z + dz * 2.5 }, hero.radius)) {
+      // rock that way: turn the escape by 90° to whichever side is open
+      const ax = -dz, az = dx;
+      const open = w.nav.canStand({ x: hero.pos.x + ax * 2.5, z: hero.pos.z + az * 2.5 }, hero.radius) ? 1 : -1;
+      dx = (dx + ax * open * 1.5) / 1.8;
+      dz = (dz + az * open * 1.5) / 1.8;
+    }
+    if (ready('dash')) cmd.ability = 'dash';
+    else mem.dodge = { x: dx, z: dz, until: now + 0.3 };
+    steer(dx, dz);
+    return cmd;
+  }
   const threats = engaged.filter((e) => {
-    if (e.hitAt === null || e.hitAt - now > 0.5) return false;
+    if (e.boss || e.hitAt === null || e.hitAt - now > 0.5) return false;
     const dx = hero.pos.x - e.entity.pos.x, dz = hero.pos.z - e.entity.pos.z;
     const d = Math.hypot(dx, dz);
     if (d > e.def.attack.reach + hero.radius + 0.4) return false;

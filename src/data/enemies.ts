@@ -3,7 +3,9 @@
  * src/sim/enemyAi.ts reads them. Pure data, no three.js.
  */
 
-export type EnemyKind = 'crab' | 'thug';
+import { BOSS } from './boss';
+
+export type EnemyKind = 'crab' | 'thug' | 'boss';
 
 export interface EnemyDef {
   kind: EnemyKind;
@@ -39,6 +41,12 @@ export interface EnemyDef {
   interruptChance: number;
   /** ... and pushes the enemy this share of the hit's knockback. */
   knockbackTaken: number;
+  /** Stuns from hero hits last this share of their time (default 1; 0: immune, a wind-up goes on). */
+  stunTaken?: number;
+  /** Turn rate (rad/s; default ENEMY_AI.turnRate). */
+  turnRate?: number;
+  /** Heavy: bodies that touch it (the hero, other enemies) are pushed off it, it is not pushed. */
+  heavy?: boolean;
 }
 
 /** Wind-up 0.66 s with a red floor cone, hit, 0.2 s strike, 1.0 s rest: one attack every ~1.9 s. */
@@ -53,6 +61,16 @@ export const ENEMIES: Readonly<Record<EnemyKind, EnemyDef>> = {
     attack: { min: 22, max: 28, range: 1.5, reach: 2.1, arc: 2.0, windup: 0.66, active: 0.2, recovery: 1.0 },
     // the smugglers are bruisers: hard to stagger, they have to be dodged
     interruptChance: 0.15, knockbackTaken: 0.5,
+  },
+  // the Abgrundkrabbe (src/data/boss.ts has its moves; `attack` is its Scherenhieb, for generic readers)
+  boss: {
+    kind: 'boss', name: BOSS.name, maxHp: BOSS.maxHp, speed: BOSS.speed, radius: BOSS.radius, bodyRadius: BOSS.bodyRadius,
+    attack: {
+      min: BOSS.claw.min, max: BOSS.claw.max, range: BOSS.claw.range, reach: BOSS.claw.reach, arc: BOSS.claw.arc,
+      windup: BOSS.claw.windup, active: BOSS.claw.active, recovery: BOSS.claw.recovery,
+    },
+    // a boss is not interrupted, stunned or pushed: its telegraphs always fire
+    interruptChance: 0, knockbackTaken: 0, stunTaken: 0, turnRate: BOSS.turnRate, heavy: true,
   },
 };
 

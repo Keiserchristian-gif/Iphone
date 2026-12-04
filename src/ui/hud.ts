@@ -34,9 +34,9 @@ export interface HudOptions {
 }
 
 /** Height above the ground (m) where floating numbers start, by kind ... */
-const TEXT_ANCHOR_Y: Record<Entity['kind'], number> = { hero: 2.0, crab: 1.6, thug: 2.3 };
+const TEXT_ANCHOR_Y: Record<Entity['kind'], number> = { hero: 2.0, crab: 1.6, thug: 2.3, boss: 3.4 };
 /** ... and where an enemy's health bar sits. */
-const BAR_ANCHOR_Y: Record<Entity['kind'], number> = { hero: 2.2, crab: 1.45, thug: 2.15 };
+const BAR_ANCHOR_Y: Record<Entity['kind'], number> = { hero: 2.2, crab: 1.45, thug: 2.15, boss: 3.2 };
 /** Damage the hero takes: lower and beside her (px to the left), clear of the numbers over the enemies. */
 const HERO_TAKEN_Y = 1.2;
 const HERO_TAKEN_DX = -46;

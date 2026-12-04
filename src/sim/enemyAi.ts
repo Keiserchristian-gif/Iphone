@@ -8,12 +8,14 @@
 import { ENEMIES, ENEMY_AI, ENEMY_ATTACK_CLIP_IMPACT, ENEMY_CLIPS, ENEMY_CLIP_LENGTH, type EncounterGroup, type EnemyDef } from '../data/enemies';
 import { turnTowards, wrapPi, yawOf } from './angles';
 import { TIME_EPS, dealDamage } from './combat';
+import { bossAct, cancelBoss, createBoss, onBossDeath, onBossPull, resetBoss, resolveBossSwing, type BossState } from './bossAi';
 import type { Vec2 } from './navGrid';
 import { distance } from './targeting';
 import { TICK, type Entity } from './types';
 import type { World } from './world';
 
-export type EnemyAiState = 'idle' | 'chase' | 'attack' | 'dead';
+/** `dormant`: a boss's brood crab not called yet (hidden, not alive); `return`: a boss walking home after a leash. */
+export type EnemyAiState = 'idle' | 'chase' | 'attack' | 'dead' | 'dormant' | 'return';
 
 export interface EnemyGroup {
   id: string;
@@ -60,6 +62,10 @@ export interface Enemy {
   kb: Vec2;
   /** HP seen at the end of the previous update (damage detection). */
   lastHp: number;
+  /** The boss's own state (kind 'boss'). */
+  boss?: BossState;
+  /** For a brood crab: the boss that calls it. */
+  broodOf?: Enemy;
 }
 
 /** Lengths below this count as zero (m). */
@@ -171,27 +177,34 @@ export function spawnGroups(world: World, groups: EncounterGroup[], spawns: Vec2
     }
     const look = world.heroSpawn.pos;
     gd.members.forEach((m, i) => {
-      const def = ENEMIES[m.kind];
       const p = pos[i];
-      const yaw = yawOf(look.x - p.x, look.z - p.z);
-      const entity = world.addEntity(m.kind, p, { maxHp: def.maxHp, radius: def.radius, body: def.bodyRadius, yaw });
-      const e: Enemy = {
-        entity, def, group, index: world.enemies.length,
-        home: { x: p.x, z: p.z }, homeYaw: yaw,
-        state: 'idle', path: [], replanDue: 0, lastPlanAt: -Infinity, plannedTo: null, nextSwingAt: 0, lastHp: def.maxHp,
-        windupAt: null, hitAt: null, attackYaw: yaw, stunUntil: 0, kb: { x: 0, z: 0 },
-        progressFrom: { x: p.x, z: p.z }, progressSince: 0, stuckAttack: false,
-      };
-      world.enemies.push(e);
-      group.members.push(e);
+      const e = addEnemy(world, ENEMIES[m.kind], group, p, yawOf(look.x - p.x, look.z - p.z));
+      if (m.kind === 'boss') createBoss(world, e);
     });
     world.groups.push(group);
   }
 }
 
-/** Pulls a group (all live members chase); emits `aggro` once. No-op while the hero is dead. */
+/** A new idle, full-HP enemy of `def` at `p` facing `yaw`, appended to World.enemies and the group. */
+export function addEnemy(world: World, def: EnemyDef, group: EnemyGroup, p: Vec2, yaw: number): Enemy {
+  const entity = world.addEntity(def.kind, p, { maxHp: def.maxHp, radius: def.radius, body: def.bodyRadius, yaw });
+  const e: Enemy = {
+    entity, def, group, index: world.enemies.length,
+    home: { x: p.x, z: p.z }, homeYaw: yaw,
+    state: 'idle', path: [], replanDue: 0, lastPlanAt: -Infinity, plannedTo: null, nextSwingAt: 0, lastHp: def.maxHp,
+    windupAt: null, hitAt: null, attackYaw: yaw, stunUntil: 0, kb: { x: 0, z: 0 },
+    progressFrom: { x: p.x, z: p.z }, progressSince: 0, stuckAttack: false,
+  };
+  world.enemies.push(e);
+  group.members.push(e);
+  return e;
+}
+
+/** Pulls a group (all live members chase); emits `aggro` once. No-op while the hero is dead and while its
+ *  boss walks home from a leash. */
 export function pullGroup(world: World, group: EnemyGroup): void {
   if (group.aggroed || !world.hero.alive) return;
+  if (group.members.some((m) => m.boss && m.state === 'return')) return;
   const live = group.members.filter((m) => m.entity.alive);
   if (!live.length) return;
   group.aggroed = true;
@@ -201,20 +214,27 @@ export function pullGroup(world: World, group: EnemyGroup): void {
     m.path = [];
     m.plannedTo = null;
     m.replanDue = world.time;
+    if (m.boss) onBossPull(world, m);
   }
 }
 
-function startChase(world: World, e: Enemy): void {
+export function startChase(world: World, e: Enemy): void {
   e.state = 'chase';
   e.stuckAttack = false;
   e.progressFrom = { x: e.entity.pos.x, z: e.entity.pos.z };
   e.progressSince = world.time;
 }
 
-/** Every enemy back to its spawn: full HP, alive, idle, timers cleared; groups not aggroed. */
-export function resetEnemies(world: World): void {
+/** Every enemy back to its spawn: full HP, alive, idle, timers cleared; groups not aggroed. Brood crabs go
+ *  dormant again. With `keepDefeatedBosses` (a respawn) a boss that was killed stays dead. */
+export function resetEnemies(world: World, keepDefeatedBosses = false): void {
   for (const e of world.enemies) {
     const en = e.entity;
+    if (e.broodOf) {
+      makeDormant(world, e);
+      continue;
+    }
+    if (e.boss?.defeated && keepDefeatedBosses) continue;
     en.pos = { ...e.home };
     en.prevPos = { ...e.home };
     en.yaw = en.prevYaw = e.homeYaw;
@@ -235,13 +255,35 @@ export function resetEnemies(world: World): void {
     e.stunUntil = 0;
     e.kb = { x: 0, z: 0 };
     e.lastHp = en.maxHp;
+    if (e.boss) resetBoss(e);
   }
   for (const g of world.groups) g.aggroed = g.pullRequested = false;
 }
 
+/** A brood crab hidden and inactive at its boss's spawn until it is called (full HP waiting). */
+export function makeDormant(world: World, e: Enemy): void {
+  const en = e.entity;
+  en.alive = false;
+  en.hp = en.maxHp;
+  en.pos = { ...e.home };
+  en.prevPos = { ...e.home };
+  en.anim = { clip: ENEMY_CLIPS.idle, startedAt: world.time };
+  e.state = 'dormant';
+  e.path = [];
+  e.plannedTo = null;
+  e.windupAt = e.hitAt = null;
+  e.stunUntil = 0;
+  e.kb = { x: 0, z: 0 };
+  e.stuckAttack = false;
+  e.lastHp = en.maxHp;
+}
+
 /** Drops swings in progress (hero death). */
 export function cancelEnemySwings(world: World): void {
-  for (const e of world.enemies) e.windupAt = e.hitAt = null;
+  for (const e of world.enemies) {
+    e.windupAt = e.hitAt = null;
+    if (e.boss) cancelBoss(e);
+  }
 }
 
 function playing(world: World, en: Entity, clip: string): boolean {
@@ -266,9 +308,12 @@ export function knockEnemy(world: World, e: Enemy, from: Vec2, distance: number)
   e.kb = { x: e.kb.x + (dx / d) * v, z: e.kb.z + (dz / d) * v };
 }
 
-/** Stuns `e` for `seconds` (the longer stun wins); a wind-up in progress is lost. */
+/** Stuns `e` for `seconds` times its def's stunTaken (the longer stun wins); a wind-up in progress is lost.
+ *  An enemy immune to stuns (stunTaken 0, the boss) is not affected at all. */
 export function stunEnemy(world: World, e: Enemy, seconds: number): void {
-  e.stunUntil = Math.max(e.stunUntil, world.time + seconds);
+  const s = seconds * (e.def.stunTaken ?? 1);
+  if (s <= 0) return;
+  e.stunUntil = Math.max(e.stunUntil, world.time + s);
   if (e.hitAt !== null) {
     cancelWindup(world, e, 0);
     world.events.push({ type: 'interrupt', entity: e.entity.id });
@@ -283,10 +328,12 @@ export function interruptEnemy(world: World, e: Enemy): void {
   world.events.push({ type: 'interrupt', entity: e.entity.id });
 }
 
-/** Deaths and damage taken since the last update: death clip, hit clip, group pull. */
+/** Deaths and damage taken since the last update: death clip, hit clip (not for a boss: it does not flinch),
+ *  group pull. */
 function react(world: World): void {
   for (const e of world.enemies) {
     const en = e.entity;
+    if (e.state === 'dormant') continue;
     const damaged = en.hp < e.lastHp;
     e.lastHp = en.hp;
     if (!en.alive) {
@@ -295,8 +342,9 @@ function react(world: World): void {
         e.path = [];
         e.hitAt = null;
         en.anim = { clip: ENEMY_CLIPS.death, startedAt: world.time };
+        if (e.boss) onBossDeath(world, e);
       }
-    } else if (damaged && e.hitAt === null && !playing(world, en, ENEMY_CLIPS.hit)) {
+    } else if (damaged && !e.boss && e.hitAt === null && !playing(world, en, ENEMY_CLIPS.hit)) {
       en.anim = { clip: ENEMY_CLIPS.hit, startedAt: world.time };
     }
     if (damaged) pullGroup(world, e.group);
@@ -344,15 +392,20 @@ function replan(world: World): void {
   }
 }
 
-/** One tick of chase movement: along the path (or straight at the hero), stopping inside attack range. */
-function chaseStep(world: World, e: Enemy, d: number): void {
+/** Turn rate of `e` (rad/s). */
+export const turnRateOf = (e: Enemy): number => e.def.turnRate ?? ENEMY_AI.turnRate;
+
+/** One tick of chase movement: along the path (or straight at the hero), stopping inside attack range.
+ *  `speedFactor` scales the def's speed (the boss's phase 2) and its turn rate. */
+export function chaseStep(world: World, e: Enemy, d: number, speedFactor = 1): void {
   const en = e.entity;
   const h = world.hero.pos;
+  const turn = turnRateOf(e) * speedFactor * TICK;
   // close to the hero but turned away: shuffle until turned (back-stab window)
   const off = Math.abs(wrapPi(yawOf(h.x - en.pos.x, h.z - en.pos.z) - en.yaw));
   const creep = d <= ENEMY_AI.creepRadius && off > ENEMY_AI.creepAngle ? ENEMY_AI.creepFactor : 1;
-  if (creep < 1) en.yaw = turnTowards(en.yaw, yawOf(h.x - en.pos.x, h.z - en.pos.z), ENEMY_AI.turnRate * TICK);
-  let budget = Math.min(e.def.speed * creep * TICK, Math.max(0, d - (e.def.attack.range - ENEMY_AI.approachSlack)));
+  if (creep < 1) en.yaw = turnTowards(en.yaw, yawOf(h.x - en.pos.x, h.z - en.pos.z), turn);
+  let budget = Math.min(e.def.speed * speedFactor * creep * TICK, Math.max(0, d - (e.def.attack.range - ENEMY_AI.approachSlack)));
   let pos = en.pos;
   while (budget > LEN_EPS) {
     const wp = e.path.length ? e.path[0] : h;
@@ -370,7 +423,7 @@ function chaseStep(world: World, e: Enemy, d: number): void {
     }
   }
   const mx = pos.x - en.pos.x, mz = pos.z - en.pos.z;
-  if (creep === 1 && Math.hypot(mx, mz) > LEN_EPS) en.yaw = turnTowards(en.yaw, yawOf(mx, mz), ENEMY_AI.turnRate * TICK);
+  if (creep === 1 && Math.hypot(mx, mz) > LEN_EPS) en.yaw = turnTowards(en.yaw, yawOf(mx, mz), turn);
   en.pos = pos;
 }
 
@@ -404,6 +457,10 @@ function act(world: World): void {
   const hero = world.hero;
   const now = world.time;
   for (const e of world.enemies) {
+    if (e.boss) {
+      bossAct(world, e);
+      continue;
+    }
     if (e.state !== 'chase' && e.state !== 'attack') continue;
     if (now < e.stunUntil - TIME_EPS) continue;
     const en = e.entity;
@@ -420,7 +477,7 @@ function act(world: World): void {
     }
     if (e.state !== 'attack' || e.hitAt !== null) continue;
     const want = yawOf(hero.pos.x - en.pos.x, hero.pos.z - en.pos.z);
-    en.yaw = turnTowards(en.yaw, want, ENEMY_AI.turnRate * TICK);
+    en.yaw = turnTowards(en.yaw, want, turnRateOf(e) * TICK);
     if (now >= e.nextSwingAt - TIME_EPS && Math.abs(wrapPi(want - en.yaw)) <= ENEMY_AI.windupFacing) {
       const a = e.def.attack;
       e.windupAt = now;
@@ -449,6 +506,10 @@ function resolveSwings(world: World): void {
   const hero = world.hero;
   for (const e of world.enemies) {
     if (e.hitAt === null || world.time < e.hitAt - TIME_EPS) continue;
+    if (e.boss) {
+      resolveBossSwing(world, e);
+      continue;
+    }
     e.hitAt = null;
     e.windupAt = null;
     const en = e.entity;
@@ -471,12 +532,15 @@ function separate(world: World): void {
       const a = list[i].entity;
       if (!a.alive) continue;
       const ra = list[i].def.bodyRadius;
+      const heavyA = !!list[i].def.heavy;
       if (hero.alive) {
         const dx = a.pos.x - hero.pos.x, dz = a.pos.z - hero.pos.z;
         const d = Math.hypot(dx, dz), need = ra + hero.radius;
         if (d < need) {
           const ux = d > LEN_EPS ? dx / d : -Math.sin(a.yaw), uz = d > LEN_EPS ? dz / d : -Math.cos(a.yaw);
-          push(world, a, ux * (need - d), uz * (need - d));
+          // a heavy enemy (the boss) shoves the hero aside instead of giving way
+          if (heavyA) push(world, hero, -ux * (need - d), -uz * (need - d));
+          else push(world, a, ux * (need - d), uz * (need - d));
         }
       }
       for (let k = i + 1; k < list.length; k++) {
@@ -490,9 +554,11 @@ function separate(world: World): void {
         // coincident: split along a direction fixed by the pair's indices (deterministic)
         const ang = (i + 2 * k) * GOLDEN_ANGLE;
         const ux = d > LEN_EPS ? dx / d : Math.sin(ang), uz = d > LEN_EPS ? dz / d : Math.cos(ang);
-        const half = (need - d) / 2;
-        push(world, a, -ux * half, -uz * half);
-        push(world, b, ux * half, uz * half);
+        // a heavy one stays put and the other takes the whole push; two heavy ones share it
+        const heavyB = !!list[k].def.heavy;
+        const shareA = heavyA === heavyB ? 0.5 : heavyA ? 0 : 1;
+        push(world, a, -ux * (need - d) * shareA, -uz * (need - d) * shareA);
+        push(world, b, ux * (need - d) * (1 - shareA), uz * (need - d) * (1 - shareA));
       }
     }
   }

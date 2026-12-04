@@ -35,6 +35,7 @@ export function newHeroState(): HeroState {
     bufferedUntil: 0,
     lastCombatAt: -Infinity,
     regenPool: 0,
+    push: { x: 0, z: 0 },
   };
 }
 
@@ -259,6 +260,34 @@ export function updateHeroEffects(world: World): void {
     hs.auraAt += d.auraInterval;
     for (const e of enemiesNear(world, h.pos, d.auraRadius)) hitEnemy(world, e, rollBasic(world) * d.auraFactor, { kind: 'aura' });
   }
+}
+
+/** Rate (1/s) at which the hero's knockback slide decays: a push of d m starts at d * rate m/s. */
+export const HERO_PUSH_DECAY = 10;
+
+/** Pushes the hero `distance` m along `dir` (any length; zero: away from nothing, no push). */
+export function pushHero(world: World, dir: Vec2, distance: number): void {
+  const l = Math.hypot(dir.x, dir.z);
+  if (l < 1e-9) return;
+  const hs = world.heroState;
+  const v = distance * HERO_PUSH_DECAY;
+  hs.push = { x: hs.push.x + (dir.x / l) * v, z: hs.push.z + (dir.z / l) * v };
+}
+
+/** The hero's knockback slide for one tick (clamped by the nav grid). */
+export function slideHero(world: World): void {
+  const hs = world.heroState;
+  const v = hs.push;
+  if (v.x === 0 && v.z === 0) return;
+  const h = world.hero;
+  if (!h.alive || Math.hypot(v.x, v.z) < 0.05) {
+    hs.push = { x: 0, z: 0 };
+    return;
+  }
+  const k = Math.exp(-HERO_PUSH_DECAY * TICK);
+  const f = (1 - k) / HERO_PUSH_DECAY;
+  h.pos = world.nav.clampMove(h.pos, { x: h.pos.x + v.x * f, z: h.pos.z + v.z * f }, h.radius);
+  hs.push = { x: v.x * k, z: v.z * k };
 }
 
 /** Out of combat for HERO.regenAfter s, the hero regains HERO.regenPerSec of her max HP per second
