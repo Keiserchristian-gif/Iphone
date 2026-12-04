@@ -1,0 +1,160 @@
+/* Combat HUD. Everything lets touches through (pointer-events: none) except the "Erneut spielen" button. */
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  font-family: 'Inter', system-ui, sans-serif;
+  color: var(--ice, #9fd3ff);
+  --hud-left: calc(var(--safe-left, env(safe-area-inset-left, 0px)) + 12px);
+  --hud-top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 8px);
+}
+.hud [hidden] { display: none !important; }
+.hud .hud-name {
+  font: 600 12px/1 'Cinzel', serif;
+  letter-spacing: 0.06em;
+  color: #e6f1ff;
+  text-shadow: 0 1px 3px #000, 0 0 6px rgba(10, 15, 28, 0.9);
+}
+
+/* Frames */
+.hud-hero,
+.hud-target {
+  position: absolute;
+  top: var(--hud-top);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 7px 6px;
+  border: 1px solid rgba(63, 214, 193, 0.45);
+  border-radius: 6px;
+  background: rgba(10, 15, 28, 0.62);
+}
+.hud-hero { left: var(--hud-left); width: 168px; }
+.hud-target { left: 50%; width: 190px; margin-left: -95px; align-items: stretch; text-align: center; }
+
+.hud-bar { display: block; }
+.hud-track {
+  position: relative;
+  height: 12px;
+  border-radius: 3px;
+  background: #151b2b;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+.hud-rage .hud-track { height: 9px; }
+.hud-target .hud-track { height: 10px; }
+.hud-fill { height: 100%; width: 100%; background: #b33a3a; }
+.hud-rage .hud-fill { background: #c8462e; }
+.hud-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 9px/1 'Inter', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 0 2px #000, 0 1px 1px #000;
+}
+.hud-rage .hud-num { font-size: 8px; }
+
+/* Cooldown sweep inside Task 7's ability slots */
+.hud-cd {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  --left: 0%;
+  background: conic-gradient(rgba(5, 8, 16, 0.72) var(--left), transparent 0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hud-cd-text {
+  font: 600 20px/1 'Inter', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+}
+#controls .slot[data-gcd] { filter: grayscale(1) brightness(0.8); }
+#controls .slot[data-norage] { opacity: 0.45; }
+
+/* Floating combat text */
+.hud-floats { position: absolute; inset: 0; }
+.hud-float {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  font: 600 17px/1 'Inter', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.6);
+}
+.hud-float.dealt { color: #fff; }
+.hud-float.taken { color: #ff5a4d; }
+.hud-float.heal { color: #6fd36b; }
+
+/* Hints: centred, above the buttons */
+.hud-hints {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 96px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.hud-hint {
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: rgba(10, 15, 28, 0.72);
+  border: 1px solid rgba(240, 162, 74, 0.55);
+  color: #f0a24a;
+  font: 500 13px/1.1 'Inter', system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+/* Death overlay and cleared banner */
+.hud-death,
+.hud-cleared {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.hud-death { background: rgba(4, 6, 12, 0.72); }
+.hud-banner {
+  font: 600 28px/1.1 'Cinzel', serif;
+  letter-spacing: 0.08em;
+  color: #e6f1ff;
+  text-shadow: 0 2px 8px #000;
+}
+.hud-death .hud-count {
+  font: 600 40px/1 'Inter', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #3fd6c1;
+}
+.hud-cleared { background: rgba(10, 15, 28, 0.35); }
+.hud-cleared .hud-banner { color: #f0a24a; }
+.hud-again {
+  pointer-events: auto;
+  touch-action: manipulation;
+  padding: 10px 26px;
+  border-radius: 8px;
+  border: 1.5px solid #3fd6c1;
+  background: rgba(10, 15, 28, 0.85);
+  color: #3fd6c1;
+  font: 600 16px/1 'Cinzel', serif;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+.hud-again:active { background: rgba(63, 214, 193, 0.25); }
+/* While cooling down the number is the point; the icon and name step back. */
+#controls .slot[data-cooldown] .icon,
+#controls .slot[data-cooldown] .name { opacity: 0.3; }

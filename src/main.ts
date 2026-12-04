@@ -213,6 +213,9 @@ async function start(loading: LoadingScreen): Promise<void> {
 if (new URLSearchParams(location.search).get('controls') === 'test') {
   // Input test page: the controls only, no renderer.
   void import('./input/testPage').then((m) => m.mountControlsTestPage(document.body));
+} else if (new URLSearchParams(location.search).get('hud') === 'test') {
+  // HUD test page: controls plus HUD over a scripted fake world, no renderer.
+  void import('./ui/testPage').then((m) => m.mountHudTestPage(document.body));
 } else {
   const loading = mountLoading(document.body);
   start(loading).catch((err: unknown) => {
