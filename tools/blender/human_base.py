@@ -9,7 +9,8 @@ pose (arms about 40 degrees down, forearms angled forward).
 
 MPFB (GPL) is only a tool here: it is loaded from assets-src/mpfb (see tools/fetch_cc0.py) and
 never committed; the generated mesh is CC0 (MakeHuman). A body type is one entry in VARIANTS
-(MakeHuman macro sliders): "guardian" for the hero, "thug" for the brutish smuggler.
+(MakeHuman macro sliders): "guardian" for the hero, "thug" for the brutish smuggler,
+"demon_hunter" for the second hero.
 """
 from __future__ import annotations
 
@@ -33,6 +34,9 @@ VARIANTS: dict[str, dict] = {
     # smuggler thug: heavy, brutish, a little older and shorter than the hero
     "thug": {"gender": 1.0, "age": 0.62, "muscle": 0.95, "weight": 0.85, "height": 0.52,
              "proportions": 0.35, "cupsize": 0.5, "firmness": 0.5, "race": _RACE},
+    # demon hunter heroine: tall, lean and athletic
+    "demon_hunter": {"gender": 0.0, "age": 0.45, "muscle": 0.7, "weight": 0.38, "height": 0.75,
+                     "proportions": 0.75, "cupsize": 0.45, "firmness": 0.7, "race": _RACE},
 }
 
 
