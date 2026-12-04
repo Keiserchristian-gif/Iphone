@@ -20,7 +20,7 @@ export interface HudWorld {
   time: number;
   hero: Pick<Entity, 'id' | 'hp' | 'maxHp' | 'alive'>;
   entities: ReadonlyMap<EntityId, Pick<Entity, 'id' | 'kind' | 'pos' | 'hp' | 'maxHp' | 'alive'>>;
-  heroState: Pick<HeroState, 'rage' | 'gcdUntil' | 'cooldowns' | 'target'>;
+  heroState: Pick<HeroState, 'rage' | 'gcdUntil' | 'cooldowns' | 'target' | 'potions'>;
 }
 
 export interface Hud {
@@ -34,8 +34,12 @@ export interface HudOptions {
   restart?: () => void;
 }
 
-/** Height above the ground (m) where floating numbers start. */
+/** Height above the ground (m) where floating numbers start ... */
 const TEXT_ANCHOR_Y = 2.0;
+/** ... except damage the hero takes: lower and beside him (px to the left), clear of the numbers over the
+ *  enemies he fights, which stand in front of him and so higher on screen. */
+const HERO_TAKEN_Y = 1.2;
+const HERO_TAKEN_DX = -46;
 const HINT_SECONDS = 1.2;
 const MAX_HINTS = 3;
 const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
@@ -127,6 +131,8 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
   const view = new FloatingTextView(floats);
   const pool = new FloatingTextPool();
   let slots = new Map<AbilityId, SlotView>();
+  /** Potions left, a small badge on the potion slot. */
+  let potionBadge: HTMLElement | null = null;
   let deathAt: number | null = null;
 
   /** Task 7 owns the slot buttons; this adds a sweep and a number inside each. Looked up again until all are there. */
@@ -142,6 +148,10 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
       sweep.append(text);
       slot.append(sweep);
       slots.set(id, { slot, sweep, text });
+      if (id === 'potion') {
+        potionBadge = el('span', 'hud-badge');
+        slot.append(potionBadge);
+      }
     }
   }
 
@@ -163,7 +173,7 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
     hintUntil[i] = now + HINT_SECONDS;
   }
 
-  function onEvent(world: HudWorld, ev: SimEvent): void {
+  function onEvent(world: HudWorld, ev: SimEvent, project: Project): void {
     const now = world.time;
     switch (ev.type) {
       case 'damage': {
@@ -172,12 +182,13 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
         if (!victim || !pos) return;
         const hurtHero = ev.target === world.hero.id;
         const text = `${Math.round(ev.amount)}${ev.blocked ? ' Geblockt' : ''}`;
-        pool.spawn(text, hurtHero ? 'taken' : 'dealt', anchor(pos), now, ev.target);
+        if (hurtHero) pool.spawn(text, 'taken', anchor(pos, HERO_TAKEN_Y), now, ev.target, project, HERO_TAKEN_DX);
+        else pool.spawn(text, 'dealt', anchor(pos), now, ev.target, project);
         return;
       }
       case 'heal': {
         const pos = world.entities.get(ev.target)?.pos;
-        if (pos) pool.spawn(String(Math.round(ev.amount)), 'heal', anchor(pos), now, ev.target);
+        if (pos) pool.spawn(String(Math.round(ev.amount)), 'heal', anchor(pos), now, ev.target, project);
         return;
       }
       case 'hint':
@@ -194,13 +205,13 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
         return;
     }
   }
-  const anchor = (pos: Vec2) => ({ x: pos.x, y: TEXT_ANCHOR_Y, z: pos.z });
+  const anchor = (pos: Vec2, y = TEXT_ANCHOR_Y) => ({ x: pos.x, y, z: pos.z });
 
   return {
     update(world, events, project) {
       findSlots();
       const now = world.time;
-      for (const ev of events) onEvent(world, ev);
+      for (const ev of events) onEvent(world, ev, project);
 
       // Hero.
       const h = world.hero;
@@ -235,6 +246,12 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
         if (showNum) setText(v.text, String(Math.ceil(rem - 1e-6)));
       }
 
+      if (potionBadge) {
+        const n = world.heroState.potions;
+        setText(potionBadge, String(n));
+        setFlag(potionBadge, 'empty', n <= 0);
+      }
+
       // Hints.
       for (let i = 0; i < hintEls.length; i++) {
         if (!hintEls[i].hidden && hintUntil[i] <= now) hintEls[i].hidden = true;
@@ -253,6 +270,8 @@ export function mountHud(root: HTMLElement, o: HudOptions = {}): Hud {
     dispose() {
       view.dispose();
       for (const v of slots.values()) v.sweep.remove();
+      potionBadge?.remove();
+      potionBadge = null;
       for (const v of slots.values()) for (const k of ['cooldown', 'gcd', 'norage']) delete v.slot.dataset[k];
       slots = new Map();
       hud.remove();

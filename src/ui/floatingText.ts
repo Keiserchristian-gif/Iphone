@@ -19,6 +19,11 @@ export const FLOAT_RISE = 40;
 export const STACK_WINDOW = 0.3;
 /** Vertical room (px) one number takes; the text is 17 px high. */
 export const FLOAT_LINE = 20;
+/** Rough width (px) of one character of a number's text (17 px Inter, bold). */
+const CHAR_WIDTH = 10;
+
+/** Rough on-screen width (px) of a number's text. */
+export const floatWidth = (text: string): number => text.length * CHAR_WIDTH + 6;
 
 export interface FloatItem {
   text: string;
@@ -28,8 +33,10 @@ export interface FloatItem {
   born: number;
   /** Entity (or any id) the number belongs to; numbers sharing it stack. */
   key: number;
-  /** Extra height (px) above the anchor so numbers of one entity born close together do not overlap. */
+  /** Extra height (px) above the anchor so numbers born close together do not overlap. */
   dy: number;
+  /** Sideways shift (px) from the anchor (the hero's own numbers sit beside him). */
+  dx: number;
 }
 
 /** How far (px) a number born `age` seconds ago has risen. */
@@ -42,16 +49,35 @@ export function floatingOffset(age: number): number {
 export class FloatingTextPool {
   readonly items: FloatItem[] = [];
 
-  /** A lone number sits on its anchor; one that follows another of the same `key` within STACK_WINDOW starts
-   *  FLOAT_LINE px above the highest of those, so they never overlap (they all rise by the same curve). */
-  spawn(text: string, kind: FloatKind, at: Vec3, now: number, key = 0): void {
+  /** A lone number sits on its anchor (shifted `dx` px sideways); one that follows another of the same `key`
+   *  within STACK_WINDOW starts FLOAT_LINE px above the highest of those, so they never overlap (they all
+   *  rise by the same curve). With `project`, numbers of other entities born within STACK_WINDOW are
+   *  avoided on screen too: while the new one would overlap one of them, it moves a line above it. */
+  spawn(text: string, kind: FloatKind, at: Vec3, now: number, key = 0, project?: Project, dx = 0): void {
     if (this.items.length >= FLOAT_MAX) this.items.shift();
     let dy = 0;
     for (const o of this.items) {
       if (o.key !== key || now - o.born > STACK_WINDOW) continue;
       dy = Math.max(dy, o.dy + floatingOffset(now - o.born) + FLOAT_LINE);
     }
-    this.items.push({ text, kind, at: { x: at.x, y: at.y, z: at.z }, born: now, key, dy });
+    const p = project?.(at);
+    if (p) {
+      const px = p.x + dx, py = p.y, w = floatWidth(text);
+      const others: Array<{ x: number; y: number; w: number }> = [];
+      for (const o of this.items) {
+        if (o.key === key || now - o.born > STACK_WINDOW) continue;
+        const q = project!(o.at);
+        if (q) others.push({ x: q.x + o.dx, y: q.y - o.dy - floatingOffset(now - o.born), w: floatWidth(o.text) });
+      }
+      // y is the bottom of a number (it is drawn above its point); each pass can only move it up
+      for (let pass = 0; pass <= others.length; pass++) {
+        const y = py - dy;
+        const hit = others.find((o) => Math.abs(o.x - px) < (o.w + w) / 2 && Math.abs(o.y - y) < FLOAT_LINE);
+        if (!hit) break;
+        dy = py - (hit.y - FLOAT_LINE);
+      }
+    }
+    this.items.push({ text, kind, at: { x: at.x, y: at.y, z: at.z }, born: now, key, dy, dx });
   }
 
   expire(now: number): void {
@@ -96,7 +122,7 @@ export class FloatingTextView {
         el.dataset.born = String(it.born);
       }
       const age = now - it.born;
-      el.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - it.dy - floatingOffset(age)).toFixed(1)}px) translate(-50%, -100%)`;
+      el.style.transform = `translate(${(p.x + it.dx).toFixed(1)}px, ${(p.y - it.dy - floatingOffset(age)).toFixed(1)}px) translate(-50%, -100%)`;
       el.style.opacity = String(Math.min(1, (FLOAT_LIFE - age) / 0.3));
     }
   }

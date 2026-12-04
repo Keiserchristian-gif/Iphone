@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HudWorld } from '../../src/ui/hud';
 import type { World } from '../../src/sim/world';
-import { FLOAT_LIFE, FLOAT_LINE, FLOAT_MAX, FloatingTextPool, floatingOffset } from '../../src/ui/floatingText';
+import { FLOAT_LIFE, FLOAT_LINE, FLOAT_MAX, FloatingTextPool, floatWidth, floatingOffset, type Project } from '../../src/ui/floatingText';
 
 const at = { x: 1, y: 2, z: 3 };
 
@@ -73,6 +73,42 @@ describe('stacking', () => {
     pool.spawn('b', 'dealt', at, 0, 2);
     pool.spawn('c', 'dealt', at, 1, 1);
     expect(pool.items.map((i) => i.dy)).toEqual([0, 0, 0]);
+  });
+});
+
+describe('screen-space nudge between entities', () => {
+  // a flat projection: 40 px per metre, y up the screen
+  const project: Project = (p) => ({ x: 400 + p.x * 40, y: 300 - p.y * 40 });
+  /** Screen box of an item `age` s after `now0`. */
+  const box = (it: { text: string; at: { x: number; y: number; z: number }; dx: number; dy: number; born: number }, t: number) => {
+    const q = project(it.at)!;
+    const cx = q.x + it.dx, bottom = q.y - it.dy - floatingOffset(t - it.born);
+    const w = floatWidth(it.text);
+    return { l: cx - w / 2, r: cx + w / 2, t: bottom - FLOAT_LINE, b: bottom };
+  };
+  const apart = (a: ReturnType<typeof box>, b: ReturnType<typeof box>) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
+
+  it('numbers of neighbouring entities born within 0.3 s do not overlap, now or while they rise', () => {
+    const pool = new FloatingTextPool();
+    pool.spawn('18', 'dealt', { x: 0, y: 2, z: 0 }, 0, 1, project);
+    pool.spawn('4 Geblockt', 'taken', { x: 0.3, y: 1.9, z: 0 }, 0.1, 2, project);
+    pool.spawn('21', 'dealt', { x: -0.2, y: 2, z: 0 }, 0.2, 3, project);
+    pool.spawn('16', 'dealt', { x: 0.1, y: 2.1, z: 0 }, 0.25, 1, project); // same entity as the first: stacked
+    for (const t of [0.25, 0.4, 0.6, 0.8, 0.95]) {
+      const live = pool.items.filter((i) => t - i.born < FLOAT_LIFE);
+      for (let i = 0; i < live.length; i++)
+        for (let k = i + 1; k < live.length; k++) expect(apart(box(live[i], t), box(live[k], t)), `${live[i].text} / ${live[k].text} at ${t}`).toBe(true);
+    }
+  });
+
+  it('numbers far apart on screen, or born more than 0.3 s apart, are not nudged; dx shifts a number sideways', () => {
+    const pool = new FloatingTextPool();
+    pool.spawn('5', 'dealt', { x: 0, y: 2, z: 0 }, 0, 1, project);
+    pool.spawn('6', 'dealt', { x: 5, y: 2, z: 0 }, 0, 2, project);
+    pool.spawn('7', 'dealt', { x: 0, y: 2, z: 0 }, 0.5, 3, project);
+    pool.spawn('8', 'taken', { x: 0, y: 1.2, z: 0 }, 2, 4, project, -46);
+    expect(pool.items.map((i) => i.dy)).toEqual([0, 0, 0, 0]);
+    expect(pool.items[3].dx).toBe(-46);
   });
 });
 
