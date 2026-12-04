@@ -20,6 +20,17 @@ describe('hero movement', () => {
     expect(w.hero.pos.x).toBeCloseTo(-2 - 4.5, 1);
     expect(Math.abs(w.hero.pos.z - 6)).toBeLessThan(0.05);
   });
+  it('a non-finite cameraYaw counts as 0 (moving, rolling and ability presses keep the hero finite)', () => {
+    for (const bad of [NaN, Infinity, -Infinity]) {
+      const w = mk();
+      for (let i = 0; i < 30; i++) w.step(cmd(0, 1, bad));
+      expect(w.hero.pos.z).toBeCloseTo(6 - 4.5, 1);
+      expect(Math.abs(w.hero.pos.x + 6)).toBeLessThan(0.05);
+      w.step({ ...cmd(0, 1, bad), ability: 'roll' });
+      for (let i = 0; i < 20; i++) w.step(cmd(0, 1, bad));
+      expect(Number.isFinite(w.hero.pos.x) && Number.isFinite(w.hero.pos.z) && Number.isFinite(w.hero.yaw)).toBe(true);
+    }
+  });
   it('half stick moves 2.25 m', () => {
     const w = mk();
     for (let i = 0; i < 30; i++) w.step(cmd(0, 0.5));

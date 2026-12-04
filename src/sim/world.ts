@@ -86,6 +86,8 @@ export class World {
   }
 
   step(cmd: Command): void {
+    // the last unguarded number of a command: a non-finite camera yaw would turn the hero's position into NaN
+    if (!Number.isFinite(cmd.cameraYaw)) cmd = { ...cmd, cameraYaw: 0 };
     this.events = [];
     for (const e of this.entities.values()) {
       e.prevPos = { x: e.pos.x, z: e.pos.z };
