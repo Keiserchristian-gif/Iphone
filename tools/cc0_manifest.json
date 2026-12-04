@@ -1,0 +1,24 @@
+{
+  "polyhaven_models": [
+    "boulder_01",
+    "coast_rocks_01",
+    "coast_rocks_02",
+    "coast_land_rocks_03",
+    "rock_moss_set_01",
+    "namaqualand_boulder_02"
+  ],
+  "polyhaven_hdris": ["castle_zavelstein_cellar"],
+  "ambientcg": [
+    {"id": "Rock020", "use": "wet rock"},
+    {"id": "Ground054", "use": "sand"},
+    {"id": "Wood036", "use": "old wood"},
+    {"id": "Rust009", "use": "rusty metal"},
+    {"id": "Leather037", "use": "leather"},
+    {"id": "Fabric030", "use": "coarse fabric"}
+  ],
+  "mpfb": {
+    "extension_id": "mpfb",
+    "index_url": "https://extensions.blender.org/api/v1/extensions/",
+    "page": "https://extensions.blender.org/add-ons/mpfb/"
+  }
+}
