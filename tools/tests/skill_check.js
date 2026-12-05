@@ -9,7 +9,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEHL ') + m); if
 const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   await new Promise(r => srv.listen(0, r)); const port = srv.address().port; const b = await chromium.launch(); const errs = [];
-  const p = await b.newPage({ viewport: { width: 700, height: 420 }, deviceScaleFactor: 2, hasTouch: true }); p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true }); p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.goto('http://127.0.0.1:' + port + '/'); await p.waitForFunction(() => !document.getElementById('start').disabled); await p.click('#start'); await p.waitForTimeout(300);
   for (const cls of ['ritter', 'jaeger', 'magier', 'schurke', 'daemon']) {
     const res = await p.evaluate(async cls => {
