@@ -309,6 +309,15 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .hcard .rt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .hcard .rt small { color: #b9b09c; font-size: 12.5px; line-height: 1.5; }
 
+/* ---------- nur Hochformat: quer gehaltenes Telefon bekommt einen Hinweis, das Spiel pausiert ---------- */
+#turn { display: none; }
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+  #turn { display: flex; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(circle at 50% 40%, #1d1a12, #0a0b10 70%); color: var(--text); text-align: center; padding: 20px; }
+  #turn svg { width: 56px; height: 56px; color: #f0c66a; animation: turnr 2.4s ease-in-out infinite; }
+  #turn b { font-family: var(--display); font-size: 22px; color: #f3d491; }
+  #turn small { color: #b9b09c; font-size: 14px; }
+}
+@keyframes turnr { 0%, 25% { transform: rotate(-90deg); } 55%, 100% { transform: rotate(0deg); } }
 /* ---------- Weltkarte ---------- */
 #levels { position: absolute; inset: 0; z-index: 5; background: #0a0b10; overflow: hidden; }
 /* die Karte wird immer ganz gezeigt: wmCenter() rechnet sie so groß, dass alle Orte zwischen Kopfzeile und Infokarte passen; dahinter füllt eine verschwommene Kopie den Rest des Bildschirms */
@@ -510,6 +519,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
   <div id="inv" hidden><div id="invin"></div></div>
 
+  <div id="turn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><b>Bitte hochkant halten</b><small>Runenmark wird nur im Hochformat gespielt.</small></div>
   <div id="levels" hidden><div id="wmScroll"><div id="wmBg"></div><div id="wmMap"><img id="wmImg" alt=""><svg id="wmSvg" viewBox="0 0 1000 1482" preserveAspectRatio="none"></svg><div id="wmNodes"></div></div></div><div id="wmTop"></div><div id="wmCard"></div></div>
   <div class="sheet" id="clsSel" hidden><div class="sheetin"><div class="ihead"><h2>Charakter wählen</h2></div><p class="hint">Jeder Charakter hat eigene Stufe, Ausrüstung und Fähigkeiten und spielt sich anders. Du kannst jederzeit wechseln, der Fortschritt bleibt erhalten.</p><div class="rows" id="clslist"></div></div></div>
   <div class="overlay" id="result" hidden>
@@ -3316,7 +3326,9 @@ function resize() {
   const land = r.width > r.height && r.height <= 560, mb = r.height <= 370 ? 100 : 120;
   $('pad').style.setProperty('--ps', land ? clamp((r.height - 26 - mb) / 238, .68, 1).toFixed(3) : '1');
 }
-window.addEventListener('resize', resize); window.addEventListener('resize', () => { if (!$('levels').hidden) setTimeout(wmCenter, 120); });
+window.addEventListener('resize', resize);
+/* quer gehalten: laufendes Spiel anhalten (das Menü öffnet sich, weiter geht es hochkant) */
+window.addEventListener('resize', () => { const t = $('turn'); if (t && getComputedStyle(t).display !== 'none' && running && !paused) openMenu('dng'); }); window.addEventListener('resize', () => { if (!$('levels').hidden) setTimeout(wmCenter, 120); });
 cv.addEventListener('pointerdown', ev => {
   ev.preventDefault(); initAudio(); const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
   try { cv.setPointerCapture(ev.pointerId); } catch (e) {}

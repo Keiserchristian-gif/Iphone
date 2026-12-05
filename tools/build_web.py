@@ -75,7 +75,7 @@ open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf8').write(index)
 
 manifest = {
     'name': 'Runenmark', 'short_name': 'Runenmark', 'description': 'Action-Rollenspiel: Dungeons, Bosse und Beute.', 'lang': 'de',
-    'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'any', 'background_color': '#0a0b10', 'theme_color': '#0a0b10',
+    'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'portrait', 'background_color': '#0a0b10', 'theme_color': '#0a0b10',
     'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]
 }
 json.dump(manifest, open(os.path.join(ROOT, 'manifest.webmanifest'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
