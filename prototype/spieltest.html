@@ -33,8 +33,9 @@ button { font: inherit; color: inherit; }
 #trrow { display: flex; gap: 8px; align-items: flex-start; }
 #mini { width: 96px; height: 120px; border-radius: 12px; border: 2px solid rgba(217, 164, 65, .7); background: rgba(8, 12, 20, .62); }
 #btns { display: flex; flex-direction: column; gap: 8px; }
-#bag, #pause { pointer-events: auto; position: relative; width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--gold); background: rgba(16, 16, 20, .85); color: var(--gold); display: grid; place-items: center; touch-action: manipulation; cursor: pointer; }
-#bag svg, #pause svg { width: 24px; height: 24px; }
+#bag, #pause, #sheath { pointer-events: auto; position: relative; width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--gold); background: rgba(16, 16, 20, .85); color: var(--gold); display: grid; place-items: center; touch-action: manipulation; cursor: pointer; }
+#bag svg, #pause svg, #sheath svg { width: 24px; height: 24px; }
+#sheath.on { background: rgba(60, 46, 18, .9); }
 #bagn { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--ok); color: #06210b; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; }
 #quest { max-width: 190px; text-align: right; font-size: 12px; font-weight: 700; line-height: 1.3; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
 #quest b { color: var(--gold); font-variant-numeric: tabular-nums; }
@@ -547,6 +548,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
         <div id="btns">
         <button id="pause" type="button" aria-label="Pause und Menü"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
         <button id="bag" type="button" aria-label="Ausrüstung öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h12l1.5 10a1.5 1.5 0 0 1-1.5 1.7H6A1.5 1.5 0 0 1 4.5 19z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg><b id="bagn" hidden></b></button>
+        <button id="sheath" type="button" aria-label="Waffen wegstecken oder ziehen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l10 10M4 5l1-1M13 16l3-3M15 18l3 3M18 15l3 3"/><path d="M19 4L9 14M20 5l-1-1M11 16l-3-3M9 18l-3 3M6 15l-3 3"/></svg></button>
         </div>
         <canvas id="mini" width="192" height="240"></canvas>
       </div>
@@ -2812,9 +2814,11 @@ function update(dt) {
   zp = Math.max(0, zp - dt * .35); flashA = Math.max(0, flashA - dt * 1.6);
   if (ml > .3 && H.dashT <= 0) { H.dustT -= dt; if (H.dustT <= 0 && parts.length < 400) { H.dustT = .12; parts.push({ x: H.x - mx * 10 + rnd(-6, 6), y: H.y - my * 10 + rnd(-6, 6), vx: -mx * 30, vy: -my * 30, life: .5, max: .5, size: rnd(4, 7), col: DUST[H.zone], soft: true, a: .3 }); } }
   const hd = Math.hypot(H.x, H.y); if (hd > WORLD_R - 30) { H.x *= (WORLD_R - 30) / hd; H.y *= (WORLD_R - 30) / hd; }
-  /* Waffen wegstecken: ohne Kampf hängen sie nach 2,5 s gekreuzt auf dem Rücken, bei Gefahr oder Angriff sind sie sofort in der Hand */
-  { const fight = H.atkAnim > 0 || H.act || H.leap || H.formT > 0 || H.blocking || H.dead || enemies.some(e => !e.dead && e.aggro && (e.x - H.x) ** 2 + (e.y - H.y) ** 2 < 230400);
-    H.fightT = fight ? 2.5 : (H.fightT || 0) - dt; const goal = H.fightT > 0 ? 0 : 1; H.sheath = H.sheath === undefined ? 1 : H.sheath + clamp(goal - H.sheath, -dt / .12, dt / .4); }
+  /* Waffen wegstecken: nach drei Sekunden ohne Angriff, Fähigkeit oder Treffer hängen sie gekreuzt auf dem Rücken.
+     Jeder Angriff zieht sie sofort. Der Knopf oben rechts steckt sie gleich weg oder zieht sie dauerhaft. */
+  { const fight = H.atkAnim > 0 || H.act || H.leap || H.formT > 0 || H.blocking || H.dead || H.hitT > 0 || H.keepOut;
+    if (fight) H.fightT = 3; else H.fightT = (H.fightT || 0) - dt; const goal = H.fightT > 0 ? 0 : 1; H.sheath = H.sheath === undefined ? 1 : H.sheath + clamp(goal - H.sheath, -dt / .12, dt / .4);
+    const sb = $('sheath'), on = !!H.keepOut; if (sb.on !== on) { sb.on = on; sb.classList.toggle('on', on); } }
   H.atkT -= dt; H.atkAnim -= dt; H.dashCd -= dt; H.skillCd -= dt; H.inv -= dt; H.trailT -= dt; H.skillFx -= dt; H.hurtFx = Math.max(0, H.hurtFx - dt * 2.5);
   if (inp.atk || inp.btnAtk || k.Space || k.KeyJ || (opt.auto && !H.dead && nearest(wtype() === 'staff' ? 380 : WT[wtype()].range * .9))) tryAttack();
   if (!H.swingHit && H.swing <= 0 && H.atkAnim <= H.atkDur * .45) { H.swingHit = true; meleeHit(); }
@@ -3008,16 +3012,34 @@ function rimLight(c, draw, s, dx, dy, d) {
   }
   c.globalCompositeOperation = 'source-over'; c.globalAlpha = a0;
 }
-/* Rückenhalterung: Lage der Waffe auf dem Rücken (Bildpunkte im Figurenbild), sanft gemischt mit der Lage in der Hand.
-   Zwei Waffen kreuzen sich als X zwischen den Schulterblättern; von der Seite gesehen wird das X schmaler. Schaut der Held
-   nach oben (vom Betrachter weg), liegen die Waffen vor der Figur, sonst dahinter. */
+/* Rückenhalterung: die Waffen hängen fest am Körper. Für jedes Bild der Figur wird einmal gemessen, wo Kopf und Rumpf liegen
+   (oberster deckender Bildpunkt und Mitte des Kopfes). Daran hängt ein gedachter Rücken, der mit der Blickrichtung der Figur
+   (ihrer Bildreihe) mitdreht: zwei Waffen kreuzen sich darauf als X und werden wie die Figur schräg von oben gesehen.
+   Schaut der Held vom Betrachter weg, liegen sie vor der Figur, sonst dahinter. */
 let SHEATH = 0;
-const BACK = { glaive: [.68, 42], sword: [.62, 38], axe: [.6, 36, 1], staff: [.58, 30, 1], bow: [.6, 34], lbow: [.6, 34], rbow: [.6, 34], xbow: [.64, 30], hxbow: [.64, 30], dagger: [.6, 30] };
-function backTr(t, fx, fy, side, s, type) {
-  const f = H.face, cy = Math.sin(f), cx = Math.cos(f), wide = .3 + .7 * Math.abs(cy), b = BACK[type] || [.55, 40], L = LAY.ppm * .82;
-  const an = (b[2] ? -90 - side * b[1] : 90 + side * b[1]) * Math.PI / 180, dx = Math.cos(an) * L * wide, dy = Math.sin(an) * L, m = .5 - (WGRIP[type] || .5);
-  const ox = fx - cx * 6 - dx * m, oy = fy - 118 * 80 / 48 * b[0] - dy * m, front = cy < -.25 ? 1 : 0;
-  const q = [ox, oy, ox + dx, oy + dy, front, side];
+const BACK = { glaive: [.34, 42], sword: [.3, 34], axe: [.3, 34, 1], staff: [.3, 28, 1], bow: [.34, 32], lbow: [.34, 30], rbow: [.34, 32], xbow: [.36, 26], hxbow: [.36, 26], dagger: [.38, 30] };
+function bodyAnc(img, a, offs) {
+  if (img._anc) return img._anc; const q = img.k || 1, f = .25, bc = a[3], cw = Math.max(1, Math.round(img.width * f)), ch = Math.max(1, Math.round(img.height * f));
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, cw, ch);
+  let d; try { d = x.getImageData(0, 0, cw, ch).data; } catch (e) { return img._anc = []; }
+  const res = [], s = bc * q * f;
+  for (let r = 0; r < a[1]; r++) for (let c = 0; c < a[0]; c++) {
+    const x0 = Math.round(c * s), y0 = Math.round(r * s), x1 = Math.min(cw, Math.round((c + 1) * s)), y1 = Math.min(ch, Math.round((r + 1) * s)); let top = -1, bot = -1;
+    for (let y = y0; y < y1 && top < 0; y++) { let n = 0; for (let xx = x0; xx < x1; xx++) if (d[(y * cw + xx) * 4 + 3] > 140) n++; if (n >= 2) top = y; }
+    for (let y = y1 - 1; y >= y0 && bot < 0; y--) { for (let xx = x0; xx < x1; xx++) if (d[(y * cw + xx) * 4 + 3] > 140) { bot = y; break; } }
+    const o = offs[r * a[0] + c]; if (top < 0 || !o) { res.push(null); continue; }
+    const hb = top + Math.max(1, (bot - top) * .14); let sx = 0, n = 0;
+    for (let y = top; y <= hb; y++) for (let xx = x0; xx < x1; xx++) if (d[(y * cw + xx) * 4 + 3] > 140) { sx += xx; n++; }
+    res.push([o[0] + (sx / n - x0) / (q * f), o[1] + (top - y0) / (q * f)]);
+  }
+  return img._anc = res;
+}
+function backTr(t, anc, a, side, s, type, row) {
+  const th = row * Math.PI / 4, ct = Math.cos(th), st = Math.sin(th), b = BACK[type] || [.32, 36], P = LAY.ppm, feet = a[2] / 2 + HM.ay, h = Math.max(P * .6, feet - anc[1]);
+  const al = b[1] * Math.PI / 180, sa = Math.sin(al), ca = Math.cos(al), u = b[2] ? 1 : -1, L = P * 1.05, dep = P * .1;
+  const cx = anc[0] - ct * dep, cy = anc[1] + h * b[0] - st * .766 * dep;
+  const dx = -st * sa * side * L, dy = (ct * sa * side * .766 - u * ca * .643) * L, m = .5 - (WGRIP[type] === undefined ? .5 : WGRIP[type]);
+  const ox = cx - dx * m, oy = cy - dy * m, q = [ox, oy, ox + dx, oy + dy, st < -.1 ? 1 : 0, side];
   if (!t || s >= 1) return q; if (s <= 0) return t;
   const e = s * s * (3 - 2 * s), r = [];
   for (let i = 0; i < 4; i++) r[i] = t[i] + (q[i] - t[i]) * e;
@@ -3030,7 +3052,7 @@ function heroDraw(c, an, col, row, x, y, k) {
   const r = a[1] === 1 ? 0 : row, idx = r * a[0] + col, x0 = x - a[2] / 2 * k, y0 = y - (a[2] / 2 + HM.ay) * k, w = H.eq.waffe; let tr = HM.trk[an][idx];
   const TL = HM.trkl || (HM.pre === 'hb' && window.TRKL); let tl = CLS[H.cls].dual && TL && TL[an] && TL[an][idx];
   const wg = w && wglow(w), wr = w ? Math.min(5, w.r) : 0;
-  if (w && SHEATH > 0) { const fx = a[2] / 2, fy = a[2] / 2 + HM.ay; tr = backTr(tr, fx, fy, 1, SHEATH, w.type); if (tl) tl = backTr(tl, fx, fy, -1, SHEATH, w.type); }
+  if (w && SHEATH > 0) { const anc = bodyAnc(b, a, HM.off[an])[idx]; if (anc) { tr = backTr(tr, anc, a, 1, SHEATH, w.type, r); if (tl) tl = backTr(tl, anc, a, -1, SHEATH, w.type, r); } }
   if (w && tl && !tl[4]) weaponDraw(c, wname(w), w.type, tl, x0, y0, k, wg, 0, 0, wr);
   if (w && !tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, wg, 0, 0, wr);
   figFrame(c, b, a, HM.off[an], col, row, x, y, k);
@@ -3833,7 +3855,7 @@ function selDraw() {
   /* der Held mit seiner Ausrüstung, vom Feuer hinter ihm angestrahlt */
   const k = Math.min(Hh * .31, W * .74) / (1.8 * HM.ppm), row = dirIdx(selA);
   c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(cx, fy + 2 * D, rx * .36, ry * .36, 0, 0, TAU); c.fill();
-  RIM = SELRIM; const ok = heroDraw(c, 'idle', Math.floor(t * 5) % HAN.idle[0], row, cx, fy, k); RIM = null;
+  RIM = SELRIM; SHEATH = 1; const ok = heroDraw(c, 'idle', Math.floor(t * 5) % HAN.idle[0], row, cx, fy, k); SHEATH = 0; RIM = null;
   if (!ok) { c.fillStyle = 'rgba(240,217,168,.7)'; c.font = '700 ' + 14 * D + 'px ' + FONT; c.textAlign = 'center'; c.fillText('Held wird geladen …', cx, fy - Hh * .14); }
 }
 const SELRIM = [[.8, -.45, '#ffb45c', .9], [-.8, -.3, '#5f8fff', .5]];
@@ -3889,6 +3911,7 @@ hold($('bBlock'), () => { if (CLS[H.cls].block) inp.block = true; else if (!paus
 
 for (const id of ['bWirbel', 'bSturm', 'bSpalt', 'bZorn']) hold($(id), () => { if (!paused) slotSkill(id); });
 $('bag').addEventListener('click', () => { initAudio(); openInv(); });
+$('sheath').addEventListener('click', () => { initAudio(); if ((H.sheath || 0) < .5 && !H.keepOut) { H.fightT = 0; H.keepOut = false; } else if (H.keepOut) { H.keepOut = false; H.fightT = 0; } else { H.keepOut = true; } });
 $('pause').addEventListener('click', () => { initAudio(); openMenu('dng'); });
 
 $('resAgain').addEventListener('click', () => enterLevel(LV.i));
