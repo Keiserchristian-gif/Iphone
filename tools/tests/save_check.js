@@ -17,15 +17,15 @@ const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split
   const start = async () => { await p.click('#start'); await p.waitForTimeout(450); };
   const ok = (name, cond, info) => { if (!cond) bad++; console.log((cond ? 'ok   ' : 'FEHLER ') + name + (info ? ' ' + JSON.stringify(info) : '')); };
   const play = async (lv, n) => { await p.click('#wmGo'); await p.waitForTimeout(1000); await p.evaluate(({ lv, n }) => { const r = window.__rm; while (r.H.lv < lv) r.gainXp(300); for (let i = 0; i < n; i++) r.takeItem(r.makeItem(5, i % 4)); r.H.gold = 111; }, { lv, n }); await p.waitForTimeout(5600); };
-  await go(); await start(); await p.click('.clsc[data-c="ritter"]'); await p.waitForTimeout(500); await play(9, 6); await p.evaluate(() => { window.__rm.prog.max = 5; }); await p.waitForTimeout(5600);
+  await go(); await start(); await p.click('.clsc[data-c="ritter"]'); await p.click('#selGo'); await p.waitForTimeout(500); await play(9, 6); await p.evaluate(() => { window.__rm.prog.max = 5; }); await p.waitForTimeout(5600);
   await go(); let s = await st(); ok('Neustart: Krieger Stufe 9 mit Beute und 5 Dungeons', s.cls === 'ritter' && s.lv === 9 && s.bag === 6 && s.prog === 5 && !s.hinweis, s);
-  await start(); await p.click('#wmTop [data-a="cls"]'); await p.waitForTimeout(300); await p.click('.clsc[data-c="magier"]'); await p.waitForTimeout(500); await play(4, 3);
+  await start(); await p.click('#wmTop [data-a="cls"]'); await p.waitForTimeout(300); await p.click('.clsc[data-c="magier"]'); await p.click('#selGo'); await p.waitForTimeout(500); await play(4, 3);
   await go(); s = await st(); ok('Neustart: Magier Stufe 4, Ritter bleibt gespeichert', s.cls === 'magier' && s.lv === 4 && s.bag === 3 && (await p.evaluate(K => JSON.parse(localStorage.getItem(K)).chars.ritter.lv, K)) === 9, s);
   // 1) eine ältere Fassung des Spiels überschreibt den Speicher in ihrem alten Format (ein Held, Stufe 1, ohne Beute), die Dungeons bleiben
   await fremd(K => { const d = JSON.parse(localStorage.getItem(K)); localStorage.setItem(K, JSON.stringify({ v: 1, lv: 1, xp: 0, gold: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null }, bag: [], kills: 0, tal: { str: 0, vit: 0, dex: 0, luck: 0 }, tp: 0, uid: 1001, prog: d.prog, opt: d.opt, dv: 1, ov: 2 })); }, K);
   await go(); s = await st(); ok('Alte Fassung hat überschrieben: beide Helden kommen aus der Sicherung zurück', s.cls === 'magier' && s.lv === 4 && s.bag === 3 && /Krieger Stufe 9/.test(s.hinweis) && /Magier Stufe 4/.test(s.hinweis), s);
   await start(); s = await st(); ok(' … und es geht direkt zur Karte, nicht zur Heldenwahl', !s.wahl);
-  await p.click('#wmTop [data-a="cls"]'); await p.waitForTimeout(300); await p.click('.clsc[data-c="ritter"]'); await p.waitForTimeout(500); s = await st(); ok(' … Ritter hat Stufe 9 und seine Beute', s.lv === 9 && s.bag === 6, s);
+  await p.click('#wmTop [data-a="cls"]'); await p.waitForTimeout(300); await p.click('.clsc[data-c="ritter"]'); await p.click('#selGo'); await p.waitForTimeout(500); s = await st(); ok(' … Ritter hat Stufe 9 und seine Beute', s.lv === 9 && s.bag === 6, s);
   // 2) Held im Hauptspeicher auf Stufe 1 zurückgesetzt (neues Format)
   await p.waitForTimeout(300); await fremd(K => { const d = JSON.parse(localStorage.getItem(K)); d.chars.ritter = { lv: 1, xp: 0, gold: 0, eq: {}, bag: [], kills: 0, tal: {}, tp: 0 }; localStorage.setItem(K, JSON.stringify(d)); }, K);
   await go(); s = await st(); ok('Held im Speicher auf Stufe 1 gesetzt: wiederhergestellt', s.cls === 'ritter' && s.lv === 9 && s.bag === 6 && /Krieger Stufe 9/.test(s.hinweis), s);
