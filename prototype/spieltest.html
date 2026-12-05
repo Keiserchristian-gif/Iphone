@@ -634,7 +634,7 @@ const WT = {
   rbow: { d: .58, cd: .28, sw: .12, arc: 0, range: 400, kb: 70, n: 'Reflexbogen', shot: 820, life: .52, arrow: 1, tip: 'Sehr schnelle Schüsse, ideal für Gift' },
   xbow: { d: 1.2, cd: .64, sw: .16, arc: 0, range: 480, kb: 200, n: 'Leichte Armbrust', shot: 1150, life: .46, arrow: 1, bolt: 1, pierce: 1, tip: 'Bolzen durchschlagen einen Gegner' },
   hxbow: { d: 2.15, cd: 1.08, sw: .2, arc: 0, range: 520, kb: 380, n: 'Schwere Armbrust', shot: 1250, life: .46, arrow: 1, bolt: 2, pierce: 9, tip: 'Langsam, durchschlägt alle Gegner in einer Linie und stößt sie zurück' },
-  dagger: { d: .64, cd: .22, sw: .1, arc: 1.9, range: 66, kb: 80, n: 'Dolche' },
+  dagger: { d: .74, cd: .22, sw: .1, arc: 2.1, range: 76, kb: 80, n: 'Dolche' },
   glaive: { d: .8, cd: .3, sw: .12, arc: 2.6, range: 84, kb: 140, n: 'Doppelgleven', tip: 'Eine Gleve in jeder Hand. Die Schneiden leuchten in der Farbe der Seltenheit.' }
 };
 const SLOTS = ['waffe', 'helm', 'ruestung', 'ring', 'beine', 'stiefel'];
@@ -899,7 +899,7 @@ function recalc() {
   const ts = talStats();
   const C = CLS[H.cls], si = setInfo(), B = H.sb = { n: si.n, t: si.t, hp: 0, cdr: 1, rage: 0, psn: 1, psnHit: 0, crit: 0, critx: 0, back: 0, backHeal: 0, bar: 0, soul: 1, form: 0 }, SD = SETS[H.cls];
   if (SD && si.n >= 2) SD.a2(B, SETF[si.t]); if (SD && si.n >= 4) SD.a4(B, SETF[si.t]);
-  B.cdr *= 1 - ts.cdr / 100; B.critx += ts.critx / 100; B.psn += ts.psn / 100; B.soul += ts.soul / 100; B.back += ts.back / 100; B.backHeal += ts.bheal / 100; B.form += ts.form;
+  B.cdr *= 1 - ts.cdr / 100; B.critx += ts.critx / 100; B.psn += ts.psn / 100; B.soul += ts.soul / 100; B.back += ts.back / 100; B.backHeal += ts.bheal / 100 + (H.cls === 'schurke' ? .006 : 0); B.form += ts.form;
   H.maxHp = Math.round((100 + (H.lv - 1) * 12 + hp) * (1 + ts.hp / 100) * C.hp * (1 + B.hp));
   H.dmg = wd * (1 + pct / 100) * (1 + (H.lv - 1) * .04) * (1 + ts.dmg / 100) * C.dmg;
   H.crit = Math.min(80, 5 + crit + B.crit + ts.crit + (has('adler') ? 12 : 0) + (has('toedlich') ? 15 : 0)); H.speed = 235 * (1 + Math.min(40, tempo) / 100) * C.spd * (1 + ts.spd / 100); H.leech = leech + (has('blut') ? 3 : 0) + ts.leech; H.luck = luck; H.tas = ts.as / 100; H.tdr = ts.dr / 100;
@@ -942,7 +942,7 @@ const CLS = {
     { lv: 5, k: 'barriere', n: 'Arkane Barriere', d: 'Fängt alle 20 Sekunden einen Treffer vollständig ab.', ic: 'm8' },
     { lv: 7, k: 'meteor', n: 'Meteor', d: 'Starker Angriff: schlägt nach kurzer Zeit gewaltig ein.', btn: 'bSpalt', cd: 14, ic: 'm5' },
     { lv: 9, k: 'geist', n: 'Geistesblitz', d: 'Fähigkeiten laden ein Fünftel schneller.' }] },
-  schurke: { n: 'Schurke', role: 'Hinterhalt', d: 'Blitzschnelle Dolche und Rückentreffer: nach Ausweichrolle und Schattenschritt zählt jeder Stich als Treffer in den Rücken, ebenso gegen betäubte Gegner.', w: ['dagger'], hp: .95, dmg: 1, spd: 1.12, ic: { atk: 's1', dash: 'dash', def: 's6' }, escN: 'Ausweichrolle', escD: 'Rollt aus der Gefahr. Danach zählt jeder Stich kurz als Rückentreffer.', defN: 'Rauchbombe', defD: 'Gegner verlieren dich drei Sekunden aus den Augen. Dein nächster Treffer ist kritisch.', defCd: 12, un: [
+  schurke: { n: 'Schurke', role: 'Hinterhalt', d: 'Blitzschnelle Dolche und Rückentreffer: nach Ausweichrolle und Schattenschritt zählt jeder Stich als Treffer in den Rücken, ebenso gegen betäubte Gegner.', w: ['dagger'], hp: 1.05, dmg: 1, spd: 1.12, ic: { atk: 's1', dash: 'dash', def: 's6' }, escN: 'Ausweichrolle', escD: 'Rollt aus der Gefahr. Danach zählt jeder Stich kurz als Rückentreffer.', defN: 'Rauchbombe', defD: 'Fällt dein Leben unter ein Drittel, verschwindest du von selbst im Rauch: Gegner verlieren dich drei Sekunden aus den Augen, dein nächster Treffer ist kritisch. Höchstens alle 15 Sekunden. Dazu weichst du jedem zehnten Treffer aus, und Rückentreffer heilen dich ein wenig.', defCd: 12, un: [
     { lv: 2, k: 'faecher', n: 'Klingenfächer', d: 'Fläche: wirft Messer in alle Richtungen.', btn: 'bWirbel', cd: 7, ic: 's3' },
     { lv: 3, k: 'hinterhalt', n: 'Hinterhalt', d: 'Rückentreffer richten 90 % mehr Schaden an statt 35 %.', ic: 's7' },
     { lv: 4, k: 'schritt', n: 'Schattenschritt', d: 'Betäuben: taucht hinter dem nächsten Gegner auf und betäubt ihn und alle direkt neben ihm.', btn: 'bSturm', cd: 7, ic: 's2' },
@@ -1286,7 +1286,7 @@ function hurtHero(dmg, ang, o) {
   if (H.tdr) dmg *= 1 - H.tdr;
   if (H.act && tv('w_stand')) dmg *= 1 - .15 * tv('w_stand');
   if (!o.dot && H.veilT > 0 && Math.random() < .5) { num(H.x, H.y - 46, 'Verfehlt', '#c9a8ff', 13); H.inv = .2; return; }
-  if (!o.dot && Math.random() < (has('flink') ? .17 : 0) + .02 * tv('h_aus')) { num(H.x, H.y - 46, 'Ausgewichen', '#b8a8d8', 13); H.inv = .2; return; }
+  if (!o.dot && Math.random() < (H.cls === 'schurke' ? .1 : 0) + (has('flink') ? .17 : 0) + .02 * tv('h_aus')) { num(H.x, H.y - 46, 'Ausgewichen', '#b8a8d8', 13); H.inv = .2; return; }
   if (!o.dot && has('barriere') && H.barCd <= 0) { H.barCd = (H.sb.bar ? 10 : 20) * (1 - .1 * tv('a_bar')); H.inv = .3; num(H.x, H.y - 46, 'Barriere', '#7fc4ff', 14); ring(H.x, H.y, '#7fc4ff', 70, .4); sfx.block(); return; }
   if (H.blocking && !o.dot && !o.unblock && Math.abs(angDiff(ang + Math.PI, H.face)) < 1.35) {
     const perfect = T - H.blockT0 < .3, src = o.src || curFoe; H.blockFx = .25; sfx.block();
@@ -1308,6 +1308,7 @@ function hurtHero(dmg, ang, o) {
     if (o.slow) { H.slowT = Math.max(H.slowT, o.slow); num(H.x, H.y - 46, 'Verlangsamt', '#9fd8ff', 13); }
     if (o.dotN) H.dots.push({ n: o.dotN, dps: o.dotD, t: o.dotT, col: o.dotC, tick: .5 });
   }
+  if (H.hp > 0 && H.hp < H.maxHp * .34 && H.cls === 'schurke' && !(H.rauchCd > 0)) { H.rauchCd = 15; defRauch(); H.inv = Math.max(H.inv, .8); }   // Rauchbombe des Schurken: löst von selbst aus
   if (H.hp > 0 && H.hp < H.maxHp * .25 && has('luft') && H.luftCd <= 0) { H.luftCd = 60 - 6 * tv('w_luft'); H.hp = Math.min(H.maxHp, H.hp + H.maxHp * (.35 + .06 * tv('w_luft'))); ring(H.x, H.y, '#7dff8f', 140, .6); num(H.x, H.y - 50, 'Zweite Luft', '#7dff8f', 18); sfx.heal(); }
   if (H.hp <= 0 && tv('w_unb') && H.unbCd <= 0) { H.unbCd = 90; H.hp = Math.round(H.maxHp * .3); H.inv = 1.2; num(H.x, H.y - 56, 'Unbeugsam', '#ffd98a', 19); ring(H.x, H.y, '#ffd98a', 150, .6); burst(H.x, H.y, 26, '#ffd98a', undefined, 0, 380); sfx.block(); }
   if (H.hp <= 0) { H.hp = 0; H.dead = true; H.deadT = 0; H.act = null; H.leap = null; H.dots = []; sfx.dead(); }
@@ -2417,7 +2418,7 @@ function startLevel(i, fl = 0, keep = null) {
   LV.total = enemies.length + (keep ? keep.total : 0); if (keep) { LV.killed = keep.killed; LV.t = keep.t; LV.first = keep.first; } BOSS.x = LV.end.x; BOSS.y = LV.end.y; boss.alive = true;
   const ms = Math.min(168 / Math.max(1, x1 - x0), 216 / Math.max(1, y1 - y0)); LV.mm = { s: ms, ox: 96 - (x0 + x1) / 2 * ms, oy: 120 - (y0 + y1) / 2 * ms };
   const kp = keep && { hp: H.hp, pots: H.pots, buff: H.buff, flameT: H.flameT || 0 };
-  H.x = 0; H.y = 120; H.face = -Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = zoneOf(def); H.combo = 0; for (const k in H.cd) H.cd[k] = 0; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.pots = potCap(); H.potT = 0; H.deadT = 0; if (H.buff) { H.buff = null; recalc(); H.hp = H.maxHp; } H.defCd = 0; H.hideT = 0; H.ambT = 0; H.poisonT = 0; H.rageN = 0; H.rageT = 0; H.cryT = 0; H.trotzT = 0; H.formT = 0; H.veilT = 0; H.critNext = false; H.critN = 0; H.stabN = 0; H.soulN = 0; H.soulT = 0; H.rachT = 0; H.unbCd = 0; fzones = []; beams = []; htraps = [];
+  H.x = 0; H.y = 120; H.face = -Math.PI / 2; H.hp = H.maxHp; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = zoneOf(def); H.combo = 0; H.rauchCd = 0; for (const k in H.cd) H.cd[k] = 0; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.pots = potCap(); H.potT = 0; H.deadT = 0; if (H.buff) { H.buff = null; recalc(); H.hp = H.maxHp; } H.defCd = 0; H.hideT = 0; H.ambT = 0; H.poisonT = 0; H.rageN = 0; H.rageT = 0; H.cryT = 0; H.trotzT = 0; H.formT = 0; H.veilT = 0; H.critNext = false; H.critN = 0; H.stabN = 0; H.soulN = 0; H.soulT = 0; H.rachT = 0; H.unbCd = 0; fzones = []; beams = []; htraps = [];
   H.flameT = kp ? kp.flameT : 0;
   if (kp) { if (kp.buff) { H.buff = kp.buff; recalc(); } H.hp = Math.min(H.maxHp, kp.hp); H.pots = kp.pots; }
   cam.x = H.x; cam.y = H.y; $('bossbar').hidden = true; hudDirty = true;
@@ -2797,7 +2798,7 @@ function update(dt) {
   if (H.kvx || H.kvy) { H.x += H.kvx * dt; H.y += H.kvy * dt; const f = Math.exp(-8 * dt); H.kvx *= f; H.kvy *= f; if (Math.abs(H.kvx) + Math.abs(H.kvy) < 4) H.kvx = H.kvy = 0; }
   if (H.act) { H.act.t += dt; if (H.act.t >= H.act.dur) H.act = null; }
   if (!H.leap) collide(H, H.r);
-  for (const k in H.cd) H.cd[k] -= dt; H.luftCd -= dt; H.unbCd -= dt; H.rachT -= dt; if (H.soulT > 0) { H.soulT -= dt; if (H.soulT <= 0) H.soulN = 0; } if (H.rageT > 0) { H.rageT -= dt; if (H.rageT <= 0) H.rageN = 0; } if (H.cryT > 0) H.cryT -= dt; if (H.veilT > 0) H.veilT -= dt; if (H.formT > 0) { H.formT -= dt; H.formTick -= dt; if (H.formTick <= 0 && !H.dead) { H.formTick = .5; const jf = tv('j_feuer'); quietHit = true; aoe(H.x, H.y, 135 * (1 + .06 * jf), .3 * (1 + .2 * jf), 40, 0); quietHit = false; } if (H.formT <= 0) hudDirty = true; } if (H.trotzT > 0) { H.trotzT -= dt; if (H.trotzT <= 0 && !H.dead) { const hl = Math.round(H.maxHp * .15); H.hp = Math.min(H.maxHp, H.hp + hl); num(H.x, H.y - 50, '+' + hl, '#7dff8f', 16); ring(H.x, H.y, '#7dff8f', 110, .5); sfx.heal(); } } H.slowT -= dt; H.hitT -= dt; H.defCd -= dt; H.hideT -= dt; H.ambT -= dt; H.poisonT -= dt; H.barCd -= dt;
+  for (const k in H.cd) H.cd[k] -= dt; H.luftCd -= dt; H.unbCd -= dt; if (H.rauchCd > 0) H.rauchCd -= dt; H.rachT -= dt; if (H.soulT > 0) { H.soulT -= dt; if (H.soulT <= 0) H.soulN = 0; } if (H.rageT > 0) { H.rageT -= dt; if (H.rageT <= 0) H.rageN = 0; } if (H.cryT > 0) H.cryT -= dt; if (H.veilT > 0) H.veilT -= dt; if (H.formT > 0) { H.formT -= dt; H.formTick -= dt; if (H.formTick <= 0 && !H.dead) { H.formTick = .5; const jf = tv('j_feuer'); quietHit = true; aoe(H.x, H.y, 135 * (1 + .06 * jf), .3 * (1 + .2 * jf), 40, 0); quietHit = false; } if (H.formT <= 0) hudDirty = true; } if (H.trotzT > 0) { H.trotzT -= dt; if (H.trotzT <= 0 && !H.dead) { const hl = Math.round(H.maxHp * .15); H.hp = Math.min(H.maxHp, H.hp + hl); num(H.x, H.y - 50, '+' + hl, '#7dff8f', 16); ring(H.x, H.y, '#7dff8f', 110, .5); sfx.heal(); } } H.slowT -= dt; H.hitT -= dt; H.defCd -= dt; H.hideT -= dt; H.ambT -= dt; H.poisonT -= dt; H.barCd -= dt;
   if (H.flameT > 0 && !H.dead) { H.flameT -= dt; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .012 * dt); const sec = Math.ceil(H.flameT); if (sec !== H.flameS) { H.flameS = sec; hudDirty = true; } }
   if (H.buff) { H.buff.t -= dt; const sec = Math.ceil(H.buff.t); if (sec !== H.buff.s) { H.buff.s = sec; hudDirty = true; } if (H.buff.t <= 0) { H.buff = null; recalc(); hudDirty = true; } }
   heroFx(dt);
@@ -3864,7 +3865,7 @@ function selDraw() {
 const SELRIM = [[.8, -.45, '#ffb45c', .9], [-.8, -.3, '#5f8fff', .5]];
 /* Heldenauswahl in doppelter Auflösung: eigene Bögen (Ruhehaltung, acht Richtungen, vier Bilder vor und zurück), nur hier geladen.
    Solange sie fehlen (erster Aufruf, ohne Netz), zeigt die Auswahl die normalen Spielbilder. */
-const SELHD = /*SELHD*/{}/*SELHD*/, SELPING = [0, 1, 2, 3, 2, 1];
+const SELHD = /*SELHD*/{"jaeger":{"cols":4,"rows":8,"cw":312,"ch":464,"off":[[341,283],[339,283],[336,282],[335,280],[325,295],[324,296],[323,295],[321,294],[332,309],[332,310],[331,309],[330,309],[310,294],[309,294],[307,293],[308,293],[307,266],[309,266],[312,265],[313,266],[323,263],[323,263],[325,264],[327,265],[316,270],[316,270],[317,270],[317,271],[337,283],[338,283],[340,282],[340,280]],"ppm":300,"cell":960,"ay":173.6},"magier":{"cols":4,"rows":8,"cw":304,"ch":472,"off":[[334,274],[334,274],[333,276],[333,277],[335,277],[334,278],[331,278],[328,281],[321,287],[320,288],[319,287],[319,287],[320,276],[319,276],[317,274],[317,273],[322,257],[322,258],[322,255],[323,253],[321,262],[322,261],[325,261],[327,260],[334,277],[336,277],[337,278],[336,279],[336,285],[337,285],[339,286],[338,287]],"ppm":300,"cell":960,"ay":173.6},"schurke":{"cols":4,"rows":8,"cw":296,"ch":464,"off":[[341,285],[341,285],[341,284],[341,284],[335,296],[334,296],[332,296],[330,295],[335,310],[335,310],[335,309],[333,309],[322,296],[322,296],[322,295],[322,294],[322,270],[322,270],[323,270],[323,270],[328,269],[330,268],[332,269],[334,270],[328,279],[328,279],[329,280],[330,281],[342,289],[342,289],[342,289],[342,288]],"ppm":300,"cell":960,"ay":173.6},"daemon":{"cols":4,"rows":8,"cw":296,"ch":496,"off":[[340,241],[339,241],[338,244],[339,247],[335,250],[334,250],[332,249],[330,249],[335,277],[335,277],[335,271],[333,267],[331,251],[331,252],[331,253],[333,256],[324,227],[324,226],[325,225],[325,224],[328,236],[330,235],[332,233],[334,231],[328,260],[328,260],[329,258],[330,256],[332,256],[333,256],[333,261],[331,265]],"ppm":300,"cell":960,"ay":173.6},"ritter":{"cols":4,"rows":8,"cw":304,"ch":464,"off":[[337,280],[337,280],[335,281],[336,280],[330,290],[328,290],[327,290],[325,291],[334,301],[333,302],[332,301],[332,302],[327,289],[326,289],[324,288],[324,288],[319,268],[320,268],[320,267],[319,267],[326,271],[327,271],[329,271],[331,272],[322,276],[323,276],[323,276],[324,278],[329,286],[330,285],[332,284],[332,282]],"hcw":104,"hch":128,"hoff":[[449,287],[450,287],[449,287],[447,287],[436,292],[437,292],[438,293],[439,295],[429,294],[429,294],[426,292],[424,293],[414,288],[413,288],[414,285],[414,286],[406,283],[405,282],[407,281],[408,278],[419,268],[419,267],[418,268],[416,270],[427,262],[427,261],[429,262],[432,263],[442,273],[442,273],[442,272],[442,271]],"ppm":300,"cell":960,"ay":173.6}}/*SELHD*/, SELPING = [0, 1, 2, 3, 2, 1];
 let selHD = { key: '', b: null, h: null };
 function wantSelHD() {
   const M = SELHD[H.cls]; if (!M) return; const t = tierOf(H.eq.ruestung), ht = H.eq.helm ? H.eq.helm.r + 1 : 0, pre = H.cls === 'ritter' ? 'hb' : 'c_' + H.cls, key = H.cls + t + '|' + ht;

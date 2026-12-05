@@ -127,6 +127,6 @@ if os.path.exists(os.path.join(SRC, 'S_K_B_idle', 'r0_c0.png')):
     print('krieger', cw, ch, 'helm', hcw, hch, flush=True)
 for m in meta.values(): m.update({'ppm': PPM, 'cell': CELL, 'ay': AY})
 p = os.path.join(ROOT, 'spieltest.html'); s = open(p, encoding='utf-8').read(); a = s.index('/*SELHD*/'); b = s.index('/*SELHD*/', a + 1)
-s = s[:a] + '/*SELHD*/' + json.dumps(meta, separators=(',', ':')) + s[b:]
+s = s[:a] + '/*SELHD*/' + json.dumps(meta, separators=(',', ':'), default=int) + s[b:]
 open(p, 'w', encoding='utf-8').write(s)
 print('gesamt', total, 'KB')
