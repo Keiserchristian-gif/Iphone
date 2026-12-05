@@ -1834,7 +1834,7 @@ function defRauch() {
   if (LV) for (const G of LV.allGroups) G.pull = false; num(H.x, H.y - 46, 'Verschwunden', '#b8a8d8', 14); sfx.dash();
 }
 /* Dämonenjäger */
-const GLC = ['#c8d0dc', '#4ccb5a', '#3d9bff', '#b06cf5', '#f0453f', '#f2b632'];
+const GLC = ['#c8d0dc', '#4ccb5a', '#3d9bff', '#b06cf5', '#f0453f', '#7dff2e'];   // die höchste Stufe brennt giftgrün
 const glvCol = () => GLC[H.eq.waffe && H.eq.waffe.type === 'glaive' ? Math.min(5, H.eq.waffe.r) : 0];
 const wglow = w => w.type === 'glaive' ? (w.r > 0 ? GLC[Math.min(5, w.r)] : null) : w.r > 0 ? R[w.r].c : null;
 function skGleve() {
@@ -2917,7 +2917,7 @@ const HB = {};
 let lookB = null, HHS = null, figKNow = 0;
 const tierOf = it => it ? '' + it.r : 'n';
 const WLEN = { glaive: 1.05, sword: 1.2, axe: 1.22, staff: 1.55, bow: 1.25, lbow: 1.6, rbow: 1.02, xbow: .62, hxbow: .72, dagger: .55 }, WGRIP = { glaive: .5, sword: .1, axe: .2, staff: .36, bow: .5, lbow: .5, rbow: .5, xbow: .5, hxbow: .5, dagger: .2 };
-Object.assign(LAY.w, { w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52], w_glaive0: [300, 227, .5], w_glaive1: [300, 227, .5], w_glaive2: [300, 227, .5], w_glaive3: [300, 227, .5], w_glaive4: [300, 227, .5], w_glaive5: [300, 227, .5] });
+Object.assign(LAY.w, { w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52], w_glaive0: [300, 227, .5], w_glaive1: [300, 227, .5], w_glaive2: [300, 227, .5], w_glaive3: [300, 227, .5], w_glaive4: [300, 227, .5], w_glaive5: [600, 256, 0.764] });
 const wname = it => it.type === 'glaive' ? 'w_glaive' + Math.min(5, it.r) : 'w_' + (it.type === 'lbow' || it.type === 'rbow' ? 'bow' : it.type) + Math.min(3, (it.ilvl / 6) | 0);
 /* Unterhalb von „Ultra“ reichen kleinere Figuren: sie werden beim Laden verkleinert und brauchen dann weniger als die Hälfte des Speichers. */
 const figK = () => opt.gfx >= 3 ? 1 : opt.gfx === 2 ? .8 : .66;   // die nahe Kamera zeigt die Figuren doppelt so groß: „Hoch“ lädt sie deshalb etwas feiner als früher
@@ -3414,7 +3414,7 @@ function render() {
     if (f.tint) { ctx.globalAlpha = al * .45; ctx.drawImage(glowImg(f.tint), -w * .5, -w * .5, w, w); } ctx.restore();
   }
   ctx.textAlign = 'center';
-  for (const n of nums) { if (KY !== 1) { ctx.save(); ctx.translate(n.x, n.y - 24); ctx.scale(1, 1 / KY); ctx.translate(-n.x, -(n.y - 24)); } ctx.globalAlpha = clamp(n.life * 2.5, 0, 1); ctx.font = '800 ' + (n.size * UK * 1.12).toFixed(1) + 'px ' + FONT; ctx.lineWidth = 4 * UK; ctx.strokeStyle = 'rgba(8,8,12,.9)'; ctx.strokeText(n.txt, n.x, n.y - 24); ctx.fillStyle = n.col; ctx.fillText(n.txt, n.x, n.y - 24); if (r3) ctx.restore(); }
+  for (const n of nums) { if (KY !== 1) { ctx.save(); ctx.translate(n.x, n.y - 24); ctx.scale(1, 1 / KY); ctx.translate(-n.x, -(n.y - 24)); } ctx.globalAlpha = clamp(n.life * 2.5, 0, 1); ctx.font = '800 ' + (n.size * UK * 1.12).toFixed(1) + 'px ' + FONT; ctx.lineWidth = 4 * UK; ctx.strokeStyle = 'rgba(8,8,12,.9)'; ctx.strokeText(n.txt, n.x, n.y - 24); ctx.fillStyle = n.col; ctx.fillText(n.txt, n.x, n.y - 24); if (KY !== 1) ctx.restore(); }
   ctx.globalAlpha = 1;
 
   /* Bildschirm-Ebene: Abendlicht, Randabdunklung, Treffer-Rot, Wegweiser, Joystick */
