@@ -824,6 +824,8 @@ const view = { w: 0, h: 0, s: 1, s0: 1, dpr: 1 };
 /* Kamera: nah am Helden (Held und Gegner groß im Bild). Sie schaut ein Stück zu den Gegnern hin und weicht im Kampf etwas zurück,
    damit man Schützen, Bosse und Flächenangriffe noch sieht. UK hält Balken und Schrift trotz Nähe gleich groß. */
 const CAMZ = 1.85; let camZ = CAMZ, camOx = 0, camOy = 0, UK = 1 / CAMZ;
+/* flacherer Blickwinkel: der Boden wird senkrecht gestaucht, Figuren und Requisiten bleiben aufrecht; der Held steht tiefer im Bild, damit man nach vorn mehr sieht */
+const TILT = .8, CAMDY = .16; let KYc = TILT;
 function camStep(dt) {
   const hw0 = view.w / 2 / view.s0, hh0 = view.h / 2 / view.s0; let tx = 0, ty = 0, n = 0, mx = 0, my = 0, boss = false, z = CAMZ;
   for (const e of enemies) { if (e.dead || !e.aggro) continue; const dx = e.x - H.x, dy = e.y - H.y, b = e.kind === 'boss'; if (b) boss = true; else if (dx * dx + dy * dy > 96100) continue; const w = b ? 4 : 1; tx += dx * w; ty += dy * w; n += w; mx = Math.max(mx, Math.abs(dx)); my = Math.max(my, Math.abs(dy)); }
@@ -2873,7 +2875,7 @@ function update(dt) {
   nums = nums.filter(n => n.life > 0);
   for (const g of ghosts) g.life -= dt; ghosts = ghosts.filter(g => g.life > 0);
   shake = Math.max(0, shake - dt * 40);
-  camStep(dt); cam.x += (H.x + camOx - cam.x) * (1 - Math.exp(-10 * dt)); cam.y += (H.y + camOy - cam.y) * (1 - Math.exp(-10 * dt));
+  camStep(dt); cam.x += (H.x + camOx - cam.x) * (1 - Math.exp(-10 * dt)); cam.y += (H.y + camOy - view.h * CAMDY / (view.s * KYc) - cam.y) * (1 - Math.exp(-10 * dt));
   saveT -= dt; if (saveT <= 0) { saveT = 5; save(); }
 }
 
@@ -3297,7 +3299,7 @@ function render() {
   const S = view.s * view.dpr * (1 + zp), W = cv.width, Hh = cv.height;
   const th = LV.th, r3w = th.r3d && opt.gfx > 0 && opt.r3d !== false && window.R3D && !R3D.err;
   if (r3w && R3D.lv !== LV) R3D.enter(LV, { ver, PDEF, TORCH, SPR, CAP, torch: th.torch, lc: th.lc, cls: H.cls, foes: [...new Set(enemies.map(e => base3(e.spr)))] });
-  const r3 = !!(r3w && R3D.ready), KY = r3 ? R3D.K : 1; R3ON = r3; if (!r3 && window.R3D && R3D.on) R3D.off();
+  const r3 = !!(r3w && R3D.ready), KY = r3 ? R3D.K : TILT; KYc = KY; R3ON = r3; if (!r3 && window.R3D && R3D.on) R3D.off();
   ctx.setTransform(1, 0, 0, 1, 0, 0); if (r3) ctx.clearRect(0, 0, W, Hh); else { ctx.fillStyle = th.voidc; ctx.fillRect(0, 0, W, Hh); }
   const sk = opt.shake ? shake * view.dpr : 0, sx = (Math.random() - .5) * sk, sy = (Math.random() - .5) * sk;
   ctx.setTransform(S, 0, 0, S * KY, W / 2 - cam.x * S + sx, Hh / 2 - cam.y * S * KY + sy);
@@ -3387,9 +3389,10 @@ function render() {
       if (l.z <= 0 && isUpgrade(l.it)) { ctx.font = '900 ' + Math.round(17 * UK) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3 * UK; ctx.strokeStyle = 'rgba(8,8,12,.85)'; ctx.strokeText('▲', l.x, by - 20); ctx.fillStyle = '#7dff8f'; ctx.fillText('▲', l.x, by - 20); }
     }
   }
-  for (const g of ghosts) { ctx.globalAlpha = g.life * 1.6; heroDraw(ctx, 'run', 2, dirIdx(g.face), g.x, g.y, SC); ctx.globalAlpha = 1; }
+  for (const g of ghosts) { ctx.save(); ctx.translate(0, g.y); ctx.scale(1, 1 / KY); ctx.translate(0, -g.y); ctx.globalAlpha = g.life * 1.6; heroDraw(ctx, 'run', 2, dirIdx(g.face), g.x, g.y, SC); ctx.restore(); }
   list.sort((a, b) => a.y - b.y);
-  for (const o of list) { if (o === H) drawHero(); else if (o.n) drawProp(o); else drawEnemy(o); }
+  const upr = KY !== 1 && !r3;
+  for (const o of list) { if (upr) { ctx.save(); ctx.translate(0, o.y); ctx.scale(1, 1 / KY); ctx.translate(0, -o.y); } if (o === H) drawHero(); else if (o.n) drawProp(o); else drawEnemy(o); if (upr) ctx.restore(); }
   if (r3) {
     const hs = heroAnim3(), fo = [];
     for (const e of enemies) { const A = foeAnim(e), Kd = e.K, w = e.w || Kd.w; fo.push({ key: e, spr: base3(e.spr), an: A[0], u: A[1], loop: A[2], x: e.x, y: e.y, face: e.st === 'wind' || e.st === 'act' ? e.aim || e.face : e.face, sc: (Kd.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, wtype: w ? w[1] : '', tint: SPRV[e.spr] ? SPRV[e.spr][1] : '', hov: Kd.fly ? 26 : 0 }); }
@@ -3411,7 +3414,7 @@ function render() {
     if (f.tint) { ctx.globalAlpha = al * .45; ctx.drawImage(glowImg(f.tint), -w * .5, -w * .5, w, w); } ctx.restore();
   }
   ctx.textAlign = 'center';
-  for (const n of nums) { if (r3) { ctx.save(); ctx.translate(n.x, n.y - 24); ctx.scale(1, 1 / KY); ctx.translate(-n.x, -(n.y - 24)); } ctx.globalAlpha = clamp(n.life * 2.5, 0, 1); ctx.font = '800 ' + (n.size * UK * 1.12).toFixed(1) + 'px ' + FONT; ctx.lineWidth = 4 * UK; ctx.strokeStyle = 'rgba(8,8,12,.9)'; ctx.strokeText(n.txt, n.x, n.y - 24); ctx.fillStyle = n.col; ctx.fillText(n.txt, n.x, n.y - 24); if (r3) ctx.restore(); }
+  for (const n of nums) { if (KY !== 1) { ctx.save(); ctx.translate(n.x, n.y - 24); ctx.scale(1, 1 / KY); ctx.translate(-n.x, -(n.y - 24)); } ctx.globalAlpha = clamp(n.life * 2.5, 0, 1); ctx.font = '800 ' + (n.size * UK * 1.12).toFixed(1) + 'px ' + FONT; ctx.lineWidth = 4 * UK; ctx.strokeStyle = 'rgba(8,8,12,.9)'; ctx.strokeText(n.txt, n.x, n.y - 24); ctx.fillStyle = n.col; ctx.fillText(n.txt, n.x, n.y - 24); if (r3) ctx.restore(); }
   ctx.globalAlpha = 1;
 
   /* Bildschirm-Ebene: Abendlicht, Randabdunklung, Treffer-Rot, Wegweiser, Joystick */
@@ -3426,7 +3429,7 @@ function render() {
     const Q = 6, lw = Math.ceil(W / Q), lh = Math.ceil(Hh / Q); if (!LMC) { LMC = document.createElement('canvas'); LMX = LMC.getContext('2d'); } if (LMC.width !== lw || LMC.height !== lh) { LMC.width = lw; LMC.height = lh; }
     const L = LMX, amb = Math.round(clamp(1 - darkNow * 1.5, th.look ? .085 : .12, .8) * 255); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.fillStyle = th.look ? 'rgb(' + Math.round(amb * .62) + ',' + Math.round(amb * .82) + ',' + Math.min(255, Math.round(amb * 1.5)) + ')' : 'rgb(' + Math.round(amb * .84) + ',' + Math.round(amb * .9) + ',' + Math.min(255, Math.round(amb * 1.14)) + ')'; L.fillRect(0, 0, lw, lh);
     L.globalCompositeOperation = 'lighter';
-    const lit = (wx, wy, rad, col, al) => { const x = (W / 2 + (wx - cam.x) * S + sx) / Q, y = (Hh / 2 + (wy - cam.y) * S + sy) / Q, rr = rad * S / Q; if (x < -rr || y < -rr || x > lw + rr || y > lh + rr) return; L.globalAlpha = al; L.drawImage(glowImg(col), x - rr, y - rr, rr * 2, rr * 2); };
+    const lit = (wx, wy, rad, col, al) => { const x = (W / 2 + (wx - cam.x) * S + sx) / Q, y = (Hh / 2 + (wy - cam.y) * S * KY + sy) / Q, rr = rad * S / Q; if (x < -rr || y < -rr || x > lw + rr || y > lh + rr) return; L.globalAlpha = al; L.drawImage(glowImg(col), x - rr, y - rr, rr * 2, rr * 2); };
     if (th.look) { const hl = 1 + (H.light || 0) / 100 + (H.flameT > 0 ? .25 : 0); lit(H.x, H.y - 20, 300 * hl, '#ffdcae', .72); lit(H.x, H.y - 20, 165 * hl, '#ffffff', .42); } else { lit(H.x, H.y - 20, 470, '#ffe6bc', .95); lit(H.x, H.y - 20, 250, '#ffffff', .55); }
     for (const t of LV.torches) if (!t.n && (!t.rc || t.rc.seen)) lit(t.x, t.y + 40, th.look ? 330 + Math.sin(T * 9 + t.x) * 26 + Math.sin(T * 23 + t.x) * 12 : 340 + Math.sin(T * 9 + t.x) * 16, th.lc, th.look ? 1 : .85);
     for (const o of LV.props) { const d = PDEF[o.n]; if (!d.light || (o.rc && !o.rc.seen)) continue; lit(o.x, o.y - 20, (d.lr || 150) * (th.look ? 2.9 + Math.sin(T * 8 + o.x) * .16 : 2.2), d.lc || '#ff9a3c', th.look ? 1 : .8); }
@@ -3444,7 +3447,7 @@ function render() {
       const F = FGX, G = 360, fi = glowImg('#aebcd8'); F.globalCompositeOperation = 'source-over'; F.globalAlpha = 1; F.fillStyle = '#000'; F.fillRect(0, 0, lw, lh); F.globalCompositeOperation = 'lighter';
       for (let gy = Math.floor((cam.y - hh - G) / G); gy <= (cam.y + hh + G) / G; gy++) for (let gx = Math.floor((cam.x - hw - G) / G); gx <= (cam.x + hw + G) / G; gx++) {
         const h1 = hash(gx * 3 + 1, gy * 5 + 2), h2 = hash(gx + 9, gy - 4), wx = gx * G + h1 * G + Math.sin(T * .12 + h2 * 9) * 110, wy = gy * G + h2 * G + Math.cos(T * .09 + h1 * 7) * 60, rr = (240 + h1 * 180) * S / Q;
-        F.globalAlpha = .12 + .06 * Math.sin(T * .28 + h1 * 6); F.drawImage(fi, (W / 2 + (wx - cam.x) * S + sx) / Q - rr, (Hh / 2 + (wy - cam.y) * S + sy) / Q - rr * .55, rr * 2, rr * 1.1); }
+        F.globalAlpha = .12 + .06 * Math.sin(T * .28 + h1 * 6); F.drawImage(fi, (W / 2 + (wx - cam.x) * S + sx) / Q - rr, (Hh / 2 + (wy - cam.y) * S * KY + sy) / Q - rr * .55, rr * 2, rr * 1.1); }
       F.globalAlpha = 1; F.globalCompositeOperation = 'multiply'; F.drawImage(LMC, 0, 0);
       ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(FGC, 0, 0, W, Hh); ctx.globalCompositeOperation = 'source-over';
     }
