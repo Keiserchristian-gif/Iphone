@@ -2593,7 +2593,7 @@ const OWZ = {
     clear: [[0, 0, 600], [-1500, 320, 390], [1450, -260, 380], [220, -1500, 390], [1320, 1340, 440]],
     paths: [[[0, 0], [-700, 200], [-1500, 320], [-2450, 260]], [[0, 0], [700, -140], [1450, -260], [2450, -200]], [[0, 0], [120, -800], [220, -1500], [260, -2450]], [[0, 0], [620, 720], [1320, 1340]]],
     exits: [{ x: -2450, y: 260, to: 'moor', n: 'Grauer Morast', in: [-2150, 270] }, { x: 2450, y: -200, to: 'ruin', n: 'Ruinen von Valdrach', in: [2150, -210] }, { x: 260, y: -2450, to: 'frost', n: 'Frostpass', in: [250, -2150] }],
-    gate: { x: 1320, y: 1180, act: 3, n: 'Glutschlund' }, spawn: [0, 170],
+    gate: { x: 1320, y: 1180, act: 3, n: 'Glutschlund' }, spawn: [0, 360],
     edge: ['h_tree1', 'h_tree2', 'h_tree3', 'h_tree1', 'a_rocks', 'h_stump', 'h_tree2'], inner: ['a_rocks', 'h_stump', 'd_bones', 'a_boulder'],
     packs: [[-1500, 320], [1450, -260], [220, -1500], [620, 720], [-760, 220], [760, -150]] },
   moor: { n: 'Grauer Morast', act: 1, b: 10, size: 2900,
@@ -2675,10 +2675,10 @@ function startZone(id, at) {
   for (const e of Z.exits) { P('o_sign', e.x + 100, e.y - 20, 1); P('d_brazier', e.x - 90, e.y + 10, .8); }
   const g = Z.gate; P('a_arch', g.x, g.y - 40, 1.25); P('d_brazier', g.x - 120, g.y + 10, .9); P('d_brazier', g.x + 120, g.y + 10, .9);
   if (Z.camp) {
-    P('a_fire', 0, 20, 1.15); P('a_tent_red', -330, -190, 1); P('a_tent_blue', 330, -210, 1); P('a_crates', -560, 40, .9); P('a_rack', 470, 20, .95); P('o_cart', -420, 200, 1); P('o_forge', 410, 190, 1); P('p_smith', 300, 245, 1); P('p_trader', -300, 255, 1);
+    P('a_fire', 0, 20, 1.15); P('a_tent_red', -330, -190, 1); P('a_tent_blue', 330, -210, 1); P('a_crates', -560, 40, .9); P('a_rack', 470, 20, .95); P('o_cart', -165, 165, .9); P('o_forge', 165, 150, .9); P('p_smith', 68, 240, 1); P('p_trader', -68, 250, 1);
     P('a_banner', -120, -330, 1); P('a_banner', 140, -330, 1); 
     for (let k = 0; k < 26; k++) { const a = k / 26 * TAU; if (Math.abs(Math.sin(a - Math.atan2(200, -700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-140, 700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-800, 120))) < .2 || Math.abs(Math.sin(a - Math.atan2(720, 620))) < .2) continue; P('d_rubble', Math.cos(a) * 540, Math.sin(a) * 470, .8, { deco: 1 }); }
-    LV.npcs.push({ k: 'haendler', n: 'Händler Varn', x: -300, y: 250, spr: 'd_chest' }, { k: 'schmied', n: 'Schmiedin Hilde', x: 300, y: 230, spr: 's_anvil' });
+    LV.npcs.push({ k: 'haendler', n: 'Händler Varn', x: -68, y: 245, spr: 'd_chest' }, { k: 'schmied', n: 'Schmiedin Hilde', x: 68, y: 235, spr: 's_anvil' });
   }
   owNodes(id, r, nearKey, free, P);
   /* umherziehende Gruppen */
@@ -2720,7 +2720,7 @@ function owDraw(hw, hh) {
   for (const o of LV.props) { const d = PDEF[o.n]; if (d.flat && Math.abs(o.x - cam.x) < hw + 60 && Math.abs(o.y - cam.y) < hh + 60) spr(o.n, o.x, o.y, d.w * o.k, .5, .5); }
   /* weicher Übergang zum Rand */
   ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 110; ctx.stroke(edge); ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 40; ctx.stroke(edge);
-  if (Z.camp) { glow(0, 20, 520, '#ff9a4c', .16); ctx.font = '800 17px system-ui, sans-serif'; ctx.textAlign = 'center'; for (const p of LV.npcs) { glow(p.x, p.y, 90, '#ffd36a', .14 + .05 * Math.sin(T * 2)); const q = (H.cq || {})[p.k], ready = q && q.end <= Date.now(); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(p.n, p.x + 1, p.y + 74); ctx.fillStyle = ready ? '#9fe08a' : '#ffd88a'; ctx.fillText(p.n + (ready ? ' · fertig!' : q ? ' · arbeitet' : ''), p.x, p.y + 73); } ctx.textAlign = 'start'; }
+  if (Z.camp) { glow(0, 20, 520, '#ff9a4c', .16); ctx.textAlign = 'center'; for (const p of LV.npcs) { glow(p.x, p.y, 90, '#ffd36a', .14 + .05 * Math.sin(T * 2)); const q = (H.cq || {})[p.k], ready = q && q.end <= Date.now(), st = ready ? 'fertig!' : q ? 'arbeitet …' : p.n.split(' ')[0], nm = p.n.split(' ').slice(1).join(' '); ctx.font = '800 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(nm, p.x + 1, p.y + 29); ctx.fillStyle = '#ffd88a'; ctx.fillText(nm, p.x, p.y + 28); ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(st, p.x + 1, p.y + 42); ctx.fillStyle = ready ? '#9fe08a' : '#e8c98a'; ctx.fillText(st, p.x, p.y + 41); } ctx.textAlign = 'start'; }
   owNodeDraw();
   ctx.restore(); ctx.lineCap = 'butt';
   /* Ausgänge: leuchtender Pfad, Dungeon-Tor mit Glut */
@@ -2747,7 +2747,7 @@ function owTick(dt) {
   }
   const g = Z.gate, gd = Math.hypot(H.x - g.x, H.y - g.y);
   if (gd < 120 && !g.shown) { g.shown = true; owGate(g); } else if (gd > 200) g.shown = false;
-  for (const p of LV.npcs) { const d = Math.hypot(H.x - p.x, H.y - p.y); if (d < 110 && !p.shown) { p.shown = true; owNpc(p); } else if (d > 170) p.shown = false; }
+  let nn = null, nd = 1e9; for (const p of LV.npcs) { const d = Math.hypot(H.x - p.x, H.y - p.y); if (d < nd) { nd = d; nn = p; } } for (const p of LV.npcs) { const d = Math.hypot(H.x - p.x, H.y - p.y); p.st = d < 95 && p === nn && !LV.mv ? (p.st || 0) + dt : 0; if (p.st > .3 && !p.shown) { p.shown = true; owNpc(p); } else if (d > 170) p.shown = false; }
 }
 function owTravel(id, at) { OWS.busy = true; fadeTo(() => { startZone(id, at); OWS.busy = false; banner(OWZ[id].n, OWZ[id].sub || ('Akt ' + (OWZ[id].act + 1))); save(); }); }
 function fadeTo(f) { const v = $('fade'); if (!v) return f(); v.classList.add('on'); setTimeout(() => { f(); v.classList.remove('on'); }, 260); }
@@ -2837,7 +2837,7 @@ function owNodes(id, r, nearKey, free, P) {
 }
 /* stehen bleiben an einer Sammelstelle sammelt; Kampf in der Nähe unterbricht */
 function owGather(dt) {
-  const mv = Math.hypot(H.x - (LV.lx || 0), H.y - (LV.ly || 0)) > 1.2; LV.lx = H.x; LV.ly = H.y;
+  const mv = LV.mv = Math.hypot(H.x - (LV.lx || 0), H.y - (LV.ly || 0)) > 1.2; LV.lx = H.x; LV.ly = H.y;
   const fight = enemies.some(e => !e.dead && e.aggro && Math.hypot(e.x - H.x, e.y - H.y) < 520);
   for (const N of LV.nodes) {
     if (N.left <= 0) { if (Date.now() > N.until) { N.left = 3; LV.props.push(N.p); } continue; }
