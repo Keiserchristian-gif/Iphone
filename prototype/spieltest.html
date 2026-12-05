@@ -3036,9 +3036,9 @@ function bodyAnc(img, cols, rows, fw, fh, offs) {
 }
 function backTr(t, anc, side, s, type, row, P, feet) {
   const th = row * Math.PI / 4, ct = Math.cos(th), st = Math.sin(th), b = BACK[type] || [.32, 36], h = Math.max(P * .6, feet - anc[1]);
-  const al = b[1] * Math.PI / 180, sa = Math.sin(al), ca = Math.cos(al), u = b[2] ? 1 : -1, L = P * 1.05, dep = P * .1;
+  const al = b[1] * Math.PI / 180, sa = Math.sin(al), ca = Math.cos(al), u = b[2] ? 1 : -1, tb = .5, L = P * 1.05 / Math.hypot(1, tb), dep = P * .1;   // tb: das untere Ende liegt schräg nach hinten, so wirken die Waffen auch im Profil wie umgeschnallt
   const cx = anc[0] - ct * dep, cy = anc[1] + h * b[0] - st * .766 * dep;
-  const dx = -st * sa * side * L, dy = (ct * sa * side * .766 - u * ca * .643) * L, m = .5 - (WGRIP[type] === undefined ? .5 : WGRIP[type]);
+  const dx = (-st * sa * side + u * ct * tb) * L, dy = (ct * sa * side * .766 + u * st * tb * .766 - u * ca * .643) * L, m = .5 - (WGRIP[type] === undefined ? .5 : WGRIP[type]);
   const ox = cx - dx * m, oy = cy - dy * m, q = [ox, oy, ox + dx, oy + dy, st < -.1 ? 1 : 0, side];
   if (!t || s >= 1) return q; if (s <= 0) return t;
   const e = s * s * (3 - 2 * s), r = [];
@@ -3428,8 +3428,9 @@ function render() {
     else {
       const c = rcol(l.it), hgt = 80 + l.it.r * 32;
       if (l.z <= 0) { const g = ctx.createLinearGradient(0, l.y, 0, l.y - hgt); g.addColorStop(0, c + 'ee'); g.addColorStop(1, c + '00'); ctx.fillStyle = g; const bw = 5 + l.it.r * 1.8; ctx.fillRect(l.x - bw / 2, l.y - hgt, bw, hgt); glow(l.x, l.y, 32 + l.it.r * 6 + Math.sin(T * 5) * 3, c, .6); }
-      const by = y - 4 - Math.sin(T * 4 + l.x) * 2; ctx.fillStyle = 'rgba(10,10,16,.78)'; ctx.beginPath(); ctx.arc(l.x, by, 18, 0, TAU); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.stroke(); if (!spr('i_' + (l.it.type || l.it.slot), l.x, by, 30, .5, .5)) circ(l.x, by, 8, c);
-      if (l.z <= 0 && isUpgrade(l.it)) { ctx.font = '900 ' + Math.round(17 * UK) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3 * UK; ctx.strokeStyle = 'rgba(8,8,12,.85)'; ctx.strokeText('▲', l.x, by - 20); ctx.fillStyle = '#7dff8f'; ctx.fillText('▲', l.x, by - 20); }
+      const by = y - 4 - Math.sin(T * 4 + l.x) * 2; ctx.save(); if (KY !== 1) { ctx.translate(l.x, by); ctx.scale(1, 1 / KY); ctx.translate(-l.x, -by); }   /* aufrecht, nicht mit dem Boden gestaucht */
+      ctx.fillStyle = 'rgba(10,10,16,.85)'; ctx.beginPath(); ctx.arc(l.x, by, 20, 0, TAU); ctx.fill(); ctx.save(); ctx.clip(); ctx.imageSmoothingQuality = 'high'; if (!spr('i_' + (l.it.type || l.it.slot), l.x, by, 40, .5, .5)) circ(l.x, by, 8, c); ctx.restore(); ctx.beginPath(); ctx.arc(l.x, by, 20, 0, TAU); ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+      if (l.z <= 0 && isUpgrade(l.it)) { ctx.font = '900 ' + Math.round(17 * UK) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3 * UK; ctx.strokeStyle = 'rgba(8,8,12,.85)'; ctx.strokeText('▲', l.x, by - 27); ctx.fillStyle = '#7dff8f'; ctx.fillText('▲', l.x, by - 27); }
     }
   }
   for (const g of ghosts) { ctx.save(); ctx.translate(0, g.y); ctx.scale(1, 1 / KY); ctx.translate(0, -g.y); ctx.globalAlpha = g.life * 1.6; heroDraw(ctx, 'run', 2, dirIdx(g.face), g.x, g.y, SC); ctx.restore(); }
@@ -3983,7 +3984,7 @@ function tick(ts) {
   if ($('clsSel').hidden) { render(); hud(); } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { view, kill, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { view, kill, heroDraw, setSheath: v => { SHEATH = v; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->
