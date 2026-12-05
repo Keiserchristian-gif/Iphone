@@ -947,7 +947,7 @@ const CLS = {
     { lv: 5, k: 'flink', n: 'Flinkheit', d: 'Weicht jedem sechsten Treffer aus.', ic: 's8' },
     { lv: 7, k: 'tanz', n: 'Todestanz', d: 'Starker Angriff: springt blitzschnell von Gegner zu Gegner und sticht sechsmal zu.', btn: 'bSpalt', cd: 14, ic: 's5' },
     { lv: 9, k: 'toedlich', n: 'Tödliche Präzision', d: '+15 % kritische Treffer.' }] },
-  daemon: { n: 'Dämonenjäger', role: 'Wirbelnde Klingen', d: 'Eine Doppelgleve in jeder Hand: gleitet durch Gegnerreihen und heilt sich an den Seelen der Besiegten. Die Gleven leuchten in der Farbe ihrer Seltenheit, von Grün bis Gold.', w: ['glaive'], hp: 1, dmg: 1, spd: 1.08, dual: 1, ic: { atk: 'glaive', dash: 'dsprung', def: 'schleier' }, esc: 'dsprung', escCd: 4, escN: 'Schattensprung', escD: 'Gleitet ein gutes Stück weit und trifft jeden Gegner auf dem Weg.', defN: 'Schleier', defD: 'Fünf Sekunden lang verfehlen dich Gegner bei jedem zweiten Schlag.', defCd: 14, un: [
+  daemon: { n: 'Dämonenjäger', role: 'Wirbelnde Klingen', d: 'Eine Doppelgleve in jeder Hand: gleitet durch Gegnerreihen und heilt sich an den Seelen der Besiegten. Die Gleven leuchten in der Farbe ihrer Seltenheit, von Grün bis Gold.', w: ['glaive'], hp: 1, dmg: 1, spd: 1.08, dual: 1, ic: { atk: 'dhieb', dash: 'dsprung', def: 'schleier' }, esc: 'dsprung', escCd: 4, escN: 'Schattensprung', escD: 'Gleitet ein gutes Stück weit und trifft jeden Gegner auf dem Weg.', defN: 'Schleier', defD: 'Fünf Sekunden lang verfehlen dich Gegner bei jedem zweiten Schlag.', defCd: 14, un: [
     { lv: 2, k: 'dwirbel', n: 'Klingenwirbel', d: 'Fläche: wirbelt über eine Sekunde lang mit beiden Gleven und trifft dabei viermal alles um dich herum.', btn: 'bWirbel', cd: 8, ic: 'dwirbel' },
     { lv: 3, k: 'seele', n: 'Seelenernte', d: 'Jeder besiegte Gegner heilt dich um 3 % deines Lebens.', ic: 'seele' },
     { lv: 4, k: 'gleve', n: 'Gleve werfen', d: 'Betäuben: wirft eine Gleve, die zwischen bis zu fünf Gegnern hin und her springt und jeden kurz betäubt.', btn: 'bSturm', cd: 7, ic: 'gleve' },
@@ -1018,9 +1018,9 @@ const TREES = {
       [tl('h_herr', 'Herr der Schatten', 's2', 1, () => 'Nach Schattenschritt sind deine nächsten drei Stiche kritisch statt nur der erste.')]] }],
   daemon: [
     { n: 'Verwüstung', ic: 'dwirbel', d: 'Wirbelnde Gleven: mehr Schaden, mehr Treffer, größere Kreise.', rows: [
-      [tl('v_zorn', 'Dämonenzorn', 'glaive', 5, r => '+' + 3 * r + ' % Schaden.', { dmg: 3 }), tl('v_hast', 'Schnelle Gleven', 'glaive1', 5, r => 'Du schlägst ' + 3 * r + ' % schneller zu.', { as: 3 })],
+      [tl('v_zorn', 'Dämonenzorn', 'dzorn', 5, r => '+' + 3 * r + ' % Schaden.', { dmg: 3 }), tl('v_hast', 'Schnelle Gleven', 'dkreuz', 5, r => 'Du schlägst ' + 3 * r + ' % schneller zu.', { as: 3 })],
       [tl('v_wirbel', 'Klingenorkan', 'dwirbel', 5, r => 'Klingenwirbel richtet ' + 10 * r + ' % mehr Schaden an.'), tl('v_krit', 'Seelenschnitt', 'ring', 3, r => '+' + 2 * r + ' % kritische Treffer.', { crit: 2 }), tl('v_weit', 'Weite Kreise', 'wirbel', 3, r => 'Klingenwirbel reicht ' + 8 * r + ' % weiter.')],
-      [tl('v_glevd', 'Geschärfte Gleve', 'gleve', 5, r => 'Gleve werfen richtet ' + 12 * r + ' % mehr Schaden an.'), tl('v_gleve', 'Springende Gleve', 'glaive', 3, r => 'Die geworfene Gleve springt zwischen bis zu ' + (5 + r) + ' Gegnern statt 5.')],
+      [tl('v_glevd', 'Geschärfte Gleve', 'gleve', 5, r => 'Gleve werfen richtet ' + 12 * r + ' % mehr Schaden an.'), tl('v_gleve', 'Springende Gleve', 'gleve', 3, r => 'Die geworfene Gleve springt zwischen bis zu ' + (5 + r) + ' Gegnern statt 5.')],
       [tl('v_sprung', 'Schattenriss', 'dsprung', 5, r => 'Schattensprung richtet ' + 15 * r + ' % mehr Schaden an.'), tl('v_dreh', 'Wirbelsturm', 'sturm', 2, r => 'Klingenwirbel dreht sich länger und trifft ' + (4 + r) + '-mal statt 4-mal.')],
       [tl('v_sog', 'Verwüster', 'dwirbel', 1, () => 'Klingenwirbel zieht Gegner zu dir heran. Jeder besiegte Gegner macht ihn eine Sekunde früher wieder bereit.')]] },
     { n: 'Seelenjagd', ic: 'seele', d: 'Lebt von den Seelen der Besiegten: mehr Heilung, mehr Leben, längere Dämonengestalt.', rows: [
