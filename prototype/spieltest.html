@@ -2588,7 +2588,7 @@ function levelTick(dt) {
    führen zu den Dungeons ihres Akts. Gegnergruppen ziehen umher und kehren nach einer Weile zurück. */
 const OWZ = {
   lager: { n: 'Aschenlager', sub: 'Rastplatz', act: 3, b: 12, camp: 1, size: 2900,
-    th: { n: 'Aschenlager', dust: '#8a6e5c', voidc: '#060403', cap: '#1a1410', capHi: '#3a2a20', wall: 11, dark: .5, warm: .14, torch: null, lc: '#ff8a3c' },
+    th: { n: 'Aschenlager', dust: '#8a6e5c', voidc: '#060403', cap: '#1a1410', capHi: '#3a2a20', wall: 11, dark: .5, warm: .14, torch: null, lc: '#ff8a3c', amb: 3 },
     gnd: ['df11', 'df1'], gk: [.62, .5], dim: 'rgba(5,3,2,.74)', tint: 'rgba(28,14,8,.42)', rim: 'rgba(16,10,6,.75)',
     clear: [[0, 0, 600], [-1500, 320, 390], [1450, -260, 380], [220, -1500, 390], [1320, 1340, 440]],
     paths: [[[0, 0], [-700, 200], [-1500, 320], [-2450, 260]], [[0, 0], [700, -140], [1450, -260], [2450, -200]], [[0, 0], [120, -800], [220, -1500], [260, -2450]], [[0, 0], [620, 720], [1320, 1340]]],
@@ -2597,7 +2597,7 @@ const OWZ = {
     edge: ['h_tree1', 'h_tree2', 'h_tree3', 'h_tree1', 'a_rocks', 'h_stump', 'h_tree2'], inner: ['a_rocks', 'h_stump', 'd_bones', 'a_boulder'],
     packs: [[-1500, 320], [1450, -260], [220, -1500], [620, 720], [-760, 220], [760, -150]] },
   moor: { n: 'Grauer Morast', act: 1, b: 10, size: 2900,
-    th: { n: 'Grauer Morast', dust: '#5d6a44', voidc: '#020403', cap: '#1c221e', capHi: '#3c4a3e', wall: 9, dark: .58, warm: .02, torch: null, lc: '#9fe0a0', amb: 2 },
+    th: { n: 'Grauer Morast', dust: '#5d6a44', voidc: '#020403', cap: '#1c221e', capHi: '#3c4a3e', wall: 9, dark: .58, warm: .02, torch: null, lc: '#9fe0a0', amb: 0, fog: 1 },
     gnd: ['df4', 'pm/kw'], gk: [.6, .55], dim: 'rgba(2,6,5,.55)', tint: 'rgba(8,16,10,.5)', rim: 'rgba(10,14,8,.8)', water: 1,
     clear: [[2150, 0, 380], [900, -500, 360], [-300, 300, 420], [-1500, -600, 380], [-900, 1400, 360], [500, 1300, 320], [-2000, 700, 340]],
     paths: [[[2450, 0], [2150, 0], [900, -500], [-300, 300], [-1500, -600]], [[-300, 300], [-900, 1400], [500, 1300], [900, -500]], [[-1500, -600], [-2000, 700], [-900, 1400]]],
@@ -2606,8 +2606,8 @@ const OWZ = {
     edge: ['h_tree1', 'h_tree3', 'g_roots', 'h_tree2', 'h_grave1'], inner: ['h_grave1', 'h_grave2', 'd_shroom', 'g_roots', 'h_stump'], flats: ['g_puddle', 'g_puddle2'],
     packs: [[900, -500], [-300, 300], [-1100, -200], [-900, 1400], [500, 1300], [-2000, 700]] },
   frost: { n: 'Frostpass', act: 2, b: 11, size: 2900,
-    th: { n: 'Frostpass', dust: '#dfe8f0', voidc: '#03060a', cap: '#2c3a48', capHi: '#7f98ad', wall: 3, dark: .56, warm: 0, torch: null, lc: '#ffb070' },
-    gnd: ['df3', 'df9'], gk: [.55, .5], dim: 'rgba(4,8,14,.66)', tint: 'rgba(10,18,30,.4)', rim: 'rgba(200,215,230,.22)', snow: 1,
+    th: { n: 'Frostpass', dust: '#dfe8f0', voidc: '#03060a', cap: '#2c3a48', capHi: '#7f98ad', wall: 3, dark: .56, warm: 0, torch: null, lc: '#ffb070', amb: 4 },
+    gnd: ['ow_snow', 'df9'], gk: [.75, .5], dim: 'rgba(4,8,14,.66)', tint: 'rgba(10,18,30,.4)', rim: 'rgba(200,215,230,.22)', snow: 1, mote: 4,
     clear: [[250, 2150, 360], [-200, 1100, 360], [500, 100, 380], [-400, -900, 360], [300, -1900, 420]],
     paths: [[[260, 2450], [250, 2150], [-200, 1100], [500, 100], [-400, -900], [300, -1900]]], pw: 210,
     exits: [{ x: 260, y: 2450, to: 'lager', n: 'Aschenlager', in: [250, 2150] }],
@@ -2615,7 +2615,7 @@ const OWZ = {
     edge: ['a_boulder', 'a_rocks', 'a_fir', 'd_ice', 'a_fir', 'n_boulder'], inner: ['a_rocks', 'd_ice', 'n_boulder'],
     packs: [[-200, 1100], [500, 100], [-400, -900], [-50, -1400], [150, 600], [0, -400]] },
   ruin: { n: 'Ruinen von Valdrach', act: 0, b: 9, size: 2900,
-    th: { n: 'Ruinen von Valdrach', dust: '#7a6e62', voidc: '#050304', cap: '#211d1c', capHi: '#4a4240', wall: 8, dark: .52, warm: .08, torch: null, lc: '#ff7a4c' },
+    th: { n: 'Ruinen von Valdrach', dust: '#7a6e62', voidc: '#050304', cap: '#211d1c', capHi: '#4a4240', wall: 8, dark: .52, warm: .08, torch: null, lc: '#ff7a4c', amb: 0 },
     gnd: ['df7', 'df8'], gk: [.5, .55], dim: 'rgba(8,3,3,.6)', tint: 'rgba(30,6,6,.38)', rim: 'rgba(20,12,10,.8)',
     clear: [[-2150, 0, 380], [-900, 300, 460], [300, -200, 520], [1300, 600, 400], [400, -1500, 520], [-800, -1100, 360]],
     paths: [[[-2450, 0], [-2150, 0], [-900, 300], [300, -200], [1300, 600]], [[300, -200], [400, -1500]], [[-900, 300], [-800, -1100], [400, -1500]]], pw: 280,
@@ -2672,11 +2672,11 @@ function startZone(id, at) {
   for (let n = 0; n < 70; n++) { const x = (r() * 2 - 1) * Z.size, y = (r() * 2 - 1) * Z.size; if (caveD(x, y) > 90 && !nearKey(x, y, 320) && free(x, y, 90)) P(pick2(Z.inner, r), x, y, .75 + r() * .35); }
   if (Z.flats) for (let n = 0; n < 40; n++) { const x = (r() * 2 - 1) * Z.size, y = (r() * 2 - 1) * Z.size; if (caveD(x, y) > 60) P(pick2(Z.flats, r), x, y, .8 + r() * .6); }
   /* Ausgänge in andere Gebiete und der Dungeon-Eingang */
-  for (const e of Z.exits) { P('a_banner', e.x + 90, e.y - 30, 1); P('d_brazier', e.x - 90, e.y + 10, .8); }
+  for (const e of Z.exits) { P('o_sign', e.x + 100, e.y - 20, 1); P('d_brazier', e.x - 90, e.y + 10, .8); }
   const g = Z.gate; P('a_arch', g.x, g.y - 40, 1.25); P('d_brazier', g.x - 120, g.y + 10, .9); P('d_brazier', g.x + 120, g.y + 10, .9);
   if (Z.camp) {
-    P('a_fire', 0, 20, 1.15); P('a_tent_red', -330, -190, 1); P('a_tent_blue', 330, -210, 1); P('a_crates', -420, 120, .9); P('a_rack', 420, 80, .95);
-    P('a_banner', -120, -330, 1); P('a_banner', 140, -330, 1); P('s_anvil', 300, 230, 1); P('d_chest', -300, 260, .9);
+    P('a_fire', 0, 20, 1.15); P('a_tent_red', -330, -190, 1); P('a_tent_blue', 330, -210, 1); P('a_crates', -560, 40, .9); P('a_rack', 470, 20, .95); P('o_cart', -420, 200, 1); P('o_forge', 410, 190, 1); P('p_smith', 300, 245, 1); P('p_trader', -300, 255, 1);
+    P('a_banner', -120, -330, 1); P('a_banner', 140, -330, 1); 
     for (let k = 0; k < 26; k++) { const a = k / 26 * TAU; if (Math.abs(Math.sin(a - Math.atan2(200, -700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-140, 700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-800, 120))) < .2 || Math.abs(Math.sin(a - Math.atan2(720, 620))) < .2) continue; P('d_rubble', Math.cos(a) * 540, Math.sin(a) * 470, .8, { deco: 1 }); }
     LV.npcs.push({ k: 'haendler', n: 'Händler Varn', x: -300, y: 250, spr: 'd_chest' }, { k: 'schmied', n: 'Schmiedin Hilde', x: 300, y: 230, spr: 's_anvil' });
   }
@@ -2725,6 +2725,7 @@ function owDraw(hw, hh) {
   ctx.restore(); ctx.lineCap = 'butt';
   /* Ausgänge: leuchtender Pfad, Dungeon-Tor mit Glut */
   for (const e of Z.exits) glow(e.x, e.y, 150, '#ffd28a', .22 + .06 * Math.sin(T * 2));
+  if (LV.ev && LV.ev.on) { ctx.fillStyle = 'rgba(90,0,0,.18)'; ctx.fillRect(x0, y0, w, h); glow(LV.ev.x, LV.ev.y, 320, '#ff2a2a', .22 + .06 * Math.sin(T * 3)); }
   glow(Z.gate.x, Z.gate.y, 200, Z.act === 3 ? '#ff6a2c' : Z.act === 2 ? '#7fc4ff' : Z.act === 1 ? '#7dffa0' : '#ff4a4a', .3 + .08 * Math.sin(T * 2.4));
 }
 /* Ablauf im Gebiet: Gruppen, Ausgänge, Tor, Händler; zurückkehrende Gegner */
@@ -2736,6 +2737,7 @@ function owTick(dt) {
     if (!alive && !G.cleared) { G.cleared = true; G.back = 150; }
     if (G.cleared) { G.back -= dt; if (G.back <= 0 && Math.hypot(H.x - G.x, H.y - G.y) > 1300) { owPack(G.x, G.y, Math.random, G); LV.total += G.list.length; } }
   }
+  if (LV.owId === 'ruin') owEvent(dt);
   owGather(dt);
   if (H.dead || OWS.busy) return;
   for (const e of Z.exits) if (Math.hypot(H.x - e.x, H.y - e.y) < 110) {
@@ -2776,6 +2778,7 @@ function owGraph(Z) {
   return Z.gr = { N, E, key };
 }
 function owRoute() {
+  if (LV.ev && LV.ev.on) { const e = LV.ev.list.find(e => !e.dead); if (e) return { x: e.x, y: e.y, d: Math.hypot(H.x - e.x, H.y - e.y) }; }
   const Z = LV.ow, g = owGoal(), G = owGraph(Z), t = G.key.get(g.x + ',' + g.y);
   if (t === undefined) return { x: g.x, y: g.y, d: Math.hypot(H.x - g.x, H.y - g.y) };
   /* kürzeste Wege vom Ziel aus */
@@ -2802,18 +2805,20 @@ function owMap(m, s, ox, oy, mk) {
   for (const e of Z.exits) { const op = zoneOpen(e.to); m.fillStyle = op ? '#ffe2a0' : '#7a6e5c'; m.beginPath(); m.arc(X(e.x), Y(e.y), 7 * mk, 0, TAU); m.fill(); m.strokeStyle = '#2a1e10'; m.lineWidth = 2; m.stroke(); }
   { const g = Z.gate, x = X(g.x), y = Y(g.y), q = 10 * mk; m.fillStyle = g.act === 3 ? '#ff6a2c' : g.act === 2 ? '#7fc4ff' : g.act === 1 ? '#7dffa0' : '#ff5a4a'; m.beginPath(); m.moveTo(x, y - q); m.lineTo(x + q, y); m.lineTo(x, y + q); m.lineTo(x - q, y); m.closePath(); m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.5; m.stroke(); }
   if (Z.camp) { m.fillStyle = '#ff9a4c'; m.beginPath(); m.arc(X(0), Y(20), 6 * mk, 0, TAU); m.fill(); }
+  if (LV.ev && LV.ev.on) { m.strokeStyle = '#ff4a4a'; m.lineWidth = 3; m.beginPath(); m.arc(X(LV.ev.x), Y(LV.ev.y), (10 + 3 * Math.sin(performance.now() / 160)) * mk, 0, TAU); m.stroke(); }
   m.save(); m.translate(X(H.x), Y(H.y)); m.rotate(H.face); m.scale(mk, mk); m.fillStyle = '#ffffff'; m.strokeStyle = '#0a0c12'; m.lineWidth = 2.5; m.beginPath(); m.moveTo(12, 0); m.lineTo(-8, -8); m.lineTo(-4, 0); m.lineTo(-8, 8); m.closePath(); m.stroke(); m.fill(); m.restore();
 }
 function owQuest() {
   const Z = LV.ow, g = owGoal(), cur = zoneOf(LEVELS[Math.min(prog.max, LEVELS.length - 1)]), want = OWN[cur] || 'lager';
   let t = LV.owId === want ? 'Geh zum Tor: ' + Z.gate.n : Z.camp ? 'Reise weiter: ' + OWZ[want].n : 'Zurück zum Aschenlager';
   if (Z.camp && LV.owId === want) t = 'Das Tor zum Glutschlund ist offen';
+  if (LV.ev && LV.ev.on) { const E = LV.ev; t = '<span style="color:#ff6a6a">Blutmond-Prozession ' + E.list.filter(e => e.dead).length + '/' + E.list.length + ' · ' + mmss(Math.max(0, Math.ceil(E.t))) + '</span>'; }
   return '<small>' + (Z.camp ? 'RASTPLATZ' : 'AKT ' + (Z.act + 1)) + ' · ' + Z.n.toUpperCase() + '</small>' + t + (LV.killed ? '<br><b>' + LV.killed + ' Gegner besiegt</b>' : '');
 }
 function owRespawn() { const p = LV.ow.spawn; H.x = p[0]; H.y = p[1]; for (const e of enemies) { e.aggro = false; e.st = 'idle'; e.tele = null; e.vx = e.vy = 0; if (e.minion) e.dead = true; e.x = e.hx; e.y = e.hy; } }
 /* ---------- Rohstoffe: Sammelstellen in den Gebieten, Leder von Gegnern, Splitter aus zerlegter Ausrüstung ---------- */
 const MATS = { kraut: ['Moorkraut', '#7dd36a'], erz: ['Eisenerz', '#9fc4e0'], stein: ['Runenstein', '#e08a6a'], glut: ['Glutstein', '#ff8a3c'], leder: ['Leder', '#c8a070'], splitter: ['Runensplitter', '#b48cff'] };
-const OWND = { moor: { m: 'kraut', spr: 'a_bush', k: .62, n: 10 }, frost: { m: 'erz', spr: 'n_boulder', k: .72, n: 9 }, ruin: { m: 'stein', spr: 'k_rune', k: .85, n: 8 }, lager: { m: 'glut', spr: 's_boulder', k: .7, n: 4, near: [1320, 1300] } };
+const OWND = { moor: { m: 'kraut', spr: 'o_herb', k: 1, n: 10 }, frost: { m: 'erz', spr: 'o_ore', k: .9, n: 9 }, ruin: { m: 'stein', spr: 'k_rune', k: .85, n: 8 }, lager: { m: 'glut', spr: 'o_ember', k: .85, n: 4, near: [1320, 1300] } };
 OWS.used = {};
 const salvN = it => (it.set ? 10 : [1, 2, 4, 7, 12, 20][it.r] || 1) + Math.floor((ilv(it) || 1) / 15);
 function addMat(k, n, quiet) { H.mats = H.mats || {}; H.mats[k] = (H.mats[k] || 0) + n; if (!quiet) toast('+' + n + ' ' + MATS[k][0], 1500, MATS[k][1], true); hudDirty = true; }
@@ -2911,6 +2916,51 @@ setInterval(() => {
   for (const k in H.cq) { const q = H.cq[k]; if (q && !q.told && q.end <= now) { q.told = true; if (started) toast(NPCN[k] + ' ist fertig: ' + RCP[k].find(c => c.k === q.k).n + '. Abholen im Aschenlager.', 3400, '#f2c94c', true); } }
   if (owNpcK && !$('owp').hidden && H.cq[owNpcK]) { const sc = $('owpin').querySelector('.owl'), y = sc ? sc.scrollTop : 0; $('owpin').innerHTML = npcHtml(owNpcK); const s2 = $('owpin').querySelector('.owl'); if (s2) s2.scrollTop = y; }
 }, 1000);
+/* ---------- Weltereignis: Blutmond-Prozession in den Ruinen von Valdrach ----------
+   Etwa alle zehn Minuten zieht ein Zug aus Kultisten mit einem Blutpriester durch die Ruinen. Wer ihn in drei Minuten
+   aufreibt, bekommt reiche Beute; sonst verschwindet er im Nebel. */
+const BMP = [[-2000, 0], [-900, 300], [300, -200], [1300, 600], [300, -200], [400, -1500], [-800, -1100], [-900, 300]];
+function owEvent(dt) {
+  let E = LV.ev;
+  if (!E) {
+    if (Date.now() < (OWS.bmNext || 0) || LV.t < 18) return;
+    const Z = LV.ow, big = { x: -Z.size, y: -Z.size, w: Z.size * 2, h: Z.size * 2, cx: 0, cy: 0, room: true, type: 'pack', seen: true };
+    /* Startpunkt: der Wegpunkt, der am weitesten vom Helden weg ist, aber nicht hinter ihm am Eingang */
+    let si = 1, sd = -1; BMP.forEach((q, i) => { const d = Math.hypot(q[0] - H.x, q[1] - H.y); if (i > 0 && d > 700 && d < 2200 && d > sd) { sd = d; si = i; } });
+    E = LV.ev = { on: true, t: 180, seg: si, x: BMP[si][0], y: BMP[si][1], list: [], lead: null };
+    const pool = LV.def.pool, n = 7;
+    for (let k = 0; k < n; k++) {
+      const lead = k === 0, e = spawnEnemy(lead ? pool[0] : pool[(Math.random() * pool.length) | 0], E.x, E.y, ELV + (lead ? 2 : 1), lead);
+      if (!e) continue; e.room = big; e.ev = 1; e.slot = k; e.hx = e.x; e.hy = e.y; if (lead) { e.maxHp = e.hp = e.maxHp * 2.2; e.name = 'Blutpriester'; E.lead = e; } wantFoe(e.spr); E.list.push(e);
+    }
+    banner('Blutmond', 'Eine Prozession zieht durch die Ruinen'); toast('Blutmond-Prozession: Besiege den Zug, bevor er im Nebel verschwindet', 3600, '#ff5a5a', true); if (sfx.gate) sfx.gate(); hudDirty = true;
+  }
+  if (!E.on) return;
+  E.t -= dt; const alive = E.list.filter(e => !e.dead), sec = Math.ceil(E.t) + alive.length * 1000; if (sec !== E.s) { E.s = sec; hudDirty = true; }
+  if (!alive.length) {
+    E.on = false; OWS.bmNext = Date.now() + 600000; const L = E.lead || E.list[0], x = L.x, y = L.y;
+    for (let i = 0; i < 2; i++) dropItem(x + rnd(-30, 30), y + rnd(-20, 20), makeItem(ELV + 2, 3, 0, undefined, Math.random() < .3 ? 4 : 3));
+    for (let i = 0; i < 8; i++) dropGold(x + rnd(-50, 50), y + rnd(-40, 40), Math.round(10 + ELV * 3));
+    addMat('splitter', 8 + ((Math.random() * 6) | 0)); addMat('stein', 3);
+    banner('Prozession zerschlagen', 'Der Blutmond verblasst'); ring(x, y, '#ff5a5a', 300, .9); hudDirty = true; save(); return;
+  }
+  if (E.t <= 0) {
+    E.on = false; OWS.bmNext = Date.now() + 600000;
+    for (const e of alive) { e.dead = true; burst(e.x, e.y - 20, 14, '#a02020', undefined, 0, 200); }
+    toast('Die Prozession ist im Nebel verschwunden', 2800, '#ff9a8a', true); hudDirty = true; return;
+  }
+  /* der Zug wandert, solange niemand kämpft */
+  const fight = alive.some(e => e.aggro); if (fight) for (const e of alive) e.aggro = true;
+  if (!fight) {
+    const q = BMP[(E.seg + 1) % BMP.length], dx = q[0] - E.x, dy = q[1] - E.y, d = Math.hypot(dx, dy);
+    if (d < 20) E.seg = (E.seg + 1) % BMP.length; else { E.x += dx / d * 34 * dt; E.y += dy / d * 34 * dt; E.a = Math.atan2(dy, dx); }
+  }
+  for (const e of alive) {
+    const k = e.slot, back = k === 0 ? 0 : 60 + Math.floor((k - 1) / 2) * 70, side = k === 0 ? 0 : (k % 2 ? -1 : 1) * 46, a = E.a || 0;
+    e.hx = E.x - Math.cos(a) * back - Math.sin(a) * side; e.hy = E.y - Math.sin(a) * back + Math.cos(a) * side;
+    if (!e.aggro) { const dx = e.hx - e.x, dy = e.hy - e.y, d = Math.hypot(dx, dy); if (d > 4) { const s = Math.min(d, 40 * dt); e.x += dx / d * s; e.y += dy / d * s; e.face = Math.atan2(dy, dx); e.wander = false; } }
+  }
+}
 /* Eigenheiten der vier Welten */
 function riseFoe(kind, x, y, R, el) {
   const G = R && R.G, e = spawnEnemy(kind, x, y, ELV + (el ? 1 : 0), el); wclamp(e, e.r); e.room = R; e.aggro = true; e.st = 'cd'; e.t = .7;
@@ -3098,7 +3148,7 @@ function drawWorld() {
   /* der Weg folgt der gemalten Straße; bis zum nächsten offenen Ort leuchtet er golden */
   const pt = (a, b) => { let o = ''; for (let k = a; k <= b; k++) o += (WROAD[k * 2] * 1000).toFixed(1) + ',' + (WROAD[k * 2 + 1] * 1482).toFixed(1) + ' '; return o; }, dn = Math.min(prog.max + 1, LEVELS.length), ra = WRI[0], rb = WRI[dn - 1];
   $('wmSvg').innerHTML = '<polyline points="' + pt(ra, WRI[WRI.length - 1]) + '" fill="none" stroke="rgba(20,12,4,.55)" stroke-width="7" stroke-dasharray="1 11" stroke-linecap="round"/>' + (rb > ra ? '<polyline points="' + pt(ra, rb) + '" fill="none" stroke="#ffe08a" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" style="filter:drop-shadow(0 0 3px #ffb43a)"/>' : '');
-  $('wmTop').innerHTML = '<img class="mava" src="assets/i_' + C.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small></div><button class="ibtn" type="button" data-a="welt">Welt</button><button class="ibtn" type="button" data-a="menu">Menü</button>';
+  $('wmTop').innerHTML = '<img class="mava" src="assets/i_' + C.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small></div><button class="ibtn" type="button" data-a="welt">Welt</button><button class="ibtn" type="button" data-a="cls">Held</button><button class="ibtn" type="button" data-a="menu">Menü</button>';
   const i = wmSel, L = LEVELS[i], done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i], act = ACTS.filter(A => A[0] <= i).pop();
   $('wmCard').innerHTML = '<div class="wmInfo"><div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + (L.pm ? PAINT[L.pm].n : THEMES[L.b].n) + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small><span class="wact">' + act[1].replace(/ · /, ': ') + ' · </span>Gegner Stufe ' + foeLv(L) + ' · Boss: <b>' + L.boss.n + '</b></small><small class="wpool">' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small></div><button class="big wide" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? 'Erneut betreten' : 'Betreten') + '</button>';
 }
@@ -3254,6 +3304,7 @@ const AS = 'assets/';
 const SPR = {}, GND = [];
 let SC = 48 / window.LAY.ppm;   // 48 Welt-Einheiten pro Meter, Sprites haben 80 Pixel pro Meter
 const PDEF = {
+  /* Oberwelt */ o_herb: { w: 92, py: .92, solid: 14, sh: 40, light: 1, lc: '#9fff7a', ly: 40, lr: 90, la: .35 }, o_ore: { w: 130, py: .86, solid: 44, sh: 60 }, o_ember: { w: 120, py: .86, solid: 40, sh: 56, light: 1, lc: '#ff6a2c', ly: 30, lr: 120, la: .5 }, o_forge: { w: 150, py: .9, solid: 46, sh: 70, light: 1, lc: '#ff8a3c', ly: 70, lr: 150, la: .55 }, o_cart: { w: 175, py: .86, solid: 56, sh: 80 }, o_sign: { w: 80, py: .96, solid: 10, tall: 1, sh: 30 }, p_smith: { w: 58, py: .97, solid: 16, sh: 26 }, p_trader: { w: 74, py: .97, solid: 16, sh: 30 },
   /* Welten-Bausatz */ k_pillar: { w: 71, py: 0.85, solid: 29, tall: 1, sh: 36 }, k_pew: { w: 109, py: 0.81, posts: [[-42, 0, 12], [-21, 0, 12], [0, 0, 12], [21, 0, 12], [42, 0, 12]], sh: 54 }, k_pew2: { w: 117, py: 0.39, solid: 32, sh: 58 }, k_altar: { w: 145, py: 0.71, posts: [[-36, 0, 36], [36, 0, 36]], sh: 72, light: 1, lc: '#ffb35c', lr: 140, la: 0.55, ly: 64 }, k_statue: { w: 98, py: 0.77, solid: 41, tall: 1, sh: 49 }, k_candles: { w: 61, py: 0.78, solid: 20, sh: 30, light: 1, lc: '#ffb35c', lr: 120, la: 0.55, ly: 66 }, k_shelf: { w: 65, py: 0.87, posts: [[-18, 0, 14], [0, 0, 14], [18, 0, 14]], tall: 1, sh: 32 }, k_rubble: { w: 73, py: 0.52, solid: 31, sh: 36 }, k_rune: { w: 188, flat: 1, light: 1, lc: '#ff3a2a', lr: 90, la: 0.45, ly: 0 }, g_pillar: { w: 68, py: 0.85, solid: 30, tall: 1, sh: 34 }, g_sarc: { w: 121, py: 0.71, posts: [[-31, 0, 29], [0, 0, 29], [31, 0, 29]], sh: 60 }, g_sarc_open: { w: 152, py: 0.48, posts: [[-37, 0, 39], [37, 0, 39]], sh: 76, light: 1, lc: '#5cff7a', lr: 105, la: 0.5, ly: 76 }, g_roots: { w: 106, py: 0.68, solid: 42, sh: 53 }, g_barrel: { w: 79, py: 0.6, solid: 35, sh: 40 }, g_cage: { w: 70, py: 0.89, solid: 10, tall: 1, sh: 35, light: 1, lc: '#6fff8a', lr: 125, la: 0.5, ly: 79 }, g_rubble: { w: 75, py: 0.5, solid: 32, sh: 38 }, g_puddle: { w: 82, flat: 1 }, g_puddle2: { w: 57, flat: 1 }, h_tree1: { w: 120, py: 0.88, solid: 16, tall: 1, sh: 60 }, h_tree2: { w: 116, py: 0.9, solid: 14, tall: 1, sh: 58 }, h_tree3: { w: 187, py: 0.86, solid: 18, tall: 1, sh: 94 }, h_grave1: { w: 49, py: 0.36, solid: 20, sh: 24 }, h_grave2: { w: 51, py: 0.41, solid: 21, tall: 1, sh: 26 }, h_grave3: { w: 81, py: 0.25, solid: 34, sh: 40 }, h_lantern: { w: 33, py: 0.96, solid: 8, tall: 1, sh: 16, light: 1, lc: '#ffbe6a', lr: 140, la: 0.6, ly: 79 }, h_stump: { w: 88, py: 0.5, solid: 43, sh: 44 }, h_angel: { w: 90, py: 0.78, solid: 48, tall: 1, sh: 45 }, h_coffin: { w: 101, py: 0.7, posts: [[-30, 0, 20], [0, 0, 20], [30, 0, 20]], sh: 50 }, h_mound: { w: 39, flat: 1 }, s_pillar: { w: 91, py: 0.81, solid: 33, tall: 1, sh: 46 }, s_brazier: { w: 70, py: 0.64, solid: 29, sh: 35, light: 1, lc: '#ff7a2c', lr: 150, la: 0.65, ly: 22 }, s_rack: { w: 88, py: 0.71, posts: [[-24, 0, 20], [0, 0, 20], [24, 0, 20]], tall: 1, sh: 44 }, s_anvil: { w: 63, py: 0.63, solid: 18, sh: 32 }, s_boulder: { w: 66, py: 0.61, solid: 28, sh: 33 }, s_trophy: { w: 33, py: 0.89, solid: 10, tall: 1, sh: 16 }, s_barrel: { w: 80, py: 0.68, solid: 33, sh: 40 }, s_lava: { w: 65, flat: 1, light: 1, lc: '#ff5a1c', lr: 135, la: 0.55, ly: 0 }, s_lava2: { w: 62, flat: 1, light: 1, lc: '#ff5a1c', lr: 115, la: 0.55, ly: 0 }, k_candles_aus: { w: 61, py: 0.77, solid: 21, sh: 30 }, g_cage_aus: { w: 70, py: 0.89, solid: 10, tall: 1, sh: 35 }, h_lantern_aus: { w: 33, py: 0.96, solid: 8, tall: 1, sh: 16 }, s_brazier_aus: { w: 70, py: 0.64, solid: 29, sh: 35 }, x_stairs: { w: 121, flat: 1 },
   a_oak: { w: 300, py: .95, solid: 22, tall: 1, sh: 110 }, a_beech: { w: 210, py: .97, solid: 16, tall: 1, sh: 80 }, a_fir: { w: 190, py: .96, solid: 18, tall: 1, sh: 80 }, a_bush: { w: 120, py: .9, solid: 28, sh: 55 },
   a_boulder: { w: 150, py: .86, solid: 50, sh: 70 }, a_rocks: { w: 130, py: .85, solid: 40, sh: 60 }, a_columns: { w: 130, py: .92, solid: 38, tall: 1, sh: 60 }, a_stump: { w: 110, py: .82, solid: 28, sh: 50 },
@@ -3523,7 +3574,7 @@ function shadow(x, y, r, a) {
 const MOTE = [['#fff2c0', 0, -6, .55], ['#d8c8a0', 0, -4, .35], ['#6fe8c8', 0, -8, .6], ['#ff9a4c', 0, -38, .85], ['#e8f4ff', 8, 34, .75], ['#b8e06a', 0, -7, .5], ['#f0d8a0', 14, 3, .5], ['#b48cff', 0, -12, .7], ['#ffb060', 4, -22, .75], ['#cfc6b8', 3, 9, .5], ['#9fe8a0', 0, -6, .45], ['#c8e0ff', 9, 2, .45], ['#ff8a3c', 2, -44, .9]];
 let motes = [], moteX = 0, moteY = 0, frameDt = 0;
 function drawMotes() {
-  const n = [0, 18, 34, 48][opt.gfx] || 0, m = MOTE[LV.def.b], dx = (cam.x - moteX) * view.s, dy = (cam.y - moteY) * view.s; moteX = cam.x; moteY = cam.y;
+  const n = ([0, 18, 34, 48][opt.gfx] || 0) * (LV.ow && LV.ow.snow ? 2.5 : 1) | 0, m = MOTE[LV.ow && LV.ow.mote !== undefined ? LV.ow.mote : LV.def.b], dx = (cam.x - moteX) * view.s, dy = (cam.y - moteY) * view.s; moteX = cam.x; moteY = cam.y;
   while (motes.length < n) motes.push({ x: Math.random(), y: Math.random(), s: rnd(.6, 1.7), p: rnd(0, 9) }); motes.length = n;
   for (const o of motes) {
     o.x = (o.x + ((m[1] + Math.sin(T * .7 + o.p) * 9) * o.s * frameDt - dx * (.6 + .3 * o.s)) / view.w + 2) % 1; o.y = (o.y + (m[2] * o.s * frameDt - dy * (.6 + .3 * o.s)) / view.h + 2) % 1;
@@ -3848,7 +3899,7 @@ function render() {
     for (const f of fx) if (f.d <= 0 && f.w > 90) lit(f.x, f.y, f.w * .85, f.tint || FXC[f.n] || '#ffd9a0', .55 * clamp(f.life / f.max, 0, 1));
     for (const e of enemies) if (!e.dead && (e.K.glow || e.kind === 'boss' || e.elite)) lit(e.x, e.y - 20, e.kind === 'boss' ? 280 : 130, e.K.glow || (e.affix ? AFFIX[e.affix].c : '#ff5a2c'), .5);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(LMC, 0, 0, W, Hh); ctx.globalCompositeOperation = 'source-over';
-    if (th.look) {
+    if (th.look || th.fog) {
       /* Nebel: Schwaden in kleiner Auflösung malen, mit dem Lichtbild einfärben (leuchten also nur im Schein der Feuer) und einmal über das Bild legen */
       if (!FGC) { FGC = document.createElement('canvas'); FGX = FGC.getContext('2d'); } if (FGC.width !== lw || FGC.height !== lh) { FGC.width = lw; FGC.height = lh; }
       const F = FGX, G = 360, fi = glowImg('#aebcd8'); F.globalCompositeOperation = 'source-over'; F.globalAlpha = 1; F.fillStyle = '#000'; F.fillRect(0, 0, lw, lh); F.globalCompositeOperation = 'lighter';

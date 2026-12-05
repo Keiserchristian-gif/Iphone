@@ -14,9 +14,9 @@ const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split
   const go = async () => { await p.goto('http://127.0.0.1:' + port + '/'); await p.waitForFunction(() => !document.getElementById('start').disabled); };
   // Speicher von außen verändern: erst das Spiel verlassen (es speichert dabei noch einmal), dann auf einer leeren Seite derselben Adresse eingreifen
   const fremd = async (fn, arg) => { await p.goto('http://127.0.0.1:' + port + '/manifest.webmanifest'); await p.evaluate(fn, arg); };
-  const start = async () => { await p.click('#start'); await p.waitForTimeout(450); };
+  const start = async () => { await p.click('#start'); await p.waitForTimeout(450); await p.evaluate(() => { if (document.getElementById('clsSel').hidden) window.__rm.showLevels(); }); };
   const ok = (name, cond, info) => { if (!cond) bad++; console.log((cond ? 'ok   ' : 'FEHLER ') + name + (info ? ' ' + JSON.stringify(info) : '')); };
-  const play = async (lv, n) => { await p.click('#wmGo'); await p.waitForTimeout(1000); await p.evaluate(({ lv, n }) => { const r = window.__rm; while (r.H.lv < lv) r.gainXp(300); for (let i = 0; i < n; i++) r.takeItem(r.makeItem(5, i % 4)); r.H.gold = 111; }, { lv, n }); await p.waitForTimeout(5600); };
+  const play = async (lv, n) => { await p.evaluate(() => { if (document.getElementById('levels').hidden) window.__rm.showLevels(); }); await p.click('#wmGo'); await p.waitForTimeout(1000); await p.evaluate(({ lv, n }) => { const r = window.__rm; while (r.H.lv < lv) r.gainXp(300); for (let i = 0; i < n; i++) r.takeItem(r.makeItem(5, i % 4)); r.H.gold = 111; }, { lv, n }); await p.waitForTimeout(5600); };
   await go(); await start(); await p.click('.clsc[data-c="ritter"]'); await p.click('#selGo'); await p.waitForTimeout(500); await play(9, 6); await p.evaluate(() => { window.__rm.prog.max = 5; }); await p.waitForTimeout(5600);
   await go(); let s = await st(); ok('Neustart: Krieger Stufe 9 mit Beute und 5 Dungeons', s.cls === 'ritter' && s.lv === 9 && s.bag === 6 && s.prog === 5 && !s.hinweis, s);
   await start(); await p.click('#wmTop [data-a="cls"]'); await p.waitForTimeout(300); await p.click('.clsc[data-c="magier"]'); await p.click('#selGo'); await p.waitForTimeout(500); await play(4, 3);
@@ -34,11 +34,11 @@ const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split
   // 4) Hauptspeicher beschädigt
   await fremd(K => localStorage.setItem(K, '{kaputt'), K); await go(); s = await st(); ok('Hauptspeicher beschädigt: wiederhergestellt', s.lv === 9 && s.prog === 5, s);
   // 5) Sicherung sinkt nie: ein zurückgesetzter Held überschreibt sie auch nach längerem Spielen nicht
-  await start(); await p.evaluate(() => { const r = window.__rm; r.H.lv = 1; r.H.bag.length = 0; r.H.eq.waffe = null; }); await p.click('#wmGo'); await p.waitForTimeout(6200);
+  await start(); await p.evaluate(() => { const r = window.__rm; r.H.lv = 1; r.H.bag.length = 0; r.H.eq.waffe = null; }); await p.evaluate(() => { if (document.getElementById('levels').hidden) window.__rm.showLevels(); }); await p.click('#wmGo'); await p.waitForTimeout(6200);
   ok('Sicherung behält den höheren Stand', (await p.evaluate(KB => JSON.parse(localStorage.getItem(KB)).ritter.lv, KB)) === 9);
   await go(); s = await st(); ok(' … und stellt ihn beim nächsten Start samt Beute wieder her', s.lv === 9 && s.bag === 6 && /Krieger Stufe 9/.test(s.hinweis), s);
   // 6) "Neu anfangen" löscht wirklich alles, auch die Sicherung
-  await start(); await p.click('#wmGo'); await p.waitForTimeout(800); await p.evaluate(() => window.__rm.openMenu('opt')); await p.waitForTimeout(300);
+  await start(); await p.evaluate(() => { if (document.getElementById('levels').hidden) window.__rm.showLevels(); }); await p.click('#wmGo'); await p.waitForTimeout(800); await p.evaluate(() => window.__rm.openMenu('opt')); await p.waitForTimeout(300);
   const stand = await p.evaluate(() => [...document.querySelectorAll('#inv .hint')].pop().textContent); ok('Optionen zeigen den Stand der Fassung', /Stand [0-9a-f]{10} · Krieger Stufe 9 · 5 von 40/.test(stand), stand.slice(0, 60));
   await p.click('[data-a="reset"]'); await p.waitForTimeout(200); await p.click('[data-a="reset2"]'); await p.waitForTimeout(500);
   await go(); s = await st(); ok('Neu anfangen: Stufe 1, keine Dungeons, keine Wiederherstellung', s.lv === 1 && s.prog === 0 && !s.hinweis, s);
