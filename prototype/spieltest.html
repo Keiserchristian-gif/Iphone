@@ -3018,24 +3018,24 @@ function rimLight(c, draw, s, dx, dy, d) {
    Schaut der Held vom Betrachter weg, liegen sie vor der Figur, sonst dahinter. */
 let SHEATH = 0;
 const BACK = { glaive: [.34, 42], sword: [.3, 34], axe: [.3, 34, 1], staff: [.3, 28, 1], bow: [.34, 32], lbow: [.34, 30], rbow: [.34, 32], xbow: [.36, 26], hxbow: [.36, 26], dagger: [.38, 30] };
-function bodyAnc(img, a, offs) {
-  if (img._anc) return img._anc; const q = img.k || 1, f = .25, bc = a[3], cw = Math.max(1, Math.round(img.width * f)), ch = Math.max(1, Math.round(img.height * f));
+function bodyAnc(img, cols, rows, fw, fh, offs) {
+  if (img._anc) return img._anc; const q = img.k || 1, f = .25, cw = Math.max(1, Math.round(img.width * f)), ch = Math.max(1, Math.round(img.height * f));
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, cw, ch);
   let d; try { d = x.getImageData(0, 0, cw, ch).data; } catch (e) { return img._anc = []; }
-  const res = [], s = bc * q * f;
-  for (let r = 0; r < a[1]; r++) for (let c = 0; c < a[0]; c++) {
-    const x0 = Math.round(c * s), y0 = Math.round(r * s), x1 = Math.min(cw, Math.round((c + 1) * s)), y1 = Math.min(ch, Math.round((r + 1) * s)); let top = -1, bot = -1;
+  const res = [], sw = fw * q * f, sh = fh * q * f;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const x0 = Math.round(c * sw), y0 = Math.round(r * sh), x1 = Math.min(cw, Math.round((c + 1) * sw)), y1 = Math.min(ch, Math.round((r + 1) * sh)); let top = -1, bot = -1;
     for (let y = y0; y < y1 && top < 0; y++) { let n = 0; for (let xx = x0; xx < x1; xx++) if (d[(y * cw + xx) * 4 + 3] > 140) n++; if (n >= 2) top = y; }
     for (let y = y1 - 1; y >= y0 && bot < 0; y--) { for (let xx = x0; xx < x1; xx++) if (d[(y * cw + xx) * 4 + 3] > 140) { bot = y; break; } }
-    const o = offs[r * a[0] + c]; if (top < 0 || !o) { res.push(null); continue; }
+    const o = offs[r * cols + c]; if (top < 0 || !o) { res.push(null); continue; }
     const hb = top + Math.max(1, (bot - top) * .14); let sx = 0, n = 0;
     for (let y = top; y <= hb; y++) for (let xx = x0; xx < x1; xx++) if (d[(y * cw + xx) * 4 + 3] > 140) { sx += xx; n++; }
     res.push([o[0] + (sx / n - x0) / (q * f), o[1] + (top - y0) / (q * f)]);
   }
   return img._anc = res;
 }
-function backTr(t, anc, a, side, s, type, row) {
-  const th = row * Math.PI / 4, ct = Math.cos(th), st = Math.sin(th), b = BACK[type] || [.32, 36], P = LAY.ppm, feet = a[2] / 2 + HM.ay, h = Math.max(P * .6, feet - anc[1]);
+function backTr(t, anc, side, s, type, row, P, feet) {
+  const th = row * Math.PI / 4, ct = Math.cos(th), st = Math.sin(th), b = BACK[type] || [.32, 36], h = Math.max(P * .6, feet - anc[1]);
   const al = b[1] * Math.PI / 180, sa = Math.sin(al), ca = Math.cos(al), u = b[2] ? 1 : -1, L = P * 1.05, dep = P * .1;
   const cx = anc[0] - ct * dep, cy = anc[1] + h * b[0] - st * .766 * dep;
   const dx = -st * sa * side * L, dy = (ct * sa * side * .766 - u * ca * .643) * L, m = .5 - (WGRIP[type] === undefined ? .5 : WGRIP[type]);
@@ -3052,7 +3052,7 @@ function heroDraw(c, an, col, row, x, y, k) {
   const r = a[1] === 1 ? 0 : row, idx = r * a[0] + col, x0 = x - a[2] / 2 * k, y0 = y - (a[2] / 2 + HM.ay) * k, w = H.eq.waffe; let tr = HM.trk[an][idx];
   const TL = HM.trkl || (HM.pre === 'hb' && window.TRKL); let tl = CLS[H.cls].dual && TL && TL[an] && TL[an][idx];
   const wg = w && wglow(w), wr = w ? Math.min(5, w.r) : 0;
-  if (w && SHEATH > 0) { const anc = bodyAnc(b, a, HM.off[an])[idx]; if (anc) { tr = backTr(tr, anc, a, 1, SHEATH, w.type, r); if (tl) tl = backTr(tl, anc, a, -1, SHEATH, w.type, r); } }
+  if (w && SHEATH > 0) { const anc = bodyAnc(b, a[0], a[1], a[3], a[3], HM.off[an])[idx], P = HM.ppm || LAY.ppm, ft = a[2] / 2 + HM.ay; if (anc) { tr = backTr(tr, anc, 1, SHEATH, w.type, r, P, ft); if (tl) tl = backTr(tl, anc, -1, SHEATH, w.type, r, P, ft); } }
   if (w && tl && !tl[4]) weaponDraw(c, wname(w), w.type, tl, x0, y0, k, wg, 0, 0, wr);
   if (w && !tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, wg, 0, 0, wr);
   figFrame(c, b, a, HM.off[an], col, row, x, y, k);
@@ -3855,10 +3855,37 @@ function selDraw() {
   /* der Held mit seiner Ausrüstung, vom Feuer hinter ihm angestrahlt */
   const k = Math.min(Hh * .31, W * .74) / (1.8 * HM.ppm), row = dirIdx(selA);
   c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(cx, fy + 2 * D, rx * .36, ry * .36, 0, 0, TAU); c.fill();
-  RIM = SELRIM; SHEATH = 1; const ok = heroDraw(c, 'idle', Math.floor(t * 5) % HAN.idle[0], row, cx, fy, k); SHEATH = 0; RIM = null;
+  wantSelHD(); const M = SELHD[H.cls];
+  let ok = M && selHeroHD(c, row, Math.floor(t * 5), cx, fy, k * HM.ppm / M.ppm);
+  if (!ok) { RIM = SELRIM; SHEATH = 1; ok = heroDraw(c, 'idle', Math.floor(t * 5) % HAN.idle[0], row, cx, fy, k); SHEATH = 0; RIM = null; }
   if (!ok) { c.fillStyle = 'rgba(240,217,168,.7)'; c.font = '700 ' + 14 * D + 'px ' + FONT; c.textAlign = 'center'; c.fillText('Held wird geladen …', cx, fy - Hh * .14); }
 }
 const SELRIM = [[.8, -.45, '#ffb45c', .9], [-.8, -.3, '#5f8fff', .5]];
+/* Heldenauswahl in doppelter Auflösung: eigene Bögen (Ruhehaltung, acht Richtungen, vier Bilder vor und zurück), nur hier geladen.
+   Solange sie fehlen (erster Aufruf, ohne Netz), zeigt die Auswahl die normalen Spielbilder. */
+const SELHD = /*SELHD*/{}/*SELHD*/, SELPING = [0, 1, 2, 3, 2, 1];
+let selHD = { key: '', b: null, h: null };
+function wantSelHD() {
+  const M = SELHD[H.cls]; if (!M) return; const t = tierOf(H.eq.ruestung), ht = H.eq.helm ? H.eq.helm.r + 1 : 0, pre = H.cls === 'ritter' ? 'hb' : 'c_' + H.cls, key = H.cls + t + '|' + ht;
+  if (selHD.key === key) return; const set = selHD = { key, b: null, h: null };
+  loadImg(AS + 'sel_' + pre + t + '.webp').then(img => { if (img) { img.k = 1; set.b = img; } });
+  if (M.hoff) loadImg(AS + 'sel_hh.webp').then(img => fit(img, 1, 0, ht * M.rows * M.hch, img && img.naturalWidth, M.rows * M.hch)).then(im => { if (im) set.h = im; });
+}
+function selHeroHD(c, row, col, x, y, k) {
+  const M = SELHD[H.cls], S = selHD; if (!M || !S.b || (M.hoff && !S.h)) return false;
+  const ci = SELPING[col % 6], idx = row * M.cols + ci, o = M.off[idx], x0 = x - M.cell / 2 * k, y0 = y - (M.cell / 2 + M.ay) * k, w = H.eq.waffe;
+  const body = (A, dx, dy, kk) => { A.drawImage(S.b, ci * M.cw, row * M.ch, M.cw, M.ch, dx + o[0] * kk, dy + o[1] * kk, M.cw * kk, M.ch * kk);
+    if (S.h) { const h = M.hoff[idx], q = S.h.k || 1; A.drawImage(S.h, ci * M.hcw * q, row * M.hch * q, M.hcw * q, M.hch * q, dx + h[0] * kk, dy + h[1] * kk, M.hcw * kk, M.hch * kk); } };
+  let tr = null, tl = null, wg = null, wr = 0;
+  if (w) { const anc = bodyAnc(S.b, M.cols, M.rows, M.cw, M.ch, M.off)[idx]; wg = wglow(w); wr = Math.min(5, w.r);
+    if (anc) { tr = backTr(null, anc, 1, 1, w.type, row, M.ppm, M.cell / 2 + M.ay); if (CLS[H.cls].dual) tl = backTr(null, anc, -1, 1, w.type, row, M.ppm, M.cell / 2 + M.ay); } }
+  const wd = t => t && weaponDraw(c, wname(w), w.type, t, x0, y0, k, wg, 0, M.ppm, wr);
+  if (tl && !tl[4]) wd(tl); if (tr && !tr[4]) wd(tr);
+  body(c, x0, y0, k);
+  if (opt.gfx > 1) { const s = Math.max(M.cw, M.ch); RIM = SELRIM; rimLight(c, A => body(A, -o[0], -o[1], 1), s, x0 + o[0] * k, y0 + o[1] * k, s * k); RIM = null; }
+  if (tr && tr[4]) wd(tr); if (tl && tl[4]) wd(tl);
+  return true;
+}
 { const cv2 = $('selCv');
   cv2.addEventListener('pointerdown', ev => { selDrag = { id: ev.pointerId, x: ev.clientX, a: selA }; try { cv2.setPointerCapture(ev.pointerId); } catch (e) {} });
   cv2.addEventListener('pointermove', ev => { if (selDrag && ev.pointerId === selDrag.id) { selA = selDrag.a - (ev.clientX - selDrag.x) / 46 * (Math.PI / 4); if (Math.abs(ev.clientX - selDrag.x) > 12) $('selHint').hidden = true; } });
