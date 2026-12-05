@@ -823,7 +823,7 @@ const cam = { x: 0, y: 0 };
 const view = { w: 0, h: 0, s: 1, s0: 1, dpr: 1 };
 /* Kamera: nah am Helden (Held und Gegner groß im Bild). Sie schaut ein Stück zu den Gegnern hin und weicht im Kampf etwas zurück,
    damit man Schützen, Bosse und Flächenangriffe noch sieht. UK hält Balken und Schrift trotz Nähe gleich groß. */
-const CAMZ = 1.85; let camZ = CAMZ, camOx = 0, camOy = 0, UK = 1 / CAMZ;
+const CAMZ = 1.45; let camZ = CAMZ, camOx = 0, camOy = 0, UK = 1 / CAMZ;
 /* flacherer Blickwinkel: der Boden wird senkrecht gestaucht, Figuren und Requisiten bleiben aufrecht; der Held steht tiefer im Bild, damit man nach vorn mehr sieht */
 const TILT = .8, CAMDY = .16; let KYc = TILT;
 function camStep(dt) {
@@ -831,7 +831,7 @@ function camStep(dt) {
   for (const e of enemies) { if (e.dead || !e.aggro) continue; const dx = e.x - H.x, dy = e.y - H.y, b = e.kind === 'boss'; if (b) boss = true; else if (dx * dx + dy * dy > 96100) continue; const w = b ? 4 : 1; tx += dx * w; ty += dy * w; n += w; mx = Math.max(mx, Math.abs(dx)); my = Math.max(my, Math.abs(dy)); }
   /* vor dem Endboss schon beim Betreten der Halle zurückweichen, damit man ihn ganz sieht */
   { const b = LV && LV.leader; if (b && !b.dead && !boss && b.kind === 'boss') { const dx = b.x - H.x, dy = b.y - H.y; if (dx * dx + dy * dy < 250000) { boss = true; tx += dx * 4; ty += dy * 4; n += 4; mx = Math.max(mx, Math.abs(dx)); my = Math.max(my, Math.abs(dy)); } } }
-  if (n) { tx = tx / n * .45; ty = ty / n * .45; z = clamp(Math.min(hw0 / (mx - Math.abs(tx) + 46), hh0 / (my - Math.abs(ty) + (boss ? 230 : 120))), boss ? 1.12 : 1.38, boss ? 1.4 : CAMZ); }
+  if (n) { tx = tx / n * .45; ty = ty / n * .45; z = clamp(Math.min(hw0 / (mx - Math.abs(tx) + 46), hh0 / (my - Math.abs(ty) + (boss ? 230 : 120))), boss ? .95 : 1.15, boss ? 1.15 : CAMZ); }
   else if (H.moving > .1) { tx = Math.cos(H.face) * 34; ty = Math.sin(H.face) * 46; }
   tx = clamp(tx, -hw0 / z * .34, hw0 / z * .34); ty = clamp(ty, -hh0 / z * .26, hh0 / z * .26);
   const k = 1 - Math.exp(-2.6 * dt); camOx += (tx - camOx) * k; camOy += (ty - camOy) * k; camZ += (z - camZ) * (1 - Math.exp(-(z < camZ ? 3.2 : 1.1) * dt));
