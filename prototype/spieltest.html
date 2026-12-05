@@ -2812,6 +2812,9 @@ function update(dt) {
   zp = Math.max(0, zp - dt * .35); flashA = Math.max(0, flashA - dt * 1.6);
   if (ml > .3 && H.dashT <= 0) { H.dustT -= dt; if (H.dustT <= 0 && parts.length < 400) { H.dustT = .12; parts.push({ x: H.x - mx * 10 + rnd(-6, 6), y: H.y - my * 10 + rnd(-6, 6), vx: -mx * 30, vy: -my * 30, life: .5, max: .5, size: rnd(4, 7), col: DUST[H.zone], soft: true, a: .3 }); } }
   const hd = Math.hypot(H.x, H.y); if (hd > WORLD_R - 30) { H.x *= (WORLD_R - 30) / hd; H.y *= (WORLD_R - 30) / hd; }
+  /* Waffen wegstecken: ohne Kampf hängen sie nach 2,5 s gekreuzt auf dem Rücken, bei Gefahr oder Angriff sind sie sofort in der Hand */
+  { const fight = H.atkAnim > 0 || H.act || H.leap || H.formT > 0 || H.blocking || H.dead || enemies.some(e => !e.dead && e.aggro && (e.x - H.x) ** 2 + (e.y - H.y) ** 2 < 230400);
+    H.fightT = fight ? 2.5 : (H.fightT || 0) - dt; const goal = H.fightT > 0 ? 0 : 1; H.sheath = H.sheath === undefined ? 1 : H.sheath + clamp(goal - H.sheath, -dt / .12, dt / .4); }
   H.atkT -= dt; H.atkAnim -= dt; H.dashCd -= dt; H.skillCd -= dt; H.inv -= dt; H.trailT -= dt; H.skillFx -= dt; H.hurtFx = Math.max(0, H.hurtFx - dt * 2.5);
   if (inp.atk || inp.btnAtk || k.Space || k.KeyJ || (opt.auto && !H.dead && nearest(wtype() === 'staff' ? 380 : WT[wtype()].range * .9))) tryAttack();
   if (!H.swingHit && H.swing <= 0 && H.atkAnim <= H.atkDur * .45) { H.swingHit = true; meleeHit(); }
@@ -3005,13 +3008,29 @@ function rimLight(c, draw, s, dx, dy, d) {
   }
   c.globalCompositeOperation = 'source-over'; c.globalAlpha = a0;
 }
+/* Rückenhalterung: Lage der Waffe auf dem Rücken (Bildpunkte im Figurenbild), sanft gemischt mit der Lage in der Hand.
+   Zwei Waffen kreuzen sich als X zwischen den Schulterblättern; von der Seite gesehen wird das X schmaler. Schaut der Held
+   nach oben (vom Betrachter weg), liegen die Waffen vor der Figur, sonst dahinter. */
+let SHEATH = 0;
+const BACK = { glaive: [.68, 42], sword: [.62, 38], axe: [.6, 36, 1], staff: [.58, 30, 1], bow: [.6, 34], lbow: [.6, 34], rbow: [.6, 34], xbow: [.64, 30], hxbow: [.64, 30], dagger: [.6, 30] };
+function backTr(t, fx, fy, side, s, type) {
+  const f = H.face, cy = Math.sin(f), cx = Math.cos(f), wide = .3 + .7 * Math.abs(cy), b = BACK[type] || [.55, 40], L = LAY.ppm * .82;
+  const an = (b[2] ? -90 - side * b[1] : 90 + side * b[1]) * Math.PI / 180, dx = Math.cos(an) * L * wide, dy = Math.sin(an) * L, m = .5 - (WGRIP[type] || .5);
+  const ox = fx - cx * 6 - dx * m, oy = fy - 118 * 80 / 48 * b[0] - dy * m, front = cy < -.25 ? 1 : 0;
+  const q = [ox, oy, ox + dx, oy + dy, front, side];
+  if (!t || s >= 1) return q; if (s <= 0) return t;
+  const e = s * s * (3 - 2 * s), r = [];
+  for (let i = 0; i < 4; i++) r[i] = t[i] + (q[i] - t[i]) * e;
+  r[4] = e > .5 ? q[4] : t[4]; r[5] = e > .5 ? q[5] : t[5]; return r;
+}
 function heroDraw(c, an, col, row, x, y, k) {
   if (R3ON && c === ctx) return true;
   { const set = lookB && HB[lookB]; let g = 0; while (set && !set.im[an] && g++ < 4) an = AFB[an] || 'idle'; }
   const a = HAN[an], b = lookB && HB[lookB] && HB[lookB].im[an]; if (!b) return false; col = Math.min(col, a[0] - 1);
-  const r = a[1] === 1 ? 0 : row, idx = r * a[0] + col, x0 = x - a[2] / 2 * k, y0 = y - (a[2] / 2 + HM.ay) * k, tr = HM.trk[an][idx], w = H.eq.waffe;
-  const TL = HM.trkl || (HM.pre === 'hb' && window.TRKL), tl = CLS[H.cls].dual && TL && TL[an] && TL[an][idx];
+  const r = a[1] === 1 ? 0 : row, idx = r * a[0] + col, x0 = x - a[2] / 2 * k, y0 = y - (a[2] / 2 + HM.ay) * k, w = H.eq.waffe; let tr = HM.trk[an][idx];
+  const TL = HM.trkl || (HM.pre === 'hb' && window.TRKL); let tl = CLS[H.cls].dual && TL && TL[an] && TL[an][idx];
   const wg = w && wglow(w), wr = w ? Math.min(5, w.r) : 0;
+  if (w && SHEATH > 0) { const fx = a[2] / 2, fy = a[2] / 2 + HM.ay; tr = backTr(tr, fx, fy, 1, SHEATH, w.type); if (tl) tl = backTr(tl, fx, fy, -1, SHEATH, w.type); }
   if (w && tl && !tl[4]) weaponDraw(c, wname(w), w.type, tl, x0, y0, k, wg, 0, 0, wr);
   if (w && !tr[4]) weaponDraw(c, wname(w), w.type, tr, x0, y0, k, wg, 0, 0, wr);
   figFrame(c, b, a, HM.off[an], col, row, x, y, k);
@@ -3215,7 +3234,9 @@ function drawHero() {
   const wcol = H.eq.waffe && wglow(H.eq.waffe), wr = H.eq.waffe ? Math.min(5, H.eq.waffe.r) : 0;
   if (wcol && !H.dead && wr > 1) glow(H.x, H.y - 6, 40 + wr * 9, wcol, .07 + .035 * wr);
   RIM = opt.gfx > 1 && !H.dead ? heroRim() : null;
+  SHEATH = an === 'run' || an === 'idle' ? H.sheath || 0 : 0;
   if (!heroDraw(ctx, an, col, row, H.x, H.y, SC * (H.formT > 0 ? 1.3 : 1))) circ(H.x, H.y - 18, 15, '#b9c2cf');
+  SHEATH = 0;
   RIM = null; ctx.globalAlpha = 1;
   if (H.dead) return;
   { const f = H.hp / H.maxHp, low = f < .3 && Math.sin(T * 10) > 0; bar(H.x, H.y - 118 * SC / (48 / 80), 70, 8, f, H.lagHp === undefined ? f : H.lagHp, low ? ['#ff6a5a', '#b81d12'] : ['#5df07a', '#1e9a3c']); }   // eigener Lebensbalken: grün

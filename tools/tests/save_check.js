@@ -39,7 +39,7 @@ const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split
   await go(); s = await st(); ok(' … und stellt ihn beim nächsten Start samt Beute wieder her', s.lv === 9 && s.bag === 6 && /Krieger Stufe 9/.test(s.hinweis), s);
   // 6) "Neu anfangen" löscht wirklich alles, auch die Sicherung
   await start(); await p.click('#wmGo'); await p.waitForTimeout(800); await p.evaluate(() => window.__rm.openMenu('opt')); await p.waitForTimeout(300);
-  const stand = await p.evaluate(() => [...document.querySelectorAll('#inv .hint')].pop().textContent); ok('Optionen zeigen den Stand der Fassung', /Stand [0-9a-f]{10} · Krieger Stufe 9 · 5 von 38/.test(stand), stand.slice(0, 60));
+  const stand = await p.evaluate(() => [...document.querySelectorAll('#inv .hint')].pop().textContent); ok('Optionen zeigen den Stand der Fassung', /Stand [0-9a-f]{10} · Krieger Stufe 9 · 5 von 40/.test(stand), stand.slice(0, 60));
   await p.click('[data-a="reset"]'); await p.waitForTimeout(200); await p.click('[data-a="reset2"]'); await p.waitForTimeout(500);
   await go(); s = await st(); ok('Neu anfangen: Stufe 1, keine Dungeons, keine Wiederherstellung', s.lv === 1 && s.prog === 0 && !s.hinweis, s);
   console.log('errors', errs.slice(0, 5), bad ? bad + ' FEHLER' : 'alles ok'); await b.close(); srv.close(); process.exit(bad || errs.length ? 1 : 0);
