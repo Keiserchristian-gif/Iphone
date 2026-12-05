@@ -21,7 +21,7 @@ const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split
     p = await ctx.newPage(); p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); const bad = []; p.on('requestfailed', q => bad.push(q.url().split('/').pop())); p.on('response', q => { if (q.status() >= 400) bad.push(q.status() + ' ' + q.url().split('/').pop()); });
     await p.goto('http://127.0.0.1:' + port + '/'); await p.waitForFunction(() => !document.getElementById('start').disabled, null, { timeout: 60000 });
     await p.tap('#start'); await p.waitForTimeout(500);
-    const sel = await p.evaluate(() => !!document.querySelector('.clsc[data-c="magier"]')); if (sel) { await p.tap('.clsc[data-c="magier"]'); await p.waitForTimeout(600); }
+    const sel = await p.evaluate(() => !!document.querySelector('.clsc[data-c="magier"]')); if (sel) { await p.tap('.clsc[data-c="magier"]'); if (await p.$('#selGo')) await p.tap('#selGo'); await p.waitForTimeout(600); }
     await p.tap('#wmGo'); await p.waitForTimeout(4000);
     await p.screenshot({ path: __dirname + '/upd_' + run + '.png' });
     console.log('neu, Start ' + run + ':', JSON.stringify(await state()), 'Fehlversuche', bad.length, bad.slice(0, 4), await p.evaluate(() => JSON.stringify({ stand: (document.documentElement.outerHTML.match(/Stand ([0-9a-f]+)/) || [])[1] })));
