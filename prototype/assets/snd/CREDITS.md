@@ -64,3 +64,10 @@ Every file was edited (trimmed, layered, pitch-shifted, filtered, normalised; so
 | `torch.mp3` | Fireplace Sound loop by PagDev (https://opengameart.org/content/fireplace-sound-loop); Kenney Sci-Fi Sounds (https://kenney.nl/assets/sci-fi-sounds) | CC0 1.0 |
 | `victory.mp3` | Victory Fanfare by ARoachIFoundOnMyPillow (https://opengameart.org/content/victory-fanfare) | CC0 1.0 |
 | `wail.mp3` | Ghost by Ogrebane (https://opengameart.org/content/ghost); RPG Sound Pack by artisticdude (https://opengameart.org/content/rpg-sound-pack) | CC0 1.0 |
+| `amb_lager.mp3` | Fireplace Sound loop by PagDev (https://opengameart.org/content/fireplace-sound-loop) (via `amb_fire.mp3`); Hammer on Anvil by themightyglider (https://opengameart.org/content/hammer-on-anvil); Blacksmith's Hammer by VishwaJai (https://opengameart.org/content/blacksmiths-hammer) | CC0 1.0 |
+| `amb_moor.mp3` | Swamp Environment Audio by LokiF (https://opengameart.org/content/swamp-environment-audio); Frog Croaks by EZduzziteh (https://opengameart.org/content/frog-croaks) | CC0 1.0 |
+| `amb_ruin.mp3` | Mild Wind Background Noise by Bashar3A (https://opengameart.org/content/mild-wind-background-noise); Icy Heights (wind) by Écrivain (https://opengameart.org/content/icy-heights); Bell dings/chimes by PWL (https://opengameart.org/content/bell-dingschimes) | CC0 1.0 |
+| `mus_frost.mp3` | Icy Heights by Écrivain (https://opengameart.org/content/icy-heights) | CC0 1.0 |
+| `mus_lager.mp3` | A Small Fire Will Do (Calming Loop) by Trex0n (https://opengameart.org/content/a-small-fire-will-do-calming-loop) | CC0 1.0 |
+| `mus_moor.mp3` | Fantasy: Lament for a Warrior's Soul by RandomMind (https://opengameart.org/content/fantasy-lament-for-a-warriors-soul) | CC0 1.0 |
+| `mus_ruin.mp3` | Ruined City Theme by Cleyton Kauffman (https://opengameart.org/content/ruined-city-theme) | CC0 1.0 |
