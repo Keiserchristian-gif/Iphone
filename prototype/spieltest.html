@@ -149,6 +149,9 @@ button.mat:disabled { opacity: .4; }
 .mat { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9px; background: rgba(255, 255, 255, .06); color: #d8ccb2; font-size: 12px; font-weight: 700; }
 .mat i { width: 9px; height: 9px; border-radius: 50%; background: var(--mc); box-shadow: 0 0 8px var(--mc); }
 .mat b { color: var(--mc); }
+.mat i.mi { width: 22px; height: 22px; margin: -5px -2px -5px -4px; border-radius: 0; background: transparent center/contain no-repeat; box-shadow: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+.owl .owd { position: relative; padding-right: 66px !important; }
+.owd .oic { position: absolute; right: 10px; top: 50%; width: 48px; height: 48px; margin-top: -24px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.8)); pointer-events: none; }
 .owl { display: flex; flex-direction: column; gap: 8px; width: 100%; max-height: 52vh; overflow-y: auto; }
 .owl .owd { flex: none; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 14px; }
 .owl .owd small { color: #a89c84; font-size: 12px; }
@@ -173,7 +176,7 @@ button.mat:disabled { opacity: .4; }
 .dollrow { display: flex; gap: 14px; align-items: center; }
 #doll { flex: none; width: 150px; height: 150px; border-radius: 12px; border: 1px solid var(--line); background: radial-gradient(circle at 50% 62%, #6b8a3a, #2c3a1c 78%); }
 .dollrow .grid { flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 190px; }
-.slot img { width: 74%; height: 74%; object-fit: contain; pointer-events: none; }
+.slot img { width: 84%; height: 84%; margin-top: 8%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.75)); }
 .slot.empty { border-style: dashed; cursor: default; }
 .slot.sel { outline: 3px solid var(--text); outline-offset: 2px; }
 .slot .up { position: absolute; top: 2px; right: 4px; color: var(--ok); font-weight: 800; font-size: 13px; }
@@ -2817,6 +2820,8 @@ function owQuest() {
 }
 function owRespawn() { const p = LV.ow.spawn; H.x = p[0]; H.y = p[1]; for (const e of enemies) { e.aggro = false; e.st = 'idle'; e.tele = null; e.vx = e.vy = 0; if (e.minion) e.dead = true; e.x = e.hx; e.y = e.hy; } }
 /* ---------- Rohstoffe: Sammelstellen in den Gebieten, Leder von Gegnern, Splitter aus zerlegter Ausrüstung ---------- */
+const itTier = it => it.r >= 4 ? 2 : it.r >= 2 ? 1 : 0, itIc = it => 'it_' + (it.type || it.slot) + '_' + itTier(it), itSrc = it => ver('assets/' + itIc(it) + '.webp');
+const matI = m => '<i class="mi" style="background-image:url(' + ver('assets/m_' + m + '.webp') + ')"></i>';
 const MATS = { kraut: ['Moorkraut', '#7dd36a'], erz: ['Eisenerz', '#9fc4e0'], stein: ['Runenstein', '#e08a6a'], glut: ['Glutstein', '#ff8a3c'], leder: ['Leder', '#c8a070'], splitter: ['Runensplitter', '#b48cff'] };
 const OWND = { moor: { m: 'kraut', spr: 'o_herb', k: 1, n: 10 }, frost: { m: 'erz', spr: 'o_ore', k: .9, n: 9 }, ruin: { m: 'stein', spr: 'k_rune', k: .85, n: 8 }, lager: { m: 'glut', spr: 'o_ember', k: .85, n: 4, near: [1320, 1300] } };
 OWS.used = {};
@@ -2824,7 +2829,7 @@ const salvN = it => (it.set ? 10 : [1, 2, 4, 7, 12, 20][it.r] || 1) + Math.floor
 function addMat(k, n, quiet) { H.mats = H.mats || {}; H.mats[k] = (H.mats[k] || 0) + n; if (!quiet) toast('+' + n + ' ' + MATS[k][0], 1500, MATS[k][1], true); hudDirty = true; }
 function matsHtml() {
   const m = H.mats || {}, ks = Object.keys(MATS).filter(k => m[k] > 0);
-  return '<span class="lbl">Rohstoffe</span><div class="mats">' + (ks.length ? ks.map(k => '<span class="mat" style="--mc:' + MATS[k][1] + '"><i></i>' + MATS[k][0] + ' <b>' + m[k] + '</b></span>').join('') : '<small>Noch keine. Sammle Kräuter, Erz und Runensteine in der Welt, oder zerlege Ausrüstung.</small>') + '</div>';
+  return '<span class="lbl">Rohstoffe</span><div class="mats">' + (ks.length ? ks.map(k => '<span class="mat" style="--mc:' + MATS[k][1] + '">' + matI(k) + MATS[k][0] + ' <b>' + m[k] + '</b></span>').join('') : '<small>Noch keine. Sammle Kräuter, Erz und Runensteine in der Welt, oder zerlege Ausrüstung.</small>') + '</div>';
 }
 function owNodes(id, r, nearKey, free, P) {
   const ND = OWND[id], Z = OWZ[id]; if (!ND) return;
@@ -2872,6 +2877,7 @@ const RCP = {
 const NPCN = { schmied: 'Schmiedin Hilde', haendler: 'Händler Varn' }, BUYM = ['leder', 'erz', 'kraut', 'stein'];
 let owNpcK = null;
 const rcpGold = c => Math.round(c.g * (20 + H.lv * 8)), matPrice = () => Math.round(6 + H.lv * 1.5);
+const rcpImg = c => '<img class="oic" alt="" src="' + (c.buff ? 'assets/i_pot.webp' : itSrc({ r: c.r, slot: c.slot.length > 1 && c.k !== 'glut' ? 'ruestung' : c.slot[0], type: c.slot[0] === 'waffe' ? CLS[H.cls].w[0] : '' })) + '">';
 const canPay = c => H.gold >= rcpGold(c) && Object.keys(c.cost).every(k => ((H.mats || {})[k] || 0) >= c.cost[k]);
 const mmssL = s => { s = Math.max(0, Math.ceil(s)); return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min' : s + ' s'; };
 function shopRoll(force) {
@@ -2887,13 +2893,13 @@ function npcHtml(k) {
     h += '<div class="job"><b>' + c.n + '</b><span class="jbar"><i style="width:' + (pr * 100).toFixed(1) + '%"></i></span><small>' + (fin ? 'Fertig!' : 'Noch ' + mmssL(left)) + '</small>' + (fin ? '<button class="btn go" type="button" data-a="get">Abholen</button>' : '<button class="btn" type="button" data-a="fast"' + (((H.mats || {}).splitter || 0) >= Math.ceil(left / 20) ? '' : ' disabled') + '>Beschleunigen · ' + Math.ceil(left / 20) + ' Splitter</button>') + '</div>';
   }
   for (const c of RCP[k]) {
-    const ok = !q && canPay(c), cs = Object.keys(c.cost).map(m => '<span class="mat' + (((H.mats || {})[m] || 0) >= c.cost[m] ? '' : ' no') + '" style="--mc:' + MATS[m][1] + '"><i></i>' + c.cost[m] + ' ' + MATS[m][0] + '</span>').join('') + '<span class="mat' + (H.gold >= rcpGold(c) ? '' : ' no') + '" style="--mc:#f2c94c"><i></i>' + rcpGold(c) + ' Gold</span>';
-    h += '<button class="btn owd" type="button" data-a="mk" data-k="' + c.k + '"' + (ok ? '' : ' disabled') + '><b>' + c.n + ' <em>' + mmssL(c.dur) + '</em></b><small>' + c.d + '</small><span class="mats">' + cs + '</span></button>';
+    const ok = !q && canPay(c), cs = Object.keys(c.cost).map(m => '<span class="mat' + (((H.mats || {})[m] || 0) >= c.cost[m] ? '' : ' no') + '" style="--mc:' + MATS[m][1] + '">' + matI(m) + c.cost[m] + ' ' + MATS[m][0] + '</span>').join('') + '<span class="mat' + (H.gold >= rcpGold(c) ? '' : ' no') + '" style="--mc:#f2c94c"><i></i>' + rcpGold(c) + ' Gold</span>';
+    h += '<button class="btn owd" type="button" data-a="mk" data-k="' + c.k + '"' + (ok ? '' : ' disabled') + '>' + rcpImg(c) + '<b>' + c.n + ' <em>' + mmssL(c.dur) + '</em></b><small>' + c.d + '</small><span class="mats">' + cs + '</span></button>';
   }
   if (k === 'haendler') {
     shopRoll(); h += '<span class="lbl">Ware · neu in ' + mmssL((H.shop.t - now) / 1000) + '</span>';
-    H.shop.items.forEach((it, i) => { if (!it) return; const pr = sellValue(it) * 5; h += '<button class="btn owd" type="button" data-a="buy" data-i="' + i + '"' + (H.gold >= pr ? '' : ' disabled') + ' style="--rc:' + rcol(it) + '"><b style="color:' + rcol(it) + '">' + it.name + '</b><small>' + rname(it) + ' · Stufe ' + ilv(it) + ' · Kraft ' + itemStats(it).score + ' · ' + pr + ' Gold</small></button>'; });
-    h += '<span class="lbl">Rohstoffe · ' + matPrice() + ' Gold das Stück</span><div class="mats">' + BUYM.map(m => '<button class="mat mb" type="button" data-a="bm" data-k="' + m + '" style="--mc:' + MATS[m][1] + '"' + (H.gold >= matPrice() ? '' : ' disabled') + '><i></i>+1 ' + MATS[m][0] + '</button>').join('') + '</div>';
+    H.shop.items.forEach((it, i) => { if (!it) return; const pr = sellValue(it) * 5; h += '<button class="btn owd" type="button" data-a="buy" data-i="' + i + '"' + (H.gold >= pr ? '' : ' disabled') + ' style="--rc:' + rcol(it) + '"><img class="oic" alt="" src="' + itSrc(it) + '"><b style="color:' + rcol(it) + '">' + it.name + '</b><small>' + rname(it) + ' · Stufe ' + ilv(it) + ' · Kraft ' + itemStats(it).score + ' · ' + pr + ' Gold</small></button>'; });
+    h += '<span class="lbl">Rohstoffe · ' + matPrice() + ' Gold das Stück</span><div class="mats">' + BUYM.map(m => '<button class="mat mb" type="button" data-a="bm" data-k="' + m + '" style="--mc:' + MATS[m][1] + '"' + (H.gold >= matPrice() ? '' : ' disabled') + '>' + matI(m) + '+1 ' + MATS[m][0] + '</button>').join('') + '</div>';
   }
   return h + '</div><small class="gold">' + H.gold + ' Gold</small><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">Gehen</button>';
 }
@@ -3318,7 +3324,7 @@ const PDEF = {
 };
 const TORCH = { t_torch: [20, 8, 80], t_torchb: [30, 14, 74], t_banner: [44, 14, 0] };   // Breite, Abstand zum Boden, Höhe der Flamme
 const WALL = [];
-const IMGS = ['n_pillar', 'n_stump', 'n_crate', 'n_statue', 'n_boulder', 'fx_boom', 'fx_frost', 'fx_arcane', 'fx_meteor', 'fx_poison', 'fx_light', 'fx_shock', 'fx_shadow', 'w_bow0', 'w_bow1', 'w_bow2', 'w_bow3', 'w_dagger0', 'w_dagger1', 'w_dagger2', 'w_dagger3', 'w_club', 'w_nstaff', 'w_cleaver', 'w_bow', 'w_xbow0', 'w_xbow1', 'w_xbow2', 'w_xbow3', 'w_hxbow0', 'w_hxbow1', 'w_hxbow2', 'w_hxbow3', 'w_glaive0', 'w_glaive1', 'w_glaive2', 'w_glaive3', 'w_glaive4', 'w_glaive5', 'trap0', 'trap1', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_glaive', 'i_bow', 'i_lbow', 'i_rbow', 'i_xbow', 'i_hxbow', 'i_dagger', 'i_ruestung', 'i_helm', 'i_ring', 'i_beine', 'i_stiefel', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure', 't_torch', 't_torchb', 't_banner']);
+const IMGS = [...['sword', 'axe', 'staff', 'bow', 'lbow', 'rbow', 'xbow', 'hxbow', 'dagger', 'glaive', 'helm', 'ruestung', 'ring', 'beine', 'stiefel'].flatMap(k => [0, 1, 2].map(t => 'it_' + k + '_' + t)), 'n_pillar', 'n_stump', 'n_crate', 'n_statue', 'n_boulder', 'fx_boom', 'fx_frost', 'fx_arcane', 'fx_meteor', 'fx_poison', 'fx_light', 'fx_shock', 'fx_shadow', 'w_bow0', 'w_bow1', 'w_bow2', 'w_bow3', 'w_dagger0', 'w_dagger1', 'w_dagger2', 'w_dagger3', 'w_club', 'w_nstaff', 'w_cleaver', 'w_bow', 'w_xbow0', 'w_xbow1', 'w_xbow2', 'w_xbow3', 'w_hxbow0', 'w_hxbow1', 'w_hxbow2', 'w_hxbow3', 'w_glaive0', 'w_glaive1', 'w_glaive2', 'w_glaive3', 'w_glaive4', 'w_glaive5', 'trap0', 'trap1', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_glaive', 'i_bow', 'i_lbow', 'i_rbow', 'i_xbow', 'i_hxbow', 'i_dagger', 'i_ruestung', 'i_helm', 'i_ring', 'i_beine', 'i_stiefel', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure', 't_torch', 't_torchb', 't_banner']);
 let assetsReady = false, dirtDecal = null;
 /* lädt ein Bild; schlägt das fehl (Funkloch, Speicherwechsel), wird es noch dreimal versucht */
 function loadImg(src) { const u = ver(src); return new Promise(res => { let n = 0; const go = () => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { if (++n > 3) res(null); else setTimeout(go, [0, 500, 1500, 3500][n]); }; i.src = u; }; go(); }); }
@@ -3843,7 +3849,7 @@ function render() {
       const c = rcol(l.it), hgt = 80 + l.it.r * 32;
       if (l.z <= 0) { const g = ctx.createLinearGradient(0, l.y, 0, l.y - hgt); g.addColorStop(0, c + 'ee'); g.addColorStop(1, c + '00'); ctx.fillStyle = g; const bw = 5 + l.it.r * 1.8; ctx.fillRect(l.x - bw / 2, l.y - hgt, bw, hgt); glow(l.x, l.y, 32 + l.it.r * 6 + Math.sin(T * 5) * 3, c, .6); }
       const by = y - 4 - Math.sin(T * 4 + l.x) * 2; ctx.save(); if (KY !== 1) { ctx.translate(l.x, by); ctx.scale(1, 1 / KY); ctx.translate(-l.x, -by); }   /* aufrecht, nicht mit dem Boden gestaucht */
-      ctx.fillStyle = 'rgba(10,10,16,.85)'; ctx.beginPath(); ctx.arc(l.x, by, 20, 0, TAU); ctx.fill(); ctx.save(); ctx.clip(); ctx.imageSmoothingQuality = 'high'; if (!spr('i_' + (l.it.type || l.it.slot), l.x, by, 40, .5, .5)) circ(l.x, by, 8, c); ctx.restore(); ctx.beginPath(); ctx.arc(l.x, by, 20, 0, TAU); ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+      ctx.fillStyle = 'rgba(10,10,16,.85)'; ctx.beginPath(); ctx.arc(l.x, by, 20, 0, TAU); ctx.fill(); ctx.save(); ctx.clip(); ctx.imageSmoothingQuality = 'high'; if (!spr(itIc(l.it), l.x, by, 40, .5, .5)) circ(l.x, by, 8, c); ctx.restore(); ctx.beginPath(); ctx.arc(l.x, by, 20, 0, TAU); ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
       if (l.z <= 0 && isUpgrade(l.it)) { ctx.font = '900 ' + Math.round(17 * UK) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3 * UK; ctx.strokeStyle = 'rgba(8,8,12,.85)'; ctx.strokeText('▲', l.x, by - 27); ctx.fillStyle = '#7dff8f'; ctx.fillText('▲', l.x, by - 27); }
     }
   }
@@ -3996,7 +4002,7 @@ function hud() {
   if (LV && LV.ow) $('quest').innerHTML = owQuest(); else if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + ' · EBENE ' + (LV.fl + 1) + '/' + LV.nfl + '</small>' + (LV.done ? 'Geschafft' : LV.explore ? exploreText() : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'stairs' ? 'Besiege die Wächter der Tiefe und steig hinab' : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (H.flameT > 0 ? '<br><span style="color:#ffb35c">Flammensegen ' + mmss(Math.ceil(H.flameT)) + '</span>' : '') + (LV.fires ? '<br><span style="color:#ffcf8a">Feuer ' + LV.lit + '/' + LV.fires + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
   const ups = H.bag.filter(isUpgrade).length, b = $('bagn'); b.hidden = !(ups || H.tp); b.textContent = ups || '+';
 }
-const icon = it => '<img src="assets/i_' + (it.type || it.slot) + '.webp" alt=""><span class="il">Lv ' + ilv(it) + '</span>';
+const icon = it => '<img src="' + itSrc(it) + '" alt=""><span class="il">Lv ' + ilv(it) + '</span>';
 let sel = null, confirmReset = false, invTab = 'eq';
 function openMenu(tab) { if (!started || H.dead || !$('result').hidden || !$('intro').hidden || !$('owp').hidden) return; paused = true; sel = null; confirmReset = false; invTab = tab; sfx.open(); $('levels').hidden = true; $('inv').hidden = false; $('inv').scrollTop = 0; drawInv(); }
 function openInv() { openMenu(H.tp > 0 && !H.bag.some(isUpgrade) ? 'held' : 'eq'); }
@@ -4209,7 +4215,7 @@ function selPick(c) {
   if (!CLS[c]) return;
   if (c !== H.cls) { if (clsChosen || H.lv > 1 || H.xp > 0 || H.bag.length) chars[H.cls] = packHero(); if (chars[c]) { setCls(c); unpackHero(chars[c]); } else newHero(c); recalc(); H.hp = H.maxHp; applyClsUI(); wantLook(); selA = Math.PI / 2; }
   const C = CLS[c]; $('selIc').src = 'assets/i_' + C.ic.atk + '.webp'; $('selN').textContent = C.n; $('selSub').innerHTML = 'Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em>'; $('selD').innerHTML = '<b>' + C.role + '</b> · ' + C.d;
-  const tile = sl => { const it = H.eq[sl]; return it ? '<button type="button" class="seleq" data-s="' + sl + '" style="--rc:' + rcol(it) + '"><img src="assets/i_' + (it.type || it.slot) + '.webp" alt=""><small>' + ilv(it) + '</small></button>' : '<button type="button" class="seleq leer" data-s="' + sl + '">' + SLOTN[sl] + '</button>'; };
+  const tile = sl => { const it = H.eq[sl]; return it ? '<button type="button" class="seleq" data-s="' + sl + '" style="--rc:' + rcol(it) + '"><img src="' + itSrc(it) + '" alt=""><small>' + ilv(it) + '</small></button>' : '<button type="button" class="seleq leer" data-s="' + sl + '">' + SLOTN[sl] + '</button>'; };
   $('selL').innerHTML = ['waffe', 'helm', 'ruestung'].map(tile).join(''); $('selR').innerHTML = ['ring', 'beine', 'stiefel'].map(tile).join(''); selEq = null; $('selInfo').hidden = true; $('selHint').hidden = false;
   for (const b of $('clslist').children) { b.classList.toggle('on', b.dataset.c === c); if (b.dataset.c === c && (H.lv > 1 || chars[c])) b.lastChild.textContent = 'Stufe ' + H.lv; }
 }
