@@ -128,6 +128,14 @@ button { font: inherit; color: inherit; }
 .card h1 { margin: 0; font-family: var(--display); font-weight: 900; font-size: 38px; letter-spacing: .08em; color: var(--gold); text-shadow: 0 2px 12px rgba(0, 0, 0, .9); }
 .card p { margin: 0; color: #c9c0ab; text-shadow: 0 1px 4px rgba(0, 0, 0, .9); line-height: 1.5; font-size: 15px; }
 .card p b { color: var(--text); }
+#owpin { width: 100%; }
+.owl { display: flex; flex-direction: column; gap: 8px; width: 100%; max-height: 52vh; overflow-y: auto; }
+.owl .owd { flex: none; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 14px; }
+.owl .owd small { color: #a89c84; font-size: 12px; }
+.owl .owd.done b { color: #9fbf8a; }
+.owl .owd:disabled { opacity: .45; }
+#fade { position: absolute; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; transition: opacity .25s; }
+#fade.on { opacity: 1; }
 .big:disabled { opacity: .6; }
 .big { border: 1px solid #f0d9a8; border-radius: 6px; background: linear-gradient(#e3b257, #a8741f); color: #1d1300; font-family: var(--display); font-weight: 800; font-size: 17px; padding: 14px 26px; touch-action: manipulation; cursor: pointer; }
 #inv { position: absolute; inset: 0; z-index: 5; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-block: 12px 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -579,9 +587,11 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       <p id="resT"></p>
       <button class="big" id="resNext" type="button">Nächster Dungeon</button>
       <button class="btn" id="resAgain" type="button" style="flex: none; width: 100%;">Nochmal spielen</button>
-      <button class="btn" id="resMap" type="button" style="flex: none; width: 100%;">Dungeon-Übersicht</button>
+      <button class="btn" id="resMap" type="button" style="flex: none; width: 100%;">Zurück in die Welt</button>
     </div>
   </div>
+  <div class="overlay" id="owp" hidden><div class="card" id="owpin"></div></div>
+  <div id="fade"></div>
   <div class="overlay" id="dead" hidden>
     <div class="card">
       <h1>Gefallen</h1>
@@ -2492,6 +2502,7 @@ function breakProp(p) {
 function breakNear(x, y, r) { if (!LV) return; for (const p of LV.props.slice()) if (p.brk && Math.hypot(p.x - x, p.y - 14 - y) < r + 26) breakProp(p); }
 const gatesOf = R => R.gts || (R.gts = LV.pm ? LV.rects.filter(q => q.ends && q.ends.includes(R)).map(q => q.ends[0] === R ? q.ga : q.gb) : LV.rects.filter(q => !q.room && !q.alc && q.x < R.x + R.w && q.x + q.w > R.x && q.y < R.y + R.h && q.y + q.h > R.y).map(q => q.w === COR ? { x: q.x, y: (q.y < R.y ? R.y : R.y + R.h) - 8, w: COR, h: 16 } : { x: (q.x < R.x ? R.x : R.x + R.w) - 8, y: q.y, w: 16, h: COR }));
 function levelTick(dt) {
+  if (LV.ow) return owTick(dt);
   if (!LV.done) LV.t += dt;
   for (const R of LV.rects) if (R.alc && !R.cav && R.par.seen) R.seen = true;
   for (const R of LV.rooms) if (!R.seen && H.x > R.x + 10 && H.x < R.x + R.w - 10 && H.y > R.y + 10 && H.y < R.y + R.h - 10) { R.seen = true; hudDirty = true; if (LV.explore && R.type === 'side' && R.sp !== 'schatz') toast(SPN[R.sp] + ' entdeckt', 2200, '#9fd8ff', true); }
@@ -2549,6 +2560,234 @@ function levelTick(dt) {
     else descend();
   }
 }
+/* ---------- Oberwelt: offene Gebiete zwischen den Dungeons ----------
+   Ein Gebiet ist ein großes begehbares Feld (Raster wie bei den Höhlen) aus Lichtungen und Wegen. Ringsum liegen Wald,
+   Wasser, Fels oder Trümmer. In der Mitte liegt das Aschenlager mit Händler und Schmied; die drei anderen Gebiete
+   führen zu den Dungeons ihres Akts. Gegnergruppen ziehen umher und kehren nach einer Weile zurück. */
+const OWZ = {
+  lager: { n: 'Aschenlager', sub: 'Rastplatz', act: 3, b: 12, camp: 1, size: 2900,
+    th: { n: 'Aschenlager', dust: '#8a6e5c', voidc: '#060403', cap: '#1a1410', capHi: '#3a2a20', wall: 11, dark: .5, warm: .14, torch: null, lc: '#ff8a3c' },
+    gnd: ['df11', 'df1'], gk: [.62, .5], dim: 'rgba(5,3,2,.74)', tint: 'rgba(28,14,8,.42)', rim: 'rgba(16,10,6,.75)',
+    clear: [[0, 0, 600], [-1500, 320, 390], [1450, -260, 380], [220, -1500, 390], [1320, 1340, 440]],
+    paths: [[[0, 0], [-700, 200], [-1500, 320], [-2450, 260]], [[0, 0], [700, -140], [1450, -260], [2450, -200]], [[0, 0], [120, -800], [220, -1500], [260, -2450]], [[0, 0], [620, 720], [1320, 1340]]],
+    exits: [{ x: -2450, y: 260, to: 'moor', n: 'Grauer Morast', in: [-2150, 270] }, { x: 2450, y: -200, to: 'ruin', n: 'Ruinen von Valdrach', in: [2150, -210] }, { x: 260, y: -2450, to: 'frost', n: 'Frostpass', in: [250, -2150] }],
+    gate: { x: 1320, y: 1180, act: 3, n: 'Glutschlund' }, spawn: [0, 170],
+    edge: ['h_tree1', 'h_tree2', 'h_tree3', 'h_tree1', 'a_rocks', 'h_stump', 'h_tree2'], inner: ['a_rocks', 'h_stump', 'd_bones', 'a_boulder'],
+    packs: [[-1500, 320], [1450, -260], [220, -1500], [620, 720], [-760, 220], [760, -150]] },
+  moor: { n: 'Grauer Morast', act: 1, b: 10, size: 2900,
+    th: { n: 'Grauer Morast', dust: '#5d6a44', voidc: '#020403', cap: '#1c221e', capHi: '#3c4a3e', wall: 9, dark: .58, warm: .02, torch: null, lc: '#9fe0a0', amb: 2 },
+    gnd: ['df4', 'pm/kw'], gk: [.6, .55], dim: 'rgba(2,6,5,.55)', tint: 'rgba(8,16,10,.5)', rim: 'rgba(10,14,8,.8)', water: 1,
+    clear: [[2150, 0, 380], [900, -500, 360], [-300, 300, 420], [-1500, -600, 380], [-900, 1400, 360], [500, 1300, 320], [-2000, 700, 340]],
+    paths: [[[2450, 0], [2150, 0], [900, -500], [-300, 300], [-1500, -600]], [[-300, 300], [-900, 1400], [500, 1300], [900, -500]], [[-1500, -600], [-2000, 700], [-900, 1400]]],
+    exits: [{ x: 2450, y: 0, to: 'lager', n: 'Aschenlager', in: [2150, 0] }],
+    gate: { x: -1500, y: -780, act: 1, n: 'Flutpforte' }, spawn: [2150, 0],
+    edge: ['h_tree1', 'h_tree3', 'g_roots', 'h_tree2', 'h_grave1'], inner: ['h_grave1', 'h_grave2', 'd_shroom', 'g_roots', 'h_stump'], flats: ['g_puddle', 'g_puddle2'],
+    packs: [[900, -500], [-300, 300], [-1100, -200], [-900, 1400], [500, 1300], [-2000, 700]] },
+  frost: { n: 'Frostpass', act: 2, b: 11, size: 2900,
+    th: { n: 'Frostpass', dust: '#dfe8f0', voidc: '#03060a', cap: '#2c3a48', capHi: '#7f98ad', wall: 3, dark: .56, warm: 0, torch: null, lc: '#ffb070' },
+    gnd: ['df3', 'df9'], gk: [.55, .5], dim: 'rgba(4,8,14,.66)', tint: 'rgba(10,18,30,.4)', rim: 'rgba(200,215,230,.22)', snow: 1,
+    clear: [[250, 2150, 360], [-200, 1100, 360], [500, 100, 380], [-400, -900, 360], [300, -1900, 420]],
+    paths: [[[260, 2450], [250, 2150], [-200, 1100], [500, 100], [-400, -900], [300, -1900]]], pw: 210,
+    exits: [{ x: 260, y: 2450, to: 'lager', n: 'Aschenlager', in: [250, 2150] }],
+    gate: { x: 300, y: -2120, act: 2, n: 'Eisgruft' }, spawn: [250, 2150],
+    edge: ['a_boulder', 'a_rocks', 'a_fir', 'd_ice', 'a_fir', 'n_boulder'], inner: ['a_rocks', 'd_ice', 'n_boulder'],
+    packs: [[-200, 1100], [500, 100], [-400, -900], [-50, -1400], [150, 600], [0, -400]] },
+  ruin: { n: 'Ruinen von Valdrach', act: 0, b: 9, size: 2900,
+    th: { n: 'Ruinen von Valdrach', dust: '#7a6e62', voidc: '#050304', cap: '#211d1c', capHi: '#4a4240', wall: 8, dark: .52, warm: .08, torch: null, lc: '#ff7a4c' },
+    gnd: ['df7', 'df8'], gk: [.5, .55], dim: 'rgba(8,3,3,.6)', tint: 'rgba(30,6,6,.38)', rim: 'rgba(20,12,10,.8)',
+    clear: [[-2150, 0, 380], [-900, 300, 460], [300, -200, 520], [1300, 600, 400], [400, -1500, 520], [-800, -1100, 360]],
+    paths: [[[-2450, 0], [-2150, 0], [-900, 300], [300, -200], [1300, 600]], [[300, -200], [400, -1500]], [[-900, 300], [-800, -1100], [400, -1500]]], pw: 280,
+    exits: [{ x: -2450, y: 0, to: 'lager', n: 'Aschenlager', in: [-2150, 0] }],
+    gate: { x: 400, y: -1760, act: 0, n: 'Kathedrale von Valdrach' }, spawn: [-2150, 0],
+    edge: ['a_wall', 'd_rubble', 'a_columns', 'a_arch', 'd_rubble', 'k_pillar'], inner: ['d_rubble', 'd_statue', 'a_columns', 'd_brazier'],
+    packs: [[-900, 300], [300, -200], [1300, 600], [-200, -1300], [-800, -1100]] }
+};
+const OWN = { 0: 'ruin', 1: 'moor', 2: 'frost', 3: 'lager' };   // Akt -> Gebiet mit seinem Dungeon-Eingang
+let OWS = { z: 'lager', ret: null }, owPats = {};
+const actIdx = a => LEVELS.map((d, i) => zoneOf(d) === a ? i : -1).filter(i => i >= 0);
+const actOpen = a => { const ix = actIdx(a); return !ix.length || a === 0 || prog.max >= ix[0]; };
+const zoneOpen = id => id === 'lager' || actOpen(OWZ[id].act);
+/* Gegnerstufe im Gebiet: mit dem Helden mitwachsen, aber im Rahmen der Dungeons dieses Akts */
+function owLv(Z) { const ix = actIdx(Z.act), lo = foeLv(LEVELS[ix[0]]), hi = foeLv(LEVELS[ix[ix.length - 1]]); return Z.camp ? Math.max(1, H.lv - 1) : clamp(H.lv - 1, lo, hi); }
+function owPool(Z) {
+  let a = Z.act; if (Z.camp) { a = 0; for (let k = 3; k >= 0; k--) if (actOpen(k)) { a = k; break; } }
+  const s = new Set(); for (const i of actIdx(a).slice(0, 4)) for (const k of LEVELS[i].pool) if (KIND[k] && KIND[k].dmg > 0 && !KIND[k].max) s.add(k);
+  return [...s];
+}
+/* Rauschen für unregelmäßige Ränder */
+const owHash = (x, y, s) => { const h = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return h - Math.floor(h); };
+function owNoise(x, y, s) { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return lerp(lerp(owHash(i, j, s), owHash(i + 1, j, s), u), lerp(owHash(i, j + 1, s), owHash(i + 1, j + 1, s), u), v); }
+function owBuild(L, Z, seed) {
+  const R = Z.size + 300, x0 = -R, y0 = -R, nx = Math.ceil(2 * R / CG), ny = nx, m = new Uint8Array(nx * ny), C = L.cave = { ox: x0, oy: y0, nx, ny, m, own: new Int16Array(nx * ny).fill(-1) }, pw = (Z.pw || 240) / 2;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 + (i + .5) * CG, y = y0 + (j + .5) * CG, nz = owNoise(x / 260, y / 260, seed) * .65 + owNoise(x / 90, y / 90, seed + 3) * .35 - .5;
+    let ok = false;
+    for (const c of Z.clear) { const d = Math.hypot(x - c[0], y - c[1]); if (d < c[2] * (1 + nz * .45)) { ok = true; break; } }
+    if (!ok) for (const p of Z.paths) { for (let s = 1; s < p.length && !ok; s++) { const [ax, ay] = p[s - 1], [bx, by] = p[s], L2 = (bx - ax) ** 2 + (by - ay) ** 2 || 1, t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L2, 0, 1); if (Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t) < pw * (1 + nz * .6)) ok = true; } if (ok) break; }
+    if (ok && Math.abs(x) < Z.size + 60 && Math.abs(y) < Z.size + 60) m[j * nx + i] = 1;
+  }
+  caveField(C); caveShape(C);
+}
+function startZone(id, at) {
+  const Z = OWZ[id], seed = Object.keys(OWZ).indexOf(id) * 17 + 5, r = mulberry(seed * 7919 + 13), ix = actIdx(Z.act), lv = owLv(Z), pool = owPool(Z);
+  ELV = lv; OWS.z = id;
+  enemies = []; loot = []; shots = []; fx = []; decals = []; corpses = []; timers = []; parts = []; nums = []; ghosts = []; hazards = []; zones = [];
+  const th = Object.assign({ out: 0 }, Z.th), def = { n: Z.n, b: Z.b, z: Z.act, lv, rooms: 0, pool, mini: { n: '' }, boss: { n: '' }, ow: 1 };
+  const big = { x: -Z.size, y: -Z.size, w: Z.size * 2, h: Z.size * 2, cx: 0, cy: 0, room: true, type: 'entry', ord: 1, seen: true };
+  LV = { i: ix[0] || 0, fl: 0, nfl: 1, pm: null, ow: Z, owId: id, circles: [], wisps: [], stairs: null, desc: false, def, th, pts: [{ x: 0, y: 0 }], path: [{ x: 0, y: 0 }], pidx: [0], lay: 'ow', explore: false, cpR: null, bars: [], key: false, seal: null, rects: [big], rooms: [big], walls: { top: [], bot: [], left: [], right: [] }, traps: [], gates: [], lock: null, props: [], torches: [], chests: [], groups: [], allGroups: [], end: { x: 0, y: 0 }, cp: 0, next: -1, t: 0, killed: 0, total: 0, gold: 0, done: false, leader: { stair: true, dead: false, aggro: false, room: big, x: 0, y: 0, name: '' }, adds: false, first: false, rec: false, packs: [], npcs: [], nodes: [] };
+  owBuild(LV, Z, seed);
+  const P = (n, x, y, k, extra) => { if (!PDEF[n]) return null; const o = Object.assign({ n, x, y, k: k || 1 }, extra); LV.props.push(o); return o; };
+  const free = (x, y, d) => caveD(x, y) >= d && !LV.props.some(o => !o.deco && Math.abs(o.x - x) < 70 && Math.abs(o.y - y) < 60);
+  const keep = [Z.spawn, [Z.gate.x, Z.gate.y], ...Z.exits.map(e => e.in), ...Z.exits.map(e => [e.x, e.y])];
+  const nearKey = (x, y, d) => keep.some(q => Math.hypot(q[0] - x, q[1] - y) < d);
+  /* Rand: dichter Wald, Fels oder Trümmer knapp außerhalb des Begehbaren verdecken die harte Kante */
+  for (let y = -Z.size - 200; y < Z.size + 200; y += 92) for (let x = -Z.size - 200; x < Z.size + 200; x += 92) {
+    const jx = x + (r() - .5) * 80, jy = y + (r() - .5) * 70, d = caveD(jx, jy);
+    if (d < -12 && d > -230 && r() < .62) P(pick2(Z.edge, r), jx, jy, .8 + r() * .45, { deco: 1 });
+    else if (d < -230 && d > -420 && r() < .14) P(pick2(Z.edge, r), jx, jy, .9 + r() * .4, { deco: 1 });
+  }
+  /* im Begehbaren: vereinzelte Felsen, Stümpfe, Gräber; nicht auf Wegen zu Zielen */
+  for (let n = 0; n < 70; n++) { const x = (r() * 2 - 1) * Z.size, y = (r() * 2 - 1) * Z.size; if (caveD(x, y) > 90 && !nearKey(x, y, 320) && free(x, y, 90)) P(pick2(Z.inner, r), x, y, .75 + r() * .35); }
+  if (Z.flats) for (let n = 0; n < 40; n++) { const x = (r() * 2 - 1) * Z.size, y = (r() * 2 - 1) * Z.size; if (caveD(x, y) > 60) P(pick2(Z.flats, r), x, y, .8 + r() * .6); }
+  /* Ausgänge in andere Gebiete und der Dungeon-Eingang */
+  for (const e of Z.exits) { P('a_banner', e.x + 90, e.y - 30, 1); P('d_brazier', e.x - 90, e.y + 10, .8); }
+  const g = Z.gate; P('a_arch', g.x, g.y - 40, 1.25); P('d_brazier', g.x - 120, g.y + 10, .9); P('d_brazier', g.x + 120, g.y + 10, .9);
+  if (Z.camp) {
+    P('a_fire', 0, 20, 1.15); P('a_tent_red', -330, -190, 1); P('a_tent_blue', 330, -210, 1); P('a_crates', -420, 120, .9); P('a_rack', 420, 80, .95);
+    P('a_banner', -120, -330, 1); P('a_banner', 140, -330, 1); P('s_anvil', 300, 230, 1); P('d_chest', -300, 260, .9);
+    for (let k = 0; k < 26; k++) { const a = k / 26 * TAU; if (Math.abs(Math.sin(a - Math.atan2(200, -700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-140, 700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-800, 120))) < .2 || Math.abs(Math.sin(a - Math.atan2(720, 620))) < .2) continue; P('d_rubble', Math.cos(a) * 540, Math.sin(a) * 470, .8, { deco: 1 }); }
+    LV.npcs.push({ k: 'haendler', n: 'Händler Varn', x: -300, y: 250, spr: 'd_chest' }, { k: 'schmied', n: 'Schmiedin Hilde', x: 300, y: 230, spr: 's_anvil' });
+  }
+  /* umherziehende Gruppen */
+  for (const q of Z.packs) if (!nearKey(q[0], q[1], 520)) owPack(q[0], q[1], r);
+  LV.total = enemies.length; for (const e of enemies) { e.hx = e.x; e.hy = e.y; }
+  LV.fires = 0; LV.lit = 0; LV.mm = null; wantTheme(def.b); owTex(Z);
+  const p = at || Z.spawn;
+  H.x = p[0]; H.y = p[1]; H.face = -Math.PI / 2; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = Z.act; H.combo = 0; H.rauchCd = 0; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.pots = potCap(); H.potT = 0; H.deadT = 0;
+  if (H.hp <= 0) H.hp = H.maxHp;
+  cam.x = H.x; cam.y = H.y; $('bossbar').hidden = true; hudDirty = true; boss.alive = false;
+}
+const pick2 = (a, r) => a[(r() * a.length) | 0];
+function owPack(x, y, r, G0) {
+  const Z = LV.ow, pool = LV.def.pool, n = 3 + ((r() * 3) | 0) + (Z.camp ? -1 : 0), R = { x: x - 420, y: y - 360, w: 840, h: 720, cx: x, cy: y, room: true, type: 'pack', ord: 1, seen: true }, G = G0 || { list: [], cleared: false, pull: false, room: R, x, y };
+  G.list = []; G.cleared = false;
+  for (let k = 0; k < n; k++) {
+    const a = k / n * TAU + r(), d = 50 + r() * 110, kind = pool[(r() * pool.length) | 0];
+    const e = spawnEnemy(kind, x + Math.cos(a) * d, y + Math.sin(a) * d * .8, ELV, k === 0 && r() < .25);
+    wclamp(e, e.r); e.room = R; e.g = G; e.hx = e.x; e.hy = e.y; G.list.push(e); wantFoe(e.spr);
+  }
+  if (!G0) { LV.allGroups.push(G); LV.packs.push(G); }
+  return G;
+}
+/* Bodenbilder der Gebiete als Muster */
+function owTex(Z) { for (const n of Z.gnd) if (!owPats[n]) { owPats[n] = { img: null }; loadImg(AS + n + '.jpg').then(img => { if (img) owPats[n].img = img; else delete owPats[n]; }); } }
+function owPat(n) { const o = owPats[n]; if (!o || !o.img) return null; if (!o.pat) o.pat = ctx.createPattern(o.img, 'repeat'); return o.pat; }
+function owDraw(hw, hh) {
+  const Z = LV.ow, C = LV.cave, x0 = cam.x - hw - 40, y0 = cam.y - hh - 40, w = hw * 2 + 80, h = hh * 2 + 80, on = owPat(Z.gnd[0]), off = owPat(Z.gnd[1]);
+  /* außerhalb: Wasser, Fels, Schnee oder Trümmer, abgedunkelt */
+  if (off) { const k = Z.gk[1], dx = Z.water ? Math.sin(T * .3) * 30 : 0; off.setTransform(new DOMMatrix([k, 0, 0, k, dx, Z.water ? T * 6 : 0])); ctx.fillStyle = off; } else ctx.fillStyle = Z.th.voidc;
+  ctx.fillRect(x0, y0, w, h); ctx.fillStyle = Z.dim; ctx.fillRect(x0, y0, w, h);
+  const edge = new Path2D(), vx0 = x0 - 60, vx1 = x0 + w + 60, vy0 = y0 - 60, vy1 = y0 + h + 60;
+  for (const s of C.segs) if (Math.max(s[0], s[2]) > vx0 && Math.min(s[0], s[2]) < vx1 && Math.max(s[1], s[3]) > vy0 && Math.min(s[1], s[3]) < vy1) { edge.moveTo(s[0], s[1]); edge.lineTo(s[2], s[3]); }
+  /* Ufer- oder Randschatten außen */
+  ctx.lineCap = 'round'; ctx.strokeStyle = Z.rim; ctx.lineWidth = 60; ctx.stroke(edge);
+  ctx.save(); ctx.clip(C.path, 'evenodd');
+  if (on) { const k = Z.gk[0]; on.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0])); ctx.fillStyle = on; } else ctx.fillStyle = '#3a3026';
+  ctx.fillRect(x0, y0, w, h); ctx.fillStyle = Z.tint; ctx.fillRect(x0, y0, w, h);
+  for (const o of LV.props) { const d = PDEF[o.n]; if (d.flat && Math.abs(o.x - cam.x) < hw + 60 && Math.abs(o.y - cam.y) < hh + 60) spr(o.n, o.x, o.y, d.w * o.k, .5, .5); }
+  /* weicher Übergang zum Rand */
+  ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 110; ctx.stroke(edge); ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 40; ctx.stroke(edge);
+  if (Z.camp) glow(0, 20, 520, '#ff9a4c', .16);
+  ctx.restore(); ctx.lineCap = 'butt';
+  /* Ausgänge: leuchtender Pfad, Dungeon-Tor mit Glut */
+  for (const e of Z.exits) glow(e.x, e.y, 150, '#ffd28a', .22 + .06 * Math.sin(T * 2));
+  glow(Z.gate.x, Z.gate.y, 200, Z.act === 3 ? '#ff6a2c' : Z.act === 2 ? '#7fc4ff' : Z.act === 1 ? '#7dffa0' : '#ff4a4a', .3 + .08 * Math.sin(T * 2.4));
+}
+/* Ablauf im Gebiet: Gruppen, Ausgänge, Tor, Händler; zurückkehrende Gegner */
+function owTick(dt) {
+  const Z = LV.ow; LV.t += dt;
+  for (const G of LV.packs) {
+    const alive = G.list.some(e => !e.dead), ag = G.list.some(e => !e.dead && e.aggro);
+    if (ag && !G.pull) { G.pull = true; for (const e of G.list) if (!e.dead) e.aggro = true; } else if (!ag) G.pull = false;
+    if (!alive && !G.cleared) { G.cleared = true; G.back = 150; }
+    if (G.cleared) { G.back -= dt; if (G.back <= 0 && Math.hypot(H.x - G.x, H.y - G.y) > 1300) { owPack(G.x, G.y, Math.random, G); LV.total += G.list.length; } }
+  }
+  if (H.dead || OWS.busy) return;
+  for (const e of Z.exits) if (Math.hypot(H.x - e.x, H.y - e.y) < 110) {
+    if (!zoneOpen(e.to)) { if (T - (e.hintT || -9) > 4) { e.hintT = T; const a = OWZ[e.to].act, f = LEVELS[actIdx(a)[0]]; toast('Der Weg ist versperrt. Schließe erst die Dungeons davor ab, bis ' + f.n + ' offen ist.', 3400, '#ff9a6a', true); } H.x -= (e.x - H.x) * .2; H.y -= (e.y - H.y) * .2; continue; }
+    if (enemies.some(q => !q.dead && q.aggro)) { if (T - (e.hintT || -9) > 3) { e.hintT = T; toast('Im Kampf kannst du nicht weiterreisen', 2200, '#ff9a6a', true); } continue; }
+    return owTravel(e.to, OWZ[e.to].exits.find(q => q.to === LV.owId).in);
+  }
+  const g = Z.gate, gd = Math.hypot(H.x - g.x, H.y - g.y);
+  if (gd < 120 && !g.shown) { g.shown = true; owGate(g); } else if (gd > 200) g.shown = false;
+  for (const p of LV.npcs) { const d = Math.hypot(H.x - p.x, H.y - p.y); if (d < 110 && !p.shown) { p.shown = true; owNpc(p); } else if (d > 170) p.shown = false; }
+}
+function owTravel(id, at) { OWS.busy = true; fadeTo(() => { startZone(id, at); OWS.busy = false; banner(OWZ[id].n, OWZ[id].sub || ('Akt ' + (OWZ[id].act + 1))); save(); }); }
+function fadeTo(f) { const v = $('fade'); if (!v) return f(); v.classList.add('on'); setTimeout(() => { f(); v.classList.remove('on'); }, 260); }
+function enterWorld(id, at) { initAudio(); $('levels').hidden = true; $('result').hidden = true; $('inv').hidden = true; $('dead').hidden = true; $('owp').hidden = true; startZone(id || OWS.z || 'lager', at); running = true; wantSprites(); wantLook(); paused = false; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; banner(LV.ow.n, LV.ow.sub || ('Akt ' + (LV.ow.act + 1))); }
+/* zurück aus dem Dungeon: vor das Tor des Akts */
+function owReturn() { const a = LV && !LV.ow ? zoneOf(LV.def) : 3, id = OWN[a] || 'lager', g = OWZ[id].gate; enterWorld(id, [g.x, g.y + 170]); }
+/* Tafeln: Dungeon-Eingang und Personen im Lager */
+function owPanel(html) { const p = $('owp'); $('owpin').innerHTML = html; p.hidden = false; paused = true; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; }
+function owClose() { $('owp').hidden = true; paused = false; }
+function owGate(g) {
+  const ix = actIdx(g.act); let h = '<h1>' + g.n + '</h1><p>Eingang zu den Dungeons von Akt ' + (g.act + 1) + '. Wähle, wohin du hinabsteigst.</p><div class="owl">';
+  for (const i of ix) { const d = LEVELS[i], open = i <= prog.max, done = i < prog.max; h += '<button class="btn owd' + (done ? ' done' : '') + '" data-i="' + i + '"' + (open ? '' : ' disabled') + '><b>' + (i + 1) + ' · ' + d.n + '</b><small>Stufe ' + foeLv(d) + (done ? ' · geschafft' : open ? ' · offen' : ' · verschlossen') + '</small></button>'; }
+  owPanel(h + '</div><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">Weitergehen</button>');
+}
+function owNpc(p) {
+  if (p.k === 'haendler') owPanel('<h1>' + p.n + '</h1><p>„Ich handle bald mit Waffen, Tränken und Rohstoffen. Komm wieder, wenn meine Wagen aus dem Süden zurück sind.“</p><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">Gehen</button>');
+  else owPanel('<h1>' + p.n + '</h1><p>„Bring mir Erz, Leder und Runensplitter, dann schmiede ich dir etwas Ordentliches. Gut Ding will Weile haben.“</p><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">Gehen</button>');
+}
+/* Wegweiser in der Oberwelt: über die Wegpunkte der Gebiete zum Tor oder zum Ausgang Richtung aktueller Akt */
+function owGoal() {
+  const Z = LV.ow, cur = zoneOf(LEVELS[Math.min(prog.max, LEVELS.length - 1)]), want = OWN[cur] || 'lager';
+  if (LV.owId === want) return { x: Z.gate.x, y: Z.gate.y };
+  const e = Z.exits.find(q => q.to === (Z.camp ? want : 'lager')) || Z.exits[0]; return { x: e.x, y: e.y };
+}
+function owGraph(Z) {
+  if (Z.gr) return Z.gr; const N = [], key = new Map(), E = [];
+  const id = p => { const k = p[0] + ',' + p[1]; if (!key.has(k)) { key.set(k, N.length); N.push({ x: p[0], y: p[1] }); E.push([]); } return key.get(k); };
+  for (const p of Z.paths) for (let s = 1; s < p.length; s++) { const a = id(p[s - 1]), b = id(p[s]); E[a].push(b); E[b].push(a); }
+  const extra = [[Z.gate.x, Z.gate.y], ...Z.exits.map(e => [e.x, e.y])];
+  for (const q of extra) { const k = q[0] + ',' + q[1]; if (key.has(k)) continue; let bi = 0, bd = 1e18; N.forEach((n, i) => { const d = Math.hypot(n.x - q[0], n.y - q[1]); if (d < bd) { bd = d; bi = i; } }); const a = id(q); E[a].push(bi); E[bi].push(a); }
+  return Z.gr = { N, E, key };
+}
+function owRoute() {
+  const Z = LV.ow, g = owGoal(), G = owGraph(Z), t = G.key.get(g.x + ',' + g.y);
+  if (t === undefined) return { x: g.x, y: g.y, d: Math.hypot(H.x - g.x, H.y - g.y) };
+  /* kürzeste Wege vom Ziel aus */
+  const dist = G.N.map(() => 1e18), nxt = G.N.map(() => -1), done = G.N.map(() => false); dist[t] = 0;
+  for (;;) { let u = -1; for (let i = 0; i < dist.length; i++) if (!done[i] && (u < 0 || dist[i] < dist[u])) u = i; if (u < 0 || dist[u] >= 1e18) break; done[u] = true; for (const v of G.E[u]) { const w = dist[u] + Math.hypot(G.N[u].x - G.N[v].x, G.N[u].y - G.N[v].y); if (w < dist[v]) { dist[v] = w; nxt[v] = u; } } }
+  /* Startpunkt: der Wegpunkt, über den es insgesamt am kürzesten ist */
+  let s = t, sb = 1e18; G.N.forEach((n, i) => { const v = Math.hypot(H.x - n.x, H.y - n.y) * 1.3 + dist[i]; if (v < sb) { sb = v; s = i; } });
+  const o = [{ x: H.x, y: H.y }]; for (let i = s; i >= 0; i = nxt[i]) { o.push(G.N[i]); if (i === t) break; }
+  return aimAlong(o, o.length - 1);
+}
+/* Karte des Gebiets: begehbare Fläche einmal als kleines Bild, darauf Ausgänge, Tor, Personen und Gruppen */
+function owMask() {
+  const C = LV.cave; if (C.ow) return C.ow; const cv2 = document.createElement('canvas'); cv2.width = C.nx; cv2.height = C.ny;
+  const g = cv2.getContext('2d'), im = g.createImageData(C.nx, C.ny), d = im.data;
+  for (let j = 1; j < C.ny - 1; j++) for (let i = 1; i < C.nx - 1; i++) { const n = j * C.nx + i, o = n * 4; if (C.m[n]) { d[o] = 194; d[o + 1] = 163; d[o + 2] = 108; d[o + 3] = 230; } else if (C.m[n - 1] || C.m[n + 1] || C.m[n - C.nx] || C.m[n + C.nx]) d[o + 3] = 160; }
+  g.putImageData(im, 0, 0); return C.ow = cv2;
+}
+function owMap(m, s, ox, oy, mk) {
+  const Z = LV.ow, C = LV.cave, X = x => ox + x * s, Y = y => oy + y * s;
+  m.imageSmoothingEnabled = true; m.drawImage(owMask(), X(C.ox), Y(C.oy), C.nx * CG * s, C.ny * CG * s);
+  for (const G of LV.packs) { const a = G.list.filter(e => !e.dead); if (!a.length) continue; m.fillStyle = '#b3261e'; m.beginPath(); m.arc(X(a[0].x), Y(a[0].y), 5 * mk, 0, TAU); m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.2; m.stroke(); }
+  for (const p of LV.npcs) { m.fillStyle = '#ffd36a'; m.beginPath(); m.arc(X(p.x), Y(p.y), 5 * mk, 0, TAU); m.fill(); }
+  for (const e of Z.exits) { const op = zoneOpen(e.to); m.fillStyle = op ? '#ffe2a0' : '#7a6e5c'; m.beginPath(); m.arc(X(e.x), Y(e.y), 7 * mk, 0, TAU); m.fill(); m.strokeStyle = '#2a1e10'; m.lineWidth = 2; m.stroke(); }
+  { const g = Z.gate, x = X(g.x), y = Y(g.y), q = 10 * mk; m.fillStyle = g.act === 3 ? '#ff6a2c' : g.act === 2 ? '#7fc4ff' : g.act === 1 ? '#7dffa0' : '#ff5a4a'; m.beginPath(); m.moveTo(x, y - q); m.lineTo(x + q, y); m.lineTo(x, y + q); m.lineTo(x - q, y); m.closePath(); m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.5; m.stroke(); }
+  if (Z.camp) { m.fillStyle = '#ff9a4c'; m.beginPath(); m.arc(X(0), Y(20), 6 * mk, 0, TAU); m.fill(); }
+  m.save(); m.translate(X(H.x), Y(H.y)); m.rotate(H.face); m.scale(mk, mk); m.fillStyle = '#ffffff'; m.strokeStyle = '#0a0c12'; m.lineWidth = 2.5; m.beginPath(); m.moveTo(12, 0); m.lineTo(-8, -8); m.lineTo(-4, 0); m.lineTo(-8, 8); m.closePath(); m.stroke(); m.fill(); m.restore();
+}
+function owQuest() {
+  const Z = LV.ow, g = owGoal(), cur = zoneOf(LEVELS[Math.min(prog.max, LEVELS.length - 1)]), want = OWN[cur] || 'lager';
+  let t = LV.owId === want ? 'Geh zum Tor: ' + Z.gate.n : Z.camp ? 'Reise weiter: ' + OWZ[want].n : 'Zurück zum Aschenlager';
+  if (Z.camp && LV.owId === want) t = 'Das Tor zum Glutschlund ist offen';
+  return '<small>' + (Z.camp ? 'RASTPLATZ' : 'AKT ' + (Z.act + 1)) + ' · ' + Z.n.toUpperCase() + '</small>' + t + (LV.killed ? '<br><b>' + LV.killed + ' Gegner besiegt</b>' : '');
+}
+function owRespawn() { const p = LV.ow.spawn; H.x = p[0]; H.y = p[1]; for (const e of enemies) { e.aggro = false; e.st = 'idle'; e.tele = null; e.vx = e.vy = 0; if (e.minion) e.dead = true; e.x = e.hx; e.y = e.hy; } }
 /* Eigenheiten der vier Welten */
 function riseFoe(kind, x, y, R, el) {
   const G = R && R.G, e = spawnEnemy(kind, x, y, ELV + (el ? 1 : 0), el); wclamp(e, e.r); e.room = R; e.aggro = true; e.st = 'cd'; e.t = .7;
@@ -2736,7 +2975,7 @@ function drawWorld() {
   /* der Weg folgt der gemalten Straße; bis zum nächsten offenen Ort leuchtet er golden */
   const pt = (a, b) => { let o = ''; for (let k = a; k <= b; k++) o += (WROAD[k * 2] * 1000).toFixed(1) + ',' + (WROAD[k * 2 + 1] * 1482).toFixed(1) + ' '; return o; }, dn = Math.min(prog.max + 1, LEVELS.length), ra = WRI[0], rb = WRI[dn - 1];
   $('wmSvg').innerHTML = '<polyline points="' + pt(ra, WRI[WRI.length - 1]) + '" fill="none" stroke="rgba(20,12,4,.55)" stroke-width="7" stroke-dasharray="1 11" stroke-linecap="round"/>' + (rb > ra ? '<polyline points="' + pt(ra, rb) + '" fill="none" stroke="#ffe08a" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" style="filter:drop-shadow(0 0 3px #ffb43a)"/>' : '');
-  $('wmTop').innerHTML = '<img class="mava" src="assets/i_' + C.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small></div><button class="ibtn" type="button" data-a="cls">Held</button><button class="ibtn" type="button" data-a="menu">Menü</button>';
+  $('wmTop').innerHTML = '<img class="mava" src="assets/i_' + C.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small></div><button class="ibtn" type="button" data-a="welt">Welt</button><button class="ibtn" type="button" data-a="menu">Menü</button>';
   const i = wmSel, L = LEVELS[i], done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i], act = ACTS.filter(A => A[0] <= i).pop();
   $('wmCard').innerHTML = '<div class="wmInfo"><div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + (L.pm ? PAINT[L.pm].n : THEMES[L.b].n) + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small><span class="wact">' + act[1].replace(/ · /, ': ') + ' · </span>Gegner Stufe ' + foeLv(L) + ' · Boss: <b>' + L.boss.n + '</b></small><small class="wpool">' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small></div><button class="big wide" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? 'Erneut betreten' : 'Betreten') + '</button>';
 }
@@ -2824,7 +3063,7 @@ function update(dt) {
   if (inp.atk || inp.btnAtk || k.Space || k.KeyJ || (opt.auto && !H.dead && nearest(wtype() === 'staff' ? 380 : WT[wtype()].range * .9))) tryAttack();
   if (!H.swingHit && H.swing <= 0 && H.atkAnim <= H.atkDur * .45) { H.swingHit = true; meleeHit(); }
   if (H.swing > 0) { H.swing -= dt; if (!H.swingHit && H.atkAnim <= H.atkDur * .45) { H.swingHit = true; meleeHit(); } if (H.swing <= 0) H.trailT = .12; }
-  if (T - H.lastHurt > 6 && H.hp < H.maxHp && !H.dead) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * (hd < CAMP_R ? .2 : .015) * dt); hudDirty = true; }
+  if (T - H.lastHurt > 6 && H.hp < H.maxHp && !H.dead) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * ((LV && LV.ow ? LV.ow.camp && hd < 600 : hd < CAMP_R) ? .2 : .015) * dt); hudDirty = true; }
 
 
   for (const e of enemies) if (!e.dead) updEnemy(e, dt);
@@ -3360,7 +3599,7 @@ function render() {
   if (!r3) {
   /* draußen: abgedunkelter Wald rund um den Hof; drinnen: nur die Räume selbst */
   if (th.out) { tiles(true); ctx.fillStyle = 'rgba(4,9,3,.78)'; ctx.fillRect(cam.x - hw, cam.y - hh, hw * 2, hh * 2); }
-  if (LV.pm) pmDraw(hw, hh); else if (LV.cave) caveDraw(hw, hh, tiles); else {
+  if (LV.ow) owDraw(hw, hh); else if (LV.pm) pmDraw(hw, hh); else if (LV.cave) caveDraw(hw, hh, tiles); else {
   ctx.save(); ctx.beginPath(); for (const R of vis) ctx.rect(R.x, R.y, R.w, R.h); ctx.clip(); tiles(false);
   { const er = LV.rooms[0]; glow(er.cx, er.y + er.h, 150, '#ffe2b0', .4); }
   if (!th.out && !LV.leader.stair && Math.abs(cam.x - BOSS.x) < hw + 300 && Math.abs(cam.y - BOSS.y) < hh + 300) { ctx.globalAlpha = .85; spr('arena', BOSS.x, BOSS.y + 10, 600, .5, .5); ctx.globalAlpha = 1; if (!LV.leader.dead) glow(BOSS.x, BOSS.y + 10, 190, '#ff5a2c', .2 + .08 * Math.sin(T * 3)); }
@@ -3394,8 +3633,8 @@ function render() {
   /* goldene Wegpfeile entlang des Wegs zum nächsten Raum */
   let aim = null;
   if (started && running && !LV.done) {
-    aim = LV.explore && !opt.guide ? null : routeAim();
-    if (aim && (opt.arrows || LV.explore) && aim.d > 260) { const a = Math.atan2(aim.y - H.y, aim.x - H.x); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (let i = 0; i < 3; i++) { const dd = 78 + i * 42 + (T * 56 % 42), al = .6 * Math.min(1, (dd - 70) / 30) * (1 - (dd - 78) / 126); ctx.save(); ctx.translate(H.x + Math.cos(a) * dd, H.y + Math.sin(a) * dd); ctx.rotate(a); ctx.strokeStyle = 'rgba(255,214,120,' + Math.max(0, al) + ')'; ctx.beginPath(); ctx.moveTo(-9, -13); ctx.lineTo(5, 0); ctx.lineTo(-9, 13); ctx.stroke(); ctx.restore(); } }
+    aim = LV.ow ? owRoute() : LV.explore && !opt.guide ? null : routeAim();
+    if (aim && (opt.arrows || LV.explore || LV.ow) && aim.d > 260) { const a = Math.atan2(aim.y - H.y, aim.x - H.x); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (let i = 0; i < 3; i++) { const dd = 78 + i * 42 + (T * 56 % 42), al = .6 * Math.min(1, (dd - 70) / 30) * (1 - (dd - 78) / 126); ctx.save(); ctx.translate(H.x + Math.cos(a) * dd, H.y + Math.sin(a) * dd); ctx.rotate(a); ctx.strokeStyle = 'rgba(255,214,120,' + Math.max(0, al) + ')'; ctx.beginPath(); ctx.moveTo(-9, -13); ctx.lineTo(5, 0); ctx.lineTo(-9, 13); ctx.stroke(); ctx.restore(); } }
   }
   /* Bodenrisse und Gefallene */
   for (const d of decals) { const sp = SPR[d.n]; if (!sp) continue; const h = d.w * sp.h / sp.w; ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot); ctx.globalAlpha = clamp(d.life / (d.max * .35), 0, 1); ctx.drawImage(sp.img, -d.w / 2, -h / 2, d.w, h); ctx.restore(); ctx.globalAlpha = 1; if (d.life > d.max - .5) glow(d.x, d.y, d.w * .7, '#ff8a2c', (d.life - (d.max - .5)) * 1.3); }
@@ -3534,6 +3773,7 @@ function caveMini(stub) {
   g.putImageData(im, 0, 0); C.mm = { k, cv: cv2 }; return cv2;
 }
 function mapDraw(m, s, ox, oy, mk) {
+  if (LV.ow) return owMap(m, s, ox, oy, mk);
   const X = x => ox + x * s, Y = y => oy + y * s, nx = LV.next < 0 ? LV.groups.length - 1 : LV.next, stub = new Set();
   for (const R of LV.rooms) if (R.seen) for (const e of R.adj || []) if (!e.c.seen) stub.add(e.c);
   if (LV.cave) { const C = LV.cave; m.imageSmoothingEnabled = true; m.drawImage(caveMini(stub), X(C.ox), Y(C.oy), C.nx * CG * s, C.ny * CG * s); } else {
@@ -3557,11 +3797,12 @@ function mapDraw(m, s, ox, oy, mk) {
 }
 function drawMini() {
   const m = mctx; m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, 192, 240); if (!LV) return;
-  if (LV.explore) { const sc = .036; mapDraw(m, sc, 96 - H.x * sc, 120 - H.y * sc, 1); } else mapDraw(m, LV.mm.s, LV.mm.ox, LV.mm.oy, 1);
+  if (LV.explore || LV.ow) { const sc = LV.ow ? .03 : .036; mapDraw(m, sc, 96 - H.x * sc, 120 - H.y * sc, 1); } else mapDraw(m, LV.mm.s, LV.mm.ox, LV.mm.oy, 1);
 }
 /* große Karte im Menü: alles bisher Erkundete auf einen Blick */
 function drawBigMap() {
   const c = $('bigmap'); if (!c || !LV) return; const m = c.getContext('2d'); m.clearRect(0, 0, c.width, c.height);
+  if (LV.ow) { const R = LV.ow.size + 200, sc = Math.min(c.width, c.height) / (2 * R); return owMap(m, sc, c.width / 2, c.height / 2, 1.5); }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const R of LV.rects) if (R.seen) { x0 = Math.min(x0, R.x - 260); x1 = Math.max(x1, R.x + R.w + 260); y0 = Math.min(y0, R.y - 260); y1 = Math.max(y1, R.y + R.h + 260); }
   if (x0 > x1) { x0 = -600; x1 = 600; y0 = -600; y1 = 600; }
   const sc = Math.min((c.width - 30) / (x1 - x0), (c.height - 30) / (y1 - y0), .11); mapDraw(m, sc, c.width / 2 - (x0 + x1) / 2 * sc, c.height / 2 - (y0 + y1) / 2 * sc, 1.5);
@@ -3578,14 +3819,14 @@ function hud() {
   $('potn').textContent = H.pots; $('bPot').classList.toggle('locked', !H.pots);
   $('lv').textContent = H.lv; $('hpf').style.width = clamp(H.hp / H.maxHp * 100, 0, 100) + '%'; $('hpt').textContent = Math.ceil(H.hp) + ' / ' + H.maxHp;
   $('xpf').style.width = clamp(H.xp / xpNeed(H.lv) * 100, 0, 100) + '%'; $('pow').textContent = H.power; $('gold').textContent = H.gold;
-  if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + ' · EBENE ' + (LV.fl + 1) + '/' + LV.nfl + '</small>' + (LV.done ? 'Geschafft' : LV.explore ? exploreText() : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'stairs' ? 'Besiege die Wächter der Tiefe und steig hinab' : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (H.flameT > 0 ? '<br><span style="color:#ffb35c">Flammensegen ' + mmss(Math.ceil(H.flameT)) + '</span>' : '') + (LV.fires ? '<br><span style="color:#ffcf8a">Feuer ' + LV.lit + '/' + LV.fires + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
+  if (LV && LV.ow) $('quest').innerHTML = owQuest(); else if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + ' · EBENE ' + (LV.fl + 1) + '/' + LV.nfl + '</small>' + (LV.done ? 'Geschafft' : LV.explore ? exploreText() : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'stairs' ? 'Besiege die Wächter der Tiefe und steig hinab' : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (H.flameT > 0 ? '<br><span style="color:#ffb35c">Flammensegen ' + mmss(Math.ceil(H.flameT)) + '</span>' : '') + (LV.fires ? '<br><span style="color:#ffcf8a">Feuer ' + LV.lit + '/' + LV.fires + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
   const ups = H.bag.filter(isUpgrade).length, b = $('bagn'); b.hidden = !(ups || H.tp); b.textContent = ups || '+';
 }
 const icon = it => '<img src="assets/i_' + (it.type || it.slot) + '.webp" alt=""><span class="il">Lv ' + ilv(it) + '</span>';
 let sel = null, confirmReset = false, invTab = 'eq';
-function openMenu(tab) { if (!started || H.dead || !$('result').hidden || !$('intro').hidden) return; paused = true; sel = null; confirmReset = false; invTab = tab; sfx.open(); $('levels').hidden = true; $('inv').hidden = false; $('inv').scrollTop = 0; drawInv(); }
+function openMenu(tab) { if (!started || H.dead || !$('result').hidden || !$('intro').hidden || !$('owp').hidden) return; paused = true; sel = null; confirmReset = false; invTab = tab; sfx.open(); $('levels').hidden = true; $('inv').hidden = false; $('inv').scrollTop = 0; drawInv(); }
 function openInv() { openMenu(H.tp > 0 && !H.bag.some(isUpgrade) ? 'held' : 'eq'); }
-function closeInv() { $('inv').hidden = true; hudDirty = true; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; save(); if (running) paused = false; else showLevels(); }
+function closeInv() { $('inv').hidden = true; hudDirty = true; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; save(); if (running) paused = false; else enterWorld(OWS.z); }
 function applyOpt() { $('app').classList.toggle('left', !!opt.left); $('fps').hidden = !opt.fps; resize(); loopsRefresh(); if (figKNow && figKNow !== figK()) reloadFigs(); }
 function drawInv() {
   const W = $('invin'), ups = H.bag.filter(isUpgrade).length, tb = (k, n, badge) => '<button class="tab' + (invTab === k ? ' on' : '') + '" type="button" data-a="tab" data-k="' + k + '">' + n + (badge ? '<i>' + badge + '</i>' : '') + '</button>';
@@ -3631,14 +3872,17 @@ function setHtml(it) {
 }
 function dngHtml() {
   let h = '';
-  if (running) {
+  if (running && LV.ow) {
+    const Z = LV.ow;
+    h += '<div class="dcard dnow"><div class="dt"><b>' + Z.n + '</b><span>' + (Z.camp ? 'Rastplatz' : 'Akt ' + (Z.act + 1)) + '</span></div><canvas id="bigmap" width="660" height="440"></canvas><small>Gegner Stufe ' + ELV + ' · besiegt ' + LV.killed + '</small><div class="btns">' + (Z.camp ? '' : '<button class="btn" type="button" data-a="camp">Zum Aschenlager</button>') + '<button class="btn" type="button" data-a="wmap">Weltkarte</button></div></div><span class="lbl">Dungeons (Schnellreise)</span>';
+  } else if (running) {
     const d = LV.def;
     const gc = LV.groups.filter(G => G.cleared).length, pb = (n, v, m, c) => '<div class="pg' + (c || '') + '"><span>' + n + '<b>' + v + ' / ' + m + '</b></span><i><i style="width:' + (m ? clamp(v / m * 100, 0, 100) : 0).toFixed(0) + '%"></i></i></div>';
     h += '<div class="dcard dnow"><div class="dt"><b>' + d.n + '</b><span>' + mmss(Math.round(LV.t)) + '</span></div><div class="chips"><span class="chip">Dungeon ' + (LV.i + 1) + '</span><span class="chip">' + LV.th.n + '</span><span class="chip">' + LAYN[LV.lay] + '</span>' + (d.mod ? '<span class="chip warn">' + MODS[d.mod][0] + '</span>' : '') + '</div><canvas id="bigmap" width="660" height="440"></canvas>' + (LV.explore ? pb('Erkundet', LV.rooms.filter(R => R.seen).length, LV.rooms.length) + (LV.seal ? pb('Siegel', LV.seal.rooms.filter(R => R.G.cleared).length, LV.seal.rooms.length) : '') : pb('Räume', gc, LV.groups.length)) + pb('Gegner', LV.killed, LV.total, ' red') + (LV.chests.length ? pb('Schatztruhen', LV.chests.filter(c => c.open).length, LV.chests.length) : '') + '<small>Boss: <b>' + d.boss.n + '</b> · Gegner Stufe ' + ELV + '</small><div class="btns"><button class="btn" type="button" data-a="restart">Neu starten</button><button class="btn" type="button" data-a="leave">Dungeon verlassen</button></div></div>';
     h += '<span class="lbl">Alle Dungeons</span>';
   }
   h += '<div class="rows">' + dungeonList() + '</div>';
-  if (running) h += '<p class="hint">Tippst du einen anderen Dungeon an, brichst du den aktuellen ab. Stufe, Gold und Beute behältst du.</p>';
+  if (running && !LV.ow) h += '<p class="hint">Tippst du einen anderen Dungeon an, brichst du den aktuellen ab. Stufe, Gold und Beute behältst du.</p>';
   return h;
 }
 function optHtml() {
@@ -3713,7 +3957,9 @@ $('inv').addEventListener('click', ev => {
   if (a === 'reset0') confirmReset = false;
   if (a === 'cls') { showCls(); return; }
   if (a === 'restart') { enterLevel(LV.i); return; }
-  if (a === 'leave') { save(); showLevels(); return; }
+  if (a === 'leave') { save(); owReturn(); return; }
+  if (a === 'camp') { save(); enterWorld('lager'); return; }
+  if (a === 'wmap') { save(); showLevels(); return; }
   if (a === 'reset2') { try { localStorage.removeItem(KEY); localStorage.removeItem(KEYB); } catch (e) {} backup = {}; prog = { max: 0, best: {}, runs: {} }; fresh(); startLevel(0); showCls(); return; }
   hudDirty = true; save(); drawInv();
   if (a === 'tsel' || a === 'tput' || a === 'treset') { const d = $(a === 'treset' ? 'task' : 'tdetail'); if (d) d.scrollIntoView({ block: 'nearest' }); }
@@ -3739,7 +3985,7 @@ let backup = {}, restored = null;
 const heroLv = d => (d && d.lv) || 1;
 function save() {
   try {
-    chars[H.cls] = packHero(); localStorage.setItem(KEY, JSON.stringify({ v: 1, cls: clsChosen ? H.cls : null, chars, uid, prog, opt, dv: 1, ov: 2 }));
+    chars[H.cls] = packHero(); localStorage.setItem(KEY, JSON.stringify({ v: 1, cls: clsChosen ? H.cls : null, chars, uid, prog, opt, dv: 1, ov: 2, ow: OWS.z }));
     for (const k of CLSK) if (chars[k] && heroLv(chars[k]) >= heroLv(backup[k])) backup[k] = JSON.parse(JSON.stringify(chars[k]));   // eigene Kopie, unabhängig vom laufenden Spiel
     if (!backup.prog || prog.max >= backup.prog.max) backup.prog = JSON.parse(JSON.stringify(prog)); if (clsChosen) backup.cls = H.cls; backup.uid = uid;
     localStorage.setItem(KEYB, JSON.stringify(backup));
@@ -3751,7 +3997,7 @@ function load() {
   try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
   try {
     if (d && d.v === 1) {
-      uid = d.uid || 1000; prog = d.dv === 1 && d.prog && typeof d.prog.max === 'number' ? d.prog : { max: 0 };
+      uid = d.uid || 1000; if (d.ow && OWZ[d.ow]) OWS.z = d.ow; prog = d.dv === 1 && d.prog && typeof d.prog.max === 'number' ? d.prog : { max: 0 };
       if (d.opt) for (const k in opt) if (typeof d.opt[k] === typeof opt[k]) opt[k] = d.opt[k]; if (d.ov !== 2) opt.gfx = 3;
       /* Spielstände aus der Zeit vor den vier Helden kennen nur einen Helden: das ist der Ritter */
       chars = d.chars && typeof d.chars === 'object' ? d.chars : { ritter: { lv: d.lv, xp: d.xp, gold: d.gold, eq: d.eq, bag: d.bag, kills: d.kills } };
@@ -3900,7 +4146,7 @@ function selHeroHD(c, row, col, x, y, k) {
 function chooseCls(c) {
   if (!CLS[c]) return; if (clsChosen || H.lv > 1 || H.xp > 0 || H.bag.length) chars[H.cls] = packHero();
   if (chars[c]) { setCls(c); unpackHero(chars[c]); } else newHero(c);
-  clsChosen = true; recalc(); H.hp = H.maxHp; applyClsUI(); wantLook(); save(); $('clsSel').hidden = true; startLevel(Math.min(prog.max, LEVELS.length - 1)); showLevels();
+  clsChosen = true; recalc(); H.hp = H.maxHp; applyClsUI(); wantLook(); save(); $('clsSel').hidden = true; enterWorld(OWS.z || 'lager');
 }
 $('clslist').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { sfx.click(); selPick(b.dataset.c); } });
 
@@ -3944,8 +4190,9 @@ $('sheath').addEventListener('click', () => { initAudio(); if ((H.sheath || 0) <
 $('pause').addEventListener('click', () => { initAudio(); openMenu('dng'); });
 
 $('resAgain').addEventListener('click', () => enterLevel(LV.i));
-$('start').addEventListener('click', () => { initAudio(); $('intro').hidden = true; started = true; if (clsChosen) showLevels(); else showCls(); });
+$('start').addEventListener('click', () => { initAudio(); $('intro').hidden = true; started = true; if (clsChosen) enterWorld(OWS.z); else showCls(); });
 $('respawn').addEventListener('click', () => {
+  if (LV.ow) { owRespawn(); H.gold = Math.floor(H.gold * .9); H.hp = H.maxHp; H.dead = false; H.inv = 2; H.act = null; H.leap = null; shots = []; hazards = []; zones = []; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.deadT = 0; H.pots = Math.max(H.pots, 2); $('dead').hidden = true; cam.x = H.x; cam.y = H.y; paused = false; hudDirty = true; save(); return; }
   const q = LV.cpR ? { x: LV.cpR.cx, y: LV.cpR.cy } : { x: 0, y: 120 }; H.gold = Math.floor(H.gold * .9); H.x = q.x; H.y = q.y; H.hp = H.maxHp; H.dead = false; H.inv = 2; H.act = null; H.leap = null; shots = [];
   for (const e of enemies) { e.aggro = false; e.st = 'idle'; e.tele = null; e.vx = e.vy = 0; e.t = rnd(0, 2); if (e.minion) e.dead = true; if (e.kind === 'boss') { e.hp = e.maxHp; e.ph = 0; e.x = e.hx; e.y = e.hy; } else if (Math.hypot(e.x - H.x, e.y - H.y) < 380) { e.x = e.hx; e.y = e.hy; } }
   LV.lock = null; hazards = []; zones = []; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.deadT = 0; H.pots = Math.max(H.pots, 2);
@@ -3955,10 +4202,11 @@ $('levels').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click();
   if (b.id === 'wmGo') return enterLevel(wmSel);
   if (b.classList.contains('wn')) { wmSel = +b.dataset.i; drawWorld(); wmCenter(); return; }
-  const a = b.dataset.a; if (a === 'cls') showCls(); else if (a === 'menu') openMenu('eq');
+  const a = b.dataset.a; if (a === 'cls') showCls(); else if (a === 'welt') enterWorld(OWS.z); else if (a === 'menu') openMenu('eq');
 });
+$('owp').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click(); if (b.dataset.i) { owClose(); enterLevel(+b.dataset.i); } else if (b.dataset.a === 'zu') owClose(); });
 $('resNext').addEventListener('click', () => enterLevel(Math.min(LV.i + 1, LEVELS.length - 1)));
-$('resMap').addEventListener('click', showLevels);
+$('resMap').addEventListener('click', () => owReturn());
 window.addEventListener('keydown', ev => { inp.keys[ev.code] = true; if (ev.code === 'ShiftLeft' || ev.code === 'KeyK') { if (!paused) doDash(); } if (!paused) { if (ev.code === 'KeyE') slotSkill('bWirbel'); if (ev.code === 'KeyQ') slotSkill('bSturm'); if (ev.code === 'KeyR') slotSkill('bSpalt'); if (ev.code === 'KeyF') slotSkill('bZorn'); if (ev.code === 'KeyC' && H.cls !== 'ritter') useDef(); if (ev.code === 'KeyG') usePotion(); } if (ev.code === 'KeyI') { if ($('inv').hidden) openInv(); else closeInv(); } if (ev.code === 'Escape' || ev.code === 'KeyP') { if ($('inv').hidden) openMenu('dng'); else closeInv(); } if (ev.code === 'Space') ev.preventDefault(); });
 window.addEventListener('keyup', ev => { inp.keys[ev.code] = false; });
 window.addEventListener('blur', () => { inp.keys = {}; inp.joy = null; inp.mx = inp.my = 0; inp.atk = inp.btnAtk = inp.block = false; inp.atkPtr = null; });
@@ -3985,7 +4233,7 @@ function tick(ts) {
   if ($('clsSel').hidden) { render(); hud(); } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { view, kill, heroDraw, setSheath: v => { SHEATH = v; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { showLevels, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->

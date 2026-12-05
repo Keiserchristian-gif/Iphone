@@ -11,7 +11,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.goto('http://127.0.0.1:' + port + '/'); await p.waitForFunction(() => !document.getElementById('start').disabled);
   await p.click('#start'); await p.waitForTimeout(400);
-  await p.evaluate(() => { const r = window.__rm; r.prog.max = +(new URLSearchParams(location.search).get('m') || 11); r.chooseCls('ritter'); });
+  await p.evaluate(() => { const r = window.__rm; r.prog.max = +(new URLSearchParams(location.search).get('m') || 11); r.chooseCls('ritter'); r.showLevels(); });
   await p.waitForTimeout(1200); await p.screenshot({ path: __dirname + '/wm_1.png' });
   console.log('Zoom-Knopf weg:', await p.evaluate(() => !document.querySelector('[data-a="zoom"]')), '| Karte scrollt nicht:', await p.evaluate(() => ['hidden', 'clip'].includes(getComputedStyle(document.getElementById('wmScroll')).overflow)));
   await p.tap('.wn[data-i="20"]'); await p.waitForTimeout(700); await p.screenshot({ path: __dirname + '/wm_3.png' });
