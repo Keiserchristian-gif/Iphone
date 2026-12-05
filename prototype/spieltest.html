@@ -149,6 +149,16 @@ button.mat:disabled { opacity: .4; }
 .mat { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9px; background: rgba(255, 255, 255, .06); color: #d8ccb2; font-size: 12px; font-weight: 700; }
 .mat i { width: 9px; height: 9px; border-radius: 50%; background: var(--mc); box-shadow: 0 0 8px var(--mc); }
 .mat b { color: var(--mc); }
+.aq { display: flex; flex-direction: column; gap: 5px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.aq b { color: #f0e2c2; font-size: 14px; }
+.aq small { color: #a89c84; font-size: 12px; }
+.aq.done { border-color: rgba(159,224,138,.55); background: rgba(80,140,60,.12); }
+.aq.got { opacity: .5; }
+.aq.bonus { border-style: dashed; border-color: rgba(242,182,50,.4); }
+.aq.bonus.done { border-style: solid; border-color: #f2b632; background: rgba(242,182,50,.1); }
+.aq .btn { flex: none; margin-top: 3px; }
+.aq .jbar { display: block; height: 6px; border-radius: 4px; background: rgba(0,0,0,.4); overflow: hidden; }
+.aq .jbar i { display: block; height: 100%; background: linear-gradient(90deg, #6fae4e, #b8e08a); }
 .mat i.mi { width: 22px; height: 22px; margin: -5px -2px -5px -4px; border-radius: 0; background: transparent center/contain no-repeat; box-shadow: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
 .owl .owd { position: relative; padding-right: 66px !important; }
 .owd .oic { position: absolute; right: 10px; top: 50%; width: 48px; height: 48px; margin-top: -24px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.8)); pointer-events: none; }
@@ -849,7 +859,7 @@ const H = { rageN: 0, rageT: 0, cryT: 0, trotzT: 0, formT: 0, formTick: 0, veilT
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [], fzones = [], beams = [], htraps = [];
 let quietHit = false, chars = {}, clsChosen = false;
 let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
-const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: false, left: false };
+const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: false, left: false, salv: 1 };
 const PMAX = [150, 280, 420, 520];
 let T = 0, hitStop = 0, shake = 0, paused = true, started = false, muted = false, spawnT = 0, saveT = 0;
 let boss = { alive: true, lv: 6, respawn: 0 };
@@ -1161,7 +1171,7 @@ function setLoop(ch, name, vol) {
 function loopsRefresh() { if (AC) for (const ch in loopCh) { const c = loopCh[ch]; if (c && c.g) c.g.gain.setTargetAtTime(c.vol * loopVol(ch), AC.currentTime, .2); } }
 function sceneAudio() {
   if (!AC) return; loadSounds();
-  const inRun = running && LV, b = inRun && LV.leader;
+  const inRun = running && LV, b = inRun && (LV.wb && LV.wb.aggro && !LV.wb.dead ? LV.wb : LV.leader);
   setLoop('amb', inRun ? AMB[LV.th.amb === undefined ? LV.def.b : LV.th.amb] : null, 1);
   setLoop('mus', !started ? null : b && b.aggro && !b.dead && !H.dead ? 'mus_boss' : 'mus_explore', inRun ? 1 : .75);
 }
@@ -1199,6 +1209,7 @@ function dropItem(x, y, it) { const a = rnd(0, TAU), v = rnd(60, 150); loot.push
 function dropGold(x, y, amt) { const a = rnd(0, TAU), v = rnd(60, 170); loot.push({ t: 'gold', amt, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, z: 0, vz: rnd(180, 280), age: 0 }); }
 function dropOrb(x, y) { loot.push({ t: 'orb', x, y, vx: rnd(-60, 60), vy: rnd(-60, 60), z: 0, vz: 200, age: 0 }); }
 function takeItem(it) {
+  if (opt.salv && it.r < opt.salv && !it.set && !isUpgrade(it)) { const n = salvN(it); addMat('splitter', n, true); num(H.x, H.y - 74, '+' + n + ' Splitter', '#b48cff', 13); sfx.coin(); qEv('salv', 1); hudDirty = true; return; }
   H.bag.push(it); sfx.pickup(it.r);
   ring(H.x, H.y, rcol(it), 60 + it.r * 14, .45);
   if (it.set) { shake = Math.max(shake, 10); banner('Set-Teil!', it.name); burst(H.x, H.y, 40, SETC, undefined, 0, 420); }
@@ -1398,7 +1409,8 @@ function summon(e, kind, n, lv) {
 }
 function kill(e) {
   e.dead = true; H.kills++; if (LV) { LV.killed++; hudDirty = true; }
-  if (LV && LV.ow && !e.minion && Math.random() < (e.elite ? .8 : .28)) addMat('leder', e.elite ? 2 : 1);
+  if (LV && LV.ow && !e.minion && Math.random() < (e.elite ? .8 : .28)) { addMat('leder', e.elite ? 2 : 1); qEv('leder', e.elite ? 2 : 1); }
+  if (!e.minion) { if (LV && LV.ow) qEv('killz', 1, LV.owId); if (e.elite) qEv('elite', 1); }
   if (LV && !LV.ow && e.kind === 'boss') addMat('splitter', 3 + ((Math.random() * 4) | 0));
   const isBoss = e.kind === 'boss', tier = LV ? LV.i : 0, D = DIFF[opt.diff] || DIFF[0], K = e.K;
   if (K.corpse !== false) corpses.push({ x: e.x, y: e.y, face: e.face, t: 0, sc: (K.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, spr: e.spr, kind: e.kind });
@@ -2611,8 +2623,8 @@ const OWZ = {
   frost: { n: 'Frostpass', act: 2, b: 11, size: 2900,
     th: { n: 'Frostpass', dust: '#dfe8f0', voidc: '#03060a', cap: '#2c3a48', capHi: '#7f98ad', wall: 3, dark: .56, warm: 0, torch: null, lc: '#ffb070', amb: 4 },
     gnd: ['ow_snow', 'df9'], gk: [.75, .5], dim: 'rgba(4,8,14,.66)', tint: 'rgba(10,18,30,.4)', rim: 'rgba(200,215,230,.22)', snow: 1, mote: 4,
-    clear: [[250, 2150, 360], [-200, 1100, 360], [500, 100, 380], [-400, -900, 360], [300, -1900, 420]],
-    paths: [[[260, 2450], [250, 2150], [-200, 1100], [500, 100], [-400, -900], [300, -1900]]], pw: 210,
+    clear: [[250, 2150, 360], [-200, 1100, 360], [500, 100, 380], [-400, -900, 360], [300, -1900, 420], [-1350, 520, 420]],
+    paths: [[[260, 2450], [250, 2150], [-200, 1100], [500, 100], [-400, -900], [300, -1900]], [[-200, 1100], [-800, 820], [-1350, 520]]], pw: 210,
     exits: [{ x: 260, y: 2450, to: 'lager', n: 'Aschenlager', in: [250, 2150] }],
     gate: { x: 300, y: -2120, act: 2, n: 'Eisgruft' }, spawn: [250, 2150],
     edge: ['a_boulder', 'a_rocks', 'a_fir', 'd_ice', 'a_fir', 'n_boulder'], inner: ['a_rocks', 'd_ice', 'n_boulder'],
@@ -2663,7 +2675,7 @@ function startZone(id, at) {
   owBuild(LV, Z, seed);
   const P = (n, x, y, k, extra) => { if (!PDEF[n]) return null; const o = Object.assign({ n, x, y, k: k || 1 }, extra); LV.props.push(o); return o; };
   const free = (x, y, d) => caveD(x, y) >= d && !LV.props.some(o => !o.deco && Math.abs(o.x - x) < 70 && Math.abs(o.y - y) < 60);
-  const keep = [Z.spawn, [Z.gate.x, Z.gate.y], ...Z.exits.map(e => e.in), ...Z.exits.map(e => [e.x, e.y])];
+  const keep = [Z.spawn, [Z.gate.x, Z.gate.y], ...Z.exits.map(e => e.in), ...Z.exits.map(e => [e.x, e.y]), ...(WBD[id] ? [WBD[id].at] : [])];
   const nearKey = (x, y, d) => keep.some(q => Math.hypot(q[0] - x, q[1] - y) < d);
   /* Rand: dichter Wald, Fels oder Trümmer knapp außerhalb des Begehbaren verdecken die harte Kante */
   for (let y = -Z.size - 200; y < Z.size + 200; y += 92) for (let x = -Z.size - 200; x < Z.size + 200; x += 92) {
@@ -2684,6 +2696,7 @@ function startZone(id, at) {
     LV.npcs.push({ k: 'haendler', n: 'Händler Varn', x: -68, y: 245, spr: 'd_chest' }, { k: 'schmied', n: 'Schmiedin Hilde', x: 68, y: 235, spr: 's_anvil' });
   }
   owNodes(id, r, nearKey, free, P);
+  { const D = WBD[id]; if (D) { const [x, y] = D.at; P('d_bones', x - 150, y + 70, 1); P('d_bones', x + 160, y - 30, .9); P('d_brazier', x - 190, y - 110, .95); P('d_brazier', x + 190, y - 110, .95); P('a_banner', x, y - 230, 1); } }
   /* umherziehende Gruppen */
   for (const q of Z.packs) if (!nearKey(q[0], q[1], 520)) owPack(q[0], q[1], r);
   LV.total = enemies.length; for (const e of enemies) { e.hx = e.x; e.hy = e.y; }
@@ -2723,7 +2736,8 @@ function owDraw(hw, hh) {
   for (const o of LV.props) { const d = PDEF[o.n]; if (d.flat && Math.abs(o.x - cam.x) < hw + 60 && Math.abs(o.y - cam.y) < hh + 60) spr(o.n, o.x, o.y, d.w * o.k, .5, .5); }
   /* weicher Übergang zum Rand */
   ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 110; ctx.stroke(edge); ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 40; ctx.stroke(edge);
-  if (Z.camp) { glow(0, 20, 520, '#ff9a4c', .16); ctx.textAlign = 'center'; for (const p of LV.npcs) { glow(p.x, p.y, 90, '#ffd36a', .14 + .05 * Math.sin(T * 2)); const q = (H.cq || {})[p.k], ready = q && q.end <= Date.now(), st = ready ? 'fertig!' : q ? 'arbeitet …' : p.n.split(' ')[0], nm = p.n.split(' ').slice(1).join(' '); ctx.font = '800 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(nm, p.x + 1, p.y + 29); ctx.fillStyle = '#ffd88a'; ctx.fillText(nm, p.x, p.y + 28); ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(st, p.x + 1, p.y + 42); ctx.fillStyle = ready ? '#9fe08a' : '#e8c98a'; ctx.fillText(st, p.x, p.y + 41); } ctx.textAlign = 'start'; }
+  { const D = WBD[LV.owId]; if (D) glow(D.at[0], D.at[1], 300, '#a040ff', wbAlive() ? .13 + .05 * Math.sin(T * 2) : .04); }
+  if (Z.camp) { glow(0, 20, 520, '#ff9a4c', .16); ctx.textAlign = 'center'; for (const p of LV.npcs) { glow(p.x, p.y, 90, '#ffd36a', .14 + .05 * Math.sin(T * 2)); const q = (H.cq || {})[p.k], ready = q && q.end <= Date.now(), st = ready ? 'fertig!' : aqReady() ? 'Belohnung!' : q ? 'arbeitet …' : p.n.split(' ')[0], nm = p.n.split(' ').slice(1).join(' '); ctx.font = '800 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(nm, p.x + 1, p.y + 29); ctx.fillStyle = '#ffd88a'; ctx.fillText(nm, p.x, p.y + 28); ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(st, p.x + 1, p.y + 42); ctx.fillStyle = ready || aqReady() ? '#9fe08a' : '#e8c98a'; ctx.fillText(st, p.x, p.y + 41); } ctx.textAlign = 'start'; }
   owNodeDraw();
   ctx.restore(); ctx.lineCap = 'butt';
   /* Ausgänge: leuchtender Pfad, Dungeon-Tor mit Glut */
@@ -2741,6 +2755,7 @@ function owTick(dt) {
     if (G.cleared) { G.back -= dt; if (G.back <= 0 && Math.hypot(H.x - G.x, H.y - G.y) > 1300) { owPack(G.x, G.y, Math.random, G); LV.total += G.list.length; } }
   }
   if (LV.owId === 'ruin') owEvent(dt);
+  owWB();
   owGather(dt);
   if (H.dead || OWS.busy) return;
   for (const e of Z.exits) if (Math.hypot(H.x - e.x, H.y - e.y) < 110) {
@@ -2754,7 +2769,7 @@ function owTick(dt) {
 }
 function owTravel(id, at) { OWS.busy = true; fadeTo(() => { startZone(id, at); OWS.busy = false; banner(OWZ[id].n, OWZ[id].sub || ('Akt ' + (OWZ[id].act + 1))); save(); }); }
 function fadeTo(f) { const v = $('fade'); if (!v) return f(); v.classList.add('on'); setTimeout(() => { f(); v.classList.remove('on'); }, 260); }
-function enterWorld(id, at) { initAudio(); $('levels').hidden = true; $('result').hidden = true; $('inv').hidden = true; $('dead').hidden = true; $('owp').hidden = true; startZone(id || OWS.z || 'lager', at); running = true; wantSprites(); wantLook(); paused = false; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; banner(LV.ow.n, LV.ow.sub || ('Akt ' + (LV.ow.act + 1))); }
+function enterWorld(id, at) { initAudio(); $('levels').hidden = true; $('result').hidden = true; $('inv').hidden = true; $('dead').hidden = true; $('owp').hidden = true; startZone(id || OWS.z || 'lager', at); running = true; if (clsChosen) aqCheck(); wantSprites(); wantLook(); paused = false; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; banner(LV.ow.n, LV.ow.sub || ('Akt ' + (LV.ow.act + 1))); }
 /* zurück aus dem Dungeon: vor das Tor des Akts */
 function owReturn() { const a = LV && !LV.ow ? zoneOf(LV.def) : 3, id = OWN[a] || 'lager', g = OWZ[id].gate; enterWorld(id, [g.x, g.y + 170]); }
 /* Tafeln: Dungeon-Eingang und Personen im Lager */
@@ -2808,6 +2823,7 @@ function owMap(m, s, ox, oy, mk) {
   for (const e of Z.exits) { const op = zoneOpen(e.to); m.fillStyle = op ? '#ffe2a0' : '#7a6e5c'; m.beginPath(); m.arc(X(e.x), Y(e.y), 7 * mk, 0, TAU); m.fill(); m.strokeStyle = '#2a1e10'; m.lineWidth = 2; m.stroke(); }
   { const g = Z.gate, x = X(g.x), y = Y(g.y), q = 10 * mk; m.fillStyle = g.act === 3 ? '#ff6a2c' : g.act === 2 ? '#7fc4ff' : g.act === 1 ? '#7dffa0' : '#ff5a4a'; m.beginPath(); m.moveTo(x, y - q); m.lineTo(x + q, y); m.lineTo(x, y + q); m.lineTo(x - q, y); m.closePath(); m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.5; m.stroke(); }
   if (Z.camp) { m.fillStyle = '#ff9a4c'; m.beginPath(); m.arc(X(0), Y(20), 6 * mk, 0, TAU); m.fill(); }
+  { const D = WBD[LV.owId]; if (D) { const al = wbAlive(), x = X(D.at[0]), y = Y(D.at[1]), q = (al ? 9 + 1.5 * Math.sin(performance.now() / 200) : 7) * mk; m.fillStyle = al ? '#b060ff' : 'rgba(140,110,170,.5)'; m.beginPath(); m.arc(x, y, q, 0, TAU); m.fill(); m.strokeStyle = al ? '#fff' : 'rgba(255,255,255,.4)'; m.lineWidth = 1.5 * mk; m.stroke(); m.fillStyle = '#1a0a24'; m.beginPath(); m.arc(x - q * .32, y - q * .1, q * .2, 0, TAU); m.arc(x + q * .32, y - q * .1, q * .2, 0, TAU); m.fill(); m.fillRect(x - q * .25, y + q * .3, q * .5, q * .16); } }
   if (LV.ev && LV.ev.on) { m.strokeStyle = '#ff4a4a'; m.lineWidth = 3; m.beginPath(); m.arc(X(LV.ev.x), Y(LV.ev.y), (10 + 3 * Math.sin(performance.now() / 160)) * mk, 0, TAU); m.stroke(); }
   m.save(); m.translate(X(H.x), Y(H.y)); m.rotate(H.face); m.scale(mk, mk); m.fillStyle = '#ffffff'; m.strokeStyle = '#0a0c12'; m.lineWidth = 2.5; m.beginPath(); m.moveTo(12, 0); m.lineTo(-8, -8); m.lineTo(-4, 0); m.lineTo(-8, 8); m.closePath(); m.stroke(); m.fill(); m.restore();
 }
@@ -2815,8 +2831,9 @@ function owQuest() {
   const Z = LV.ow, g = owGoal(), cur = zoneOf(LEVELS[Math.min(prog.max, LEVELS.length - 1)]), want = OWN[cur] || 'lager';
   let t = LV.owId === want ? 'Geh zum Tor: ' + Z.gate.n : Z.camp ? 'Reise weiter: ' + OWZ[want].n : 'Zurück zum Aschenlager';
   if (Z.camp && LV.owId === want) t = 'Das Tor zum Glutschlund ist offen';
+  const wbF = wbAlive() && LV.wb.aggro; if (wbF) t = '<span style="color:#d9a8ff">Weltboss-Kampf</span>';
   if (LV.ev && LV.ev.on) { const E = LV.ev; t = '<span style="color:#ff6a6a">Blutmond-Prozession ' + E.list.filter(e => e.dead).length + '/' + E.list.length + ' · ' + mmss(Math.max(0, Math.ceil(E.t))) + '</span>'; }
-  return '<small>' + (Z.camp ? 'RASTPLATZ' : 'AKT ' + (Z.act + 1)) + ' · ' + Z.n.toUpperCase() + '</small>' + t + (LV.killed ? '<br><b>' + LV.killed + ' Gegner besiegt</b>' : '');
+  return '<small>' + (Z.camp ? 'RASTPLATZ' : 'AKT ' + (Z.act + 1)) + ' · ' + Z.n.toUpperCase() + '</small>' + t + (wbF ? '' : aqLine() || (LV.killed ? '<br><b>' + LV.killed + ' Gegner besiegt</b>' : ''));
 }
 function owRespawn() { const p = LV.ow.spawn; H.x = p[0]; H.y = p[1]; for (const e of enemies) { e.aggro = false; e.st = 'idle'; e.tele = null; e.vx = e.vy = 0; if (e.minion) e.dead = true; e.x = e.hx; e.y = e.hy; } }
 /* ---------- Rohstoffe: Sammelstellen in den Gebieten, Leder von Gegnern, Splitter aus zerlegter Ausrüstung ---------- */
@@ -2848,7 +2865,7 @@ function owGather(dt) {
     if (N.left <= 0) { if (Date.now() > N.until) { N.left = 3; LV.props.push(N.p); } continue; }
     const near = Math.hypot(H.x - N.x, H.y - N.y) < 96;
     if (near && !OWS.hint) { OWS.hint = 1; toast('Bleib kurz stehen, um ' + MATS[N.m][0] + ' zu sammeln', 2600, MATS[N.m][1], true); }
-    if (near && !mv && !fight && !H.dead) { N.g += dt / 1.1; if (N.g >= 1) { N.g = 0; addMat(N.m, 1 + (Math.random() < .35 ? 1 : 0)); sfx.coin(); burst(N.x, N.y - 20, 12, MATS[N.m][1], -Math.PI / 2, 1.2, 160); if (--N.left <= 0) { N.until = Date.now() + 180000; OWS.used[N.key] = N.until; const i = LV.props.indexOf(N.p); if (i >= 0) LV.props.splice(i, 1); } } }
+    if (near && !mv && !fight && !H.dead) { N.g += dt / 1.1; if (N.g >= 1) { N.g = 0; const gn = 1 + (Math.random() < .35 ? 1 : 0); addMat(N.m, gn); qEv('mat', gn, N.m); sfx.coin(); burst(N.x, N.y - 20, 12, MATS[N.m][1], -Math.PI / 2, 1.2, 160); if (--N.left <= 0) { N.until = Date.now() + 180000; OWS.used[N.key] = N.until; const i = LV.props.indexOf(N.p); if (i >= 0) LV.props.splice(i, 1); } } }
     else N.g = Math.max(0, N.g - dt * 2);
   }
 }
@@ -2886,8 +2903,9 @@ function shopRoll(force) {
 }
 function npcHtml(k) {
   const q = (H.cq || {})[k], now = Date.now(); let h = '<h1>' + NPCN[k] + '</h1>';
+  const aqh = aqHtml();
   h += k === 'schmied' ? '<p>„Bring mir Erz, Leder und Splitter. Gute Arbeit braucht ihre Zeit.“</p>' : '<p>„Elixiere aus dem Moor, Ware aus dem Süden. Was darf es sein?“</p>';
-  h += '<div class="owl">';
+  h += '<div class="owl">' + aqh + '<span class="lbl">' + (k === 'schmied' ? 'Schmiede' : 'Elixiere') + '</span>';
   if (q) {
     const c = RCP[k].find(c => c.k === q.k), left = (q.end - now) / 1000, fin = left <= 0, pr = clamp(1 - left / q.dur, 0, 1);
     h += '<div class="job"><b>' + c.n + '</b><span class="jbar"><i style="width:' + (pr * 100).toFixed(1) + '%"></i></span><small>' + (fin ? 'Fertig!' : 'Noch ' + mmssL(left)) + '</small>' + (fin ? '<button class="btn go" type="button" data-a="get">Abholen</button>' : '<button class="btn" type="button" data-a="fast"' + (((H.mats || {}).splitter || 0) >= Math.ceil(left / 20) ? '' : ' disabled') + '>Beschleunigen · ' + Math.ceil(left / 20) + ' Splitter</button>') + '</div>';
@@ -2906,6 +2924,8 @@ function npcHtml(k) {
 function npcShow(k) { owNpcK = k; owPanel(npcHtml(k)); }
 function npcAct(a, b) {
   const k = owNpcK; if (!k) return; H.cq = H.cq || {};
+  if (a === 'aq') aqClaim(+b.dataset.i);
+  if (a === 'aqb') aqBonus();
   if (a === 'mk') { const c = RCP[k].find(c => c.k === b.dataset.k); if (!c || H.cq[k] || !canPay(c)) return; H.gold -= rcpGold(c); for (const m in c.cost) H.mats[m] -= c.cost[m]; H.cq[k] = { k: c.k, end: Date.now() + c.dur * 1000, dur: c.dur }; sfx.equip(); }
   if (a === 'fast') { const q = H.cq[k]; if (!q) return; const n = Math.ceil((q.end - Date.now()) / 20000); if ((H.mats.splitter || 0) < n) return; H.mats.splitter -= n; q.end = Date.now(); sfx.coin(); }
   if (a === 'get') { const q = H.cq[k]; if (!q || q.end > Date.now()) return; const c = RCP[k].find(c => c.k === q.k); H.cq[k] = null;
@@ -2947,7 +2967,7 @@ function owEvent(dt) {
     E.on = false; OWS.bmNext = Date.now() + 600000; const L = E.lead || E.list[0], x = L.x, y = L.y;
     for (let i = 0; i < 2; i++) dropItem(x + rnd(-30, 30), y + rnd(-20, 20), makeItem(ELV + 2, 3, 0, undefined, Math.random() < .3 ? 4 : 3));
     for (let i = 0; i < 8; i++) dropGold(x + rnd(-50, 50), y + rnd(-40, 40), Math.round(10 + ELV * 3));
-    addMat('splitter', 8 + ((Math.random() * 6) | 0)); addMat('stein', 3);
+    addMat('splitter', 8 + ((Math.random() * 6) | 0)); addMat('stein', 3); qEv('bm', 1);
     banner('Prozession zerschlagen', 'Der Blutmond verblasst'); ring(x, y, '#ff5a5a', 300, .9); hudDirty = true; save(); return;
   }
   if (E.t <= 0) {
@@ -2966,6 +2986,92 @@ function owEvent(dt) {
     e.hx = E.x - Math.cos(a) * back - Math.sin(a) * side; e.hy = E.y - Math.sin(a) * back + Math.cos(a) * side;
     if (!e.aggro) { const dx = e.hx - e.x, dy = e.hy - e.y, d = Math.hypot(dx, dy); if (d > 4) { const s = Math.min(d, 40 * dt); e.x += dx / d * s; e.y += dy / d * s; e.face = Math.atan2(dy, dx); e.wander = false; } }
   }
+}
+/* ---------- Weltbosse: einer je Gebiet mit eigenem Lager; 12 Minuten nach dem Sieg kehrt er zurück ---------- */
+const WBD = {
+  moor: { n: 'Morra, die Sumpfhexe', spr: 'necro4', vs: 2, kit: ['poison', 'summon', 'blink'], sum: 'slime', w: ['w_nstaff', 'staff', 1.2], at: [-2000, 700], where: 'im Westen des Morasts' },
+  frost: { n: 'Hjalmar der Frostriese', spr: 'ogre2', vs: 1.75, kit: ['frost', 'slam', 'charge'], sum: 'frostghoul', w: ['w_club', 'axe', 1.6], at: [-1350, 520], where: 'in einer Seitenschlucht im Westen' },
+  ruin: { n: 'Der Gefallene Hüter', spr: 'dknight3', vs: 2, kit: ['cleave', 'charge', 'meteor'], sum: 'guard', w: ['w_sword3', 'sword', 1.25], at: [1300, 600], where: 'im Osten der Ruinen' }
+};
+OWS.wb = {};
+function owWB() {
+  const D = WBD[LV.owId]; if (!D) return;
+  let b = LV.wb;
+  if (!b) {
+    if (Date.now() < (OWS.wb[LV.owId] || 0) || LV.t < 1.5) return;
+    b = LV.wb = spawnEnemy('boss', D.at[0], D.at[1], ELV + 2, false);
+    b.spr = D.spr; b.name = D.n; b.kit = D.kit; b.sum = D.sum; b.w = D.w; b.vs = D.vs; b.wb = 1; b.room = LV.rooms[0]; b.hx = b.x; b.hy = b.y;
+    b.maxHp = b.hp = Math.round(b.maxHp * 1.15); b.dmg *= .85; b.r = 19 * D.vs * ((SPRV[D.spr] ? SPRV[D.spr][0] : D.spr) === 'ogre' ? 1.5 : 1); wantFoe(b.spr);
+    if (!LV.wbTold) { LV.wbTold = 1; toast('Weltboss: <b>' + D.n + '</b> lauert ' + D.where + '. Auf der Karte lila markiert.', 4200, '#c77dff', true); }
+    hudDirty = true; return;
+  }
+  if (b.dead) { if (!b.paid) { b.paid = 1; wbWin(b, D); } return; }
+  /* nicht aus dem Lager zu locken: zu weit weg, kehrt er heim und heilt sich */
+  if (b.aggro && (H.dead || Math.hypot(H.x - D.at[0], H.y - D.at[1]) > 1150)) {
+    b.aggro = false; b.st = 'idle'; b.tele = null; b.vx = b.vy = 0; b.hp = b.maxHp; burst(b.x, b.y - 30, 30, '#c77dff', undefined, 0, 300); b.x = D.at[0]; b.y = D.at[1];
+    for (const m of enemies) if (m.minion === b) m.dead = true;
+    if (!H.dead) toast(D.n + ' zieht sich in sein Lager zurück und erholt sich', 2600, '#c77dff', true);
+  }
+}
+function wbWin(b, D) {
+  OWS.wb[LV.owId] = Date.now() + 720000;
+  dropItem(b.x, b.y, makeItem(b.lv + 2, 4, 0, undefined, Math.random() < .25 ? 5 : 4));
+  addMat('splitter', 10 + ((Math.random() * 6) | 0)); const nd = OWND[LV.owId]; if (nd) addMat(nd.m, 4 + ((Math.random() * 3) | 0)); addMat('glut', 1 + (Math.random() < .5 ? 1 : 0));
+  banner('Weltboss bezwungen', D.n + ' · kehrt in 12 Minuten zurück'); qEv('wb', 1); save();
+}
+const wbAlive = () => LV && LV.wb && !LV.wb.dead;
+
+/* ---------- Tagesaufträge: drei neue jeden Tag, Belohnung bei Hilde oder Varn, Bonus für alle drei ---------- */
+const aqDay = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function aqMake() {
+  const open = ['ruin', 'moor', 'frost'].filter(zoneOpen), pool = [];
+  for (const z of open) pool.push({ k: 'killz', z, n: 25, t: 'Besiege 25 Gegner: ' + OWZ[z].n });
+  for (const z of open) { const m = OWND[z].m; pool.push({ k: 'mat', m, n: 12, t: 'Sammle 12 ' + MATS[m][0] }); }
+  pool.push({ k: 'elite', n: 4, t: 'Besiege 4 Elitegegner' }, { k: 'dng', n: 2, t: 'Schließe 2 Dungeons ab' }, { k: 'salv', n: 6, t: 'Zerlege 6 Gegenstände' }, { k: 'leder', n: 8, t: 'Erbeute 8 Leder' });
+  const big = [{ k: 'wb', n: 1, t: 'Besiege einen Weltboss' }, { k: 'bm', n: 1, t: 'Zerschlage die Blutmond-Prozession' }];
+  for (let i = pool.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const l = [pick(big)], used = new Set();
+  for (const q of pool) { const key = q.k === 'killz' || q.k === 'mat' ? q.k : q.k; if (l.length >= 3) break; if (used.has(key)) continue; used.add(key); l.push(q); }
+  return { d: aqDay(), bonus: 0, l: l.map((q, i) => Object.assign(q, { p: 0, done: 0, got: 0, g: Math.round((i ? 60 : 120) + H.lv * (i ? 10 : 18)), sp: i ? 4 : 8, it: i ? 0 : 3 })) };
+}
+function aqCheck() { if (!H.aq || H.aq.d !== aqDay()) { H.aq = aqMake(); if (started) toast('<i class="gem"></i><span class="tn">Neue Tagesaufträge<small>Bei Hilde und Varn im Aschenlager · drei Aufgaben, dazu eine legendäre Tagesbelohnung</small></span>', 4200, '#9fe08a'); hudDirty = true; } return H.aq; }
+function qEv(k, n, x) {
+  if (!clsChosen) return; const A = aqCheck();
+  for (const q of A.l) {
+    if (q.k !== k || q.done || (q.z && q.z !== x) || (q.m && q.m !== x)) continue;
+    q.p = Math.min(q.n, q.p + n);
+    if (q.p >= q.n) { q.done = 1; toast('<i class="gem"></i><span class="tn">Auftrag erfüllt<small>' + q.t + ' · Belohnung bei Hilde oder Varn abholen</small></span>', 4200, '#9fe08a'); sfx.level && sfx.level(); }
+    hudDirty = true;
+  }
+}
+const aqReady = () => H.aq && H.aq.d === aqDay() && (H.aq.l.some(q => q.done && !q.got) || (!H.aq.bonus && H.aq.l.every(q => q.got)));
+function aqHtml() {
+  const A = aqCheck(), mid = new Date(); mid.setHours(24, 0, 0, 0);
+  let h = '<span class="lbl">Tagesaufträge · neu in ' + mmssL((mid - Date.now()) / 1000).replace(' min', '').replace(/^(\d+):\d+$/, (s, m) => (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min')) + '</span>';
+  A.l.forEach((q, i) => {
+    const rw = q.g + ' Gold · ' + q.sp + ' Splitter' + (q.it ? ' · <b style="color:' + R[q.it].c + '">' + R[q.it].n + 'er Gegenstand</b>' : '');
+    h += '<div class="aq' + (q.got ? ' got' : q.done ? ' done' : '') + '"><b>' + q.t + '</b><span class="jbar"><i style="width:' + (q.p / q.n * 100).toFixed(0) + '%"></i></span><small>' + (q.got ? 'Erledigt' : q.p + ' / ' + q.n + ' · ' + rw) + '</small>' + (q.done && !q.got ? '<button class="btn go" type="button" data-a="aq" data-i="' + i + '">Belohnung abholen</button>' : '') + '</div>';
+  });
+  if (!A.bonus) { const all = A.l.every(q => q.got); h += '<div class="aq bonus' + (all ? ' done' : '') + '"><b>Alle drei erledigt</b><small>Tagesbelohnung: <b style="color:' + R[4].c + '">Legendärer Gegenstand</b> und 10 Splitter</small>' + (all ? '<button class="btn go" type="button" data-a="aqb">Tagesbelohnung abholen</button>' : '') + '</div>'; }
+  return h;
+}
+function aqClaim(i) {
+  const q = H.aq && H.aq.l[i]; if (!q || !q.done || q.got) return; q.got = 1;
+  H.gold += q.g; addMat('splitter', q.sp, true); toast('+' + q.g + ' Gold · +' + q.sp + ' Splitter', 2200, '#f2c94c', true);
+  if (q.it) { const it = makeItem(H.lv + 1, q.it, 0, undefined, q.it); H.bag.push(it); toast('Belohnung: <b>' + it.name + '</b>', 2600, rcol(it)); }
+  sfx.coin(); save();
+}
+function aqBonus() {
+  if (!H.aq || H.aq.bonus || !H.aq.l.every(q => q.got)) return; H.aq.bonus = 1;
+  const it = makeItem(H.lv + 2, 4, 0, undefined, Math.random() < .2 ? 5 : 4); H.bag.push(it); addMat('splitter', 10, true);
+  banner('Tagesbelohnung', it.name); sfx.equip(); save();
+}
+/* Zeile im Ziel-Kasten: der passendste offene Auftrag */
+function aqLine() {
+  if (!H.aq || H.aq.d !== aqDay()) return '';
+  const open = H.aq.l.filter(q => !q.done); if (!open.length) return H.aq.l.some(q => !q.got) || !H.aq.bonus ? '<br><b style="color:#9fe08a">Aufträge erfüllt · Belohnung im Lager</b>' : '';
+  const q = open.find(q => q.z === LV.owId || (q.m && OWND[LV.owId] && OWND[LV.owId].m === q.m) || (q.k === 'wb' && wbAlive()) || (q.k === 'bm' && LV.owId === 'ruin')) || open[0];
+  return '<br><b style="color:#cfe8b0">' + q.t + ' · ' + q.p + '/' + q.n + '</b>';
 }
 /* Eigenheiten der vier Welten */
 function riseFoe(kind, x, y, R, el) {
@@ -3031,6 +3137,7 @@ function descend() {
   after(1.1, () => enterLevel(i, fl, keep));
 }
 function finishLevel() {
+  qEv('dng', 1);
   const def = LV.def, e = LV.leader, t = Math.max(1, Math.round(LV.t)); LV.gold = 40 + ELV * 25; H.gold += LV.gold; gainXp(Math.round(xpNeed(H.lv) * .15 / XPM));
   for (let k = 0; k < 8; k++) dropGold(e.x, e.y, Math.round(3 + ELV * 2));
   if (LV.first) dropItem(e.x, e.y, makeItem(ELV + 2, Math.min(3, 2 + (LV.i >> 2)), .3));
@@ -3261,7 +3368,7 @@ function update(dt) {
   if (zones.length) zones = zones.filter(z => z.t > 0);
   if (LV) levelTick(dt);
   const be = enemies.find(e => e.kind === 'boss'), bb = $('bossbar');
-  if (be && be.aggro) { if (bb.hidden) { bb.hidden = false; $('hud').classList.add('boss'); $('bossn').textContent = (be.name || 'Boss') + ' · Stufe ' + be.lv; sfx.boss(); banner(be.name || 'Boss', 'Endboss · Stufe ' + be.lv); zp = Math.max(zp, .09); shake = Math.max(shake, 12); flashA = Math.max(flashA, .12); } $('bossf').style.width = clamp(be.hp / be.maxHp * 100, 0, 100) + '%'; } else if (!bb.hidden) bb.hidden = true;
+  if (be && be.aggro) { if (bb.hidden) { bb.hidden = false; $('hud').classList.add('boss'); $('bossn').textContent = (be.name || 'Boss') + ' · Stufe ' + be.lv; sfx.boss(); banner(be.name || 'Boss', (be.wb ? 'Weltboss' : 'Endboss') + ' · Stufe ' + be.lv); zp = Math.max(zp, .09); shake = Math.max(shake, 12); flashA = Math.max(flashA, .12); } $('bossf').style.width = clamp(be.hp / be.maxHp * 100, 0, 100) + '%'; } else if (!bb.hidden) bb.hidden = true;
   if (bb.hidden && $('hud').classList.contains('boss')) $('hud').classList.remove('boss');
 
   for (const s of shots) {
@@ -4037,7 +4144,7 @@ function drawInv() {
   if (H.bag.length > BAG) h += '<p class="hint">Die Tasche ist übervoll. Hebst du Neues auf, wird dafür das schwächste Teil verkauft – nie eine Verbesserung und nie ein Set-Teil deiner Klasse.</p>';
   if (!H.bag.length) h += '<p class="hint">Noch leer. Besiegte Gegner, Bosse und Schatztruhen lassen Beute fallen, grün markierte Teile sind besser als das, was du trägst.</p>';
   const junk = H.bag.filter(it => !isUpgrade(it) && it.set !== H.cls);
-  h += '<div class="btns"><button class="btn" type="button" data-a="junk"' + (junk.length ? '' : ' disabled') + '>Schwächeres verkaufen · ' + junk.reduce((a, it) => a + sellValue(it), 0) + ' Gold</button></div>';
+  h += '<div class="btns"><button class="btn" type="button" data-a="junk"' + (junk.length ? '' : ' disabled') + '>Schwächeres verkaufen · ' + junk.reduce((a, it) => a + sellValue(it), 0) + ' Gold</button><button class="btn" type="button" data-a="junks"' + (junk.length ? '' : ' disabled') + '>Schwächeres zerlegen · ' + junk.reduce((a, it) => a + salvN(it), 0) + ' Splitter</button></div>';
   h += '<p class="hint"><b>Lv</b> auf dem Symbol ist die Stufe des Gegenstands, der grüne Pfeil heißt: besser als angelegt. Seltenheit, aufsteigend: ' + R.map(r => '<b style="color:' + r.c + '">' + r.n + '</b>').join(' · ') + '</p>';
   W.innerHTML = h + '</div>' + foot;
 }
@@ -4075,6 +4182,7 @@ function optHtml() {
   h += '<div class="opt col"><div class="rt"><b>Grafik</b><small>Ultra nutzt die volle Auflösung des Bildschirms. Ruckelt es, stellt das Spiel von selbst eine Stufe zurück.</small></div>' + seg('gfx', ['Schnell', 'Mittel', 'Scharf', 'Ultra'], [0, 1, 2, 3]) + '</div>';
   h += sw('shake', 'Bildschirmwackeln', 'Erschütterung bei schweren Treffern.') + sw('nums', 'Schadenszahlen', 'Zahlen über getroffenen Gegnern.') + sw('fps', 'Bildrate anzeigen', 'Zeigt oben links, wie flüssig das Spiel läuft.') + '</div>';
   h += '<span class="lbl">Steuerung</span><div class="rows">' + sw('auto', 'Automatisch angreifen', 'Der Held schlägt von selbst zu, sobald ein Gegner in Reichweite ist.') + sw('guide', 'Wegweiser', 'Goldene Pfeile zeigen den Weg zum nächsten unerforschten Raum. Aus: du erkundest die Dungeons auf eigene Faust.') + sw('left', 'Linkshänder', 'Tauscht die Seiten: Laufen rechts, Angriffe links.') + '</div>';
+  h += '<span class="lbl">Beute</span><div class="rows"><div class="opt col"><div class="rt"><b>Automatisch zerlegen</b><small>Schwache Beute wird beim Aufheben sofort zu Runensplittern. Verbesserungen und Set-Teile bleiben immer erhalten.</small></div>' + seg('salv', ['Aus', 'Gewöhnlich', '+ Ungewöhnlich', '+ Selten'], [0, 1, 2, 3]) + '</div></div>';
   h += '<span class="lbl">Spielstand</span>';
   h += confirmReset ? '<div class="btns"><button class="btn" type="button" data-a="reset2">Wirklich alles löschen</button><button class="btn go" type="button" data-a="reset0">Doch nicht</button></div>' : '<div class="btns"><button class="btn" type="button" data-a="reset">Neu anfangen</button></div>';
   return h + '<p class="hint">Stand ' + (window.BUILD || 'Vorschau') + ' · ' + CLS[H.cls].n + ' Stufe ' + H.lv + ' · ' + prog.max + ' von ' + LEVELS.length + ' Dungeons geschafft. Dein Fortschritt und deine Einstellungen werden nur auf diesem Gerät gespeichert.</p>';
@@ -4131,7 +4239,8 @@ $('inv').addEventListener('click', ev => {
   if (a === 'set') { if (b.dataset.k === 'diff') setDiff(+b.dataset.v); else opt[b.dataset.k] = +b.dataset.v; applyOpt(); if (b.dataset.k === 'vol') sfx.equip(); }
   if (a === 'tog') { opt[b.dataset.k] = !opt[b.dataset.k]; applyOpt(); }
   if (a === 'eq' && sel) { const it = sel; equip(it); sel = it; }
-  if (a === 'salv' && sel) { const i = H.bag.indexOf(sel); if (i >= 0) { addMat('splitter', salvN(sel)); H.bag.splice(i, 1); sel = null; sfx.coin(); } }
+  if (a === 'salv' && sel) { const i = H.bag.indexOf(sel); if (i >= 0) { addMat('splitter', salvN(sel)); H.bag.splice(i, 1); sel = null; sfx.coin(); qEv('salv', 1); } }
+  if (a === 'junks') { let n = 0, c = 0; H.bag = H.bag.filter(it => { if (isUpgrade(it) || it.set === H.cls) return true; n += salvN(it); c++; return false; }); if (n) { addMat('splitter', n); qEv('salv', c); sfx.coin(); } sel = null; }
   if (a === 'sell' && sel) { const i = H.bag.indexOf(sel); if (i >= 0) { H.gold += sellValue(sel); H.bag.splice(i, 1); sel = null; sfx.coin(); } }
   if (a === 'up' && sel) { const c = upCost(sel); if (H.gold >= c) { H.gold -= c; sel.plus++; recalc(); sfx.equip(); } }
   if (a === 'junk') { let g = 0; H.bag = H.bag.filter(it => { if (isUpgrade(it) || it.set === H.cls) return true; g += sellValue(it); return false; }); H.gold += g; sel = null; if (g) sfx.coin(); }
@@ -4149,8 +4258,8 @@ $('inv').addEventListener('click', ev => {
 
 /* ---------- Speichern ---------- */
 /* tv: 2 = Stand mit Talentbäumen, großer Tasche und dreifacher Erfahrung je Stufe */
-const packHero = () => ({ lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null });
-function unpackHero(d) { H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
+const packHero = () => ({ lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null });
+function unpackHero(d) { H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
   if (d.tv === 2) { if (d.tal && typeof d.tal === 'object') for (const tr of TREES[H.cls]) for (const row of tr.rows) for (const t of row) { const r = Math.floor(+d.tal[t.k] || 0); if (r > 0) H.tal[t.k] = Math.min(t.m, r); } }
   else {   /* älterer Stand: die sichere Tasche wandert in die Tasche (nichts geht verloren), alle Talentpunkte kommen zurück, Erfahrung der laufenden Stufe wird anteilig umgerechnet */
     if (Array.isArray(d.stash)) for (const it of d.stash) if (it && !H.bag.some(b => b.id === it.id)) H.bag.push(it);
@@ -4167,7 +4276,7 @@ let backup = {}, restored = null;
 const heroLv = d => (d && d.lv) || 1;
 function save() {
   try {
-    chars[H.cls] = packHero(); localStorage.setItem(KEY, JSON.stringify({ v: 1, cls: clsChosen ? H.cls : null, chars, uid, prog, opt, dv: 1, ov: 2, ow: OWS.z }));
+    chars[H.cls] = packHero(); localStorage.setItem(KEY, JSON.stringify({ v: 1, cls: clsChosen ? H.cls : null, chars, uid, prog, opt, dv: 1, ov: 2, ow: OWS.z, ows: { wb: OWS.wb, bm: OWS.bmNext || 0 } }));
     for (const k of CLSK) if (chars[k] && heroLv(chars[k]) >= heroLv(backup[k])) backup[k] = JSON.parse(JSON.stringify(chars[k]));   // eigene Kopie, unabhängig vom laufenden Spiel
     if (!backup.prog || prog.max >= backup.prog.max) backup.prog = JSON.parse(JSON.stringify(prog)); if (clsChosen) backup.cls = H.cls; backup.uid = uid;
     localStorage.setItem(KEYB, JSON.stringify(backup));
@@ -4179,7 +4288,7 @@ function load() {
   try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
   try {
     if (d && d.v === 1) {
-      uid = d.uid || 1000; if (d.ow && OWZ[d.ow]) OWS.z = d.ow; prog = d.dv === 1 && d.prog && typeof d.prog.max === 'number' ? d.prog : { max: 0 };
+      uid = d.uid || 1000; if (d.ow && OWZ[d.ow]) OWS.z = d.ow; if (d.ows) { OWS.wb = Object.assign({}, d.ows.wb); OWS.bmNext = +d.ows.bm || 0; } prog = d.dv === 1 && d.prog && typeof d.prog.max === 'number' ? d.prog : { max: 0 };
       if (d.opt) for (const k in opt) if (typeof d.opt[k] === typeof opt[k]) opt[k] = d.opt[k]; if (d.ov !== 2) opt.gfx = 3;
       /* Spielstände aus der Zeit vor den vier Helden kennen nur einen Helden: das ist der Ritter */
       chars = d.chars && typeof d.chars === 'object' ? d.chars : { ritter: { lv: d.lv, xp: d.xp, gold: d.gold, eq: d.eq, bag: d.bag, kills: d.kills } };
@@ -4415,7 +4524,7 @@ function tick(ts) {
   if ($('clsSel').hidden) { render(); hud(); } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->
