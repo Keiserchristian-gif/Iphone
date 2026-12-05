@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   await p.click('#start'); await p.waitForTimeout(400);
   await p.evaluate(() => { const r = window.__rm; r.prog.max = +(new URLSearchParams(location.search).get('m') || 11); r.chooseCls('ritter'); });
   await p.waitForTimeout(1200); await p.screenshot({ path: __dirname + '/wm_1.png' });
-  console.log('Zoom-Knopf weg:', await p.evaluate(() => !document.querySelector('[data-a="zoom"]')), '| Karte scrollt nicht:', await p.evaluate(() => getComputedStyle(document.getElementById('wmScroll')).overflow === 'hidden'));
+  console.log('Zoom-Knopf weg:', await p.evaluate(() => !document.querySelector('[data-a="zoom"]')), '| Karte scrollt nicht:', await p.evaluate(() => ['hidden', 'clip'].includes(getComputedStyle(document.getElementById('wmScroll')).overflow)));
   await p.tap('.wn[data-i="20"]'); await p.waitForTimeout(700); await p.screenshot({ path: __dirname + '/wm_3.png' });
   console.log('gesperrt:', await p.evaluate(() => document.getElementById('wmGo').disabled + ' | ' + document.getElementById('wmGo').textContent));
   await p.tap('.wn.open'); await p.waitForTimeout(700); await p.screenshot({ path: __dirname + '/wm_4.png' });

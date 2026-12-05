@@ -647,6 +647,16 @@ const THEMES = [
   { n: 'Totenhain', feat: 'graeber', dust: '#5a5a50', voidc: '#030405', cap: '#1e2026', capHi: '#464a54', wall: 10, dark: .64, warm: 0, torch: 't_torchb', lc: '#8fc8ff', pil: 'h_tree1', deco: ['h_grave1', 'h_grave2', 'h_grave3', 'h_angel', 'h_tree2', 'h_tree3', 'h_stump', 'h_grave1'], fire: 'h_lantern', brk: 'h_coffin', rub: 'h_stump', flats: ['h_mound', 'd_bones', 'fd_debris', 'h_mound', 'fd_crack'], rune: 'fd_rune', amb: 4, look: 1 },
   { n: 'Schlackenschlund', feat: 'lava', dust: '#5a4038', voidc: '#060202', cap: '#1c1412', capHi: '#4a2a20', wall: 11, dark: .6, warm: .12, torch: 't_torch', lc: '#ff6a2c', pil: 's_pillar', deco: ['s_rack', 's_anvil', 's_boulder', 's_trophy', 's_boulder', 's_pillar'], fire: 's_brazier', brk: 's_barrel', rub: 's_boulder', flats: ['s_lava', 's_lava2', 'fd_crack', 'd_bones', 'fd_debris'], rune: 'fd_rune', amb: 3, look: 1 }
 ];
+/* Gemalte Dungeons: jeder Raum ist eine gemalte Plattform über Wasser, die Gänge sind Brücken.
+   isl = Plattformen (Maske der begehbaren Fläche in PMASK), boss = Arena, water = kachelbarer Grund, bridge = Brückenstück (senkrecht) */
+const PAINT = {
+  kath: { n: 'Versunkene Kathedrale', water: 'kw', bridge: 'kbr', isl: ['k1', 'k2', 'k3', 'k4'], boss: 'kb', tint: '#3fd6c6', deep: 'rgba(2,14,16,.18)', dark: .17, ws: 1.15 },
+  grot: { n: 'Korallengrotte', water: 'gw', bridge: 'gbr', isl: ['g1', 'g2', 'g3', 'g4'], boss: 'gb', th: { pil: 'd_ice', deco: ['d_shroom', 'g_roots', 'k_statue', 'd_ice', 'd_shroom', 'k_candles'] }, tint: '#b070ff', deep: 'rgba(4,4,18,.22)', dark: .19, ws: 1.05 }
+};
+const PMASK = /*PMASK*/{"k1":[64,46,1.3986,"QAAAAAAAAAL////////////////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+/////////////////////3/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////7//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n//////////AAIAMAAAQAI="],"kb":[64,64,0.9992,"AAAAAAAAAAAAAAB//gAAAAAAA///wAAAAAAP///wAAAAAD////wAAAAA/////wAAAAH/////gAAAB//////gAAAP//////AAAB//////+AAAP//////8AAB///////4AAP///////wAB////////gAH///////+AA////////8AH////////4Af////////gD/////////AP////////8B/////////4H/////////g/////////+D/////////8P/////////x//////////H/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////j/////////+P/////////w//////////B/////////4H/////////gf////////+A/////////wD/////////AH////////4Af////////gA////////8AB////////gAH///////+AAP///////wAAf//////+AAA///////wAAB//////+AAAD//////wAAAH/////+AAAAP/////wAAAAP////8AAAAAP////AAAAAAP///wAAAAAAP//8AAAAAAAH/+AAAAAAAAAAAAAAA="],"g1":[64,47,1.3575,"AAAAAAAAAAAAAAAAAAf4AAAAAAAAD/wAAAAAAAA//wAAAAAAAP//wAAAAAAD///gAAPwAAf//+AAD/wAD///8AA//wA////wAP//zf////gB////////+AH////////8B/////////wP/////////A/////////8H/////////w//////////D/////////8f/////////h/////////+H/////////wf/////////D/////////8H/////////wf/////////h//////////D/////////8P/////////4//////////h/////////+H/////////4f/////////x/////////+H/////////4P/////////g/////////8B/////////gD////////8AP////////gA///////4AAB///////AAAD//////4AAAH//8D//gAAAP/+AD/8AAAAf/wAH/AAAAAf8AAH4AAAAAAAAAAAAAA=="],"g4":[64,48,1.3289,"AAAAAAAAAAAAAAAPwAAAAAAAAB/+AAAAAAAIP/8AAAAAAB///4AAAAAAH///geAAAAB////H4AAAAP/////wAAAP//////gAAA///////gAAH///////AAB///////8AAH///////4AA////////wAP////////gA/////////gP/////////B/////////8H/////////4//////////j//////////P/////////5//////////n/////////+f/////////5//////////H/////////4P/////////A/////////4D/////////gH////////+AP////////4Af////////gA////////8AD////////gAP///////+AA////////4AD////////AAH///////gAAP//////+AAAf//////wAAA4f////wAAAAA////+AAAAAB////wAAAAAH//+AAAAAAAP//wAAAAAAAPB8AAAAAAAAAAAAAAA"],"k2":[64,64,1.0042,"AAAMAAAAAAAAAA////AAAAAAH///+AAAAAB////8AAAAAH////4AAAAA/////wAAAAH/////gAAAA//////AAAAH/////+AAAA//////8AAAH//////4AAA///////wAAH///////gAA////////AAH///////+AA////////8AH////////4A/////////wH/////////g//////////H/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////j/////////8H/////////gP////////8Af////////gA////////8AB////////gAD///////8AAH///////gAAP//////8AAAf//////gAAA//////8AAAB//////gAAAD/////8AAAAH/////gAAAAP////8AAAAAf////gAAAAA////8AAAAAB////gAAAAAD///8AAAAAAAAAAAAAA="],"k3":[64,36,1.7673,"D/////////4f/////////z////////////////////7//////////n/////////+f/////////////////////////////////////////9//////////3//////////f/////////9//////////3//////////f/////////5//////////n/////////+f/////////9//////////3//////////f/////////9//////////3//////////f/////////9//////////3//////////f/////////9//////////3//////////f/////////9//////////3/////////+//////////j/////////8D/////////g"],"k4":[64,48,1.3378,"AAAwAYAMAAAH////////4A/////////wP/////////w//////////H/////////+f/////////5//////////v//////////f/////////5//////////n/////////+f/////////5//////////n/////////+//////////9//////////n/////////+f/////////5//////////n/////////+f/////////5//////////v//////////f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////7//////////3/////////+f/////////5//////////n/////////+f/////////5//////////n//////////f/////////5//////////n/////////+P/////////w//////////B/////////4D/////////AD////////wAAAAAAAAAAA"],"g2":[64,65,0.9908,"AAAAAAAAAAAAAAAAAAAAAAAAAD/8AAAAAAAD//+AAAAAAA////AAAAAAf////AAAAAD/////AAAAA/////+AAAAH/////+AAAA//////8AAAH//////4AAA///////wAAH///////gAA///////+AAH///////8AAf///////4AD////////wAf////////AB////////+AP////////8A/////////wH/////////gf////////+D/////////8P/////////w//////////D/////////8P/////////x//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////5//////////D/////////8P/////////w//////////D/////////8H/////////gf////////+B/////////wD/////////AH////////4Af////////gA////////8AD////////gAH///////+AAP///////wAAf//////+AAB///////wAAD//////+AAAD//////wAAAH/////+AAAAP/////wAAAAf////+AAAAAf////gAAAAA////4AAAAAA///+AAAAAAAf//gAAAAAAAP/wAAAAAAAAAAAAAAA=="],"g3":[64,42,1.5152,"AAAAAAAAAAAAAAB//AAAAAAAH///4AAAAAA////8AAAAAf////+AAAAH/////+AAAB//////+AAAP//////8AAH///////+AAf///////4AD////////wAf////////gD/////////Af////////+B/////////4P/////////w//////////D/////////8f/////////5//////////n/////////+f/////////5//////////n/////////+f/////////4//////////D/////////8P/////////wf////////+A/////////wB////////+AH////////4AH///////+AAP///////wAAf//////+AAAf//////gAAAf/////4AAAA/////+AAAAA/////wAAAAAP///wAAAAAAD//4AAAAAAAAAAAAAA"],"gb":[64,64,0.9933,"AAAAAAAAAAAAAAAH4AAAAAAAAP//AAAAAAAH///gAAAAAB////gAAAAAf////gAAAAD/////AAAAA//////AAAAH/////+AAAB//////+AAAP//////8AAB///////4AAH///////gAA////////AAH///////+AAf///////4AD////////wAf////////gB////////+AP////////8A/////////wH/////////gf////////+B/////////4P/////////w//////////D/////////8P/////////x//////////n/////////+f/////////5//////////n/////////+f/////////5//////////n/////////8P/////////w//////////D/////////8P/////////wf////////+B/////////4H/////////gP////////8A/////////wB////////+AH////////4AP////////AAf///////4AB////////gAD///////8AAH///////gAAP//////8AAAf//////gAAB//////8AAAB//////gAAAD/////4AAAAD/////AAAAAH////wAAAAAH///+AAAAAAD///gAAAAAAB//wAAAAAAAAPgAAAAAAAAAAAAAAA="]}/*PMASK*/;
+const PMK = {};
+for (const k in PMASK) { const q = PMASK[k], raw = atob(q[3]), b = new Uint8Array(q[0] * q[1]); for (let n = 0; n < b.length; n++) b[n] = raw.charCodeAt(n >> 3) >> (7 - (n & 7)) & 1; PMK[k] = { w: q[0], h: q[1], a: q[2], b }; }
+const pmPick = (P, type, want, r) => { if (type === 'boss') return P.boss; const l = P.isl.filter(k => PMK[k]); return l.map(k => [k, Math.abs(Math.log(PMK[k].a / want)) + r() * .7]).sort((a, b) => a[1] - b[1])[0][0]; };
 const ACTS = [[0, 'Akt I · Die Aschenkathedrale'], [10, 'Akt II · Die Ertrunkene Gruft'], [20, 'Akt III · Der Totenhain'], [29, 'Akt IV · Der Schlackenschlund']];
 const LAYS = ['schlange', 'kreuz', 'ring', 'spirale', 'pfad'];
 const LAYN = { lab: 'Labyrinth', pfad: 'Gewundener Weg', schlange: 'Serpentinen', spirale: 'Spirale', kreuz: 'Kreuzgewölbe mit zwei Siegeln', ring: 'Rundgang mit Nebenweg' };
@@ -661,8 +671,8 @@ const BOSS = { x: 0, y: 0, r: 330 };
 /* rooms = Räume nach dem Eingang, der letzte ist der Bossraum. bs = Stärke des Bosses. side = Schatzkammern. */
 /* Jeder Dungeon: rooms = Räume nach dem Eingang (der letzte ist der Bossraum), side = Schatzkammern, pool = Gegnerarten, bs = Stärke des Bosses */
 const LEVELS = [
-  { n: 'Vorhof der Asche', b: 9, z: 0, lv: 1, rooms: 6, side: 1, bs: 0.7, pool: ['runner', 'runner', 'skel', 'ghoul'], boss: { n: 'Kerkervogt Brann', spr: 'skel', vs: 1.8, kit: ['cleave', 'slam'], sum: 'runner', w: ['w_axe3', 'axe', 1.15] } },
-  { n: 'Eingestürzte Sakristei', b: 9, z: 0, lv: 3, rooms: 7, side: 1, bs: 0.85, pool: ['skel', 'runner', 'archer', 'skel'], mini: { n: 'Glöckner Aldo', kind: 'archer' }, boss: { n: 'Wächter der Pforte', spr: 'dknight', vs: 1.7, kit: ['cleave', 'charge'], sum: 'skel', w: ['w_sword3', 'sword', 1.15] } },
+  { n: 'Vorhof der Asche', b: 9, pm: 'kath', z: 0, lv: 1, rooms: 6, side: 1, bs: 0.7, pool: ['runner', 'runner', 'skel', 'ghoul'], boss: { n: 'Kerkervogt Brann', spr: 'skel', vs: 1.8, kit: ['cleave', 'slam'], sum: 'runner', w: ['w_axe3', 'axe', 1.15] } },
+  { n: 'Eingestürzte Sakristei', b: 9, pm: 'grot', z: 0, lv: 3, rooms: 7, side: 1, bs: 0.85, pool: ['skel', 'runner', 'archer', 'skel'], mini: { n: 'Glöckner Aldo', kind: 'archer' }, boss: { n: 'Wächter der Pforte', spr: 'dknight', vs: 1.7, kit: ['cleave', 'charge'], sum: 'skel', w: ['w_sword3', 'sword', 1.15] } },
   { n: 'Knochenkapelle', b: 9, z: 0, lv: 5, rooms: 7, side: 2, bs: 1, pool: ['skel', 'ghoul', 'runner', 'archer', 'ghoul'], mini: { n: 'Rudelführer Krax', kind: 'ghoul' }, boss: { n: 'Der Beinhausschlächter', spr: 'ogre', vs: 1.35, kit: ['slam', 'charge'], sum: 'ghoul', w: ['w_club', 'axe', 1.6] } },
   { n: 'Kreuzgang der Stille', b: 9, z: 0, lv: 8, rooms: 8, side: 2, bs: 1.1, pool: ['skel', 'necro', 'dknight', 'runner', 'archer'], mini: { n: 'Kerkermeister Dolch', kind: 'dknight' }, boss: { n: 'Bruder Vhalen', spr: 'necro', vs: 1.7, kit: ['nova', 'summon'], sum: 'skel', w: ['w_nstaff', 'staff', 1.1] } },
   { n: 'Halle der Büßer', b: 9, z: 0, lv: 11, rooms: 8, side: 2, bs: 1.2, pool: ['skel', 'necro', 'guard', 'archer', 'runner', 'ghoul'], mini: { n: 'Geißler Ruun', kind: 'guard' }, boss: { n: 'Inquisitor Moragh', spr: 'necro2', vs: 1.75, kit: ['nova', 'summon'], sum: 'skel', w: ['w_nstaff', 'staff', 1.1] } },
@@ -1889,6 +1899,25 @@ function caveBuild(L, r, rough) {
   L.torches = []; let acc = 120;
   for (const s of C.segs) { if (!s[4]) { acc = Math.max(acc, 120); continue; } const l = Math.hypot(s[2] - s[0], s[3] - s[1]); acc += l; if (acc > 330 && Math.abs(s[3] - s[1]) < l * .4) { acc = 0; const t = { x: (s[0] + s[2]) / 2, y: (s[1] + s[3]) / 2 }; t.rc = rects[own[caveI(t.x, t.y + 30)]] || null; L.torches.push(t); } }
 }
+/* Gemalter Dungeon: Plattformen laut Maske, Brücken als gerade Streifen (reichen ein Stück unter die Plattform) */
+function pmBuild(L, r) {
+  const rects = L.rects; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const q of rects) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x + q.w); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y + q.h); }
+  x0 -= 500; y0 -= 500; x1 += 500; y1 += 500;
+  const nx = Math.ceil((x1 - x0) / CG), ny = Math.ceil((y1 - y0) / CG), m = new Uint8Array(nx * ny), own = new Int16Array(nx * ny).fill(-1), C = L.cave = { ox: x0, oy: y0, nx, ny, m, own, pm: 1 };
+  const cell = (fx0, fy0, fx1, fy1, f) => { const a = Math.max(0, Math.floor((fx0 - x0) / CG)), b = Math.min(nx - 1, Math.ceil((fx1 - x0) / CG)), c = Math.max(0, Math.floor((fy0 - y0) / CG)), d = Math.min(ny - 1, Math.ceil((fy1 - y0) / CG)); for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) f(x0 + (i + .5) * CG, y0 + (j + .5) * CG, j * nx + i); };
+  rects.forEach((q, k) => { if (!q.room) return; const M = PMK[q.isl]; cell(q.x, q.y, q.x + q.w, q.y + q.h, (x, y, n) => { const u = (x - q.x) / q.w, v = (y - q.y) / q.h; if (u < 0 || v < 0 || u >= 1 || v >= 1 || !M.b[(v * M.h | 0) * M.w + (u * M.w | 0)]) return; m[n] = 1; own[n] = k; }); });
+  rects.forEach((q, k) => { if (q.room || q.alc) return; const vert = q.w < q.h, e = PMEXT, bx0 = vert ? q.x : q.x - e, bx1 = vert ? q.x + q.w : q.x + q.w + e, by0 = vert ? q.y - e : q.y, by1 = vert ? q.y + q.h + e : q.y + q.h;
+    cell(bx0, by0, bx1, by1, (x, y, n) => { if (x < bx0 || x > bx1 || y < by0 || y > by1) return; m[n] = 1; if (own[n] < 0) own[n] = k; }); });
+  caveField(C);
+  const pull = (o, need) => { if (caveD(o.x, o.y) >= need) return; const R = roomAt(o.x, o.y); for (let k = 1; k <= 40; k++) { const f = k / 40, x = o.x + (R.cx - o.x) * f, y = o.y + (R.cy - o.y) * f; if (caveD(x, y) >= need) { o.x = x; o.y = y; return; } } o.x = R.cx; o.y = R.cy; };
+  for (const c of L.chests) { pull(c, 34); if (c.p) { c.p.x = c.x; c.p.y = c.y; } }
+  for (const o of L.props) { if (L.chests.some(c => c.p === o) || o.shr) continue; const d = PDEF[o.n]; pull(o, d.flat ? 10 : Math.min(40, (d.solid || 16) * (o.k || 1) * .8 + 6)); }
+  for (const e of enemies) { pull(e, e.r + 4); e.hx = e.x; e.hy = e.y; }
+  for (const t of L.traps) pull(t, 30);
+  caveShape(C); L.torches = [];
+}
+const PMEXT = 120;
 const caveI = (x, y) => { const C = LV.cave, i = Math.floor((x - C.ox) / CG), j = Math.floor((y - C.oy) / CG); return i < 0 || j < 0 || i >= C.nx || j >= C.ny ? -1 : j * C.nx + i; };
 /* Abstandsfeld: positiv im Begehbaren (Abstand zur Wand), negativ im Fels */
 function caveField(C) {
@@ -1938,9 +1967,9 @@ const seesHero = e => { const R = e.room; return !R || (H.x > R.x - 50 && H.x < 
 const NFL = 3;
 function startLevel(i, fl = 0, keep = null) {
   ELV = foeLv(LEVELS[i]) + fl;
-  const def = LEVELS[i], th = def.mod === 'finster' ? Object.assign({}, THEMES[def.b], { dark: Math.min(.72, THEMES[def.b].dark + .2) }) : THEMES[def.b], r = mulberry(4242 + i * 7919 + fl * 104729), bossFl = fl === NFL - 1, rects = [], rooms = [], pts = [{ x: 0, y: 0 }], used = new Set();
-  const room = (gx, gy, w, h, type, ord) => { const jx = th.look && type !== 'entry' ? (r() - .5) * 80 : 0, jy = th.look && type !== 'entry' ? (r() - .5) * 80 : 0;   /* Höhlen liegen nicht streng im Raster */
-    const R = { x: gx * CW - w / 2 + jx, y: -gy * CH - h / 2 + jy, w, h, cx: gx * CW + jx, cy: -gy * CH + jy, gx, gy, room: true, type, ord, seen: false }; used.add(gx + ',' + gy); rooms.push(R); rects.push(R); return R; };
+  const def = LEVELS[i], PM = def.pm ? PAINT[def.pm] : null, th = PM ? Object.assign({}, THEMES[def.b], PM.th, { n: PM.n, dark: PM.dark, pm: def.pm }) : def.mod === 'finster' ? Object.assign({}, THEMES[def.b], { dark: Math.min(.72, THEMES[def.b].dark + .2) }) : THEMES[def.b], r = mulberry(4242 + i * 7919 + fl * 104729), bossFl = fl === NFL - 1, rects = [], rooms = [], pts = [{ x: 0, y: 0 }], used = new Set();
+  const room = (gx, gy, w, h, type, ord) => { let isl = null; if (PM) { isl = pmPick(PM, type, w / h, r); const a = PMK[isl].a; if (type === 'boss') { w = 840; h = clamp(w / a, 700, 840); } else h = clamp(Math.round(w / a), 300, 760); } const jx = th.look && type !== 'entry' ? (r() - .5) * 80 : 0, jy = th.look && type !== 'entry' ? (r() - .5) * 80 : 0;   /* Höhlen liegen nicht streng im Raster */
+    const R = { x: gx * CW - w / 2 + jx, y: -gy * CH - h / 2 + jy, w, h, cx: gx * CW + jx, cy: -gy * CH + jy, gx, gy, room: true, type, ord, seen: false, isl }; used.add(gx + ',' + gy); rooms.push(R); rects.push(R); return R; };
   const link = (A, B) => {
     if (A.gx === B.gx) { const top = A.cy < B.cy ? A : B, bot = top === A ? B : A; rects.push({ x: A.cx - COR / 2, y: top.y + top.h - EXT, w: COR, h: bot.y - top.y - top.h + EXT * 2, seen: false }); }
     else { const L = A.cx < B.cx ? A : B, Q = L === A ? B : A; rects.push({ x: L.x + L.w - EXT, y: A.cy - COR / 2, w: Q.x - L.x - L.w + EXT * 2, h: COR, seen: false }); }
@@ -1987,7 +2016,7 @@ function startLevel(i, fl = 0, keep = null) {
   /* ein Raum des Hauptwegs ist ein Hinterhalt: er wirkt leer, bis man in seiner Mitte steht */
   { const pk = main.filter((R, k) => R.type === 'pack' && k >= 2 && R.w < 760 && !R.small); if (i >= 2 && pk.length) pk[(r() * pk.length) | 0].amb = true; }
   /* Nischen: manche Räume bekommen Seitenarme und werden zum Kreuz oder Riegel */
-  for (const R of main) if (R.type === 'pack' && !R.amb && !R.small && R.w <= 680 && r() < (def.b === 2 || def.b === 5 ? .85 : .45)) {
+  for (const R of main) if (!PM && R.type === 'pack' && !R.amb && !R.small && R.w <= 680 && r() < (def.b === 2 || def.b === 5 ? .85 : .45)) {
     const hor = r() < .5, A = hor ? { x: R.x - 110, y: R.cy - R.h * .28, w: R.w + 220, h: R.h * .56 } : { x: R.cx - R.w * .28, y: R.y - 90, w: R.w * .56, h: R.h + 180 };
     A.alc = true; A.par = R; A.seen = false; rects.push(A); R.nook = A;
   }
@@ -2019,7 +2048,7 @@ function startLevel(i, fl = 0, keep = null) {
     for (const q of sub(A.y, ay1, lc)) walls.left.push([q[0], q[1], A.x, q[0] === A.y]);
     for (const q of sub(A.y, ay1, rc)) walls.right.push([q[0], q[1], ax1, q[0] === A.y]);
   }
-  LV = { i, fl, nfl: NFL, circles: [], wisps: [], stairs: null, desc: false, def, th, pts, path, pidx, lay, explore: lay === 'lab', cpR: null, bars: [], key: false, seal: null, rects, rooms, walls, traps: [], gates: [], lock: null, props: [], torches: [], chests: [], groups: [], allGroups: [], end: pts[pts.length - 1], cp: 0, next: 0, t: 0, killed: 0, total: 0, gold: 0, done: false, leader: null, adds: false, first: prog.max <= i, rec: false };
+  LV = { i, fl, nfl: NFL, pm: def.pm || null, circles: [], wisps: [], stairs: null, desc: false, def, th, pts, path, pidx, lay, explore: lay === 'lab', cpR: null, bars: [], key: false, seal: null, rects, rooms, walls, traps: [], gates: [], lock: null, props: [], torches: [], chests: [], groups: [], allGroups: [], end: pts[pts.length - 1], cp: 0, next: 0, t: 0, killed: 0, total: 0, gold: 0, done: false, leader: null, adds: false, first: prog.max <= i, rec: false };
   enemies = []; loot = []; shots = []; fx = []; decals = []; corpses = []; timers = []; parts = []; nums = []; ghosts = []; hazards = []; zones = [];
   /* Kulissen */
   const P = (n, x, y, k, extra) => { const o = Object.assign({ n, x, y, k: k || 1 }, extra); LV.props.push(o); return o; };
@@ -2117,7 +2146,7 @@ function startLevel(i, fl = 0, keep = null) {
   for (const c of LV.circles) { const G = c.R.G; if (!G) continue; const e = spawnEnemy('necro', c.x, c.y - 70, ELV + 1, false); e.room = c.R; e.g = G; G.list.push(e); e.name = 'Kreispriester'; c.priest = e; }
   for (const w of LV.wisps) { w.tx = w.x; w.ty = w.y; }
   for (const o of LV.props) { if (th.feat === 'sumpf' && o.n === 'g_sarc' && r() < .65) o.sarc = 1; if (th.feat === 'graeber' && /^h_grave/.test(o.n) && r() < .4 && roomAt(o.x, o.y) !== rooms[0]) o.rise = 1; }
-  LV.cave = null; if (th.look) caveBuild(LV, r, { kreis: .12, sumpf: .17, graeber: .2, lava: .22 }[th.feat] || .15);
+  LV.cave = null; if (PM) { pmBuild(LV, r); pmWant(LV); } else if (th.look) caveBuild(LV, r, { kreis: .12, sumpf: .17, graeber: .2, lava: .22 }[th.feat] || .15);
   LV.pools = th.feat === 'sumpf' ? LV.props.filter(o => o.n.startsWith('g_puddle')) : th.feat === 'lava' ? LV.props.filter(o => o.n.startsWith('s_lava')) : [];
   if (th.look) for (const e of enemies) { if (e.kind === 'boss') { e.maxHp = e.hp = Math.round(e.maxHp * .74); e.dmg *= 1.1; continue; }   /* der Boss steht drei Ebenen tief und ist dort schon stärker */ e.maxHp = e.hp = Math.round(e.maxHp * 1.25); e.dmg *= 1.18; }
   if (def.mod) for (const e of enemies) {
@@ -2355,7 +2384,7 @@ function dungeonList() {
   LEVELS.forEach((L, i) => {
     const done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i], act = ACTS.find(A => A[0] === i);
     if (act) h += '<span class="lbl akt">' + act[1] + '</span>';
-    h += '<button type="button" class="lvc' + (done ? ' done' : open ? ' open' : '') + '" data-i="' + i + '"' + (i > prog.max ? ' disabled' : '') + '><span class="lvb">' + (i + 1) + '</span><span class="rt"><b>' + L.n + '</b><span class="chips"><span class="chip">' + THEMES[L.b].n + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn" title="' + MODS[L.mod][1] + '">' + MODS[L.mod][0] + '</span>' : '') + '</span><small>Stufe ' + foeLv(L) + ' · Boss: ' + L.boss.n + '</small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small><span class="chips"><span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</span></span><span class="xpl"><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></span></button>';
+    h += '<button type="button" class="lvc' + (done ? ' done' : open ? ' open' : '') + '" data-i="' + i + '"' + (i > prog.max ? ' disabled' : '') + '><span class="lvb">' + (i + 1) + '</span><span class="rt"><b>' + L.n + '</b><span class="chips"><span class="chip">' + (L.pm ? PAINT[L.pm].n : THEMES[L.b].n) + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn" title="' + MODS[L.mod][1] + '">' + MODS[L.mod][0] + '</span>' : '') + '</span><small>Stufe ' + foeLv(L) + ' · Boss: ' + L.boss.n + '</small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small><span class="chips"><span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</span></span><span class="xpl"><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></span></button>';
   });
   return h;
 }
@@ -2366,6 +2395,44 @@ const WROAD = [0.1967,0.9938,0.1985,0.9806,0.2073,0.9687,0.224,0.9608,0.2438,0.9
 let wmSel = -1;
 /* Höhle zeichnen: Boden im Umriss, weiche Schatten am Rand, Felskante rundum, an Nordwänden die Felswand nach oben */
 let caveFace = null;
+const PMI = {};
+function pmImg(n) { const o = PMI[n]; if (o) return o.img; PMI[n] = { img: null }; loadImg(AS + 'pm/' + n + (n.endsWith('w') ? '.jpg' : '.webp')).then(img => { if (img) PMI[n].img = img; else delete PMI[n]; }); return null; }
+function pmWant(L) { const P = PAINT[L.pm]; pmImg(P.water); pmImg(P.bridge); for (const R of L.rooms) pmImg(R.isl); }
+/* Unterbau einer Plattform, einmal vorbereitet: Leuchtsaum im Wasser, Schlagschatten und die dunkle Steinkante darunter */
+function pmBase(n, tint) {
+  const o = PMI[n]; if (!o || !o.img) return null; if (o.base) return o.base;
+  const im = o.img, w = Math.ceil(im.width / 2), h = Math.ceil(im.height / 2), t = Math.round(h * .07), c = document.createElement('canvas'); c.width = w + 24; c.height = h + t + 30;
+  const sil = document.createElement('canvas'); sil.width = w; sil.height = h; const s = sil.getContext('2d'); s.drawImage(im, 0, 0, w, h); s.globalCompositeOperation = 'source-in'; s.fillStyle = '#000'; s.fillRect(0, 0, w, h);
+  const tl = document.createElement('canvas'); tl.width = w; tl.height = h; const u = tl.getContext('2d'); u.drawImage(im, 0, 0, w, h); u.globalCompositeOperation = 'source-in'; u.fillStyle = tint; u.fillRect(0, 0, w, h);
+  const g = c.getContext('2d');
+  g.globalAlpha = .22; g.drawImage(tl, 0, 4, w + 24, h + 20); g.globalAlpha = .3; g.drawImage(tl, 6, 6, w + 12, h + 12);
+  for (const [dy, a] of [[t + 22, .35], [t + 14, .45], [t + 6, .55]]) { g.globalAlpha = a; g.drawImage(sil, 12, dy); }
+  for (let k = t; k > 0; k -= 3) { g.globalAlpha = 1; g.drawImage(im, 12, k, w, h); g.globalAlpha = .55 + .35 * (k / t); g.drawImage(sil, 12, k); }
+  return o.base = { c, k: (w + 24) / w, ox: 12 / w, h: (h + t + 30) / h };
+}
+function pmDraw(hw, hh) {
+  const P = PAINT[LV.pm], C = LV.cave, wi = pmImg(P.water), vx0 = cam.x - hw - 20, vy0 = cam.y - hh - 20, VW = hw * 2 + 40, VH = hh * 2 + 40;
+  if (wi) { if (P.patI !== wi) { P.pat = ctx.createPattern(wi, 'repeat'); P.patI = wi; } const k = P.ws, L = wi.width * k; P.pat.setTransform(new DOMMatrix([k, 0, 0, k, (cam.x * .3 + T * 6) % L, (cam.y * .3 + T * 3.5) % L])); ctx.fillStyle = P.pat; ctx.fillRect(vx0, vy0, VW, VH); ctx.fillStyle = P.deep; ctx.fillRect(vx0, vy0, VW, VH); }
+  /* sanftes Schimmern auf dem Wasser */
+  for (let gy = Math.floor(vy0 / 420); gy <= (vy0 + VH) / 420; gy++) for (let gx = Math.floor(vx0 / 420); gx <= (vx0 + VW) / 420; gx++) { const hs = hash(gx, gy); if (hs < .45) continue; glow(gx * 420 + hs * 300, gy * 420 + hash(gy, gx) * 300, 150 + hs * 90, P.tint, .1 + .07 * Math.sin(T * (.7 + hs) + hs * 9)); }
+  const vis = LV.rects.filter(R => R.x < cam.x + hw + 160 && R.x + R.w > cam.x - hw - 160 && R.y < cam.y + hh + 200 && R.y + R.h > cam.y - hh - 160);
+  let miss = !PMI[P.bridge] || !PMI[P.bridge].img;
+  for (const R of vis) if (R.room) { const b = pmBase(R.isl, P.tint); if (!b) { miss = true; continue; } ctx.drawImage(b.c, R.x - R.w * b.ox, R.y, R.w * b.k, R.h * b.h); }
+  /* Brücken: unter den Plattformen, mit Schatten und Kante */
+  const bi = PMI[P.bridge] && PMI[P.bridge].img;
+  for (const q of vis) {
+    if (q.room || q.alc) continue; const vert = q.w < q.h, e = PMEXT, BW = COR * 1.42, len = (vert ? q.h : q.w) + e * 2;
+    ctx.save(); if (vert) ctx.translate(q.x + q.w / 2, q.y - e); else { ctx.translate(q.x - e, q.y + q.h / 2); ctx.rotate(-Math.PI / 2); ctx.scale(-1, 1); }
+    ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.fillRect(-BW * .46, vert ? 34 : 0, BW * .92, len); if (!vert) { ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.fillRect(-BW * .46 - 30, 0, BW * .92, len); }
+    if (bi) { const th = BW * bi.height / bi.width; for (let y = 0; y < len; y += th) { const hgt = Math.min(th, len - y); ctx.drawImage(bi, 0, 0, bi.width, bi.height * hgt / th, -BW / 2, y, BW, hgt + .5); } }
+    else { ctx.fillStyle = '#3a4448'; ctx.fillRect(-COR / 2, 0, COR, len); }
+    ctx.restore();
+  }
+  if (miss) { ctx.fillStyle = '#323c40'; ctx.fill(C.path, 'evenodd'); }
+  for (const R of vis) if (R.room) { const im = PMI[R.isl] && PMI[R.isl].img; if (im) ctx.drawImage(im, R.x, R.y, R.w, R.h); }
+  { const er = LV.rooms[0]; glow(er.cx, er.cy + 60, 170, '#ffe2b0', .3); }
+  for (const o of LV.props) { const d = PDEF[o.n]; if (d.flat && Math.abs(o.x - cam.x) < hw + 60 && Math.abs(o.y - cam.y) < hh + 60) spr(o.n, o.x, o.y, d.w * o.k, .5, .5); }
+}
 function caveDraw(hw, hh, tiles) {
   const C = LV.cave, th = LV.th, wimg = WALL[th.wall];
   if (wimg && (!caveFace || caveFace.src !== wimg)) { const c = document.createElement('canvas'), q = wimg.width; c.width = q; c.height = q / 2; c.getContext('2d').drawImage(wimg, 0, 0, q, q / 2, 0, 0, q, q / 2); const c2 = document.createElement('canvas'); c2.width = q; c2.height = q; const g2 = c2.getContext('2d'); g2.drawImage(wimg, 0, 0); g2.fillStyle = 'rgba(0,0,0,.8)'; g2.fillRect(0, 0, q, q); caveFace = { src: wimg, pat: ctx.createPattern(c, 'repeat'), rock: ctx.createPattern(c2, 'repeat'), k: WH / (q / 2) }; }
@@ -2407,7 +2474,7 @@ function drawWorld() {
   $('wmSvg').innerHTML = '<polyline points="' + pt(ra, WRI[WRI.length - 1]) + '" fill="none" stroke="rgba(20,12,4,.55)" stroke-width="7" stroke-dasharray="1 11" stroke-linecap="round"/>' + (rb > ra ? '<polyline points="' + pt(ra, rb) + '" fill="none" stroke="#ffe08a" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" style="filter:drop-shadow(0 0 3px #ffb43a)"/>' : '');
   $('wmTop').innerHTML = '<img class="mava" src="assets/i_' + C.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small></div><button class="ibtn" type="button" data-a="cls">Held</button><button class="ibtn" type="button" data-a="menu">Menü</button>';
   const i = wmSel, L = LEVELS[i], done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i], act = ACTS.filter(A => A[0] <= i).pop();
-  $('wmCard').innerHTML = '<div class="wmInfo"><div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + THEMES[L.b].n + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small><span class="wact">' + act[1].replace(/ · /, ': ') + ' · </span>Gegner Stufe ' + foeLv(L) + ' · Boss: <b>' + L.boss.n + '</b></small><small class="wpool">' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small></div><button class="big wide" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? 'Erneut betreten' : 'Betreten') + '</button>';
+  $('wmCard').innerHTML = '<div class="wmInfo"><div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + (L.pm ? PAINT[L.pm].n : THEMES[L.b].n) + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small><span class="wact">' + act[1].replace(/ · /, ': ') + ' · </span>Gegner Stufe ' + foeLv(L) + ' · Boss: <b>' + L.boss.n + '</b></small><small class="wpool">' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small></div><button class="big wide" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? 'Erneut betreten' : 'Betreten') + '</button>';
 }
 const isLand = () => !!(window.matchMedia && matchMedia('(orientation: landscape) and (max-height: 560px)').matches);
 /* Weltkarte einpassen: so groß wie möglich, aber alle Orte (samt Beschriftung ganz unten) zwischen Kopfzeile und Infokarte; wo es geht, deckt das Bild den ganzen Bildschirm */
@@ -2931,7 +2998,7 @@ function render() {
   if (!r3) {
   /* draußen: abgedunkelter Wald rund um den Hof; drinnen: nur die Räume selbst */
   if (th.out) { tiles(true); ctx.fillStyle = 'rgba(4,9,3,.78)'; ctx.fillRect(cam.x - hw, cam.y - hh, hw * 2, hh * 2); }
-  if (LV.cave) caveDraw(hw, hh, tiles); else {
+  if (LV.pm) pmDraw(hw, hh); else if (LV.cave) caveDraw(hw, hh, tiles); else {
   ctx.save(); ctx.beginPath(); for (const R of vis) ctx.rect(R.x, R.y, R.w, R.h); ctx.clip(); tiles(false);
   { const er = LV.rooms[0]; glow(er.cx, er.y + er.h, 150, '#ffe2b0', .4); }
   if (!th.out && !LV.leader.stair && Math.abs(cam.x - BOSS.x) < hw + 300 && Math.abs(cam.y - BOSS.y) < hh + 300) { ctx.globalAlpha = .85; spr('arena', BOSS.x, BOSS.y + 10, 600, .5, .5); ctx.globalAlpha = 1; if (!LV.leader.dead) glow(BOSS.x, BOSS.y + 10, 190, '#ff5a2c', .2 + .08 * Math.sin(T * 3)); }
