@@ -345,7 +345,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .chip.ok { background: rgba(95, 174, 75, .18); color: #8fe07a; }
 .chip.gold { background: rgba(217, 164, 65, .18); color: #f0c66a; }
 .ttabs { display: flex; gap: 6px; margin: 2px 0 8px; flex: none; }
-.ttabs button { flex: 1 1 0; min-width: 0; white-space: nowrap; padding: 0 6px; height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #d8cbb0; font-weight: 800; font-size: 14px; }
+.ttabs button { flex: 1 1 0; min-width: 0; white-space: nowrap; padding: 0 4px; height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #d8cbb0; font-weight: 800; font-size: 13px; letter-spacing: -.1px; }
 .ttabs button.on { background: linear-gradient(#e2b04e, #b07a26); color: #1a1208; border-color: #f0c66a; }
 .chc { text-align: left; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.07); margin-bottom: 6px; }
 .chc b { display: block; color: #f2e6cf; font-size: 14.5px; }
@@ -367,6 +367,10 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .sbb div.on { opacity: 1; background: rgba(240,198,106,.14); color: #f2e6cf; outline: 1px solid rgba(240,198,106,.45); }
 .sbb b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); color: #f0c66a; }
 .sbw { margin-top: 10px; }
+.sbh { display: flex; gap: 12px; align-items: center; text-align: left; padding: 6px 4px 10px; }
+.sbh img { width: 64px; height: 64px; flex: none; object-fit: contain; filter: drop-shadow(0 0 10px rgba(255,140,60,.5)); }
+.sbh b { display: block; font-size: 16px; color: #ffcf6a; }
+.sbh small { display: block; font-size: 12px; color: #b9ad94; line-height: 1.4; }
 .tdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #7dff8a; vertical-align: middle; margin-left: 2px; }
 .owd.wsb.on { border-color: rgba(106,208,255,.5) !important; } .owd.wsb.on b { color: #9fe0ff; }
 .chip.nmc { background: rgba(176, 82, 230, .2); color: #dca2ff; }
@@ -3278,7 +3282,7 @@ function msAura() {
 function sbHtml() {
   const mine = Object.keys(MSD).filter(k => !MSD[k].cls || MSD[k].cls === H.cls), n = Object.keys(H.msk || {}).length;
   const stars = k => { const it = [...H.bag, ...SLOTS.map(q => H.eq[q])].find(i => i && i.ms === k); return it ? it.msl || 0 : -1; }, own = mine.filter(k => stars(k) >= 0).length;
-  let h = '<span class="lbl">Sammelbuch · ' + own + ' von ' + mine.length + ' Meisterstücken</span>';
+  let h = '<div class="sbh"><img alt="" src="' + ver('assets/ms_buch.webp') + '"><div><b>Sammelbuch</b><small>' + own + ' von ' + mine.length + ' Meisterstücken für ' + CLS[H.cls].n + '. Trägst du mehrere zugleich, wirkt der Bund.</small></div></div>';
   for (const k of mine) { const D = MSD[k], st = stars(k); h += '<div class="sbc' + (st >= 0 ? ' own' : '') + '" style="--mc:' + D.c + '"><img alt="" src="' + ver('assets/ms_' + k + '.webp') + '"><div><b>' + D.n + '</b><small>' + SLOTN[D.slot] + ' · ' + (st >= 0 ? (st ? '★'.repeat(st) : 'besessen') : D.at === 'schmied' ? 'schmiedet Hilde' : 'verkauft Varn') + '</small><p>' + D.d(Math.max(0, st)) + '</p></div></div>'; }
   h += '<span class="lbl">Bund der Meisterstücke · ' + n + ' angelegt</span><div class="sbb">' + MSB.map(([c, t]) => '<div class="' + (n >= c ? 'on' : '') + '"><b>' + c + '</b><span>' + t + '</span></div>').join('') + '</div>';
   return h;
