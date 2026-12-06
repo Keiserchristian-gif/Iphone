@@ -344,6 +344,31 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .chip.bad { background: rgba(200, 60, 60, .18); color: #ff9a8a; }
 .chip.ok { background: rgba(95, 174, 75, .18); color: #8fe07a; }
 .chip.gold { background: rgba(217, 164, 65, .18); color: #f0c66a; }
+.ttabs { display: flex; gap: 6px; margin: 2px 0 8px; flex: none; }
+.ttabs button { flex: 1 1 0; min-width: 0; white-space: nowrap; padding: 0 6px; height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); color: #d8cbb0; font-weight: 800; font-size: 14px; }
+.ttabs button.on { background: linear-gradient(#e2b04e, #b07a26); color: #1a1208; border-color: #f0c66a; }
+.chc { text-align: left; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.07); margin-bottom: 6px; }
+.chc b { display: block; color: #f2e6cf; font-size: 14.5px; }
+.chc p { margin: 4px 0 6px; font-size: 12.5px; line-height: 1.45; color: #b9ad94; font-style: italic; }
+.chc small { display: block; font-size: 12px; color: #c9bd9f; margin-top: 4px; }
+.chc .cg { color: #ffcf6a; font-weight: 800; font-size: 13px; }
+.chc.cur { border-color: rgba(255,207,106,.55); background: linear-gradient(180deg, rgba(90,60,20,.4), rgba(0,0,0,.3)); }
+.chc.done b { color: #9fe08a; } .chc.done p { opacity: .7; }
+.chc.lock { opacity: .45; } .chc.lock b { color: #8a7f6a; }
+.sbc { text-align: left; display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.06); margin-bottom: 6px; }
+.sbc img { width: 58px; height: 58px; flex: none; object-fit: contain; filter: grayscale(1) brightness(.45); }
+.sbc.own { border-color: color-mix(in srgb, var(--mc) 55%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--mc) 16%, transparent), rgba(0,0,0,.3)); }
+.sbc.own img { filter: drop-shadow(0 0 8px var(--mc)); }
+.sbc b { color: #f2e6cf; font-size: 14px; } .sbc.own b { color: var(--mc); }
+.sbc small { display: block; font-size: 11.5px; color: #a89c84; }
+.sbc p { margin: 3px 0 0; font-size: 12px; line-height: 1.4; color: #c9bd9f; }
+.sbb { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.sbb div { display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 10px; background: rgba(0,0,0,.25); opacity: .5; font-size: 12px; color: #c9bd9f; }
+.sbb div.on { opacity: 1; background: rgba(240,198,106,.14); color: #f2e6cf; outline: 1px solid rgba(240,198,106,.45); }
+.sbb b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); color: #f0c66a; }
+.sbw { margin-top: 10px; }
+.tdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #7dff8a; vertical-align: middle; margin-left: 2px; }
+.owd.wsb.on { border-color: rgba(106,208,255,.5) !important; } .owd.wsb.on b { color: #9fe0ff; }
 .chip.nmc { background: rgba(176, 82, 230, .2); color: #dca2ff; }
 .nmrow { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; padding: 6px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.08); }
 .nmrow.on { background: linear-gradient(90deg, rgba(110,40,160,.38), rgba(60,20,90,.3)); border-color: rgba(200,120,255,.4); }
@@ -918,7 +943,8 @@ function camStep(dt) {
   else if (H.moving > .1) { tx = Math.cos(H.face) * 34; ty = Math.sin(H.face) * 46; }
   /* im Lager und in der Oberwelt: steht der Held still, weicht die Kamera langsam zurück und zeigt mehr von der Umgebung */
   let zr = 0; if (!n && LV && LV.ow) { H.idleT = H.moving > .1 || H.dead ? 0 : (H.idleT || 0) + dt; if (H.idleT > .6) { z = LV.ow.camp ? .98 : 1.06; zr = .75; } else z = CAMZ * .95; } else H.idleT = 0;
-  tx = clamp(tx, -hw0 / z * .34, hw0 / z * .34); ty = clamp(ty, -hh0 / z * .26, hh0 / z * .26);
+  let cin = false; if (LV && LV.cine && LV.cine.t > 0) { LV.cine.t -= dt; tx = LV.cine.x - H.x; ty = LV.cine.y - H.y; z = 1.05; zr = 2.4; cin = true; }
+  if (!cin) { tx = clamp(tx, -hw0 / z * .34, hw0 / z * .34); ty = clamp(ty, -hh0 / z * .26, hh0 / z * .26); }
   const k = 1 - Math.exp(-2.6 * dt); camOx += (tx - camOx) * k; camOy += (ty - camOy) * k; camZ += (z - camZ) * (1 - Math.exp(-(zr || (z < camZ ? 3.2 : 1.1)) * dt));
   view.s = view.s0 * camZ; UK = Math.pow(camZ, -.8);
 }
@@ -987,6 +1013,9 @@ function recalc() {
   H.dmg = wd * (1 + pct / 100) * (1 + (H.lv - 1) * .04) * (1 + ts.dmg / 100) * C.dmg;
   H.crit = Math.min(80, 5 + crit + B.crit + ts.crit + (has('adler') ? 12 : 0) + (has('toedlich') ? 15 : 0)); H.speed = 235 * (1 + Math.min(40, tempo) / 100) * C.spd * (1 + ts.spd / 100); H.leech = leech + (has('blut') ? 3 : 0) + ts.leech; H.luck = luck; H.tas = ts.as / 100; H.tdr = ts.dr / 100;
   if (H.msk.schatten) H.speed *= 1.12 + .02 * msS('schatten');
+  if (H.msk.erdwall) H.maxHp = Math.round(H.maxHp * (1.06 + .02 * msS('erdwall')));
+  if (H.msk.sternring) H.crit = Math.min(85, H.crit + 5 + msS('sternring'));
+  { const n = Object.keys(H.msk).length; H.msb = n; if (n >= 2) H.maxHp = Math.round(H.maxHp * 1.06); if (n >= 3) H.dmg *= 1.08; if (n >= 4) H.speed *= 1.06; if (n >= 5) B.cdr *= .85; }
   if ((H.camp || 0) >= 4) H.dmg *= 1.1;
   if (H.buff) { if (H.buff.k === 'macht') H.dmg *= 1.35; if (H.buff.k === 'eile') H.speed *= 1.25; if (H.buff.k === 'gier') H.luck += 50; }
   H.power = score + H.lv * 10 + talSpent() * 8;
@@ -1393,6 +1422,7 @@ function hurtHero(dmg, ang, o) {
   if (H.trotzT > 0) dmg *= .3;
   if (has('haut')) dmg *= .88;
   if (H.tdr) dmg *= 1 - H.tdr;
+  if (H.msk && H.msk.erdwall && (H.stillT || 0) > .5) dmg *= 1 - (.22 + .03 * msS('erdwall'));
   if (H.act && tv('w_stand')) dmg *= 1 - .15 * tv('w_stand');
   if (!o.dot && H.veilT > 0 && Math.random() < .5) { num(H.x, H.y - 46, 'Verfehlt', '#c9a8ff', 13); H.inv = .2; return; }
   if (!o.dot && Math.random() < (H.cls === 'schurke' ? .1 : 0) + (has('flink') ? .17 : 0) + .02 * tv('h_aus')) { num(H.x, H.y - 46, 'Ausgewichen', '#b8a8d8', 13); H.inv = .2; return; }
@@ -2748,7 +2778,7 @@ function startZone(id, at) {
   owBuild(LV, Z, seed);
   const P = (n, x, y, k, extra) => { if (!PDEF[n]) return null; const o = Object.assign({ n, x, y, k: k || 1 }, extra); LV.props.push(o); return o; };
   const free = (x, y, d) => caveD(x, y) >= d && !LV.props.some(o => !o.deco && Math.abs(o.x - x) < 70 && Math.abs(o.y - y) < 60);
-  const keep = [Z.spawn, [Z.gate.x, Z.gate.y], ...Z.exits.map(e => e.in), ...Z.exits.map(e => [e.x, e.y]), ...(WBD[id] ? [WBD[id].at] : [])];
+  const keep = [Z.spawn, [Z.gate.x, Z.gate.y], ...Z.exits.map(e => e.in), ...Z.exits.map(e => [e.x, e.y]), ...(WBD[id] ? [WBD[id].at] : []), ...(WSD[id] || [])];
   const nearKey = (x, y, d) => keep.some(q => Math.hypot(q[0] - x, q[1] - y) < d);
   /* Rand: dichter Wald, Fels oder Trümmer knapp außerhalb des Begehbaren verdecken die harte Kante */
   for (let y = -Z.size - 200; y < Z.size + 200; y += 92) for (let x = -Z.size - 200; x < Z.size + 200; x += 92) {
@@ -2771,6 +2801,7 @@ function startZone(id, at) {
     LV.npcs.push({ k: 'haendler', n: 'Händler Varn', x: -68, y: 245, spr: 'd_chest' }, { k: 'schmied', n: 'Schmiedin Hilde', x: 68, y: 235, spr: 's_anvil' }, { k: 'tafel', n: 'Lagertafel', x: -262, y: 100 });
     if (CL >= 3) LV.npcs.push({ k: 'mira', n: 'Runenweberin Mira', x: -235, y: -90 });
   }
+  (WSD[id] || []).forEach((w, i) => { P('d_obelisk', w[0], w[1] - 34, .85); LV.npcs.push({ k: 'ws', id: id + i, n: w[2], x: w[0], y: w[1] }); });
   owNodes(id, r, nearKey, free, P);
   { const D = WBD[id]; if (D) { const [x, y] = D.at; P('d_bones', x - 150, y + 70, 1); P('d_bones', x + 160, y - 30, .9); P('d_brazier', x - 190, y - 110, .95); P('d_brazier', x + 190, y - 110, .95); P('a_banner', x, y - 230, 1); } }
   /* umherziehende Gruppen */
@@ -2813,6 +2844,8 @@ function owDraw(hw, hh) {
   /* weicher Übergang zum Rand */
   ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 110; ctx.stroke(edge); ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 40; ctx.stroke(edge);
   { const D = WBD[LV.owId]; if (D) glow(D.at[0], D.at[1], 300, '#a040ff', wbAlive() ? .13 + .05 * Math.sin(T * 2) : .04); }
+  for (const p of LV.npcs) if (p.k === 'ws') { const on = OWS.ws[p.id]; glow(p.x, p.y - 50, on ? 170 : 90, on ? '#6ad0ff' : '#c08a50', on ? .24 + .07 * Math.sin(T * 2.4) : .09); if (on && frameDt > 0 && Math.random() < 6 * frameDt) parts.push({ x: p.x + rnd(-10, 10), y: p.y - 70, vx: rnd(-8, 8), vy: rnd(-70, -30), life: .9, max: .9, size: rnd(1.2, 2.4), col: '#9fe0ff', gl: 1 });
+    if (!Z.camp) { ctx.textAlign = 'center'; ctx.font = '800 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText('Wegschrein', p.x + 1, p.y + 29); ctx.fillStyle = on ? '#9fe0ff' : '#e8c98a'; ctx.fillText('Wegschrein', p.x, p.y + 28); ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = on ? '#cfeaff' : '#c9b48a'; ctx.fillText(on ? p.n : 'nicht entzündet', p.x, p.y + 41); ctx.textAlign = 'start'; } }
   if (Z.camp) { glow(0, 20, 520, '#ff9a4c', .16); ctx.textAlign = 'center'; for (const g of LV.cg || []) glow(g[0], g[1], g[2], g[3], g[4] * (.8 + .2 * Math.sin(T * 2.2 + g[0] * .01))); for (const p of LV.npcs) { glow(p.x, p.y, 90, p.k === 'mira' ? '#5ae6ff' : '#ffd36a', .14 + .05 * Math.sin(T * 2)); const [nm, st, hi] = npcLbl(p); ctx.font = '800 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(nm, p.x + 1, p.y + 29); ctx.fillStyle = '#ffd88a'; ctx.fillText(nm, p.x, p.y + 28); ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(st, p.x + 1, p.y + 42); ctx.fillStyle = hi ? '#9fe08a' : '#e8c98a'; ctx.fillText(st, p.x, p.y + 41); } ctx.textAlign = 'start'; }
   owNodeDraw();
   ctx.restore(); ctx.lineCap = 'butt';
@@ -2823,7 +2856,7 @@ function owDraw(hw, hh) {
 }
 /* Ablauf im Gebiet: Gruppen, Ausgänge, Tor, Händler; zurückkehrende Gegner */
 function owTick(dt) {
-  const Z = LV.ow; LV.t += dt;
+  const Z = LV.ow; LV.t += dt; H.calmT = enemies.some(q => !q.dead && q.aggro) ? 0 : (H.calmT || 0) + dt;
   for (const G of LV.packs) {
     const alive = G.list.some(e => !e.dead), ag = G.list.some(e => !e.dead && e.aggro);
     if (ag && !G.pull) { G.pull = true; for (const e of G.list) if (!e.dead) e.aggro = true; } else if (!ag) G.pull = false;
@@ -2831,7 +2864,7 @@ function owTick(dt) {
     if (G.cleared) { G.back -= dt; if (G.back <= 0 && Math.hypot(H.x - G.x, H.y - G.y) > 1300) { owPack(G.x, G.y, Math.random, G); LV.total += G.list.length; } }
   }
   if (LV.owId === 'ruin') owEvent(dt);
-  owWB();
+  owWB(dt);
   owGather(dt);
   if (H.dead || OWS.busy) return;
   for (const e of Z.exits) if (Math.hypot(H.x - e.x, H.y - e.y) < 110) {
@@ -2856,7 +2889,7 @@ function owGate(g) {
   for (const i of ix) { const d = LEVELS[i], open = i <= prog.max, done = i < prog.max; h += '<button class="btn owd' + (done ? ' done' : '') + '" data-i="' + i + '"' + (open ? '' : ' disabled') + '><b>' + (i + 1) + ' · ' + d.n + '</b><small>Stufe ' + foeLv(d) + (done ? ' · geschafft' : open ? ' · offen' : ' · verschlossen') + '</small></button>'; if (done) { const t = Math.min(10, nmBest(i) + 1); h += '<button class="btn owd nmd" data-i="' + i + '" data-nm="' + t + '"><b>Albtraum ' + ROM[t] + ' · ' + d.n + '</b><small>Gegner Stufe ' + (foeLv(d) + nmLv(t)) + ' · ' + nmN(t) + (nmN(t) > 1 ? ' Flüche' : ' Fluch') + ' · mehr Beute</small></button>'; } }
   owPanel(h + '</div><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">Weitergehen</button>');
 }
-function owNpc(p) { npcShow(p.k); }
+function owNpc(p) { if (p.k === 'ws') return wsShow(p); if (p.k === 'tafel') tafT = campCan() ? 'bau' : 'chr'; npcShow(p.k); }
 /* Wegweiser in der Oberwelt: über die Wegpunkte der Gebiete zum Tor oder zum Ausgang Richtung aktueller Akt */
 function owGoal() {
   const Z = LV.ow, cur = zoneOf(LEVELS[Math.min(prog.max, LEVELS.length - 1)]), want = OWN[cur] || 'lager';
@@ -2895,7 +2928,7 @@ function owMap(m, s, ox, oy, mk) {
   m.imageSmoothingEnabled = true; m.drawImage(owMask(), X(C.ox), Y(C.oy), C.nx * CG * s, C.ny * CG * s);
   for (const G of LV.packs) { const a = G.list.filter(e => !e.dead); if (!a.length) continue; m.fillStyle = '#b3261e'; m.beginPath(); m.arc(X(a[0].x), Y(a[0].y), 5 * mk, 0, TAU); m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.2; m.stroke(); }
   for (const N of LV.nodes) if (N.left > 0) { m.fillStyle = MATS[N.m][1]; m.beginPath(); m.arc(X(N.x), Y(N.y), 3.2 * mk, 0, TAU); m.fill(); }
-  for (const p of LV.npcs) { m.fillStyle = '#ffd36a'; m.beginPath(); m.arc(X(p.x), Y(p.y), 5 * mk, 0, TAU); m.fill(); }
+  for (const p of LV.npcs) { m.fillStyle = p.k === 'ws' ? (OWS.ws[p.id] ? '#6ad0ff' : '#8a7a6a') : '#ffd36a'; m.beginPath(); m.arc(X(p.x), Y(p.y), 5 * mk, 0, TAU); m.fill(); }
   for (const e of Z.exits) { const op = zoneOpen(e.to); m.fillStyle = op ? '#ffe2a0' : '#7a6e5c'; m.beginPath(); m.arc(X(e.x), Y(e.y), 7 * mk, 0, TAU); m.fill(); m.strokeStyle = '#2a1e10'; m.lineWidth = 2; m.stroke(); }
   { const g = Z.gate, x = X(g.x), y = Y(g.y), q = 10 * mk; m.fillStyle = g.act === 3 ? '#ff6a2c' : g.act === 2 ? '#7fc4ff' : g.act === 1 ? '#7dffa0' : '#ff5a4a'; m.beginPath(); m.moveTo(x, y - q); m.lineTo(x + q, y); m.lineTo(x, y + q); m.lineTo(x - q, y); m.closePath(); m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.5; m.stroke(); }
   if (Z.camp) { m.fillStyle = '#ff9a4c'; m.beginPath(); m.arc(X(0), Y(20), 6 * mk, 0, TAU); m.fill(); }
@@ -2909,7 +2942,7 @@ function owQuest() {
   if (Z.camp && LV.owId === want) t = 'Das Tor zum Glutschlund ist offen';
   const wbF = wbAlive() && LV.wb.aggro; if (wbF) t = '<span style="color:#d9a8ff">Weltboss-Kampf</span>';
   if (LV.ev && LV.ev.on) { const E = LV.ev; t = '<span style="color:#ff6a6a">Blutmond-Prozession ' + E.list.filter(e => e.dead).length + '/' + E.list.length + ' · ' + mmss(Math.max(0, Math.ceil(E.t))) + '</span>'; }
-  return '<small>' + (Z.camp ? 'RASTPLATZ' : 'AKT ' + (Z.act + 1)) + ' · ' + Z.n.toUpperCase() + '</small>' + t + (wbF ? '' : (aqLine() || (LV.killed ? '<br><b>' + LV.killed + ' Gegner besiegt</b>' : '')) + msGoalLine());
+  return '<small>' + (Z.camp ? 'RASTPLATZ' : 'AKT ' + (Z.act + 1)) + ' · ' + Z.n.toUpperCase() + '</small>' + t + (wbF ? '' : (aqLine() || (LV.killed ? '<br><b>' + LV.killed + ' Gegner besiegt</b>' : '')) + msGoalLine() + chrLine());
 }
 function owRespawn() { const p = LV.ow.spawn; H.x = p[0]; H.y = p[1]; for (const e of enemies) { e.aggro = false; e.st = 'idle'; e.tele = null; e.vx = e.vy = 0; if (e.minion) e.dead = true; e.x = e.hx; e.y = e.hy; } }
 /* ---------- Rohstoffe: Sammelstellen in den Gebieten, Leder von Gegnern, Splitter aus zerlegter Ausrüstung ---------- */
@@ -3017,6 +3050,7 @@ function npcAct(a, b) {
     else { const big = campL() >= 2, rr = big && Math.random() < .3 ? Math.min(4, c.r + 1) : c.r, it = makeItem(H.lv + 1 + (big ? 3 : 0), rr, 0, pick(c.slot), rr); H.bag.push(it); toast('Hergestellt: <b>' + it.name + '</b>', 2600, rcol(it)); }
     sfx.equip(); }
   if (a === 'cup') { campUp(); return; }
+  if (a === 'ttab') tafT = b.dataset.k;
   if (a === 'msv') msVer(b.dataset.k);
   if (a === 'trx') { const f = b.dataset.f, t = b.dataset.t; if (!MATS[f] || !MATS[t] || ((H.mats || {})[f] || 0) < 2) return; H.mats[f] -= 2; addMat(t, 1, true); sfx.coin(); toast('Getauscht: 2 ' + MATS[f][0] + ' gegen 1 ' + MATS[t][0], 2000, MATS[t][1], true); }
   if (a === 'buy') { const it = H.shop.items[+b.dataset.i], pr = it && sellValue(it) * 5; if (!it || H.gold < pr) return; H.gold -= pr; H.bag.push(it); H.shop.items[+b.dataset.i] = null; sfx.coin(); toast('Gekauft: <b>' + it.name + '</b>', 2200, rcol(it)); }
@@ -3025,6 +3059,7 @@ function npcAct(a, b) {
 }
 /* läuft jede Sekunde: fertige Arbeiten melden, offene Tafel auffrischen */
 setInterval(() => {
+  chrTick();
   if (!H.cq) return; const now = Date.now();
   for (const k in H.cq) { const q = H.cq[k]; if (q && !q.told && q.end <= now) { q.told = true; if (started) toast(NPCN[k] + ' ist fertig: ' + jobC(k, q).n + '. Abholen im Aschenlager.', 3400, '#f2c94c', true); } }
   if (owNpcK && !$('owp').hidden && H.cq[owNpcK]) { const sc = $('owpin').querySelector('.owl'), y = sc ? sc.scrollTop : 0; $('owpin').innerHTML = npcHtml(owNpcK); const s2 = $('owpin').querySelector('.owl'); if (s2) s2.scrollTop = y; }
@@ -3081,7 +3116,8 @@ const WBD = {
   ruin: { n: 'Der Gefallene Hüter', spr: 'dknight3', vs: 2, kit: ['cleave', 'charge', 'meteor'], sum: 'guard', w: ['w_sword3', 'sword', 1.25], at: [1300, 600], where: 'im Osten der Ruinen' }
 };
 OWS.wb = {};
-function owWB() {
+const WBC = { moor: '#9fe07a', frost: '#7fd0ff', ruin: '#ff7a3c' }, WBZ = { moor: { haz: 'poison', hazT: 3 }, frost: { slow: 2, snd: 'frost', haz: 'frost', hazT: 2.5 }, ruin: { haz: 'fire', hazT: 2.5 } };
+function owWB(dt) {
   const D = WBD[LV.owId]; if (!D) return;
   let b = LV.wb;
   if (!b) {
@@ -3093,9 +3129,22 @@ function owWB() {
     hudDirty = true; return;
   }
   if (b.dead) { if (!b.paid) { b.paid = 1; wbWin(b, D); } return; }
+  /* Kampf in drei Phasen: Auftritt mit Kamerafahrt, bei zwei Dritteln und einem Drittel Leben Verstärkung und Warnflächen am Boden */
+  if (b.aggro && !H.dead) {
+    const c = WBC[LV.owId] || '#c77dff';
+    if (!b.intro) { b.intro = 1; b.dmg0 = b.dmg0 || b.dmg; b.sp0 = b.sp0 || b.sp; LV.cine = { t: 2.3, x: b.x, y: b.y }; H.inv = Math.max(H.inv, 2.4); b.stun = Math.max(b.stun, 2); banner(D.n, 'Weltboss · drei Phasen'); shake = Math.max(shake, 10); ring(b.x, b.y, '#c77dff', 260, .9); burst(b.x, b.y - 40, 50, '#c77dff', -Math.PI / 2, 1.4, 480); if (sfx.gate) sfx.gate(); }
+    const ph = b.hp < b.maxHp * .33 ? 2 : b.hp < b.maxHp * .66 ? 1 : 0;
+    if (ph > (b.wph || 0)) {
+      b.wph = ph; b.stun = Math.max(b.stun, 1.2); b.dmg = b.dmg0 * (1 + .12 * ph); b.sp = b.sp0 * (1 + .08 * ph); b.wzT = 1.6;
+      banner('Phase ' + (ph + 1), D.n + (ph === 2 ? ' gerät in Raserei' : ' ruft Verstärkung')); ring(b.x, b.y, c, 300, 1); burst(b.x, b.y - 40, 60, c, undefined, 0, 520); shake = Math.max(shake, 14); flashA = Math.max(flashA, .25);
+      for (let i = 0; i < 2 + ph; i++) { const a = i / (2 + ph) * TAU, m = spawnEnemy(D.sum, b.x + Math.cos(a) * 130, b.y + Math.sin(a) * 95, Math.max(1, b.lv - 1), ph === 2 && i === 0); m.minion = b; m.aggro = true; m.room = b.room; m.hx = m.x; m.hy = m.y; LV.total++; burst(m.x, m.y - 20, 16, c, undefined, 0, 300); }
+      if (KIND[D.sum]) wantFoe(KIND[D.sum].spr);
+    }
+    if (b.wph && b.stun <= 0 && (b.wzT -= dt) <= 0) { b.wzT = b.wph === 2 ? 2.3 : 3.2; const n = b.wph === 2 ? 5 : 3, o = WBZ[LV.owId] || {}; for (let i = 0; i < n; i++) { const a = rnd(0, TAU), d = i ? rnd(90, 260) : 0; zone(H.x + Math.cos(a) * d, H.y + Math.sin(a) * d * .8, 90, 1.35, (b.dmg0 || b.dmg) * .8, Object.assign({ col: c }, o)); } }
+  }
   /* nicht aus dem Lager zu locken: zu weit weg, kehrt er heim und heilt sich */
   if (b.aggro && (H.dead || Math.hypot(H.x - D.at[0], H.y - D.at[1]) > 1150)) {
-    b.aggro = false; b.st = 'idle'; b.tele = null; b.vx = b.vy = 0; b.hp = b.maxHp; burst(b.x, b.y - 30, 30, '#c77dff', undefined, 0, 300); b.x = D.at[0]; b.y = D.at[1];
+    b.aggro = false; b.st = 'idle'; b.tele = null; b.vx = b.vy = 0; b.hp = b.maxHp; b.wph = 0; b.intro = 0; if (b.dmg0) { b.dmg = b.dmg0; b.sp = b.sp0; } burst(b.x, b.y - 30, 30, '#c77dff', undefined, 0, 300); b.x = D.at[0]; b.y = D.at[1];
     for (const m of enemies) if (m.minion === b) m.dead = true;
     if (!H.dead) toast(D.n + ' zieht sich in sein Lager zurück und erholt sich', 2600, '#c77dff', true);
   }
@@ -3122,8 +3171,18 @@ const MSD = {
   krone: { n: 'Krone der Asche', slot: 'helm', c: '#ffb347', at: 'haendler', vt: 'tr_ruin', d: s => '+' + pc(.3 + .06 * s) + ' Gold von Gegnern, Zerlegen bringt doppelt so viele Splitter.' },
   frostherz: { n: 'Frostherz-Harnisch', slot: 'ruestung', c: '#a8e6ff', at: 'haendler', vt: 'tr_frost', d: s => 'Wirst du getroffen, friert eine Frostwelle alle Gegner um dich ' + (2 + .2 * s).toFixed(1).replace('.0', '').replace('.', ',') + ' Sekunden ein (alle ' + (10 - s) + ' Sekunden).' },
   wiederkehr: { n: 'Ring der Wiederkehr', slot: 'ring', c: '#ff5040', at: 'haendler', vt: 'tr_moor', d: s => 'Tödlicher Schaden lässt dich mit ' + pc(.4 + .08 * s) + ' Leben wieder aufstehen (alle ' + mmssL(180 - 20 * s) + ').' },
-  schatten: { n: 'Schattenschritte', slot: 'stiefel', c: '#b77bff', at: 'haendler', vt: 'tr_moor', d: s => '+' + pc(.12 + .02 * s) + ' Tempo. Ausweichen hinterlässt eine Schattenexplosion (' + pc(1.2 * msPw(s)) + ' Schaden).' }
+  schatten: { n: 'Schattenschritte', slot: 'stiefel', c: '#b77bff', at: 'haendler', vt: 'tr_moor', d: s => '+' + pc(.12 + .02 * s) + ' Tempo. Ausweichen hinterlässt eine Schattenexplosion (' + pc(1.2 * msPw(s)) + ' Schaden).' },
+  /* zweite Waffe je Klasse mit anderer Spielweise, dazu Beine und ein zweiter Ring */
+  blutgram: { n: 'Blutgram', slot: 'waffe', type: 'axe', cls: 'ritter', c: '#ff3a4a', at: 'schmied', vt: 'tr_ruin', d: s => 'Treffer sammeln Blutrausch. Beim ' + (10 - s) + '. Treffer entlädt sich ein Blutschlag (' + pc(2.6 * msPw(s)) + ' Schaden in der Fläche) und heilt dich um ' + pc(.04 + .01 * s) + '.' },
+  dornenruf: { n: 'Dornenruf', slot: 'waffe', type: 'xbow', cls: 'jaeger', c: '#7be05a', at: 'schmied', vt: 'tr_moor', d: s => 'Treffer lassen zu ' + pc(.25 + .04 * s) + ' Dornenranken sprießen: Sie halten Gegner ' + (.8 + .1 * s).toFixed(1).replace('.', ',') + ' Sekunden fest und platzen auf (' + pc(1.4 * msPw(s)) + ' Schaden).' },
+  eisfaden: { n: 'Eisfaden', slot: 'waffe', type: 'staff', cls: 'magier', c: '#a8f0ff', at: 'schmied', vt: 'tr_frost', d: s => 'Jeder ' + (5 - (s >= 2) - (s >= 4)) + '. Treffer auf denselben Gegner friert ihn ' + (2 + .2 * s).toFixed(1).replace('.0', '').replace('.', ',') + ' Sekunden ein und lässt Eis zersplittern (' + pc(2 * msPw(s)) + ' Schaden in der Fläche).' },
+  spiegelklinge: { n: 'Spiegelklinge', slot: 'waffe', type: 'dagger', cls: 'schurke', c: '#dfe6ff', at: 'schmied', vt: 'tr_ruin', d: s => 'Jeder ' + (5 - (s >= 3) - (s >= 5)) + '. Treffer schleudert ' + (3 + (s >= 2) + (s >= 4)) + ' Spiegelklingen auf nahe Gegner (je ' + pc(.8 * msPw(s)) + ' Schaden).' },
+  hoellenkette: { n: 'Höllenkette', slot: 'waffe', type: 'glaive', cls: 'daemon', c: '#ff6a2a', at: 'schmied', vt: 'tr_ruin', d: s => 'Alle ' + (4 - .4 * s).toFixed(1).replace('.0', '').replace('.', ',') + ' Sekunden reißen Höllenketten nahe Gegner zu deinem Ziel und verbrennen sie (' + pc(1.1 * msPw(s)) + ' Schaden).' },
+  erdwall: { n: 'Steinwall-Beinschienen', slot: 'beine', c: '#e0b060', at: 'haendler', vt: 'tr_frost', d: s => 'Stehst du kurz still, schützt dich ein Steinwall: ' + pc(.22 + .03 * s) + ' weniger Schaden. Dazu +' + (6 + 2 * s) + ' % Leben.' },
+  sternring: { n: 'Sternsaphir', slot: 'ring', c: '#8fa8ff', at: 'haendler', vt: 'tr_ruin', d: s => '+' + (5 + s) + ' % kritische Treffer. Kritische Treffer rufen einen Sternenschlag herab (' + pc(.7 * msPw(s)) + ' Schaden in der Fläche).' }
 };
+/* Bund der Meisterstücke: wer mehrere zugleich trägt, bekommt Zusatzboni */
+const MSB = [[2, '+6 % Leben'], [3, '+8 % Schaden'], [4, '+6 % Tempo'], [5, 'Fähigkeiten laden 15 % schneller']];
 /* Veredeln: jede Stufe (★1 bis ★5) macht die Fähigkeit stärker und das Stück prächtiger */
 const pc = (v, d) => (v * 100).toFixed(d || 0).replace('.', ',') + ' %', msPw = s => 1 + .15 * s, msJumps = s => 3 + (s >= 3) + (s >= 5);
 const msS = k => (H.msk && H.msk[k] ? H.msk[k] - 1 : 0), msDesc = (k, s) => MSD[k].d(s || 0);
@@ -3131,7 +3190,8 @@ const wGl = w => w.ms ? 5 + Math.min(5, w.msl || 0) : Math.min(5, w.r);
 const MSCOST = {
   waffe: { tr_moor: 2, tr_frost: 2, tr_ruin: 2, splitter: 80, glut: 6, erz: 20 },
   krone: { tr_ruin: 3, stein: 15, splitter: 40 }, frostherz: { tr_frost: 3, erz: 15, splitter: 40 },
-  wiederkehr: { tr_moor: 2, tr_ruin: 1, glut: 4, splitter: 50 }, schatten: { tr_moor: 3, leder: 20, splitter: 40 }
+  wiederkehr: { tr_moor: 2, tr_ruin: 1, glut: 4, splitter: 50 }, schatten: { tr_moor: 3, leder: 20, splitter: 40 },
+  erdwall: { tr_frost: 2, stein: 20, splitter: 45 }, sternring: { tr_ruin: 2, tr_frost: 1, glut: 4, splitter: 50 }
 };
 const msCost = k => MSCOST[MSD[k].slot === 'waffe' ? 'waffe' : k], msGold = k => MSD[k].slot === 'waffe' ? 4000 + H.lv * 200 : 3000 + H.lv * 180, MSDUR = 1200;
 const msOwned = k => [...H.bag, ...SLOTS.map(s => H.eq[s])].some(it => it && it.ms === k);
@@ -3168,6 +3228,21 @@ function msHit(e, dmg, crit) {
     after(.3, () => { msBusy = true; aoe(x, y, 120 + 10 * sa, 2.5 * msPw(sa), 300, .3); msBusy = false; ring(x, y, '#c08cff', 130, .5); burst(x, y, 30, '#e2c8ff', -Math.PI / 2, 1.5, 480); fxAdd({ n: 'fx_arcane', x, y: y - 10, w: 280, max: .5, spin: 6, s0: .3, s1: 1.1, tint: '#c08cff' }); fxAdd({ n: 'fx_boom', x, y: y - 20, w: 240, max: .4, rot: rnd(0, TAU), s0: .3, s1: 1.1, tint: '#b07aff' }); shake = Math.max(shake, 9); sfx.boom(); });
   }
   if (M.nachtzahn && crit && !e.dead) { const sn = M.nachtzahn - 1; poisonE(e, H.dmg * .25 * msPw(sn), 4); poisonE(e, H.dmg * .25 * msPw(sn), 4); H.hp = Math.min(H.maxHp, H.hp + H.maxHp * (.02 + .004 * sn)); burst(x, y - 20, 10, '#8cff5a', undefined, 0, 260); hudDirty = true; }
+  if (M.blutgram) { const s = M.blutgram - 1; H.bgN = (T - (H.bgT || 0) > 3 ? 0 : H.bgN || 0) + 1; H.bgT = T;
+    if (H.bgN >= 10 - s) { H.bgN = 0; after(.05, () => { msBusy = true; aoe(x, y, 150 + 10 * s, 2.6 * msPw(s), 300); msBusy = false; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * (.04 + .01 * s)); hudDirty = true; ring(x, y, '#ff3a4a', 170, .55); burst(x, y, 34, '#ff4a5a', undefined, 0, 460); fxAdd({ n: 'fx_boom', x, y: y - 20, w: 300, max: .5, rot: rnd(0, TAU), s0: .3, s1: 1.1, tint: '#ff2a3a' }); num(H.x, H.y - 60, 'Blutschlag', '#ff5a6a', 16); shake = Math.max(shake, 9); sfx.boom(); }); }
+    else if (H.bgN > 4) burst(H.x, H.y - 30, 3, '#ff3a4a', -Math.PI / 2, .8, 200); }
+  if (M.dornenruf && Math.random() < .25 + .04 * (M.dornenruf - 1)) { const s = M.dornenruf - 1; glow(x, y, 50, '#7be05a', .5); decal('fx_crack', x, y, 110, rnd(0, TAU), 1.6);
+    after(.8, () => { msBusy = true; aoe(x, y, 115 + 8 * s, 1.4 * msPw(s), 80, .8 + .1 * s); msBusy = false; ring(x, y, '#7be05a', 120, .45); burst(x, y, 24, '#9fe07a', -Math.PI / 2, 1.3, 380); fxAdd({ n: 'fx_poison', x, y: y - 12, w: 220, max: .45, rot: rnd(0, TAU), s0: .4, s1: 1.1, tint: '#7be05a' }); }); }
+  if (M.eisfaden && !e.dead) { const s = M.eisfaden - 1; e.ice = (e.ice || 0) + 1;
+    if (e.ice >= 5 - (s >= 2) - (s >= 4)) { e.ice = 0; e.stun = Math.max(e.stun, e.kind === 'boss' ? .6 + .1 * s : 2 + .2 * s); after(.05, () => { msBusy = true; aoe(x, y, 130 + 10 * s, 2 * msPw(s), 200); msBusy = false; ring(x, y, '#a8f0ff', 140, .5); burst(x, y, 30, '#dff8ff', undefined, 0, 420); fxAdd({ n: 'fx_frost', x, y: y - 10, w: 280, max: .5, rot: rnd(0, TAU), s0: .3, s1: 1.1 }); num(x, y - 70, 'Eingefroren', '#a8f0ff', 14); sfx.frost(); }); } }
+  if (M.spiegelklinge) { const s = M.spiegelklinge - 1; if ((H.skN = (H.skN || 0) + 1) % (5 - (s >= 3) - (s >= 5)) === 0) after(.05, () => {
+    const l = enemies.filter(o => !o.dead && o !== e && Math.hypot(o.x - x, o.y - y) < 360).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, 3 + (s >= 2) + (s >= 4)); if (!e.dead && l.length < 2) l.push(e);
+    msBusy = true; for (const o of l) { beam(H.x, H.y - 30, o.x, o.y - 30, '#dfe6ff', 4); hitEnemy(o, dmg * .8 * msPw(s), false, Math.atan2(o.y - H.y, o.x - H.x), 80); burst(o.x, o.y - 30, 8, '#eef2ff', undefined, 0, 260); } msBusy = false; if (l.length) sfx.bolt(); }); }
+  if (M.hoellenkette && T >= (H.hkT || 0)) { const s = M.hoellenkette - 1; H.hkT = T + 4 - .4 * s; after(.05, () => {
+    const l = enemies.filter(o => !o.dead && o !== e && o.kind !== 'boss' && Math.hypot(o.x - x, o.y - y) < 280);
+    msBusy = true; for (const o of l) { beam(x, y - 20, o.x, o.y - 20, '#ff6a2a', 5); o.kx = (x - o.x) * 3.2; o.ky = (y - o.y) * 3.2; hitEnemy(o, dmg * 1.1 * msPw(s), false, Math.atan2(y - o.y, x - o.x), 0); } if (!e.dead) hitEnemy(e, dmg * 1.1 * msPw(s), false, 0, 0); msBusy = false;
+    ring(x, y, '#ff6a2a', 160, .5); fxAdd({ n: 'fx_boom', x, y: y - 20, w: 220, max: .4, rot: rnd(0, TAU), s0: .3, s1: 1.1, tint: '#ff5a1a' }); sfx.boom(); }); }
+  if (M.sternring && crit && T >= (H.srT || 0)) { const s = M.sternring - 1; H.srT = T + .5; after(.05, () => { msBusy = true; aoe(x, y, 95 + 8 * s, .7 * msPw(s), 120); msBusy = false; ring(x, y, '#8fa8ff', 110, .4); burst(x, y - 20, 16, '#dfe6ff', -Math.PI / 2, 1.4, 360); beam(x + 40, y - 300, x, y - 10, '#cfd8ff', 4); }); }
 }
 function msSoul(e) {
   const x = e.x, y = e.y; burst(x, y - 20, 14, '#5ae6ff', -Math.PI / 2, 1.2, 300);
@@ -3181,6 +3256,7 @@ function msHurt() {
 /* Aussehen: leuchtende Runenkreise in den Farben der angelegten Meisterstücke und aufsteigende Funken */
 function msAura() {
   const ks = Object.keys(H.msk); if (!ks.length) return;
+  if (H.msk.erdwall && (H.stillT || 0) > .5) { const a = Math.min(1, (H.stillT - .5) * 3); glow(H.x, H.y, 70, '#e0b060', .16 * a); ctx.save(); ctx.strokeStyle = '#e0b060'; ctx.globalAlpha = .55 * a; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(H.x, H.y + 2, 46, 23, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = .3 * a; ctx.lineWidth = 7; ctx.beginPath(); ctx.ellipse(H.x, H.y + 2, 52, 26, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); ctx.restore(); }
   const top = Math.max(...ks.map(k => H.msk[k] - 1)), tk = ks.find(k => H.msk[k] - 1 === top), tc = MSD[tk].c, bo = 1 + .14 * top;
   for (let i = 0; i < ks.length; i++) glow(H.x, H.y + 2, (50 + 8 * ks.length) * (1 + .05 * top), MSD[ks[i]].c, (.11 + .04 * Math.sin(T * 2 + i * 1.7)) * bo / Math.sqrt(ks.length));
   /* ★5: brennende Spur hinter dem Helden */
@@ -3199,6 +3275,62 @@ function msAura() {
   ctx.restore();
   if (frameDt > 0 && parts.length < 300 && Math.random() < (2 + ks.length * 2.5) * frameDt) { const c = MSD[pick(ks)].c, a = rnd(0, TAU), r = rnd(12, 40); parts.push({ x: H.x + Math.cos(a) * r, y: H.y + Math.sin(a) * r * .5, vx: rnd(-12, 12), vy: rnd(-110, -50), life: .9, max: .9, size: rnd(1, 2.1), col: c, gl: 1 }); }
 }
+function sbHtml() {
+  const mine = Object.keys(MSD).filter(k => !MSD[k].cls || MSD[k].cls === H.cls), n = Object.keys(H.msk || {}).length;
+  const stars = k => { const it = [...H.bag, ...SLOTS.map(q => H.eq[q])].find(i => i && i.ms === k); return it ? it.msl || 0 : -1; }, own = mine.filter(k => stars(k) >= 0).length;
+  let h = '<span class="lbl">Sammelbuch · ' + own + ' von ' + mine.length + ' Meisterstücken</span>';
+  for (const k of mine) { const D = MSD[k], st = stars(k); h += '<div class="sbc' + (st >= 0 ? ' own' : '') + '" style="--mc:' + D.c + '"><img alt="" src="' + ver('assets/ms_' + k + '.webp') + '"><div><b>' + D.n + '</b><small>' + SLOTN[D.slot] + ' · ' + (st >= 0 ? (st ? '★'.repeat(st) : 'besessen') : D.at === 'schmied' ? 'schmiedet Hilde' : 'verkauft Varn') + '</small><p>' + D.d(Math.max(0, st)) + '</p></div></div>'; }
+  h += '<span class="lbl">Bund der Meisterstücke · ' + n + ' angelegt</span><div class="sbb">' + MSB.map(([c, t]) => '<div class="' + (n >= c ? 'on' : '') + '"><b>' + c + '</b><span>' + t + '</span></div>').join('') + '</div>';
+  return h;
+}
+/* ---------- Lagerchronik: eine geführte Geschichte rund ums Aschenlager ---------- */
+const CHR = [
+  { t: 'Glut unter Asche', s: '„Plünderer aus den Ruinen von Valdrach schleichen ums Lager. Jag sie davon, dann reden wir weiter.“ Hilde', g: 'Besiege 15 Gegner in den Ruinen', k: 'killz', z: 'ruin', n: 15, rw: { g: 300, sp: 10 } },
+  { t: 'Ein Dach über dem Kopf', s: '„Ein Lager ohne Mauern ist nur ein Feuer im Wind.“ Varn', g: 'Baue das Lager auf Stufe 1 aus', f: () => campL() >= 1, rw: { g: 400, sp: 15, m: { erz: 10 } } },
+  { t: 'Unter der Kathedrale', s: 'In den Gewölben unter Valdrach schlägt etwas im Takt der Glut. Steig hinab und finde heraus, was dort erwacht.', g: 'Schließe 3 Dungeons ab', k: 'dng', n: 3, rw: { g: 600, sp: 20, it: 3 } },
+  { t: 'Wege aus Feuer', s: 'Alte Wegschreine säumen die Pfade. Wer ihre Flamme entzündet, reist im Nu von Schrein zu Schrein.', g: 'Entzünde 3 Wegschreine', f: () => wsCount() >= 3, p: () => wsCount(), n: 3, rw: { g: 500, sp: 15 } },
+  { t: 'Die großen Bestien', s: '„Die Trophäen der Weltbosse sind härter als jeder Stahl. Bring mir eine, und ich zeige dir, was Schmieden heißt.“ Hilde', g: 'Besiege einen Weltboss', k: 'wb', n: 1, rw: { g: 900, sp: 25, m: { glut: 2 } } },
+  { t: 'Blutmond', s: 'Wenn der Mond rot wird, zieht eine Prozession durch die Ruinen. Sie darf das Lager nie erreichen.', g: 'Zerschlage die Blutmond-Prozession', k: 'bm', n: 1, rw: { g: 900, sp: 25, it: 4 } },
+  { t: 'Meisterhand', s: '„Gute Arbeit braucht ihre Zeit. Und Gold. Viel Gold.“ Hilde', g: 'Besitze ein Meisterstück', f: () => Object.keys(MSD).some(msOwned), rw: { g: 1200, sp: 40, m: { tr_moor: 1, tr_frost: 1, tr_ruin: 1 } } },
+  { t: 'Albträume', s: 'Mira träumt von Dungeons, die sich gegen dich wehren. Je tiefer du gehst, desto lauter singen die Runen.', g: 'Meistere Albtraum III', f: () => nmMax() >= 3, p: () => nmMax(), n: 3, rw: { g: 1600, sp: 50, it: 4 } },
+  { t: 'Das Herz des Lagers', s: 'Aus dem Rastplatz wird eine Festung. Die Flüchtlinge aus dem Osten finden hier eine Heimat.', g: 'Baue das Lager auf Stufe 4 aus', f: () => campL() >= 4, p: () => campL(), n: 4, rw: { g: 2500, sp: 60, m: { glut: 4 } } },
+  { t: 'Legende der Asche', s: 'Nur wer Albtraum X übersteht, wird in der Ruhmeshalle für immer genannt.', g: 'Meistere Albtraum X', f: () => nmMax() >= 10, p: () => nmMax(), n: 10, rw: { g: 6000, sp: 120, it: 5 } }
+];
+const nmMax = () => Math.max(0, ...Object.values(prog.nm || {})), chrCur = () => CHR[H.chr || 0], chrVal = C => C.f ? (C.p ? C.p() : C.f() ? 1 : 0) : H.chp || 0, chrG = C => Math.round(C.rw.g * (.6 + H.lv / 40));
+const chrRw = C => chrG(C) + ' Gold · ' + C.rw.sp + ' Splitter' + (C.rw.m ? ' · ' + Object.keys(C.rw.m).map(m => C.rw.m[m] + ' ' + MATS[m][0]).join(', ') : '') + (C.rw.it ? ' · <b style="color:' + R[C.rw.it].c + '">' + R[C.rw.it].n + 'er Gegenstand</b>' : '');
+function chrEv(k, n, x) { const C = chrCur(); if (!C || C.f || C.k !== k || (C.z && C.z !== x)) return; H.chp = Math.min(C.n, (H.chp || 0) + n); hudDirty = true; if (H.chp >= C.n) chrDone(); }
+function chrTick() { if (!started || !clsChosen) return; const C = chrCur(); if (C && C.f && C.f()) chrDone(); }
+function chrDone() {
+  const C = chrCur(); if (!C) return; const W = C.rw, g = chrG(C);
+  H.gold += g; addMat('splitter', W.sp, true); if (W.m) for (const m in W.m) addMat(m, W.m[m], true);
+  if (W.it) { const it = makeItem(H.lv + 2, W.it, 0, undefined, W.it); it.r = Math.max(it.r, W.it); H.bag.push(it); }
+  H.chr = (H.chr || 0) + 1; H.chp = 0; hudDirty = true; banner('Lagerchronik', C.t + ' · abgeschlossen'); if (sfx.level) sfx.level();
+  toast('<i class="gem"></i><span class="tn">Chronik: ' + C.t + '<small>Belohnung: ' + chrRw(C) + '</small></span>', 5200, '#ffcf6a');
+  setTimeout(() => { const N = chrCur(); if (N) toast('<i class="gem"></i><span class="tn">Neues Kapitel: ' + N.t + '<small>' + N.g + ' · mehr an der Lagertafel</small></span>', 4600, '#ffcf6a'); }, 3800); save();
+}
+const chrLine = () => { const C = chrCur(); if (!C) return ''; const n = C.n || 1, v = chrVal(C); return '<br><b style="color:#ffcf6a">Chronik: ' + C.g + (n > 1 ? ' · ' + Math.min(v, n) + '/' + n : '') + '</b>'; };
+function chrHtml() {
+  const c = H.chr || 0; let h = '<span class="lbl">Lagerchronik · ' + Math.min(c, CHR.length) + ' von ' + CHR.length + ' Kapiteln</span>';
+  CHR.forEach((C, i) => {
+    if (i < c) h += '<div class="chc done"><b>' + (i + 1) + ' · ' + C.t + ' ✓</b><p>' + C.s + '</p></div>';
+    else if (i === c) { const v = chrVal(C), n = C.n || 1; h += '<div class="chc cur"><b>' + (i + 1) + ' · ' + C.t + '</b><p>' + C.s + '</p><small class="cg">' + C.g + (n > 1 ? ' · ' + Math.min(v, n) + ' / ' + n : '') + '</small><span class="jbar"><i style="width:' + (Math.min(1, v / n) * 100).toFixed(0) + '%"></i></span><small>Belohnung: ' + chrRw(C) + '</small></div>'; }
+    else h += '<div class="chc lock"><b>' + (i + 1) + ' · ? ? ?</b></div>';
+  });
+  if (c >= CHR.length) h += '<p class="hint">Die Chronik ist vollständig. Dein Name steht in der Ruhmeshalle.</p>';
+  return h;
+}
+let tafT = 'chr';
+/* ---------- Wegschreine: einmal entzündet, reist man von Schrein zu Schrein ---------- */
+const WSD = { lager: [[-90, 430, 'Aschenlager']], moor: [[1950, 140, 'Morastufer'], [-1180, -640, 'Flutpforte']], frost: [[420, 2120, 'Passfuß'], [120, -1720, 'Eisgruft']], ruin: [[-1980, 130, 'Westtor'], [620, -1580, 'Kathedralplatz']] };
+OWS.ws = {};
+const wsCount = () => Object.keys(OWS.ws).length;
+function wsShow(p) {
+  if (!OWS.ws[p.id]) { OWS.ws[p.id] = 1; banner('Wegschrein entzündet', p.n); ring(p.x, p.y, '#6ad0ff', 200, .8); burst(p.x, p.y - 40, 40, '#9fe0ff', -Math.PI / 2, 1.5, 460); if (sfx.level) sfx.level(); save(); }
+  owNpcK = null; let h = '<h1>Wegschrein · ' + p.n + '</h1><p>Berühre die Flamme und reise zu einem anderen entzündeten Schrein. Außerhalb von Kämpfen läufst du in der Oberwelt ohnehin schneller.</p><div class="owl">';
+  for (const z of Object.keys(WSD)) { if (!zoneOpen(z)) continue; h += '<span class="lbl">' + OWZ[z].n + '</span>'; WSD[z].forEach((w, i) => { const id = z + i, on = OWS.ws[id], here = id === p.id; h += '<button class="btn owd wsb' + (on ? ' on' : '') + '" type="button" data-a="wsgo" data-z="' + z + '" data-i="' + i + '"' + (on && !here ? '' : ' disabled') + '><b>' + w[2] + '</b><small>' + (here ? 'Du stehst hier' : on ? 'Hierhin reisen' : 'Noch nicht entzündet') + '</small></button>'; }); }
+  owPanel(h + '</div><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">Gehen</button>');
+}
+function wsGo(b) { const z = b.dataset.z, w = WSD[z] && WSD[z][+b.dataset.i]; if (!w) return; if (enemies.some(q => !q.dead && q.aggro)) { owClose(); toast('Im Kampf kannst du nicht reisen', 2200, '#ff9a6a', true); return; } owClose(); owTravel(z, [w[0], w[1] + 140]); }
 function msHtml(at) {
   const ks = msList(at); if (!ks.length) return '';
   let h = '<span class="lbl">Meisterstücke · einzigartig, mit eigener Fähigkeit</span>';
@@ -3247,7 +3379,10 @@ function campProps(L, P) {
   }
 }
 function campHtml() {
-  const L = campL(); let h = '<h1>Lagerausbau</h1><p>„Mit Gold, Rohstoffen und den Trophäen der Weltbosse wird aus dem Rastplatz eine Festung.“</p><div class="owl">';
+  const L = campL(); let h = '<h1>Lagertafel</h1><div class="ttabs">' + [['chr', 'Chronik'], ['bau', 'Ausbau'], ['sb', 'Sammelbuch']].map(([k, n]) => '<button type="button" class="' + (tafT === k ? 'on' : '') + '" data-a="ttab" data-k="' + k + '">' + n + (k === 'bau' && campCan() ? ' <i class="tdot"></i>' : '') + '</button>').join('') + '</div><div class="owl">';
+  if (tafT === 'chr') return h + chrHtml() + npcFoot();
+  if (tafT === 'sb') return h + sbHtml() + npcFoot();
+  h += '<p>„Mit Gold, Rohstoffen und den Trophäen der Weltbosse wird aus dem Rastplatz eine Festung.“</p>';
   h += '<span class="lbl">Aschenlager · Stufe ' + L + ' von 4</span><div class="cst">' + [1, 2, 3, 4].map(l => '<i class="' + (l <= L ? 'on' : '') + '"></i>').join('') + '</div>';
   for (let l = 1; l < CAMP.length; l++) {
     const C = CAMP[l], done = l <= L, next = l === L + 1, g = campGold(l);
@@ -3266,7 +3401,8 @@ function campUp() {
   ring(0, 20, '#ffb347', 520, 1.2); burst(0, 0, 60, '#ffcf7a', -Math.PI / 2, 1.8, 600); shake = Math.max(shake, 10); if (sfx.level) sfx.level(); hudDirty = true;
 }
 function npcLbl(p) {
-  if (p.k === 'tafel') { const c = campCan(); return ['Lagerausbau', campL() >= 4 ? 'Festung' : c ? 'Ausbau möglich!' : 'Stufe ' + campL() + ' von 4', c]; }
+  if (p.k === 'tafel') { const c = campCan(); return ['Lagertafel', c ? 'Ausbau möglich!' : CHR[H.chr || 0] ? 'Chronik · Kapitel ' + ((H.chr || 0) + 1) : 'Chronik vollständig', c]; }
+  if (p.k === 'ws') return ['Wegschrein', OWS.ws[p.id] ? p.n : 'nicht entzündet', !OWS.ws[p.id]];
   if (p.k === 'mira') { const v = msVReady('mira'); return ['Mira', v ? 'Veredeln möglich!' : 'Runenweberin', v]; }
   const q = (H.cq || {})[p.k], ready = q && q.end <= Date.now(), aq = aqReady();
   return [p.n.split(' ').slice(1).join(' '), ready ? 'fertig!' : aq ? 'Belohnung!' : q ? 'arbeitet …' : p.n.split(' ')[0], ready || aq];
@@ -3324,7 +3460,7 @@ function aqMake() {
 }
 function aqCheck() { if (!H.aq || H.aq.d !== aqDay()) { H.aq = aqMake(); if (started) toast('<i class="gem"></i><span class="tn">Neue Tagesaufträge<small>Bei Hilde und Varn im Aschenlager · drei Aufgaben, dazu eine legendäre Tagesbelohnung</small></span>', 4200, '#9fe08a'); hudDirty = true; } return H.aq; }
 function qEv(k, n, x) {
-  if (!clsChosen) return; const A = aqCheck();
+  if (!clsChosen) return; chrEv(k, n, x); const A = aqCheck();
   for (const q of A.l) {
     if (q.k !== k || q.done || (q.z && q.z !== x) || (q.m && q.m !== x)) continue;
     q.p = Math.min(q.n, q.p + n);
@@ -3606,7 +3742,7 @@ function update(dt) {
   if (H.dead) mx = my = 0;
   if (!H.dead) { if (k.KeyA || k.ArrowLeft) mx -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyW || k.ArrowUp) my -= 1; if (k.KeyS || k.ArrowDown) my += 1; }
   const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
-  H.moving = Math.min(1, ml); H.stk = ml > .3 ? Math.atan2(my, mx) : null;
+  H.moving = Math.min(1, ml); H.stk = ml > .3 ? Math.atan2(my, mx) : null; H.stillT = ml > .1 ? 0 : (H.stillT || 0) + dt;
   { const wantB = !!CLS[H.cls].block && (inp.block || k.KeyC) && !H.dead && !H.leap && !H.act && H.dashT <= 0; if (wantB && !H.blocking) H.blockT0 = T; H.blocking = wantB; H.blockFx = Math.max(0, H.blockFx - dt);
     if (H.blocking) { const tg = nearest(320); if (tg) H.face += angDiff(Math.atan2(tg.y - H.y, tg.x - H.x), H.face) * (1 - Math.exp(-14 * dt)); } }
   if (H.leap) {
@@ -3617,7 +3753,7 @@ function update(dt) {
     H.dashT -= dt; H.x += H.dvx * dt; H.y += H.dvy * dt;
     ghosts.push({ x: H.x, y: H.y, face: H.face, life: .25 });
   } else if (ml > .05 && !(H.act && !H.act.move)) {
-    const sp = H.speed * (H.act ? H.act.move : H.swing > 0 ? .55 : 1) * (H.slowT > 0 ? .6 : 1) * (H.blocking ? .45 : 1); H.x += mx * sp * dt; H.y += my * sp * dt; H.walk += dt * ml * 12; if (ml > .3 && !H.dead && !H.leap && H.dashT <= 0) { const ph = Math.floor(H.walk / 4.17); if (ph !== H.stepPh) { H.stepPh = ph; stepSnd(); } }
+    const sp = H.speed * (LV && LV.ow && (H.calmT || 0) > 2 ? 1.3 : 1) * (H.act ? H.act.move : H.swing > 0 ? .55 : 1) * (H.slowT > 0 ? .6 : 1) * (H.blocking ? .45 : 1); H.x += mx * sp * dt; H.y += my * sp * dt; H.walk += dt * ml * 12; if (ml > .3 && !H.dead && !H.leap && H.dashT <= 0) { const ph = Math.floor(H.walk / 4.17); if (ph !== H.stepPh) { H.stepPh = ph; stepSnd(); } }
     if (!H.act && !H.blocking) H.face += angDiff(Math.atan2(my, mx), H.face) * (1 - Math.exp(-(H.atkT > 0 ? 24 : 16) * dt));
   }
   if (H.kvx || H.kvy) { H.x += H.kvx * dt; H.y += H.kvy * dt; const f = Math.exp(-8 * dt); H.kvx *= f; H.kvy *= f; if (Math.abs(H.kvx) + Math.abs(H.kvy) < 4) H.kvx = H.kvy = 0; }
@@ -4536,6 +4672,7 @@ function heldHtml() {
   const C = CLS[H.cls];
   let h = '<div class="dcard"><div class="hcard"><img src="assets/i_' + C.ic.dash + '.webp" alt=""><div class="rt"><div class="dt"><b>' + C.n + '</b><span>' + C.role + '</span></div><small>' + C.d + '</small><small><b>Flucht · ' + C.escN + ':</b> ' + C.escD + '</small></div></div><div class="btns"><button class="btn" type="button" data-a="cls">Charakter wechseln</button></div></div>';
   h += talHtml();
+  h += '<div class="sbw">' + sbHtml() + '</div>';
   h += '<p class="xpl">Jede neue Stufe bringt einen Talentpunkt. Noch ' + Math.max(1, xpNeed(H.lv) - Math.floor(H.xp)) + ' Erfahrung bis Stufe ' + (H.lv + 1) + '.</p><span class="lbl">Stufenpfad</span><div class="rows">';
   for (const u of UNLOCKS) { const on = H.lv >= u.lv; h += '<div class="row ' + (on ? 'on' : 'off') + '"><span class="lvb">' + u.lv + '</span>' + (u.ic ? '<img class="uic" src="assets/i_' + u.ic + '.webp" alt="">' : '') + '<div class="rt"><b>' + u.n + '</b><small>' + u.d + '</small></div><span class="xpl">' + (on ? 'frei' : 'ab Stufe ' + u.lv) + '</span></div>'; }
   return h + '</div>';
@@ -4575,8 +4712,8 @@ $('inv').addEventListener('click', ev => {
 
 /* ---------- Speichern ---------- */
 /* tv: 2 = Stand mit Talentbäumen, großer Tasche und dreifacher Erfahrung je Stufe */
-const packHero = () => ({ lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0, nmTop: H.nmTop || 0 });
-function unpackHero(d) { H.nmTop = d.nmTop || 0; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
+const packHero = () => ({ lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0, nmTop: H.nmTop || 0, chr: H.chr || 0, chp: H.chp || 0 });
+function unpackHero(d) { H.nmTop = d.nmTop || 0; H.chr = d.chr || 0; H.chp = d.chp || 0; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
   if (d.tv === 2) { if (d.tal && typeof d.tal === 'object') for (const tr of TREES[H.cls]) for (const row of tr.rows) for (const t of row) { const r = Math.floor(+d.tal[t.k] || 0); if (r > 0) H.tal[t.k] = Math.min(t.m, r); } }
   else {   /* älterer Stand: die sichere Tasche wandert in die Tasche (nichts geht verloren), alle Talentpunkte kommen zurück, Erfahrung der laufenden Stufe wird anteilig umgerechnet */
     if (Array.isArray(d.stash)) for (const it of d.stash) if (it && !H.bag.some(b => b.id === it.id)) H.bag.push(it);
@@ -4593,7 +4730,7 @@ let backup = {}, restored = null;
 const heroLv = d => (d && d.lv) || 1;
 function save() {
   try {
-    chars[H.cls] = packHero(); localStorage.setItem(KEY, JSON.stringify({ v: 1, cls: clsChosen ? H.cls : null, chars, uid, prog, opt, dv: 1, ov: 2, ow: OWS.z, ows: { wb: OWS.wb, bm: OWS.bmNext || 0 } }));
+    chars[H.cls] = packHero(); localStorage.setItem(KEY, JSON.stringify({ v: 1, cls: clsChosen ? H.cls : null, chars, uid, prog, opt, dv: 1, ov: 2, ow: OWS.z, ows: { wb: OWS.wb, bm: OWS.bmNext || 0, ws: OWS.ws } }));
     for (const k of CLSK) if (chars[k] && heroLv(chars[k]) >= heroLv(backup[k])) backup[k] = JSON.parse(JSON.stringify(chars[k]));   // eigene Kopie, unabhängig vom laufenden Spiel
     if (!backup.prog || prog.max >= backup.prog.max) backup.prog = JSON.parse(JSON.stringify(prog)); if (clsChosen) backup.cls = H.cls; backup.uid = uid;
     localStorage.setItem(KEYB, JSON.stringify(backup));
@@ -4605,7 +4742,7 @@ function load() {
   try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
   try {
     if (d && d.v === 1) {
-      uid = d.uid || 1000; if (d.ow && OWZ[d.ow]) OWS.z = d.ow; if (d.ows) { OWS.wb = Object.assign({}, d.ows.wb); OWS.bmNext = +d.ows.bm || 0; } prog = d.dv === 1 && d.prog && typeof d.prog.max === 'number' ? d.prog : { max: 0 };
+      uid = d.uid || 1000; if (d.ow && OWZ[d.ow]) OWS.z = d.ow; if (d.ows) { OWS.wb = Object.assign({}, d.ows.wb); OWS.ws = Object.assign({}, d.ows.ws); OWS.bmNext = +d.ows.bm || 0; } prog = d.dv === 1 && d.prog && typeof d.prog.max === 'number' ? d.prog : { max: 0 };
       if (d.opt) for (const k in opt) if (typeof d.opt[k] === typeof opt[k]) opt[k] = d.opt[k]; if (d.ov !== 2) opt.gfx = 3;
       /* Spielstände aus der Zeit vor den vier Helden kennen nur einen Helden: das ist der Ritter */
       chars = d.chars && typeof d.chars === 'object' ? d.chars : { ritter: { lv: d.lv, xp: d.xp, gold: d.gold, eq: d.eq, bag: d.bag, kills: d.kills } };
@@ -4813,7 +4950,7 @@ $('levels').addEventListener('click', ev => {
   if (b.classList.contains('wn')) { wmSel = +b.dataset.i; drawWorld(); wmCenter(); return; }
   const a = b.dataset.a; if (a === 'cls') showCls(); else if (a === 'welt') enterWorld(OWS.z); else if (a === 'menu') openMenu('eq');
 });
-$('owp').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click(); const a = b.dataset.a; if (a === 'zu') owClose(); else if (a) npcAct(a, b); else if (b.dataset.i) { owClose(); enterLevel(+b.dataset.i, 0, null, +(b.dataset.nm || 0)); } });
+$('owp').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click(); const a = b.dataset.a; if (a === 'zu') owClose(); else if (a === 'wsgo') wsGo(b); else if (a) npcAct(a, b); else if (b.dataset.i) { owClose(); enterLevel(+b.dataset.i, 0, null, +(b.dataset.nm || 0)); } });
 $('resNext').addEventListener('click', () => enterLevel(Math.min(LV.i + 1, LEVELS.length - 1), 0, null, 0));
 $('resMap').addEventListener('click', () => owReturn());
 window.addEventListener('keydown', ev => { inp.keys[ev.code] = true; if (ev.code === 'ShiftLeft' || ev.code === 'KeyK') { if (!paused) doDash(); } if (!paused) { if (ev.code === 'KeyE') slotSkill('bWirbel'); if (ev.code === 'KeyQ') slotSkill('bSturm'); if (ev.code === 'KeyR') slotSkill('bSpalt'); if (ev.code === 'KeyF') slotSkill('bZorn'); if (ev.code === 'KeyC' && H.cls !== 'ritter') useDef(); if (ev.code === 'KeyG') usePotion(); } if (ev.code === 'KeyI') { if ($('inv').hidden) openInv(); else closeInv(); } if (ev.code === 'Escape' || ev.code === 'KeyP') { if ($('inv').hidden) openMenu('dng'); else closeInv(); } if (ev.code === 'Space') ev.preventDefault(); });
@@ -4842,7 +4979,7 @@ function tick(ts) {
   if ($('clsSel').hidden) { render(); hud(); } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { owGate, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->
