@@ -211,6 +211,32 @@ button.mat:disabled { opacity: .4; }
 .aq .btn { flex: none; margin-top: 3px; }
 .aq .jbar { display: block; height: 6px; border-radius: 4px; background: rgba(0,0,0,.4); overflow: hidden; }
 .aq .jbar i { display: block; height: 100%; background: linear-gradient(90deg, #6fae4e, #b8e08a); }
+.lore { position: relative; margin: 4px 0 10px; padding: 20px 20px 16px; border-radius: 6px; background: radial-gradient(ellipse at 50% 40%, #efe0b8, #d7bd85 70%, #b8935a); color: #3b2614; box-shadow: inset 0 0 26px rgba(90, 50, 14, .55), 0 6px 18px rgba(0,0,0,.45); text-align: left; }
+.lore::before { content: ""; position: absolute; inset: 5px; border: 1px solid rgba(110, 66, 24, .35); border-radius: 4px; pointer-events: none; }
+.lore .lz { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #7a4e22; font-weight: 800; }
+.lore h2 { margin: 4px 0 10px; font-family: 'Cinzel', Georgia, serif; font-size: 21px; color: #5a2a0c; line-height: 1.2; }
+.lore p { margin: 0 0 10px; font-family: 'Iowan Old Style', Georgia, 'Times New Roman', serif; font-size: 16px; line-height: 1.5; color: #3b2614; }
+.lore p::first-letter { font-family: 'Cinzel', Georgia, serif; font-size: 30px; float: left; line-height: .9; margin: 3px 6px 0 0; color: #8a1e14; }
+.lore .la { display: block; text-align: right; font-family: Georgia, serif; font-size: 13px; color: #6b4520; }
+.lore.sm { padding: 12px 14px 10px; margin: 0 0 6px; } .lore.sm p { font-size: 14px; } .lore.sm p::first-letter { font-size: 22px; }
+.lfd { display: grid; gap: 2px; padding: 9px 12px; margin-bottom: 10px; border-radius: 10px; background: rgba(255, 231, 168, .08); border: 1px solid rgba(255, 231, 168, .3); text-align: left; }
+.lfd b { color: #ffe2a0; font-size: 14px; } .lfd small { opacity: .85; font-size: 12px; }
+.lbk { display: grid; gap: 8px; margin-bottom: 10px; }
+.lbz { display: grid; gap: 4px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 231, 168, .14); text-align: left; }
+.lbz.full { border-color: rgba(255, 210, 120, .5); background: rgba(255, 210, 120, .07); }
+.lbz > b { font-size: 13px; color: #ffe2a0; } .lbz > b em { font-style: normal; opacity: .7; font-weight: 700; margin-left: 4px; }
+.lpg { display: block; width: 100%; text-align: left; padding: 7px 10px; border-radius: 8px; border: 0; background: rgba(239, 224, 184, .1); color: #f3e2b8; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.lpg.on { background: rgba(239, 224, 184, .22); } .lpg.off { background: rgba(255, 255, 255, .03); color: rgba(255, 255, 255, .35); font-weight: 600; cursor: default; }
+.npq { font-style: italic; }
+.tgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+.tgrid div { display: grid; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .05); text-align: left; }
+.tgrid b { font-size: 17px; color: #ffe2a0; } .tgrid small { font-size: 11.5px; opacity: .7; }
+.ttl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px; }
+.tt { display: grid; gap: 1px; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255, 207, 106, .3); background: rgba(255, 207, 106, .07); color: #f3e2b8; font: inherit; cursor: pointer; }
+.tt b { font-size: 13px; color: #ffcf6a; } .tt small { font-size: 11px; opacity: .75; line-height: 1.25; }
+.tt.sel { border-color: #ffcf6a; box-shadow: 0 0 0 1px #ffcf6a, 0 0 14px rgba(255, 207, 106, .35); background: rgba(255, 207, 106, .16); }
+.tt.off { border-color: rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .03); } .tt.off b { color: rgba(255, 255, 255, .35); } .tt:disabled { cursor: default; }
+.mwho .htl { display: block; font-style: normal; font-size: 12px; font-weight: 800; color: #ffcf6a; letter-spacing: .02em; margin: -2px 0 1px; }
 .msrc { display: grid; gap: 6px; margin: 2px 0 8px; }
 .msr { display: flex; align-items: flex-start; gap: 9px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, .05); border-left: 3px solid var(--mc); text-align: left; }
 .msr .mi { flex: none; width: 26px; height: 26px; background: transparent center/contain no-repeat; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
@@ -732,7 +758,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   <div class="overlay" id="dead" hidden>
     <div class="card">
       <h1>Gefallen</h1>
-      <p>Du wachst im letzten gesäuberten Raum wieder auf. Deine Ausrüstung behältst du, ein Zehntel deines Goldes ist weg.</p>
+      <p>Du stehst wieder auf. Deine Ausrüstung behältst du. Ein Zehntel deines Goldes bleibt auf deinem Grab liegen: Geh hin und hol es dir zurück.</p>
       <button class="big" id="respawn" type="button">Weiterkämpfen</button>
     </div>
   </div>
@@ -1083,6 +1109,7 @@ function recalc() {
     if (W.egel) H.leech = Math.round((H.leech + W.egel) * 10) / 10; if (W.falke) { H.crit = Math.min(85, H.crit + Math.round(3 * W.falke)); B.critx += .1 * W.falke; }
     H.rwDr = W.eisherz ? Math.min(.3, .04 * W.eisherz) : 0; }
   if ((H.camp || 0) >= 4) H.dmg *= 1.1;
+  { const ls = typeof loreSets === 'function' ? loreSets() : 0; if (ls) { H.dmg *= 1 + .03 * ls; H.maxHp = Math.round(H.maxHp * (1 + .03 * ls)); } }
   if (H.buff) { if (H.buff.k === 'macht') H.dmg *= 1.35; if (H.buff.k === 'eile') H.speed *= 1.25; if (H.buff.k === 'gier') H.luck += 50; }
   H.power = score + H.lv * 10 + talSpent() * 8;
   if (H.hp > H.maxHp) H.hp = H.maxHp;
@@ -1294,6 +1321,8 @@ Object.assign(sfx, {
   chain: () => { [0, .07, .14, .21].forEach((d, i) => { tone(300 + i * 70, .07, 'square', .05, -80, d); noise(.05, .1, 4200, d, 1); }); tone(70, .4, 'sawtooth', .12, -30, .25); noise(.3, .22, 500, .25); },
   star: () => { tone(2093, .22, 'sine', .05, 800); tone(3136, .18, 'triangle', .03, 0, .04); noise(.12, .04, 8000, 0, 1); },
   thorn: () => { noise(.2, .14, 700); tone(90, .3, 'sawtooth', .1, 140); noise(.1, .08, 3500, .12, 1); },
+  page: () => { noise(.09, .05, 2600, 0, 1); noise(.12, .04, 1800, .07, 1); tone(880, .5, 'sine', .04, 0, .12); tone(1320, .6, 'sine', .03, 0, .22); },
+  caw: () => { tone(760, .13, 'sawtooth', .035, -320); noise(.1, .025, 1400, 0, 1); tone(700, .15, 'sawtooth', .03, -330, .19); tone(640, .12, 'sawtooth', .02, -300, .4); },
   chron: () => { [[392, 494, 587], [523, 659, 784]].forEach((c, j) => c.forEach(f => tone(f, j ? .9 : .3, 'sawtooth', .045, 0, j * .3))); tone(131, 1.2, 'triangle', .14, 0, .3); },
   nmrec: () => { [110, 131, 165, 196].forEach((f, i) => tone(f, 1.6, 'sawtooth', .06, 0, i * .05)); [880, 1047].forEach((f, i) => tone(f, .9, 'sine', .05, 0, .5 + i * .15)); noise(.9, .08, 400); }
 });
@@ -1593,7 +1622,7 @@ function summon(e, kind, n, lv) {
 function kill(e) {
   e.dead = true; H.kills++; if (H.rw && H.rw.egel && !e.minion) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .015 * H.rw.egel); hudDirty = true; } if (H.msk && H.msk.seelenmond && !msBusy) msSoul(e); if (LV) { LV.killed++; hudDirty = true; }
   if (LV && LV.ow && !e.minion && Math.random() < (e.elite ? .8 : .28)) { addMat('leder', e.elite ? 2 : 1); qEv('leder', e.elite ? 2 : 1); }
-  if (!e.minion) { if (LV && LV.ow) qEv('killz', 1, LV.owId); if (e.elite) qEv('elite', 1); }
+  if (!e.minion) { if (LV && LV.ow) qEv('killz', 1, LV.owId); if (e.elite) { qEv('elite', 1); (H.st = H.st || {}).el = (H.st.el || 0) + 1; } }
   if (LV && !LV.ow && e.kind === 'boss') addMat('splitter', 3 + ((Math.random() * 4) | 0));
   const isBoss = e.kind === 'boss', tier = LV ? LV.i : 0, D = DIFF[opt.diff] || DIFF[0], K = e.K;
   if (K.corpse !== false) corpses.push({ x: e.x, y: e.y, face: e.face, t: 0, sc: (K.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, spr: e.spr, kind: e.kind });
@@ -2726,6 +2755,7 @@ function breakProp(p) {
 function breakNear(x, y, r) { if (!LV) return; for (const p of LV.props.slice()) if (p.brk && Math.hypot(p.x - x, p.y - 14 - y) < r + 26) breakProp(p); }
 const gatesOf = R => R.gts || (R.gts = LV.pm ? LV.rects.filter(q => q.ends && q.ends.includes(R)).map(q => q.ends[0] === R ? q.ga : q.gb) : LV.rects.filter(q => !q.room && !q.alc && q.x < R.x + R.w && q.x + q.w > R.x && q.y < R.y + R.h && q.y + q.h > R.y).map(q => q.w === COR ? { x: q.x, y: (q.y < R.y ? R.y : R.y + R.h) - 8, w: COR, h: 16 } : { x: (q.x < R.x ? R.x : R.x + R.w) - 8, y: q.y, w: 16, h: COR }));
 function levelTick(dt) {
+  taleTick(dt);
   if (LV.ow) return owTick(dt);
   if (!LV.done) LV.t += dt;
   for (const R of LV.rects) if (R.alc && !R.cav && R.par.seen) R.seen = true;
@@ -2896,12 +2926,13 @@ function startZone(id, at) {
     if (CL >= 3) LV.npcs.push({ k: 'mira', n: 'Runenweberin Mira', x: -235, y: -90 });
   }
   (WSD[id] || []).forEach((w, i) => { P('d_obelisk', w[0], w[1] - 34, .85); LV.npcs.push({ k: 'ws', id: id + i, n: w[2], x: w[0], y: w[1] }); });
-  owNodes(id, r, nearKey, free, P);
+  owNodes(id, r, nearKey, free, P); loreSpawn(id, nearKey, free, P); birdSpawn(id, free);
   { const D = WBD[id]; if (D) { const [x, y] = D.at; P('d_bones', x - 150, y + 70, 1); P('d_bones', x + 160, y - 30, .9); P('d_brazier', x - 190, y - 110, .95); P('d_brazier', x + 190, y - 110, .95); P('a_banner', x, y - 230, 1); } }
   /* umherziehende Gruppen */
   for (const q of Z.packs) if (!nearKey(q[0], q[1], 520)) owPack(q[0], q[1], r);
   LV.total = enemies.length; for (const e of enemies) { e.hx = e.x; e.hy = e.y; }
   LV.fires = 0; LV.lit = 0; LV.mm = null; wantTheme(def.b); owTex(Z);
+  graveShow(); if (LV.pages && LV.pages.length && clsChosen && started) { const n = LORE[id].length - LV.pages.length; setTimeout(() => toast('Verlorene Seiten hier: ' + n + ' von ' + LORE[id].length + ' gefunden · sie leuchten golden', 3000, '#ffe7a8', true), 1600); }
   const p = at || Z.spawn;
   H.x = p[0]; H.y = p[1]; H.face = -Math.PI / 2; H.dead = false; H.act = null; H.leap = null; H.inv = 1; H.zone = Z.act; H.combo = 0; H.rauchCd = 0; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.pots = potCap(); H.potT = 0; H.deadT = 0;
   if (H.hp <= 0) H.hp = H.maxHp;
@@ -2942,6 +2973,9 @@ function owDraw(hw, hh) {
     if (!Z.camp) { ctx.textAlign = 'center'; ctx.font = '800 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText('Wegschrein', p.x + 1, p.y + 29); ctx.fillStyle = on ? '#9fe0ff' : '#e8c98a'; ctx.fillText('Wegschrein', p.x, p.y + 28); ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = on ? '#cfeaff' : '#c9b48a'; ctx.fillText(on ? p.n : 'nicht entzündet', p.x, p.y + 41); ctx.textAlign = 'start'; } }
   if (Z.camp) { glow(0, 20, 520, '#ff9a4c', .16); ctx.textAlign = 'center'; for (const g of LV.cg || []) glow(g[0], g[1], g[2], g[3], g[4] * (.8 + .2 * Math.sin(T * 2.2 + g[0] * .01))); for (const p of LV.npcs) { glow(p.x, p.y, 90, p.k === 'mira' ? '#5ae6ff' : '#ffd36a', .14 + .05 * Math.sin(T * 2)); const [nm, st, hi] = npcLbl(p); ctx.font = '800 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(nm, p.x + 1, p.y + 29); ctx.fillStyle = '#ffd88a'; ctx.fillText(nm, p.x, p.y + 28); ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(st, p.x + 1, p.y + 42); ctx.fillStyle = hi ? '#9fe08a' : '#e8c98a'; ctx.fillText(st, p.x, p.y + 41); } ctx.textAlign = 'start'; }
   owNodeDraw();
+  for (const p of LV.pages || []) { if (Math.abs(p.x - cam.x) > 700 || Math.abs(p.y - cam.y) > 900) continue; glow(p.x, p.y - 10, 110, '#ffe7a8', .2 + .08 * Math.sin(T * 2.6 + p.x)); if (frameDt > 0 && Math.random() < 3 * frameDt) parts.push({ x: p.x + rnd(-24, 24), y: p.y - rnd(0, 30), vx: rnd(-6, 6), vy: rnd(-40, -18), life: 1.2, max: 1.2, size: rnd(1.2, 2.2), col: '#ffe7a8', gl: 1 }); }
+  { const G = H.grave && H.grave.z === LV.owId ? H.grave : null; if (G) glow(G.x, G.y - 20, 130, '#f2c94c', .2 + .07 * Math.sin(T * 2.2)); }
+  birdDraw(false);
   ctx.restore(); ctx.lineCap = 'butt';
   /* Ausgänge: leuchtender Pfad, Dungeon-Tor mit Glut */
   for (const e of Z.exits) glow(e.x, e.y, 150, '#ffd28a', .22 + .06 * Math.sin(T * 2));
@@ -3022,6 +3056,8 @@ function owMap(m, s, ox, oy, mk) {
   const Z = LV.ow, C = LV.cave, X = x => ox + x * s, Y = y => oy + y * s;
   m.imageSmoothingEnabled = true; m.drawImage(owMask(), X(C.ox), Y(C.oy), C.nx * CG * s, C.ny * CG * s);
   for (const G of LV.packs) { const a = G.list.filter(e => !e.dead); if (!a.length) continue; m.fillStyle = '#b3261e'; m.beginPath(); m.arc(X(a[0].x), Y(a[0].y), 5 * mk, 0, TAU); m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.2; m.stroke(); }
+  for (const q of LV.pages || []) { m.fillStyle = '#fff1c4'; m.save(); m.translate(X(q.x), Y(q.y)); m.rotate(Math.PI / 4); m.fillRect(-3.4 * mk, -3.4 * mk, 6.8 * mk, 6.8 * mk); m.restore(); }
+  if (H.grave && H.grave.z === LV.owId) { m.fillStyle = '#f2c94c'; m.font = '900 ' + Math.round(11 * mk) + 'px sans-serif'; m.textAlign = 'center'; m.fillText('✝', X(H.grave.x), Y(H.grave.y) + 4 * mk); }
   for (const N of LV.nodes) if (N.left > 0) { m.fillStyle = MATS[N.m][1]; m.beginPath(); m.arc(X(N.x), Y(N.y), 3.2 * mk, 0, TAU); m.fill(); }
   for (const p of LV.npcs) { m.fillStyle = p.k === 'ws' ? (OWS.ws[p.id] ? '#6ad0ff' : '#8a7a6a') : '#ffd36a'; m.beginPath(); m.arc(X(p.x), Y(p.y), 5 * mk, 0, TAU); m.fill(); }
   for (const e of Z.exits) { const op = zoneOpen(e.to); m.fillStyle = op ? '#ffe2a0' : '#7a6e5c'; m.beginPath(); m.arc(X(e.x), Y(e.y), 7 * mk, 0, TAU); m.fill(); m.strokeStyle = '#2a1e10'; m.lineWidth = 2; m.stroke(); }
@@ -3059,6 +3095,220 @@ function matsHtml() {
     + (srcOpen ? '<div class="msrc">' + ['kraut', 'erz', 'stein', 'glut', 'leder', 'splitter'].concat(['moor', 'frost', 'ruin', 'glut'].filter(zoneOpen).map(z => 'tr_' + z)).map(msrRow).join('') + '</div>' : '');
 }
 let srcOpen = false;
+/* ---------- Die Geschichte der Asche: verlorene Seiten, lebendige Figuren, Gräber, Raben, Taten ---------- */
+const LORE = {
+  lager: [
+    { t: 'Ein Zettel am Lagerfeuer', a: 'Varn, in krakeliger Handschrift', x: 'Bestand am dritten Tag nach der Asche: zwei Fässer Wasser, ein halbes Rad Käse, ein Amboss ohne Schmiedin. Dann kam Hilde. Sie hat seitdem kein Wort über Valdrach verloren. Nur nachts höre ich sie hämmern, als wolle sie etwas zurückschmieden, das längst zerbrochen ist.' },
+    { t: 'Eine Kinderzeichnung', a: 'auf die Rückseite einer Landkarte gemalt', x: 'Ein Strichmännchen mit einem riesigen Schwert steht vor einem großen Feuer. Darunter, in schiefen Buchstaben: „Der Held kommt und macht die Glut wieder klein.“ Jemand hat ein Herz daneben gemalt, und noch jemand hat es mit Kohle nachgezogen, damit es nicht verblasst.' }
+  ],
+  ruin: [
+    { t: 'Erste Regel der Esse', a: 'aus dem Gildenbuch der Runenschmiede', x: 'Die Glut ist kein Feuer. Sie ist ein Atem unter der Stadt. Wir binden sie mit Runen, und sie schenkt uns Stahl, der niemals bricht. Doch merke dir, Lehrling: Wer die Glut besitzen will, den besitzt sie.' },
+    { t: 'Ein verkohlter Brief', a: 'nie abgeschickt', x: 'Lieber Tomek, wenn du das liest, bin ich zur Kathedrale gegangen. Die Glocken läuten ohne Hände, und der Boden ist warm wie frisches Brot. Warte am Brunnen auf mich. Ich komme zurück. Ich verspreche es.' },
+    { t: 'In eine Säule geritzt', a: 'der Schwur des Hüters', x: 'Solange ein Stein der Kathedrale steht, weiche ich nicht. Solange ein Siegel hält, schlafe ich nicht. Und wenn ich falle, dann falle ich vor der Tür und nicht dahinter.' },
+    { t: 'Die Nacht der Asche', a: 'letzte Seite der Stadtchronik von Valdrach', x: 'Am Abend des Erntefests öffnete Oberschmied Ignaros die Siegel unter dem Altar. Er sagte, er schmiede ein Herz, das niemals erkaltet. Um Mitternacht brannte der Himmel. Und das Herz schlug, aber in seiner eigenen Brust.' }
+  ],
+  moor: [
+    { t: 'Aus Morras Kräuterbuch', a: 'Randnotizen in grüner Tinte', x: 'Moorkraut gegen das Fieber. Wurzelrinde gegen die Angst. Und gegen das Sterben? Nichts. Noch nichts. Die Flüchtlinge aus Valdrach husten Asche, und die Kleinen hören nachts nicht auf zu weinen. Ich werde etwas finden.' },
+    { t: 'Tagebuch eines Flüchtlings', a: 'Einträge aus dem Morast', x: 'Die Kräuterfrau nimmt jeden auf. Sie gibt uns ihr Brot und behält unseren Husten. Jeden Tag wird sie grüner um die Augen. Sie sagt, das Moor nimmt die Krankheit, wenn man ihm etwas dafür gibt. Ich habe nicht gefragt, was.' },
+    { t: 'Morras letzter Eintrag', a: 'die Schrift zittert', x: 'Ich habe das Moor getrunken, damit es sie verschont. Es hat sein Wort gehalten. Wenn ich bald nicht mehr weiß, wer ich bin, dann sagt den Kindern, dass ich sie nicht vergessen wollte.' },
+    { t: 'Ein Fischer erzählt', a: 'aufgeschrieben von einem Wanderer', x: 'Nachts singt sie über dem Wasser. Kein böses Lied, ein Wiegenlied. Ich kenne es von meiner Mutter. Nur wer zu nah herangeht, um zuzuhören, der wacht nicht wieder auf.' }
+  ],
+  frost: [
+    { t: 'Wegstein am Pass', a: 'Inschrift der Säumer', x: 'Hier beginnt das Reich des Riesen Hjalmar. Tritt leise, sprich nicht vom Feuer, und lass ihm ein Stück Brot am Stein. Wer das tut, kommt sicher hinüber. Wer nicht, der kommt auch hinüber, aber im Frühling.' },
+    { t: 'Ein altes Säumerlied', a: 'gesungen beim Aufstieg', x: 'Der Riese schläft im blauen Eis, / er träumt vom Schnee, er träumt so leis. / Doch weckt ihn je der Feuerschein, / dann friert der ganze Pass zu Stein.' },
+    { t: 'Bericht eines Kundschafters', a: 'an den Rat von Valdrach, nie zugestellt', x: 'Seit der Nacht der Asche schmilzt der Gletscher von unten. Wasser, wo tausend Jahre lang Eis war. Der Riese ist erwacht, und er ist zornig. Er hält uns für die Brandstifter. Ich fürchte, er irrt sich nicht ganz.' },
+    { t: 'Hjalmars Gabe', a: 'in Runen auf Eis geschrieben', x: 'Unter dem Eis schlägt ein Herz aus Frost. Wer es dem Feuer entgegenhält, löscht eine Esse. Vielleicht auch mehr als eine.' }
+  ],
+  glut: [
+    { t: 'Notiz eines Gesellen', a: 'mit Ruß geschrieben', x: 'Der Meister lässt uns tiefer graben. Die Wände schwitzen Feuer. Gestern hat Bruder Aldo die Glut mit bloßer Hand berührt und gelacht. Er hat gelacht, bis er nicht mehr lachte.' },
+    { t: 'Ignaros’ Werkbuch', a: 'die Seiten sind warm', x: 'Stahl erkaltet. Liebe erkaltet. Ruhm erkaltet. Nur die Glut nicht. Ich werde ihr ein Gefäß sein, und Valdrach wird nie wieder frieren.' },
+    { t: 'In die Schlackewand gemeißelt', a: 'fünf Worte und ein Name', x: 'Hilde, verzeih mir. Ich blieb. Bertram' },
+    { t: 'Die letzte Rune', a: 'Runenweberin Edda', x: 'Eine Glut, die ein Herz hat, kann man nicht löschen. Man kann sie nur trösten. Bringt ihr Frost, Wurzel, Stein und Blut, dann wird sie schlafen.' }
+  ]
+};
+const LOREZ = ['lager', 'ruin', 'moor', 'frost', 'glut'], LORET = LOREZ.reduce((s, z) => s + LORE[z].length, 0);
+const loreHas = k => !!(H.lore || {})[k], loreN = z => LORE[z].filter((_, i) => loreHas(z + i)).length, loreAll = () => LOREZ.reduce((s, z) => s + loreN(z), 0);
+const loreSets = () => LOREZ.filter(z => loreN(z) === LORE[z].length).length;
+let loreSel = null;
+function loreSpawn(id, nearKey, free, P) {
+  LV.pages = []; const L = LORE[id], Z = OWZ[id]; if (!L) return;
+  const r = mulberry(Object.keys(OWZ).indexOf(id) * 977 + 31), pts = [];
+  for (let tries = 0; pts.length < L.length && tries < 3000; tries++) {
+    const sep = tries < 1200 ? (Z.camp ? 520 : 900) : tries < 2200 ? 420 : 200, x = (r() * 2 - 1) * Z.size * .9, y = (r() * 2 - 1) * Z.size * .9;
+    if (caveD(x, y) < (tries < 2200 ? 110 : 60) || nearKey(x, y, tries < 2200 ? 330 : 160) || !free(x, y, tries < 2200 ? 80 : 30) || pts.some(q => Math.hypot(q[0] - x, q[1] - y) < sep) || LV.nodes.some(q => Math.hypot(q.x - x, q.y - y) < 160)) continue;
+    pts.push([x, y]);
+  }
+  pts.forEach(([x, y], i) => { const k = id + i; if (loreHas(k)) return; const o = P('o_page', x, y, .52); LV.pages.push({ k, z: id, i, x, y, o }); });
+}
+function lorePick(p) {
+  H.lore = H.lore || {}; H.lore[p.k] = 1; LV.pages.splice(LV.pages.indexOf(p), 1); const j = LV.props.indexOf(p.o); if (j >= 0) LV.props.splice(j, 1);
+  burst(p.x, p.y - 16, 22, '#ffe7a8', -Math.PI / 2, 1.3, 200); sfx.page(); gainXp(Math.round(xpNeed(H.lv) * .08)); H.gold += 40 + H.lv * 6;
+  const done = loreN(p.z) === LORE[p.z].length; if (done) recalc();
+  owPanel(loreRead(p.z, p.i, true)); save();
+}
+function loreRead(z, i, fresh) {
+  const D = LORE[z][i], n = loreN(z), m = LORE[z].length, done = n === m;
+  let h = '<div class="lore"><small class="lz">' + OWZ[z].n + ' · Seite ' + (i + 1) + ' von ' + m + '</small><h2>' + D.t + '</h2><p>' + D.x + '</p><i class="la">' + D.a + '</i></div>';
+  if (fresh) h += '<div class="lfd">' + (done ? '<b>Alle Seiten aus ' + OWZ[z].n + ' gefunden!</b><small>Wissen ist Stärke: dauerhaft +3 % Schaden und +3 % Leben. Insgesamt jetzt +' + loreSets() * 3 + ' %.</small>' : '<b>Verlorene Seite ' + n + ' von ' + m + ' in diesem Gebiet</b><small>Findest du alle, wirst du dauerhaft stärker. Gelesene Seiten stehen im Sammelbuch.</small>') + '</div>';
+  return h + '<button class="btn" data-a="zu" type="button" style="flex:none;width:100%">' + (fresh ? 'Einstecken' : 'Schließen') + '</button>';
+}
+function loreBook() {
+  let h = '<span class="lbl">Chronik der Asche · ' + loreAll() + ' von ' + LORET + ' Seiten' + (loreSets() ? ' · +' + loreSets() * 3 + ' % Schaden und Leben' : '') + '</span><div class="lbk">';
+  for (const z of LOREZ) {
+    const n = loreN(z), m = LORE[z].length; h += '<div class="lbz' + (n === m ? ' full' : '') + '"><b>' + OWZ[z].n + ' <em>' + n + '/' + m + (n === m ? ' ✓' : '') + '</em></b>';
+    LORE[z].forEach((D, i) => { const k = z + i, own = loreHas(k); h += own ? '<button type="button" class="lpg' + (loreSel === k ? ' on' : '') + '" data-a="lore" data-k="' + k + '">' + D.t + '</button>' + (loreSel === k ? '<div class="lore sm"><p>' + D.x + '</p><i class="la">' + D.a + '</i></div>' : '') : '<span class="lpg off">' + (zoneOpen(z) ? 'Noch nicht gefunden' : 'Gebiet noch verschlossen') + '</span>'; });
+    h += '</div>';
+  }
+  return h + '</div>';
+}
+/* Figuren erinnern sich: was sie sagen, hängt davon ab, was du getan und gefunden hast */
+const tod = () => { const h = new Date().getHours(); return h < 5 ? 'nacht' : h < 11 ? 'morgen' : h < 17 ? 'tag' : h < 22 ? 'abend' : 'nacht'; };
+const stv = k => ((H.st || {})[k] || 0), wbz = z => !!((H.st || {}).wbz || {})[z];
+const NPCL = {
+  schmied: [
+    { id: 'bertram', c: () => loreHas('glut2'), t: 'Bertram. So hieß mein Vater. Alle sagten, er sei in jener Nacht davongelaufen. Er ist geblieben. Danke, dass du mir das gebracht hast.' },
+    { id: 'ignaros', c: () => wbz('glut'), t: 'Ignaros ist gefallen? Der Mann, der uns allen das Schmieden beigebracht hat … Die Esse brennt heute ruhiger. Ich spüre es in den Händen.' },
+    { id: 'camp4', c: () => campL() >= 4, t: 'Eine Festung. Aus einem Feuer im Wind. Mein Vater hätte gelacht und dann geweint, in der Reihenfolge.' },
+    { id: 'wb', c: () => stv('wb') >= 1, t: 'Du hast eine der großen Bestien gefällt. Bring mir ihre Trophäen, und ich schmiede dir etwas, das man in hundert Jahren noch besingt.' },
+    { id: 'ms', c: () => Object.keys(MSD).some(msOwned), t: 'Trägst du mein Stück gut? Wenn es knackt, bring es zurück. Nicht wegwerfen. Niemals wegwerfen.' },
+    { id: 'dth', c: () => stv('dth') >= 5, t: 'Du fällst oft. Das heißt, du kämpfst oft. Das mag ich. Aber pass besser auf dich auf, ich habe keine Lust, noch jemanden zu begraben.' },
+    { id: 'hilde_r', c: () => loreHas('ruin0'), t: '„Wer die Glut besitzen will, den besitzt sie.“ Das hat mein Vater jeden Morgen gesagt, bevor er den Hammer nahm. Woher kennst du den Satz?' },
+    { c: () => tod() === 'morgen', t: 'Früh auf den Beinen? Gut. Die Esse ist schon warm. Bring mir Erz, Leder und Splitter.' },
+    { c: () => tod() === 'nacht', t: 'Kannst du auch nicht schlafen? Ich auch nicht. Komm, wir arbeiten. Das hilft.' },
+    { c: () => true, t: 'Bring mir Erz, Leder und Splitter. Gute Arbeit braucht ihre Zeit.' }
+  ],
+  haendler: [
+    { id: 'morra', c: () => loreHas('moor2'), t: 'Morra … die Kräuterfrau. Sie hat mich gesundgepflegt, als ich mit Aschehusten aus Valdrach kam. Ich habe ihr nie gedankt. Jetzt singt sie im Moor, und ich traue mich nicht hin.' },
+    { id: 'zettel', c: () => loreHas('lager0'), t: 'Mein Zettel! Den hatte ich verloren. Vergiss den Käse, der ist längst gegessen. Und erzähl Hilde nichts von dem Hämmern, ja?' },
+    { id: 'morrawb', c: () => wbz('moor'), t: 'Du hast Morra erlöst? Gut. Ich meine … gut. Ich stelle heute Abend eine Kerze für sie ins Fenster. Ich habe zwar kein Fenster, aber du weißt, was ich meine.' },
+    { id: 'bm', c: () => stv('bm') >= 1, t: 'Du hast die Prozession zerschlagen? Dann schlafe ich heute mal mit beiden Augen zu. Na ja, mit einem.' },
+    { id: 'reich', c: () => H.gold > 50000, t: 'Bei so viel Gold sollte ich meine Preise überdenken. Nach oben, natürlich. Kleiner Scherz. Großer Scherz. Kauf was.' },
+    { c: () => tod() === 'morgen', t: 'Guten Morgen! Frische Ware, frisch gefunden. Elixiere aus dem Moor, Ware aus dem Süden.' },
+    { c: () => tod() === 'abend', t: 'Feierabend gibt es bei mir nicht. Elixiere aus dem Moor, Ware aus dem Süden. Was darf es sein?' },
+    { c: () => true, t: 'Elixiere aus dem Moor, Ware aus dem Süden. Was darf es sein?' }
+  ],
+  mira: [
+    { id: 'edda', c: () => loreHas('glut3'), t: 'Edda. Meine Großmutter. „Trösten, nicht löschen.“ Sie wusste es die ganze Zeit. Frost, Wurzel, Stein und Blut … das sind die Trophäen der Bestien. Du trägst sie längst bei dir.' },
+    { id: 'alle', c: () => loreAll() >= LORET, t: 'Du hast die ganze Geschichte gelesen. Jetzt bist du ein Teil davon. Hörst du? Die Runen nennen deinen Namen.' },
+    { id: 'rw4', c: () => Object.keys(H.rwSeen || {}).length >= 4, t: 'Vier Runenwörter schon … Du sprichst die alte Sprache besser als ich in deinem Alter. Und ich war ein Wunderkind. Sagt meine Großmutter.' },
+    { id: 'nm3', c: () => nmMax() >= 3, t: 'Deine Albträume werden zu meinen. Letzte Nacht träumte ich von einem Tor, das atmet. Es atmete im Takt deiner Schritte.' },
+    { c: () => tod() === 'nacht', t: 'Nachts flüstern die Runen lauter. Bleib ein wenig. Jede Rune braucht ein Opfer, und Schlaf ist auch eines.' },
+    { c: () => true, t: 'Jede Rune braucht ein Opfer. Bring mir die Trophäen der großen Bestien, und dein Meisterstück wird singen.' }
+  ]
+};
+function npcLine(k) {
+  const L = (NPCL[k] || []).filter(l => l.c()); H.heard = H.heard || {};
+  const l = L.find(l => l.id && !H.heard[k + l.id]) || L.find(l => !l.id) || L[0]; if (!l) return '';
+  if (l.id) H.heard[k + l.id] = 1; return '„' + l.t + '“';
+}
+/* kurze Zurufe im Lager, wenn du vorbeikommst */
+const NPCB = {
+  schmied: () => H.hp < H.maxHp * .4 ? ['Du blutest ja! Setz dich ans Feuer.'] : Date.now() - stv('ldth') < 300000 ? ['Hab gehört, du lagst im Dreck. Aufstehen, Staub abklopfen, weiter.'] : [tod() === 'morgen' ? 'Früh dran! Die Esse ist schon warm.' : tod() === 'abend' ? 'Abends glüht das Metall am schönsten.' : tod() === 'nacht' ? 'Auch wach? Komm, wir arbeiten.' : 'Zeig mal deine Klinge … hm. Die hält noch.', 'Hammer hoch, Hammer runter. Seit drei Wintern.', 'Erz, Leder, Splitter. Du weißt Bescheid.'],
+  haendler: () => H.gold > 20000 ? ['So viel Gold! Ich bin ganz in der Nähe, zufällig.', 'Klimpert da was? Ich höre Gold auf zehn Schritt.'] : [tod() === 'morgen' ? 'Morgen! Frische Ware, frisch gefunden.' : tod() === 'nacht' ? 'Psst. Nachts sind die Preise am besten. Für mich.' : 'Elixiere! Ware aus dem Süden!', 'Wer handelt, lebt länger. Sagte mein Vater. Er wurde neunzig.', 'Hast du was Glänzendes für mich?'],
+  mira: () => [tod() === 'nacht' ? 'Die Runen flüstern heute lauter …' : 'Die Runen summen. Hörst du das nicht?', 'Ich habe von dir geträumt. Du standest im Feuer und hast nicht gebrannt.', 'Zwei Runen, ein Wort. Die Reihenfolge ist alles.']
+};
+function barkTick() {
+  if (!LV.ow || !LV.ow.camp || H.dead) return;
+  for (const p of LV.npcs) { if (!NPCB[p.k]) continue; const d = Math.hypot(H.x - p.x, H.y - p.y);
+    if (d < 300 && d > 110 && T > (p.sayCd || 0) && T > (barkTick.q || 0)) { barkTick.q = T + 7; const L = NPCB[p.k](); p.say = { t: L[(Math.random() * L.length) | 0], u: T + 4.2 }; p.sayCd = T + 22 + Math.random() * 14; } }
+}
+function bubble(x, y, t, lo, hi) {
+  ctx.save(); if (KYc !== 1) { ctx.translate(x, y); ctx.scale(1, 1 / KYc); ctx.translate(-x, -y); }
+  ctx.font = '700 13px ' + FONT; const words = t.split(' '), lines = []; let cur = '';
+  for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (ctx.measureText(tt).width > 190 && cur) { lines.push(cur); cur = w; } else cur = tt; } lines.push(cur);
+  const wd = Math.max(...lines.map(l => ctx.measureText(l).width)) + 22, ht = lines.length * 17 + 14, by = y - ht - 12; let bx = x - wd / 2; if (lo != null) bx = Math.max(lo, Math.min(hi - wd, bx)); const tx = bx + wd / 2;
+  ctx.fillStyle = 'rgba(24,18,12,.9)'; ctx.strokeStyle = 'rgba(255,216,138,.55)'; ctx.lineWidth = 1.5; const q = 10; ctx.beginPath(); ctx.moveTo(bx + q, by); ctx.arcTo(bx + wd, by, bx + wd, by + ht, q); const px = Math.max(bx + 16, Math.min(bx + wd - 16, x)); ctx.arcTo(bx + wd, by + ht, px + 7, by + ht, q); ctx.lineTo(px + 7, by + ht); ctx.lineTo(px, by + ht + 9); ctx.lineTo(px - 7, by + ht); ctx.arcTo(bx, by + ht, bx, by, q); ctx.arcTo(bx, by, bx + wd, by, q); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f6e6c4'; ctx.textAlign = 'center'; lines.forEach((l, i) => ctx.fillText(l, tx, by + 20 + i * 17)); ctx.restore();
+}
+/* Grab: wer fällt, lässt sein verlorenes Gold dort liegen und kann es sich zurückholen */
+function graveMake(x, y, g) {
+  if (LV.ow) { if (H.grave && H.grave.g > 0) toast('Dein altes Grab ist zerfallen. Das Gold darin ist verloren.', 3200, '#c9b48a', true); H.grave = { z: LV.owId, x, y, g }; }
+  else LV.grave = { x, y, g };
+  graveShow();
+}
+function graveShow() {
+  const G = LV.ow ? (H.grave && H.grave.z === LV.owId ? H.grave : null) : LV.grave; if (!G) return;
+  if (!LV.props.some(o => o.grave)) LV.props.push({ n: 'h_grave1', x: G.x, y: G.y, k: 1.35, grave: 1 });
+}
+function graveTick() {
+  const G = LV.ow ? (H.grave && H.grave.z === LV.owId ? H.grave : null) : LV.grave; if (!G || H.dead || Math.hypot(H.x - G.x, H.y - G.y) > 80) return;
+  H.gold += G.g; toast('<i class="gem"></i><span class="tn">Du birgst ' + G.g + ' Gold von deinem Grab<small>Nichts geht verloren, wenn man zurückkommt.</small></span>', 3600, '#f2c94c'); sfx.coin(); burst(G.x, G.y - 20, 24, '#f2c94c', -Math.PI / 2, 1.3, 220);
+  const j = LV.props.findIndex(o => o.grave); if (j >= 0) LV.props.splice(j, 1); if (LV.ow) H.grave = null; else LV.grave = null; hudDirty = true; save();
+}
+/* Raben: sitzen herum, picken, fliegen krächzend auf, wenn du kommst */
+function birdSpawn(id, free) {
+  LV.birds = []; const n = { ruin: 9, moor: 8, frost: 6, lager: 4 }[id] || 0, Z = OWZ[id];
+  for (let i = 0, t = 0; i < n && t < 400; t++) { const x = (Math.random() * 2 - 1) * Z.size, y = (Math.random() * 2 - 1) * Z.size; if (caveD(x, y) < 60 || !free(x, y, 30) || Math.hypot(x - H.x, y - H.y) < 500) continue; const fl = 1 + (Math.random() * 3 | 0); for (let j = 0; j < fl && i < n; j++, i++) LV.birds.push({ x: x + rnd(-40, 40), y: y + rnd(-26, 26), z: 0, vx: 0, vy: 0, vz: 0, st: 'sit', t: rnd(0, 3), f: Math.random() < .5 ? 1 : -1, ph: rnd(0, 6) }); }
+}
+function birdTick(dt) {
+  if (!LV.birds) return; const Z = LV.ow; let caw = false;
+  for (const b of LV.birds) {
+    if (b.st === 'sit') { b.t -= dt; if (b.t <= 0) { b.t = rnd(1.2, 3.5); b.peck = .35; if (Math.random() < .35) b.f = -b.f; } b.peck = Math.max(0, (b.peck || 0) - dt);
+      const near = Math.hypot(H.x - b.x, H.y - b.y) < 190 || enemies.some(e => !e.dead && e.aggro && Math.hypot(e.x - b.x, e.y - b.y) < 260);
+      if (near) { const a = Math.atan2(b.y - H.y, b.x - H.x) + rnd(-.6, .6), s = rnd(240, 330); b.st = 'fly'; b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s * .7; b.vz = rnd(90, 140); b.f = b.vx < 0 ? -1 : 1; b.t = 4.5; caw = true; } }
+    else { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vz = Math.max(20, b.vz - 40 * dt);
+      if (b.t <= 0) { for (let k = 0; k < 30; k++) { const x = (Math.random() * 2 - 1) * Z.size, y = (Math.random() * 2 - 1) * Z.size; if (caveD(x, y) > 60 && Math.hypot(x - H.x, y - H.y) > 900) { b.x = x; b.y = y; break; } } b.z = 0; b.st = 'sit'; b.t = rnd(1, 3); } }
+  }
+  if (caw && T > (LV.cawT || 0)) { LV.cawT = T + 2.5; sfx.caw(); }
+}
+function birdDraw(air) {
+  if (!LV.birds) return;
+  for (const b of LV.birds) {
+    if ((b.st === 'fly') !== air || Math.abs(b.x - cam.x) > 700 || Math.abs(b.y - cam.y) > 1000) continue;
+    const y = b.y - b.z, s = 1.7; ctx.save(); ctx.translate(b.x, y); ctx.scale(b.f * s, s);
+    if (!air) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 3, 11, 3.5, 0, 0, TAU); ctx.fill(); }
+    else { ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(0, b.z * .9, 10, 3, 0, 0, TAU); ctx.fill(); }
+    const pk = b.peck > 0 ? Math.sin((.35 - b.peck) / .35 * Math.PI) : 0;
+    ctx.fillStyle = '#16131a'; ctx.beginPath(); ctx.ellipse(0, -7, 10, 6, -.15, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(-17, -4); ctx.lineTo(-15, -9); ctx.closePath(); ctx.fill();
+    const hx = 9, hy = -11 + pk * 7; ctx.beginPath(); ctx.arc(hx, hy, 4.6, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#3a3440'; ctx.beginPath(); ctx.moveTo(hx + 3, hy - 1); ctx.lineTo(hx + 10, hy + 1.5); ctx.lineTo(hx + 3, hy + 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#d8c070'; ctx.beginPath(); ctx.arc(hx + 1.5, hy - 1.3, 1, 0, TAU); ctx.fill();
+    if (air) { const w = Math.sin(T * 18 + b.ph); ctx.fillStyle = '#211c26'; ctx.beginPath(); ctx.moveTo(-3, -9); ctx.quadraticCurveTo(-2, -9 - 16 * w, 6, -12 - 18 * w); ctx.lineTo(4, -8); ctx.closePath(); ctx.fill(); }
+    else { ctx.fillStyle = '#231e28'; ctx.beginPath(); ctx.ellipse(-1, -7, 7, 3.6, -.2, 0, TAU); ctx.fill(); ctx.strokeStyle = '#2a2420'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-1, -2); ctx.lineTo(-2, 3); ctx.moveTo(3, -2); ctx.lineTo(3, 3); ctx.stroke(); }
+    ctx.restore();
+  }
+}
+/* Deine Geschichte: Taten zählen, Titel verdienen */
+const TITLES = [
+  { k: 'aschel', n: 'Aschenläufer', d: 'Der erste Schritt aus dem Lager', c: () => true },
+  { k: 'k100', n: 'Klingenwetzer', d: '100 Gegner besiegt', c: () => H.kills >= 100 },
+  { k: 'k1000', n: 'Schrecken der Asche', d: '1000 Gegner besiegt', c: () => H.kills >= 1000 },
+  { k: 'k5000', n: 'Der Unaufhaltsame', d: '5000 Gegner besiegt', c: () => H.kills >= 5000 },
+  { k: 'el50', n: 'Elitenjäger', d: '50 Elitegegner besiegt', c: () => stv('el') >= 50 },
+  { k: 'wb_ruin', n: 'Siegelbrecher', d: 'Den Gefallenen Hüter besiegt', c: () => wbz('ruin') },
+  { k: 'wb_moor', n: 'Morras Erlöser', d: 'Morra, die Sumpfhexe besiegt', c: () => wbz('moor') },
+  { k: 'wb_frost', n: 'Riesentöter', d: 'Hjalmar den Frostriesen besiegt', c: () => wbz('frost') },
+  { k: 'wb_glut', n: 'Herzlöscher', d: 'Ignaros, den Schlackenherz besiegt', c: () => wbz('glut') },
+  { k: 'bm', n: 'Mondwächter', d: 'Die Blutmond-Prozession zerschlagen', c: () => stv('bm') >= 1 },
+  { k: 'lore', n: 'Chronist von Valdrach', d: 'Alle verlorenen Seiten gefunden', c: () => loreAll() >= LORET },
+  { k: 'camp', n: 'Herz des Lagers', d: 'Das Aschenlager voll ausgebaut', c: () => campL() >= 4 },
+  { k: 'nm5', n: 'Albtraumwandler', d: 'Albtraum V gemeistert', c: () => nmMax() >= 5 },
+  { k: 'dth10', n: 'Der Unbeugsame', d: '10 Mal gefallen und wieder aufgestanden', c: () => stv('dth') >= 10 },
+  { k: 'wander', n: 'Weitgereist', d: '10 Kilometer zu Fuß', c: () => stv('m') >= 10000 }
+];
+function titleCheck() {
+  if (!clsChosen || !started) return; H.titles = H.titles || {};
+  for (const T0 of TITLES) if (!H.titles[T0.k] && T0.c()) { H.titles[T0.k] = 1; if (T0.k !== 'aschel') { toast('<i class="gem"></i><span class="tn">Neuer Titel: ' + T0.n + '<small>' + T0.d + ' · wählbar im Menü unter „Held“</small></span>', 4600, '#ffcf6a'); sfx.runeup && sfx.runeup(); } }
+}
+const heroTitle = () => { const T0 = TITLES.find(q => q.k === H.title); return T0 && (H.titles || {})[T0.k] ? T0.n : ''; };
+const hms = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? h + ' h ' + m + ' min' : m + ' min'; };
+function taleHtml() {
+  const S0 = H.st || {}, own = TITLES.filter(q => (H.titles || {})[q.k]);
+  let h = '<span class="lbl">Deine Geschichte</span><div class="tgrid">' + [
+    ['Gegner besiegt', H.kills], ['Elitegegner', stv('el')], ['Weltbosse', stv('wb')], ['Dungeons geschafft', stv('dng')], ['Seiten gefunden', loreAll() + ' / ' + LORET], ['Gefallen', stv('dth')], ['Zu Fuß', (stv('m') / 1000).toFixed(1).replace('.', ',') + ' km'], ['Spielzeit', hms(stv('t'))]
+  ].map(([a, b]) => '<div><b>' + b + '</b><small>' + a + '</small></div>').join('') + '</div>';
+  h += '<span class="lbl">Titel · ' + own.length + ' von ' + TITLES.length + ' · antippen zum Tragen</span><div class="ttl">';
+  for (const T0 of TITLES) { const on = (H.titles || {})[T0.k]; h += '<button type="button" class="tt' + (on ? '' : ' off') + (H.title === T0.k ? ' sel' : '') + '" data-a="title" data-k="' + T0.k + '"' + (on ? '' : ' disabled') + '><b>' + (on ? T0.n : '???') + '</b><small>' + T0.d + '</small></button>'; }
+  return h + '</div>';
+}
+function taleTick(dt) {
+  H.st = H.st || {}; if (!paused) H.st.t = (H.st.t || 0) + dt;
+  if (LV.ow) { const dm = Math.hypot(H.x - (LV.sx ?? H.x), H.y - (LV.sy ?? H.y)); if (dm < 80) H.st.m = (H.st.m || 0) + dm / 48; LV.sx = H.x; LV.sy = H.y;
+    for (const p of LV.pages || []) if (!H.dead && Math.hypot(H.x - p.x, H.y - p.y) < 85) { lorePick(p); break; }
+    birdTick(dt); barkTick(); }
+  graveTick();
+}
 /* Fundorte: woher jeder Rohstoff kommt (für Tasche, Hilde, Varn, Mira und Lagertafel) */
 const ZIN = { moor: 'im Grauen Morast', frost: 'im Frostpass', ruin: 'in den Ruinen von Valdrach', glut: 'im Glutschlund', lager: 'im Aschenlager' };
 function matSrc(k) {
@@ -3138,7 +3388,7 @@ function npcHtml(k) {
   if (k === 'tafel') return campHtml(); if (k === 'mira') return miraHtml();
   const q = (H.cq || {})[k], now = Date.now(); let h = '<h1>' + NPCN[k] + '</h1>';
   const aqh = aqHtml();
-  h += k === 'schmied' ? '<p>„Bring mir Erz, Leder und Splitter. Gute Arbeit braucht ihre Zeit.“</p>' : '<p>„Elixiere aus dem Moor, Ware aus dem Süden. Was darf es sein?“</p>';
+  h += '<p class="npq">' + npcLine(k) + '</p>';
   h += '<div class="owl">' + (k === 'schmied' ? msVHtml(k) : '') + msHtml(k) + aqh + '<span class="lbl">' + (k === 'schmied' ? 'Schmiede' : 'Elixiere') + '</span>';
   if (q) {
     const c = jobC(k, q), left = (q.end - now) / 1000, fin = left <= 0, pr = clamp(1 - left / q.dur, 0, 1);
@@ -3177,6 +3427,7 @@ function npcAct(a, b) {
   if (a === 'rnup') { const r = b.dataset.r, t = rnT(r), cs = 8 * t; if (!RN[rnK(r)] || t >= 3 || (H.runes[r] || 0) < 3 || (H.mats.splitter || 0) < cs) return; H.runes[r] -= 3; H.mats.splitter -= cs; const nr = rnK(r) + (t + 1); H.runes[nr] = (H.runes[nr] || 0) + 1; sfx.runeup(); toast('Verschmolzen: <b>' + rnName(nr) + '</b> · ' + rnTxt(nr), 2600, RN[rnK(r)].c, true); }
   if (a === 'cup') { campUp(); return; }
   if (a === 'ttab') tafT = b.dataset.k;
+  if (a === 'lore') loreSel = loreSel === b.dataset.k ? null : b.dataset.k;
   if (a === 'msv') msVer(b.dataset.k);
   if (a === 'trx') { const f = b.dataset.f, t = b.dataset.t; if (!MATS[f] || !MATS[t] || ((H.mats || {})[f] || 0) < 2) return; H.mats[f] -= 2; addMat(t, 1, true); sfx.coin(); toast('Getauscht: 2 ' + MATS[f][0] + ' gegen 1 ' + MATS[t][0], 2000, MATS[t][1], true); }
   if (a === 'buy') { const it = H.shop.items[+b.dataset.i], pr = it && sellValue(it) * 5; if (!it || H.gold < pr) return; H.gold -= pr; H.bag.push(it); H.shop.items[+b.dataset.i] = null; sfx.coin(); toast('Gekauft: <b>' + it.name + '</b>', 2200, rcol(it)); }
@@ -3185,7 +3436,7 @@ function npcAct(a, b) {
 }
 /* läuft jede Sekunde: fertige Arbeiten melden, offene Tafel auffrischen */
 setInterval(() => {
-  chrTick();
+  chrTick(); titleCheck();
   if (!H.cq) return; const now = Date.now();
   for (const k in H.cq) { const q = H.cq[k]; if (q && !q.told && q.end <= now) { q.told = true; if (started) toast(NPCN[k] + ' ist fertig: ' + jobC(k, q).n + '. Abholen im Aschenlager.', 3400, '#f2c94c', true); } }
   if (owNpcK && !$('owp').hidden && H.cq[owNpcK]) { const sc = $('owpin').querySelector('.owl'), y = sc ? sc.scrollTop : 0; $('owpin').innerHTML = npcHtml(owNpcK); const s2 = $('owpin').querySelector('.owl'); if (s2) s2.scrollTop = y; }
@@ -3215,7 +3466,7 @@ function owEvent(dt) {
     E.on = false; OWS.bmNext = Date.now() + 600000; const L = E.lead || E.list[0], x = L.x, y = L.y;
     for (let i = 0; i < 2; i++) dropItem(x + rnd(-30, 30), y + rnd(-20, 20), makeItem(ELV + 2, 3, 0, undefined, Math.random() < .3 ? 4 : 3));
     for (let i = 0; i < 8; i++) dropGold(x + rnd(-50, 50), y + rnd(-40, 40), Math.round(10 + ELV * 3));
-    addMat('splitter', 8 + ((Math.random() * 6) | 0)); addMat('stein', 3); qEv('bm', 1);
+    addMat('splitter', 8 + ((Math.random() * 6) | 0)); addMat('stein', 3); qEv('bm', 1); (H.st = H.st || {}).bm = (H.st.bm || 0) + 1;
     banner('Prozession zerschlagen', 'Der Blutmond verblasst'); ring(x, y, '#ff5a5a', 300, .9); hudDirty = true; save(); return;
   }
   if (E.t <= 0) {
@@ -3277,7 +3528,7 @@ function owWB(dt) {
   }
 }
 function wbWin(b, D) {
-  OWS.wb[LV.owId] = Date.now() + 720000;
+  OWS.wb[LV.owId] = Date.now() + 720000; (H.st = H.st || {}).wb = (H.st.wb || 0) + 1; H.st.wbz = H.st.wbz || {}; H.st.wbz[LV.owId] = 1;
   dropItem(b.x, b.y, makeItem(b.lv + 2, 4, 0, undefined, Math.random() < .25 ? 5 : 4));
   addMat('splitter', 10 + ((Math.random() * 6) | 0)); const nd = OWND[LV.owId]; if (nd) addMat(nd.m, 4 + ((Math.random() * 3) | 0)); addMat('glut', 1 + (Math.random() < .5 ? 1 : 0));
   { const tk = 'tr_' + LV.owId; if (MATS[tk]) { const n = Math.random() < .25 ? 2 : 1; addMat(tk, n, true); toast('<i class="gem"></i><span class="tn">+' + n + ' ' + MATS[tk][0] + '<small>Trophäe für Meisterstücke bei Hilde und Varn im Aschenlager</small></span>', 4600, MATS[tk][1]); } }
@@ -3410,6 +3661,7 @@ function sbHtml() {
   const stars = k => { const it = [...H.bag, ...SLOTS.map(q => H.eq[q])].find(i => i && i.ms === k); return it ? it.msl || 0 : -1; }, own = mine.filter(k => stars(k) >= 0).length;
   let h = '<div class="sbh"><img alt="" src="' + ver('assets/ms_buch.webp') + '"><div><b>Sammelbuch</b><small>' + own + ' von ' + mine.length + ' Meisterstücken für ' + CLS[H.cls].n + '. Trägst du mehrere zugleich, wirkt der Bund.</small></div></div>';
   for (const k of mine) { const D = MSD[k], st = stars(k); h += '<div class="sbc' + (st >= 0 ? ' own' : '') + '" style="--mc:' + D.c + '"><img alt="" src="' + ver('assets/ms_' + k + '.webp') + '"><div><b>' + D.n + '</b><small>' + SLOTN[D.slot] + ' · ' + (st >= 0 ? (st ? '★'.repeat(st) : 'besessen') : D.at === 'schmied' ? 'schmiedet Hilde' : 'verkauft Varn') + '</small><p>' + D.d(Math.max(0, st)) + '</p></div></div>'; }
+  h += loreBook();
   h += '<span class="lbl">Bund der Meisterstücke · ' + n + ' angelegt</span><div class="sbb">' + MSB.map(([c, t]) => '<div class="' + (n >= c ? 'on' : '') + '"><b>' + c + '</b><span>' + t + '</span></div>').join('') + '</div>';
   return h;
 }
@@ -3583,7 +3835,7 @@ function runeHtml() {
   return h;
 }
 function miraHtml() {
-  let h = '<h1>Runenweberin Mira</h1><p>„Jede Rune braucht ein Opfer. Bring mir die Trophäen der großen Bestien, und dein Meisterstück wird singen.“</p><div class="owl">' + runeHtml() + msVHtml('mira');
+  let h = '<h1>Runenweberin Mira</h1><p class="npq">' + npcLine('mira') + '</p><div class="owl">' + runeHtml() + msVHtml('mira');
   h += '<span class="lbl">Trophäen tauschen · 2 gegen 1</span><div class="mats trx">';
   const T3 = ['tr_moor', 'tr_frost', 'tr_ruin'].concat(zoneOpen('glut') || ((H.mats || {}).tr_glut || 0) ? ['tr_glut'] : []);
   for (const f of T3) for (const t of T3) if (f !== t) h += '<button class="mat mb" type="button" data-a="trx" data-f="' + f + '" data-t="' + t + '" style="--mc:' + MATS[t][1] + '"' + (((H.mats || {})[f] || 0) >= 2 ? '' : ' disabled') + '>' + matI(f) + '2 → ' + matI(t) + '1 ' + MATS[t][0] + '</button>';
@@ -3707,7 +3959,7 @@ function descend() {
   after(1.1, () => enterLevel(i, fl, keep));
 }
 function finishLevel() {
-  qEv('dng', 1);
+  qEv('dng', 1); (H.st = H.st || {}).dng = (H.st.dng || 0) + 1;
   const def = LV.def, e = LV.leader, t = Math.max(1, Math.round(LV.t)); LV.gold = Math.round((40 + ELV * 25) * (1 + .5 * NMR)); H.gold += LV.gold; gainXp(Math.round(xpNeed(H.lv) * .15 / XPM));
   for (let k = 0; k < 8; k++) dropGold(e.x, e.y, Math.round(3 + ELV * 2));
   if (LV.first) dropItem(e.x, e.y, makeItem(ELV + 2, Math.min(3, 2 + (LV.i >> 2)), .3));
@@ -3999,7 +4251,7 @@ const AS = 'assets/';
 const SPR = {}, GND = [];
 let SC = 48 / window.LAY.ppm;   // 48 Welt-Einheiten pro Meter, Sprites haben 80 Pixel pro Meter
 const PDEF = {
-  /* Oberwelt */ o_herb: { w: 92, py: .92, solid: 14, sh: 40, light: 1, lc: '#9fff7a', ly: 40, lr: 90, la: .35 }, o_ore: { w: 130, py: .86, solid: 44, sh: 60 }, o_ember: { w: 120, py: .86, solid: 40, sh: 56, light: 1, lc: '#ff6a2c', ly: 30, lr: 120, la: .5 }, o_forge: { w: 150, py: .9, solid: 46, sh: 70, light: 1, lc: '#ff8a3c', ly: 70, lr: 150, la: .55 }, o_cart: { w: 175, py: .86, solid: 56, sh: 80 }, o_sign: { w: 80, py: .96, solid: 10, tall: 1, sh: 30 }, p_smith: { w: 58, py: .97, solid: 16, sh: 26 }, p_trader: { w: 74, py: .97, solid: 16, sh: 30 }, p_mira: { w: 56, py: .97, solid: 16, sh: 28 },
+  /* Oberwelt */ o_page: { w: 92, py: .7, sh: 30, light: 1, lc: '#ffe2a0', ly: 20, lr: 90, la: .45 }, o_herb: { w: 92, py: .92, solid: 14, sh: 40, light: 1, lc: '#9fff7a', ly: 40, lr: 90, la: .35 }, o_ore: { w: 130, py: .86, solid: 44, sh: 60 }, o_ember: { w: 120, py: .86, solid: 40, sh: 56, light: 1, lc: '#ff6a2c', ly: 30, lr: 120, la: .5 }, o_forge: { w: 150, py: .9, solid: 46, sh: 70, light: 1, lc: '#ff8a3c', ly: 70, lr: 150, la: .55 }, o_cart: { w: 175, py: .86, solid: 56, sh: 80 }, o_sign: { w: 80, py: .96, solid: 10, tall: 1, sh: 30 }, p_smith: { w: 58, py: .97, solid: 16, sh: 26 }, p_trader: { w: 74, py: .97, solid: 16, sh: 30 }, p_mira: { w: 56, py: .97, solid: 16, sh: 28 },
   /* Welten-Bausatz */ k_pillar: { w: 71, py: 0.85, solid: 29, tall: 1, sh: 36 }, k_pew: { w: 109, py: 0.81, posts: [[-42, 0, 12], [-21, 0, 12], [0, 0, 12], [21, 0, 12], [42, 0, 12]], sh: 54 }, k_pew2: { w: 117, py: 0.39, solid: 32, sh: 58 }, k_altar: { w: 145, py: 0.71, posts: [[-36, 0, 36], [36, 0, 36]], sh: 72, light: 1, lc: '#ffb35c', lr: 140, la: 0.55, ly: 64 }, k_statue: { w: 98, py: 0.77, solid: 41, tall: 1, sh: 49 }, k_candles: { w: 61, py: 0.78, solid: 20, sh: 30, light: 1, lc: '#ffb35c', lr: 120, la: 0.55, ly: 66 }, k_shelf: { w: 65, py: 0.87, posts: [[-18, 0, 14], [0, 0, 14], [18, 0, 14]], tall: 1, sh: 32 }, k_rubble: { w: 73, py: 0.52, solid: 31, sh: 36 }, k_rune: { w: 188, flat: 1, light: 1, lc: '#ff3a2a', lr: 90, la: 0.45, ly: 0 }, g_pillar: { w: 68, py: 0.85, solid: 30, tall: 1, sh: 34 }, g_sarc: { w: 121, py: 0.71, posts: [[-31, 0, 29], [0, 0, 29], [31, 0, 29]], sh: 60 }, g_sarc_open: { w: 152, py: 0.48, posts: [[-37, 0, 39], [37, 0, 39]], sh: 76, light: 1, lc: '#5cff7a', lr: 105, la: 0.5, ly: 76 }, g_roots: { w: 106, py: 0.68, solid: 42, sh: 53 }, g_barrel: { w: 79, py: 0.6, solid: 35, sh: 40 }, g_cage: { w: 70, py: 0.89, solid: 10, tall: 1, sh: 35, light: 1, lc: '#6fff8a', lr: 125, la: 0.5, ly: 79 }, g_rubble: { w: 75, py: 0.5, solid: 32, sh: 38 }, g_puddle: { w: 82, flat: 1 }, g_puddle2: { w: 57, flat: 1 }, h_tree1: { w: 120, py: 0.88, solid: 16, tall: 1, sh: 60 }, h_tree2: { w: 116, py: 0.9, solid: 14, tall: 1, sh: 58 }, h_tree3: { w: 187, py: 0.86, solid: 18, tall: 1, sh: 94 }, h_grave1: { w: 49, py: 0.36, solid: 20, sh: 24 }, h_grave2: { w: 51, py: 0.41, solid: 21, tall: 1, sh: 26 }, h_grave3: { w: 81, py: 0.25, solid: 34, sh: 40 }, h_lantern: { w: 33, py: 0.96, solid: 8, tall: 1, sh: 16, light: 1, lc: '#ffbe6a', lr: 140, la: 0.6, ly: 79 }, h_stump: { w: 88, py: 0.5, solid: 43, sh: 44 }, h_angel: { w: 90, py: 0.78, solid: 48, tall: 1, sh: 45 }, h_coffin: { w: 101, py: 0.7, posts: [[-30, 0, 20], [0, 0, 20], [30, 0, 20]], sh: 50 }, h_mound: { w: 39, flat: 1 }, s_pillar: { w: 91, py: 0.81, solid: 33, tall: 1, sh: 46 }, s_brazier: { w: 70, py: 0.64, solid: 29, sh: 35, light: 1, lc: '#ff7a2c', lr: 150, la: 0.65, ly: 22 }, s_rack: { w: 88, py: 0.71, posts: [[-24, 0, 20], [0, 0, 20], [24, 0, 20]], tall: 1, sh: 44 }, s_anvil: { w: 63, py: 0.63, solid: 18, sh: 32 }, s_boulder: { w: 66, py: 0.61, solid: 28, sh: 33 }, s_trophy: { w: 33, py: 0.89, solid: 10, tall: 1, sh: 16 }, s_barrel: { w: 80, py: 0.68, solid: 33, sh: 40 }, s_lava: { w: 65, flat: 1, light: 1, lc: '#ff5a1c', lr: 135, la: 0.55, ly: 0 }, s_lava2: { w: 62, flat: 1, light: 1, lc: '#ff5a1c', lr: 115, la: 0.55, ly: 0 }, k_candles_aus: { w: 61, py: 0.77, solid: 21, sh: 30 }, g_cage_aus: { w: 70, py: 0.89, solid: 10, tall: 1, sh: 35 }, h_lantern_aus: { w: 33, py: 0.96, solid: 8, tall: 1, sh: 16 }, s_brazier_aus: { w: 70, py: 0.64, solid: 29, sh: 35 }, x_stairs: { w: 121, flat: 1 },
   a_oak: { w: 300, py: .95, solid: 22, tall: 1, sh: 110 }, a_beech: { w: 210, py: .97, solid: 16, tall: 1, sh: 80 }, a_fir: { w: 190, py: .96, solid: 18, tall: 1, sh: 80 }, a_bush: { w: 120, py: .9, solid: 28, sh: 55 },
   a_boulder: { w: 150, py: .86, solid: 50, sh: 70 }, a_rocks: { w: 130, py: .85, solid: 40, sh: 60 }, a_columns: { w: 130, py: .92, solid: 38, tall: 1, sh: 60 }, a_stump: { w: 110, py: .82, solid: 28, sh: 50 },
@@ -4583,6 +4835,8 @@ function render() {
   ctx.textAlign = 'center';
   for (const n of nums) { if (KY !== 1) { ctx.save(); ctx.translate(n.x, n.y - 24); ctx.scale(1, 1 / KY); ctx.translate(-n.x, -(n.y - 24)); } ctx.globalAlpha = clamp(n.life * 2.5, 0, 1); ctx.font = '800 ' + (n.size * UK * 1.12).toFixed(1) + 'px ' + FONT; ctx.lineWidth = 4 * UK; ctx.strokeStyle = 'rgba(8,8,12,.9)'; ctx.strokeText(n.txt, n.x, n.y - 24); ctx.fillStyle = n.col; ctx.fillText(n.txt, n.x, n.y - 24); if (KY !== 1) ctx.restore(); }
   ctx.globalAlpha = 1;
+  if (LV.ow) { birdDraw(true); for (const p of LV.npcs) if (p.say && T < p.say.u) bubble(p.x, p.y - 150, p.say.t, cam.x - hw + 36, cam.x + hw - 36); }
+  { const G = LV.ow ? (H.grave && H.grave.z === LV.owId ? H.grave : null) : LV.grave; if (G && Math.abs(G.x - cam.x) < 700 && Math.abs(G.y - cam.y) < 900) { ctx.save(); if (KY !== 1) { ctx.translate(G.x, G.y); ctx.scale(1, 1 / KY); ctx.translate(-G.x, -G.y); } ctx.textAlign = 'center'; ctx.font = '800 13px ' + FONT; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText('Dein Grab', G.x + 1, G.y - 109); ctx.fillStyle = '#ffd88a'; ctx.fillText('Dein Grab', G.x, G.y - 110); ctx.font = '700 11px ' + FONT; ctx.fillStyle = '#f2c94c'; ctx.fillText(G.g + ' Gold', G.x, G.y - 96); ctx.restore(); } }
 
   /* Bildschirm-Ebene: Abendlicht, Randabdunklung, Treffer-Rot, Wegweiser, Joystick */
   const D = view.dpr; ctx.setTransform(D, 0, 0, D, 0, 0);
@@ -4732,7 +4986,7 @@ function applyOpt() { $('app').classList.toggle('left', !!opt.left); $('fps').hi
 function drawInv() {
   const W = $('invin'), ups = H.bag.filter(isUpgrade).length, tb = (k, n, badge) => '<button class="tab' + (invTab === k ? ' on' : '') + '" type="button" data-a="tab" data-k="' + k + '">' + n + (badge ? '<i>' + badge + '</i>' : '') + '</button>';
   const C0 = CLS[H.cls], foot = '<div class="mfoot"><button class="big wide" type="button" data-a="close">' + (running ? 'Weiterspielen' : 'Zur Dungeon-Auswahl') + '</button></div>';
-  let h = '<div class="mtop"><div class="mhead"><img class="mava" src="assets/i_' + C0.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C0.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small><span class="mxp"><i style="width:' + clamp(H.xp / xpNeed(H.lv) * 100, 0, 100).toFixed(0) + '%"></i></span></div><span class="mgold"><i></i>' + H.gold + '</span><button class="x" type="button" data-a="close" aria-label="Schließen">✕</button></div>';
+  let h = '<div class="mtop"><div class="mhead"><img class="mava" src="assets/i_' + C0.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C0.n + '</b>' + (heroTitle() ? '<i class="htl">' + heroTitle() + '</i>' : '') + '<small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small><span class="mxp"><i style="width:' + clamp(H.xp / xpNeed(H.lv) * 100, 0, 100).toFixed(0) + '%"></i></span></div><span class="mgold"><i></i>' + H.gold + '</span><button class="x" type="button" data-a="close" aria-label="Schließen">✕</button></div>';
   h += '<div class="tabs">' + tb('dng', 'Dungeons') + tb('eq', 'Ausrüstung', ups) + tb('held', 'Held', H.tp) + tb('opt', 'Optionen') + '</div></div><div class="mbody">';
   if (invTab === 'dng') { W.innerHTML = h + dngHtml() + '</div>' + foot; drawBigMap(); return; }
   if (invTab === 'opt') { W.innerHTML = h + optHtml() + '</div>' + foot; return; }
@@ -4836,6 +5090,7 @@ function talHtml() {
 function heldHtml() {
   const C = CLS[H.cls];
   let h = '<div class="dcard"><div class="hcard"><img src="assets/i_' + C.ic.dash + '.webp" alt=""><div class="rt"><div class="dt"><b>' + C.n + '</b><span>' + C.role + '</span></div><small>' + C.d + '</small><small><b>Flucht · ' + C.escN + ':</b> ' + C.escD + '</small></div></div><div class="btns"><button class="btn" type="button" data-a="cls">Charakter wechseln</button></div></div>';
+  h += taleHtml();
   h += talHtml();
   h += '<div class="sbw">' + sbHtml() + '</div>';
   h += '<p class="xpl">Jede neue Stufe bringt einen Talentpunkt. Noch ' + Math.max(1, xpNeed(H.lv) - Math.floor(H.xp)) + ' Erfahrung bis Stufe ' + (H.lv + 1) + '.</p><span class="lbl">Stufenpfad</span><div class="rows">';
@@ -4854,6 +5109,8 @@ $('inv').addEventListener('click', ev => {
   if (a === 'tput') { if (talPut(b.dataset.k)) sfx.equip(); }
   if (a === 'treset') talAsk = true;
   if (a === 'msrc') { srcOpen = !srcOpen; sfx.click && sfx.click(); }
+  if (a === 'lore') loreSel = loreSel === b.dataset.k ? null : b.dataset.k;
+  if (a === 'title') { H.title = H.title === b.dataset.k ? null : b.dataset.k; }
   if (a === 'treset0') talAsk = false;
   if (a === 'treset2') { talAsk = false; if (talReset()) { talSel = null; sfx.coin(); } }
   if (a === 'set') { if (b.dataset.k === 'diff') setDiff(+b.dataset.v); else opt[b.dataset.k] = +b.dataset.v; applyOpt(); if (b.dataset.k === 'vol') sfx.equip(); }
@@ -4886,8 +5143,8 @@ $('inv').addEventListener('click', ev => {
 
 /* ---------- Speichern ---------- */
 /* tv: 2 = Stand mit Talentbäumen, großer Tasche und dreifacher Erfahrung je Stufe */
-const packHero = () => ({ rwSeen: H.rwSeen || {}, runes: H.runes || {}, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0, nmTop: H.nmTop || 0, chr: H.chr || 0, chp: H.chp || 0 });
-function unpackHero(d) { H.rwSeen = d.rwSeen || {}; H.runes = d.runes || {}; H.nmTop = d.nmTop || 0; H.chr = d.chr || 0; H.chp = d.chp || 0; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
+const packHero = () => ({ lore: H.lore || {}, heard: H.heard || {}, st: H.st || {}, titles: H.titles || {}, title: H.title || null, grave: H.grave || null, rwSeen: H.rwSeen || {}, runes: H.runes || {}, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0, nmTop: H.nmTop || 0, chr: H.chr || 0, chp: H.chp || 0 });
+function unpackHero(d) { H.lore = d.lore && typeof d.lore === 'object' ? d.lore : {}; H.heard = d.heard || {}; H.st = d.st && typeof d.st === 'object' ? d.st : {}; H.titles = d.titles || {}; H.title = d.title || null; H.grave = d.grave && d.grave.z && OWZ[d.grave.z] ? d.grave : null; H.rwSeen = d.rwSeen || {}; H.runes = d.runes || {}; H.nmTop = d.nmTop || 0; H.chr = d.chr || 0; H.chp = d.chp || 0; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
   if (d.tv === 2) { if (d.tal && typeof d.tal === 'object') for (const tr of TREES[H.cls]) for (const row of tr.rows) for (const t of row) { const r = Math.floor(+d.tal[t.k] || 0); if (r > 0) H.tal[t.k] = Math.min(t.m, r); } }
   else {   /* älterer Stand: die sichere Tasche wandert in die Tasche (nichts geht verloren), alle Talentpunkte kommen zurück, Erfahrung der laufenden Stufe wird anteilig umgerechnet */
     if (Array.isArray(d.stash)) for (const it of d.stash) if (it && !H.bag.some(b => b.id === it.id)) H.bag.push(it);
@@ -5145,8 +5402,9 @@ $('pause').addEventListener('click', () => { initAudio(); openMenu('dng'); });
 $('resAgain').addEventListener('click', () => enterLevel(LV.i));
 $('start').addEventListener('click', () => { initAudio(); $('intro').hidden = true; started = true; if (clsChosen) enterWorld(OWS.z); else showCls(); });
 $('respawn').addEventListener('click', () => {
-  if (LV.ow) { owRespawn(); H.gold = Math.floor(H.gold * .9); H.hp = H.maxHp; H.dead = false; H.inv = 2; H.act = null; H.leap = null; shots = []; hazards = []; zones = []; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.deadT = 0; H.pots = Math.max(H.pots, 2); $('dead').hidden = true; cam.x = H.x; cam.y = H.y; paused = false; hudDirty = true; save(); return; }
-  const q = LV.cpR ? { x: LV.cpR.cx, y: LV.cpR.cy } : { x: 0, y: 120 }; H.gold = Math.floor(H.gold * .9); H.x = q.x; H.y = q.y; H.hp = H.maxHp; H.dead = false; H.inv = 2; H.act = null; H.leap = null; shots = [];
+  const gx = H.x, gy = H.y, lost = H.gold - Math.floor(H.gold * .9); (H.st = H.st || {}).dth = (H.st.dth || 0) + 1; H.st.ldth = Date.now();
+  if (LV.ow) { owRespawn(); H.gold = Math.floor(H.gold * .9); if (lost > 0) graveMake(gx, gy, lost); H.hp = H.maxHp; H.dead = false; H.inv = 2; H.act = null; H.leap = null; shots = []; hazards = []; zones = []; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.deadT = 0; H.pots = Math.max(H.pots, 2); $('dead').hidden = true; cam.x = H.x; cam.y = H.y; paused = false; hudDirty = true; save(); return; }
+  const q = LV.cpR ? { x: LV.cpR.cx, y: LV.cpR.cy } : { x: 0, y: 120 }; H.gold = Math.floor(H.gold * .9); if (lost > 0) graveMake(gx, gy, lost); H.x = q.x; H.y = q.y; H.hp = H.maxHp; H.dead = false; H.inv = 2; H.act = null; H.leap = null; shots = [];
   for (const e of enemies) { e.aggro = false; e.st = 'idle'; e.tele = null; e.vx = e.vy = 0; e.t = rnd(0, 2); if (e.minion) e.dead = true; if (e.kind === 'boss') { e.hp = e.maxHp; e.ph = 0; e.x = e.hx; e.y = e.hy; } else if (Math.hypot(e.x - H.x, e.y - H.y) < 380) { e.x = e.hx; e.y = e.hy; } }
   LV.lock = null; hazards = []; zones = []; H.dots = []; H.slowT = 0; H.kvx = H.kvy = 0; H.deadT = 0; H.pots = Math.max(H.pots, 2);
   $('dead').hidden = true; $('bossbar').hidden = true; cam.x = H.x; cam.y = H.y; paused = false; hudDirty = true; save();
