@@ -344,6 +344,22 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .chip.bad { background: rgba(200, 60, 60, .18); color: #ff9a8a; }
 .chip.ok { background: rgba(95, 174, 75, .18); color: #8fe07a; }
 .chip.gold { background: rgba(217, 164, 65, .18); color: #f0c66a; }
+.chip.nmc { background: rgba(176, 82, 230, .2); color: #dca2ff; }
+.nmrow { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; padding: 6px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.08); }
+.nmrow.on { background: linear-gradient(90deg, rgba(110,40,160,.38), rgba(60,20,90,.3)); border-color: rgba(200,120,255,.4); }
+.nmb { flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.07); color: #f2e6cf; font-size: 24px; font-weight: 700; line-height: 1; }
+.nmb:disabled { opacity: .3; }
+.nmv { flex: 1; min-width: 0; text-align: center; }
+.nmv b { display: block; font-size: 15px; color: #f2e6cf; }
+.nmrow.on .nmv b { color: #e6b8ff; }
+#wmCard .nmv small, .nmv small { display: block; white-space: normal; overflow: visible; text-overflow: clip; font-size: 11px; color: #b4a88f; line-height: 1.35; }
+#wmGo.nmgo { background: linear-gradient(#8e3fc0, #5a2183); border-color: #c07cf0; color: #fff; }
+.owd.nmd { border-color: rgba(200,120,255,.45) !important; background: linear-gradient(90deg, rgba(110,40,160,.35), rgba(40,14,60,.3)) !important; }
+.owd.nmd b { color: #e6b8ff; }
+.rhall { gap: 6px; }
+.rhr { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.25); }
+.rhr.me { outline: 1px solid rgba(240,198,106,.4); }
+.rhr b { flex: 1; }
 #detail ul { gap: 5px; }
 #detail ul li { display: flex; align-items: center; gap: 8px; }
 #detail ul li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--rc, var(--muted)); flex: none; }
@@ -723,7 +739,7 @@ const BASE = {
 };
 /* Sets: je Klasse ein Set aus Helm, Rüstung, Beinen und Stiefeln. Zwei und vier angelegte Teile schalten Boni frei.
    Sets gibt es in vier Stufen (nach Gegenstandsstufe), höhere Stufen verstärken die Boni. Gezählt wird die niedrigste angelegte Stufe. */
-const SETSL = ['helm', 'ruestung', 'beine', 'stiefel'], SETC = '#37e0c0', ROM = ['', 'I', 'II', 'III', 'IV'], SETF = [1, 1, 1.3, 1.6, 2];
+const SETSL = ['helm', 'ruestung', 'beine', 'stiefel'], SETC = '#37e0c0', ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], SETF = [1, 1, 1.3, 1.6, 2];
 const SETP = { helm: 'Helm', ruestung: 'Harnisch', beine: 'Beinschutz', stiefel: 'Stiefel' };
 const SETS = {
   ritter: { n: 'Sturmbrecher', b2: f => 'Fähigkeiten laden 20 % schneller, +' + Math.round(8 * f) + ' % Leben', b4: f => 'Raserei: unter halbem Leben ' + Math.round(20 * f) + ' % mehr Schaden, jeder Treffer heilt dich ein wenig',
@@ -840,7 +856,7 @@ const LEVELS = [
 /* Jeder Dungeon bekommt eine gemalte Kulisse aus seinem Akt, im Wechsel */
 const PMSEQ = [['kath', 'grot', 'asch'], ['moor', 'wurz'], ['nebl', 'eis'], ['lava', 'obsi']];
 { const first = [0, 10, 20, 30]; LEVELS.forEach((L, i) => { if (!L.pm) { const q = PMSEQ[L.z]; L.pm = q[(i - first[L.z]) % q.length]; } }); }
-let LV = null, prog = { max: 0, best: {}, runs: {} };
+let LV = null, prog = { max: 0, best: {}, runs: {}, nm: {} };
 /* Gegnerarten: ai bestimmt das Verhalten, cost wie viel Platz die Art in einer Gruppe einnimmt */
 const KIND = {
   skel: { n: 'Skelettkrieger', spr: 'skel', r: 15, sp: 98, hp: 1.4, dmg: 1.3, ai: 'melee', w: ['w_axe0', 'axe', 1], sc: 1.04, die: 'bones' },
@@ -900,8 +916,10 @@ function camStep(dt) {
   { const b = LV && LV.leader; if (b && !b.dead && !boss && b.kind === 'boss') { const dx = b.x - H.x, dy = b.y - H.y; if (dx * dx + dy * dy < 250000) { boss = true; tx += dx * 4; ty += dy * 4; n += 4; mx = Math.max(mx, Math.abs(dx)); my = Math.max(my, Math.abs(dy)); } } }
   if (n) { tx = tx / n * .45; ty = ty / n * .45; z = clamp(Math.min(hw0 / (mx - Math.abs(tx) + 46), hh0 / (my - Math.abs(ty) + (boss ? 230 : 120))), boss ? .95 : 1.15, boss ? 1.15 : CAMZ); }
   else if (H.moving > .1) { tx = Math.cos(H.face) * 34; ty = Math.sin(H.face) * 46; }
+  /* im Lager und in der Oberwelt: steht der Held still, weicht die Kamera langsam zurück und zeigt mehr von der Umgebung */
+  let zr = 0; if (!n && LV && LV.ow) { H.idleT = H.moving > .1 || H.dead ? 0 : (H.idleT || 0) + dt; if (H.idleT > .6) { z = LV.ow.camp ? .98 : 1.06; zr = .75; } else z = CAMZ * .95; } else H.idleT = 0;
   tx = clamp(tx, -hw0 / z * .34, hw0 / z * .34); ty = clamp(ty, -hh0 / z * .26, hh0 / z * .26);
-  const k = 1 - Math.exp(-2.6 * dt); camOx += (tx - camOx) * k; camOy += (ty - camOy) * k; camZ += (z - camZ) * (1 - Math.exp(-(z < camZ ? 3.2 : 1.1) * dt));
+  const k = 1 - Math.exp(-2.6 * dt); camOx += (tx - camOx) * k; camOy += (ty - camOy) * k; camZ += (z - camZ) * (1 - Math.exp(-(zr || (z < camZ ? 3.2 : 1.1)) * dt));
   view.s = view.s0 * camZ; UK = Math.pow(camZ, -.8);
 }
 const inp = { mx: 0, my: 0, atk: false, joy: null, atkPtr: null, keys: {}, btnAtk: false };
@@ -1321,7 +1339,7 @@ function gainXp(n) {
 
 /* ---------- Gegner ---------- */
 /* brk: Chance, dass ein Treffer den Angriff eines Gegners unterbricht · dr: Anteil der Gruppen mit einem Verheerer · dp: Wucht eines violetten Angriffs (Anteil am Leben des Helden) */
-const DIFF = [{ n: 'Normal', hp: 1, dmg: 1, xp: 1, sp: 1, gx: 0, brk: .4, dr: .25, dp: .24 }, { n: 'Schwer', hp: 1.7, dmg: 2.2, xp: 1.2, sp: 1.05, gx: .5, brk: .2, dr: .45, dp: .4 }, { n: 'Albtraum', hp: 2.6, dmg: 3.1, xp: 1.4, sp: 1.12, gx: .65, brk: .1, dr: .6, dp: .55 }];
+const DIFF = [{ n: 'Normal', hp: 1, dmg: 1, xp: 1, sp: 1, gx: 0, brk: .4, dr: .25, dp: .24 }, { n: 'Schwer', hp: 1.7, dmg: 2.2, xp: 1.2, sp: 1.05, gx: .5, brk: .2, dr: .45, dp: .4 }, { n: 'Gnadenlos', hp: 2.6, dmg: 3.1, xp: 1.4, sp: 1.12, gx: .65, brk: .1, dr: .6, dp: .55 }];
 /* Der Held wird mit Stufe, Talenten und Ausrüstung viel schneller stärker als jede feste Kurve.
    Deshalb richten sich Leben und Schaden der Gegner nach einem Durchschnittshelden ihrer Stufe (Ausrüstung dieser Stufe,
    Talente halb Stärke, halb Leben): ein gewöhnlicher Gegner hält dann auf jeder Stufe etwa vier Treffer aus. */
@@ -1332,7 +1350,7 @@ function refHero(L) {
 }
 const foeHp = lv => refHero(lv).hit * 4, foeDmg = lv => refHero(lv).hp / (13.5 - 2.5 * clamp((lv - 1) / 9, 0, 1));
 /* Wie stark der Held wirklich zuschlägt und aushält, im Vergleich zum Durchschnittshelden seiner Stufe.
-   Auf Schwer und Albtraum wachsen die Gegner teilweise mit: doppelt so starke Ausrüstung macht sie auf Schwer 1,4-mal, auf Albtraum 1,6-mal so zäh.
+   Auf Schwer und Albtraum wachsen die Gegner teilweise mit: doppelt so starke Ausrüstung macht sie auf Schwer 1,4-mal, auf Gnadenlos 1,6-mal so zäh.
    Gute Ausrüstung lohnt sich also weiter, macht die Kämpfe aber nicht mehr zum Spaziergang. */
 function heroHit() { const w = H.eq.waffe; return H.dmg * (1 + H.crit / 100) / (w ? WT[w.type].d : 1) / (H.buff && H.buff.k === 'macht' ? 1.35 : 1); }
 function diffMul(d, lv) {
@@ -1353,10 +1371,19 @@ function xpFor(e) {
 }
 const AFFIX = { rasend: { n: 'Rasender', c: '#ff5a3c' }, panzer: { n: 'Gepanzerter', c: '#9fb4c8' }, explosiv: { n: 'Explosiver', c: '#ffae2c' }, frost: { n: 'Frostiger', c: '#7fd0ff' }, flamme: { n: 'Brennender', c: '#ff7a2c' }, blink: { n: 'Springender', c: '#c77dff' }, schild: { n: 'Gebannter', c: '#f3e6a0' } };
 const hasAff = (e, k) => e.affix === k || e.aff2 === k;
+/* Albtraum-Stufen I–X: geschaffte Dungeons erneut mit stärkeren Gegnern, Flüchen und besserer Beute */
+let NMR = 0, NMA = [];
+const NMD = { explosiv: ['Explosiv', 'Gegner explodieren beim Tod', '#ffae2c'], frost: ['Eisig', 'Treffer verlangsamen', '#7fd0ff'], rasend: ['Rasend', 'Gegner sind schneller und holen schneller aus', '#ff7a6a'], brut: ['Brut', 'Gegner zerfallen in zwei kleine', '#9fe07a'], elite: ['Elitär', 'Viel mehr Champions', '#f2c94c'], brand: ['Brandspur', 'Gefallene hinterlassen Feuer', '#ff8a3c'], panzer: ['Gepanzert', 'Gegner halten noch mehr aus', '#c4cfe0'] };
+const nmHas = k => NMR > 0 && LV && !LV.ow && NMA.includes(k), nmN = t => t ? Math.min(4, 1 + ((t - 1) / 3 | 0)) : 0, nmLv = t => Math.ceil(t * .6);
+function nmRoll() { const ks = Object.keys(NMD); NMA = []; while (NMA.length < nmN(NMR)) { const k = pick(ks); if (!NMA.includes(k)) NMA.push(k); } }
+const nmChips = () => NMA.map(k => '<span class="chip" style="color:' + NMD[k][2] + '" title="' + NMD[k][1] + '">' + NMD[k][0] + '</span>').join('');
+const nmBest = i => (prog.nm && prog.nm[i]) || 0, nmPick = {};
 function spawnEnemy(kind, x, y, lv, elite) {
+  if (!elite && kind !== 'boss' && nmHas('elite') && Math.random() < .14) elite = true;
   const K = KIND[kind], D = diffMul(opt.diff, lv);
   const e = { kind, K, spr: K.spr, x, y, lv, elite: !!elite, r: K.r * (elite ? 1.2 : 1), sp: K.sp * rnd(.92, 1.08) * D[2], maxHp: Math.round(foeHp(lv) * K.hp * (elite ? 3 : 1) * D[0]), dmg: foeDmg(lv) * K.dmg * (elite ? 1.3 : 1) * D[1], df: D, face: rnd(0, TAU), st: 'idle', t: rnd(0, 2), t2: rnd(1, 3), t3: rnd(4, 7), kx: 0, ky: 0, vx: 0, vy: 0, flash: 0, tele: null, aim: 0, hitDone: false, zone: zoneAt(), wob: rnd(0, 9), aggro: false, hx: x, hy: y, dead: false, stun: 0, vs: 1, kb: K.kb === undefined ? 1 : K.kb, side: Math.random() < .5 ? 1 : -1, ph: 0, last: '' };
   if (elite) { const ks = Object.keys(AFFIX); e.affix = pick(ks); if (LV && LV.th && LV.th.look) { e.aff2 = pick(ks.filter(k => k !== e.affix)); e.champ = 1; e.maxHp = Math.round(e.maxHp * 1.2); } if (hasAff(e, 'rasend')) e.sp *= 1.3; if (hasAff(e, 'panzer')) { e.maxHp = Math.round(e.maxHp * 1.6); e.kb = 0; } e.bt = rnd(3, 5); e.sh = rnd(2, 4); }
+  if (NMR && LV && !LV.ow) { e.maxHp = Math.round(e.maxHp * (1 + .25 * NMR) * (nmHas('panzer') ? 1.35 : 1)); e.dmg *= 1 + .1 * NMR; if (nmHas('rasend')) e.sp *= 1.2; }
   e.hp = e.maxHp; enemies.push(e); return e;
 }
 function hurtHero(dmg, ang, o) {
@@ -1455,21 +1482,21 @@ function kill(e) {
   if (LV && !LV.ow && e.kind === 'boss') addMat('splitter', 3 + ((Math.random() * 4) | 0));
   const isBoss = e.kind === 'boss', tier = LV ? LV.i : 0, D = DIFF[opt.diff] || DIFF[0], K = e.K;
   if (K.corpse !== false) corpses.push({ x: e.x, y: e.y, face: e.face, t: 0, sc: (K.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, spr: e.spr, kind: e.kind });
-  gainXp(xpFor(e));
+  gainXp(Math.round(xpFor(e) * (1 + .15 * NMR)));
   if (!H.dead) { const nh = tv('n_heil'); if (nh) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .01 * nh); hudDirty = true; } if (tv('j_sturm')) { H.soulN = Math.min(5, H.soulN + 1); H.soulT = 4; } if (tv('v_sog') && H.cd.dwirbel > 0) H.cd.dwirbel -= 1; }
   if (has('seele') && !H.dead) { const hl = Math.round(H.maxHp * .03 * H.sb.soul); H.hp = Math.min(H.maxHp, H.hp + hl); burst(e.x, e.y - 24, 9, '#7dffa0', Math.atan2(H.y - e.y, H.x - e.x), .5, 320); glow(H.x, H.y - 30, 40, '#7dffa0', .5); hudDirty = true; }
-  const val = Math.round((2 + e.lv * 1.5) * (isBoss ? 3 : 1) * 1.25);
+  const val = Math.round((2 + e.lv * 1.5) * (isBoss ? 3 : 1) * 1.25 * (1 + .4 * NMR));
   if (!e.minion) { const coins = isBoss ? 14 : e.elite ? 5 : (Math.random() < .6 ? 1 : 0) + (Math.random() < .25 ? 1 : 0); for (let i = 0; i < coins; i++) dropGold(e.x, e.y, val); }
   if (isBoss) {
     /* nur Endbosse können Legendäres und Mythisches fallen lassen */
-    dropItem(e.x, e.y, bossItem(e.lv + 2, tier)); if (Math.random() < .35) dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .5)); if (Math.random() < .45) dropItem(e.x, e.y, makeSetItem(e.lv + 2));
+    dropItem(e.x, e.y, bossItem(e.lv + 2, tier + 2 * NMR)); if (Math.random() < .35) dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .5)); if (Math.random() < .45) dropItem(e.x, e.y, makeSetItem(e.lv + 2));
     $('bossbar').hidden = true; shake = 18; LV.lock = null; sfx.bossdie();
     burst(e.x, e.y, 80, '#e8e0c8', undefined, 0, 520); ring(e.x, e.y, '#f2b632', 260, .9); fxAdd({ n: 'fx_boom', x: e.x, y: e.y - 30, w: 430, max: .7, a: .9, rot: rnd(0, TAU), s0: .3, s1: 1.1, pw: 1.3 }); fxAdd({ n: 'fx_light', x: e.x, y: e.y + 10, w: 260, max: 1.4, py: .97, s0: .9, s1: 1.2 });
   } else if (!e.minion) {
     if (K.ai === 'flee') { if (Math.random() < .3) dropItem(e.x, e.y, makeSetItem(e.lv + 2)); dropItem(e.x, e.y, luckyItem(e.lv + 2, 2, .08)); if (Math.random() < .5) dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .6)); for (let i = 0; i < 14; i++) dropGold(e.x, e.y, val * 2); banner('Beutedieb gefasst', 'Fette Beute'); ring(e.x, e.y, '#f2c94c', 220, .8); shake = Math.max(shake, 12); }
     else if (e.mini) { if (Math.random() < .15) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); if (Math.random() < .6) dropItem(e.x, e.y, luckyItem(e.lv + 1, 2, .03)); for (let i = 0; i < 6; i++) dropGold(e.x, e.y, val * 2); banner(e.name, 'besiegt'); shake = Math.max(shake, 14); ring(e.x, e.y, '#f2b632', 200, .7); }
     else if (e.elite) { if (Math.random() < .25) dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .5)); if (Math.random() < .02) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); }
-    else if (Math.random() < .045 + H.luck / 1000) dropItem(e.x, e.y, luckyItem(e.lv + (Math.random() < .3 ? 1 : 0), 1, .003, Math.min(.5, .1 + tier * .05)));
+    else if (Math.random() < (.045 + H.luck / 1000) * (1 + .2 * NMR)) dropItem(e.x, e.y, luckyItem(e.lv + (Math.random() < .3 ? 1 : 0), 1, .003, Math.min(.5, .1 + tier * .05)));
     if (Math.random() < (e.elite ? .5 : .07)) dropOrb(e.x, e.y);
     if (e.elite && LV && H.pots < potCap() && Math.random() < .35) { H.pots++; num(e.x, e.y - 50, '+1 Heiltrank', '#ff8a8a', 15); hudDirty = true; }
   }
@@ -1477,6 +1504,9 @@ function kill(e) {
   if (!isBoss) burst(e.x, e.y, 16, K.blood || '#d8d2c4', undefined, 0, 300);
   if (K.die) sfx[K.die]();
   if (hasAff(e, 'explosiv')) zone(e.x, e.y, 110, .8, e.dmg * 1.3, { col: '#ffae2c' });
+  else if (nmHas('explosiv') && !isBoss && !e.small) zone(e.x, e.y, 90, .9, e.dmg, { col: '#ffae2c' });
+  if (nmHas('brand') && !isBoss) hazard(e.x, e.y, 54, 4, 'fire', e.dmg * .3);
+  if (nmHas('brut') && !isBoss && !e.minion && !e.small && K.ai !== 'slime' && K.ai !== 'flee' && Math.random() < .5) for (const s of [-1, 1]) { const m = spawnEnemy(e.kind, e.x + s * 22, e.y + rnd(-10, 10), e.lv, false); m.small = true; m.vs = .62; m.r *= .62; m.maxHp = m.hp = Math.round(m.maxHp * .3); m.dmg *= .55; m.sp *= 1.2; m.room = e.room; m.g = e.g; m.aggro = true; m.minion = e; m.kx = s * 260; m.st = 'cd'; m.t = .5; if (e.g) e.g.list.push(m); if (LV) LV.total++; }
   if (K.ai === 'skull') zone(e.x, e.y, 84, .45, e.dmg * 1.1, K.frost ? { col: '#7fd0ff', slow: 2, snd: 'frost', haz: 'frost', hazT: 2.5 } : { col: '#ff8a3c', haz: 'fire', hazT: 2.5 });
   if (K.ai === 'slime' && !e.small) {
     hazard(e.x, e.y, 62, 5, K.haz || 'poison', e.dmg * .4); fxAdd({ n: K.haz === 'fire' ? 'fx_boom' : K.haz === 'frost' ? 'fx_frost' : 'fx_poison', x: e.x, y: e.y - 12, w: 190, max: .45, rot: rnd(0, TAU), s0: .4, s1: 1.1 });
@@ -1489,9 +1519,9 @@ function bossItem(ilvl, tier) {
   const r = q < my ? 5 : q < my + lg ? 4 : Math.min(3, 1 + (tier >> 1) + (Math.random() < .35 ? 1 : 0));
   const it = makeItem(ilvl, r, 0, null, 5); it.r = Math.max(it.r, r); return it;
 }
-function setTele(e, type, T0, o) { e.st = 'wind'; e.t = T0 * 1.2 * (hasAff(e, 'rasend') ? .78 : 1);   /* etwas mehr Zeit zum Ausweichen */ e.tele = Object.assign({ type, T: e.t }, o); e.hitDone = false; }
+function setTele(e, type, T0, o) { e.st = 'wind'; e.t = T0 * 1.2 * (hasAff(e, 'rasend') || nmHas('rasend') ? .78 : 1);   /* etwas mehr Zeit zum Ausweichen */ e.tele = Object.assign({ type, T: e.t }, o); e.hitDone = false; }
 function dash(e, sp, t, cd, o) { e.st = 'act'; e.t = t; e.T = t; e.vx = Math.cos(e.aim) * sp; e.vy = Math.sin(e.aim) * sp; e.cdT = cd; e.hitO = o || null; e.hitDone = false; }
-const frostO = e => hasAff(e, 'frost') || e.K.frost ? { slow: 2 } : null;
+const frostO = e => hasAff(e, 'frost') || e.K.frost || nmHas('frost') ? { slow: 2 } : null;
 /* was ein Gegner tut, während er auf den Helden zugeht */
 const CHASE = {
   melee(e, d, a, dt, move) { if (d > 62 + e.r) move(a, e.sp); else { e.aim = a; setTele(e, 'cone', e.mini ? .72 : .55, { r: e.mini ? 150 : 100, arc: e.mini ? 2.5 : 2 }); } },
@@ -2300,7 +2330,7 @@ const seesHero = e => { const R = e.room; return !R || (H.x > R.x - 50 && H.x < 
 /* fl = Ebene (0 bis NFL-1), keep = Stand aus der Ebene darüber (Zeit, Gegnerzahl); auf der untersten Ebene wartet der Boss */
 const NFL = 3;
 function startLevel(i, fl = 0, keep = null) {
-  ELV = foeLv(LEVELS[i]) + fl;
+  ELV = foeLv(LEVELS[i]) + fl + nmLv(NMR);
   const def = LEVELS[i], PM = def.pm ? PAINT[def.pm] : null, th = PM ? Object.assign({}, THEMES[def.b], PM.th, { n: PM.n, dark: PM.dark, pm: def.pm }) : def.mod === 'finster' ? Object.assign({}, THEMES[def.b], { dark: Math.min(.72, THEMES[def.b].dark + .2) }) : THEMES[def.b], r = mulberry(PM ? (Math.random() * 2147483647) | 0 : 4242 + i * 7919 + fl * 104729), bossFl = fl === NFL - 1, rects = [], rooms = [], pts = [{ x: 0, y: 0 }], used = new Set();
   const room = (gx, gy, w, h, type, ord) => { let isl = null, rot = 0, fx = 1; if (PM) { [isl, rot, fx] = pmPick(PM, type, w / h, r); const a = rot & 1 ? 1 / PMK[isl].a : PMK[isl].a; if (type === 'boss') { w = 840; h = clamp(w / a, 700, 840); } else { h = Math.round(w / a); if (h > 760) { h = 760; w = Math.round(h * a); } if (h < 300) h = 300; } } const jx = th.look && type !== 'entry' ? (r() - .5) * 80 : 0, jy = th.look && type !== 'entry' ? (r() - .5) * 80 : 0;   /* Höhlen liegen nicht streng im Raster */
     const R = { x: gx * CW - w / 2 + jx, y: -gy * CH - h / 2 + jy, w, h, cx: gx * CW + jx, cy: -gy * CH + jy, gx, gy, room: true, type, ord, seen: false, isl, rot, fx }; used.add(gx + ',' + gy); rooms.push(R); rects.push(R); return R; };
@@ -2708,6 +2738,7 @@ function owBuild(L, Z, seed) {
   caveField(C); caveShape(C);
 }
 function startZone(id, at) {
+  NMR = 0; NMA = [];
   const Z = OWZ[id], seed = Object.keys(OWZ).indexOf(id) * 17 + 5, r = mulberry(seed * 7919 + 13), ix = actIdx(Z.act), lv = owLv(Z), pool = owPool(Z);
   ELV = lv; OWS.z = id;
   enemies = []; loot = []; shots = []; fx = []; decals = []; corpses = []; timers = []; parts = []; nums = []; ghosts = []; hazards = []; zones = [];
@@ -2822,7 +2853,7 @@ function owPanel(html) { const p = $('owp'); $('owpin').innerHTML = html; p.hidd
 function owClose() { $('owp').hidden = true; paused = false; owNpcK = null; }
 function owGate(g) {
   const ix = actIdx(g.act); let h = '<h1>' + g.n + '</h1><p>Eingang zu den Dungeons von Akt ' + (g.act + 1) + '. Wähle, wohin du hinabsteigst.</p><div class="owl">';
-  for (const i of ix) { const d = LEVELS[i], open = i <= prog.max, done = i < prog.max; h += '<button class="btn owd' + (done ? ' done' : '') + '" data-i="' + i + '"' + (open ? '' : ' disabled') + '><b>' + (i + 1) + ' · ' + d.n + '</b><small>Stufe ' + foeLv(d) + (done ? ' · geschafft' : open ? ' · offen' : ' · verschlossen') + '</small></button>'; }
+  for (const i of ix) { const d = LEVELS[i], open = i <= prog.max, done = i < prog.max; h += '<button class="btn owd' + (done ? ' done' : '') + '" data-i="' + i + '"' + (open ? '' : ' disabled') + '><b>' + (i + 1) + ' · ' + d.n + '</b><small>Stufe ' + foeLv(d) + (done ? ' · geschafft' : open ? ' · offen' : ' · verschlossen') + '</small></button>'; if (done) { const t = Math.min(10, nmBest(i) + 1); h += '<button class="btn owd nmd" data-i="' + i + '" data-nm="' + t + '"><b>Albtraum ' + ROM[t] + ' · ' + d.n + '</b><small>Gegner Stufe ' + (foeLv(d) + nmLv(t)) + ' · ' + nmN(t) + (nmN(t) > 1 ? ' Flüche' : ' Fluch') + ' · mehr Beute</small></button>'; } }
   owPanel(h + '</div><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">Weitergehen</button>');
 }
 function owNpc(p) { npcShow(p.k); }
@@ -3395,17 +3426,23 @@ function descend() {
 }
 function finishLevel() {
   qEv('dng', 1);
-  const def = LV.def, e = LV.leader, t = Math.max(1, Math.round(LV.t)); LV.gold = 40 + ELV * 25; H.gold += LV.gold; gainXp(Math.round(xpNeed(H.lv) * .15 / XPM));
+  const def = LV.def, e = LV.leader, t = Math.max(1, Math.round(LV.t)); LV.gold = Math.round((40 + ELV * 25) * (1 + .5 * NMR)); H.gold += LV.gold; gainXp(Math.round(xpNeed(H.lv) * .15 / XPM));
   for (let k = 0; k < 8; k++) dropGold(e.x, e.y, Math.round(3 + ELV * 2));
   if (LV.first) dropItem(e.x, e.y, makeItem(ELV + 2, Math.min(3, 2 + (LV.i >> 2)), .3));
   for (const o of enemies) if (!o.dead && o.room === e.room) { o.dead = true; burst(o.x, o.y, 12, '#d8d2c4', undefined, 0, 260); }
+  if (NMR) {
+    const r = NMR >= 5 ? 4 : 3, it = makeItem(ELV + 2, r, 0, null, 5); it.r = Math.max(it.r, r); dropItem(e.x, e.y, it); if (NMR >= 8) dropItem(e.x, e.y, bossItem(ELV + 2, LV.i + 2 * NMR));
+    addMat('splitter', 5 * NMR, true); if (NMR >= 3) addMat(pick(['tr_moor', 'tr_frost', 'tr_ruin']), NMR >= 7 ? 2 : 1);
+    prog.nm = prog.nm || {}; LV.nmUp = NMR > nmBest(LV.i); if (LV.nmUp) prog.nm[LV.i] = NMR; H.nmTop = Math.max(H.nmTop || 0, NMR);
+    if (LV.nmUp) after(1.6, () => toast('<i class="gem"></i><span class="tn">Albtraum ' + ROM[NMR] + ' gemeistert<small>' + (NMR < 10 ? 'Albtraum ' + ROM[NMR + 1] + ' ist jetzt frei' : 'Höchste Stufe erreicht') + '</small></span>', 5200, '#d26bff'));
+  }
   if (prog.max < LV.i + 1) prog.max = LV.i + 1; prog.runs[LV.i] = (prog.runs[LV.i] || 0) + 1; LV.rec = !prog.best[LV.i] || t < prog.best[LV.i]; if (LV.rec) prog.best[LV.i] = t; save();
   banner('Dungeon geschafft', def.n); sfx.victory(); slowT = .5; flashA = Math.max(flashA, .3); hudDirty = true;
   after(4.5, showResult);
 }
 function showResult() {
   const t = Math.max(1, Math.round(LV.t));
-  $('resT').innerHTML = 'Dungeon ' + (LV.i + 1) + ' · ' + LV.def.n + '<br><b>' + LV.def.boss.n + '</b> besiegt<br>Gegner: <b>' + LV.killed + ' von ' + LV.total + '</b><br>Zeit: <b>' + mmss(t) + '</b>' + (LV.rec ? ' · neue Bestzeit' : ' · Bestzeit ' + mmss(prog.best[LV.i])) + (LV.explore ? '<br>Erkundet: <b>' + LV.rooms.filter(R => R.seen).length + ' von ' + LV.rooms.length + ' Räumen</b>' : '') + '<br>Belohnung: <b>' + LV.gold + ' Gold</b> und Beute';
+  $('resT').innerHTML = 'Dungeon ' + (LV.i + 1) + ' · ' + LV.def.n + '<br><b>' + LV.def.boss.n + '</b> besiegt<br>Gegner: <b>' + LV.killed + ' von ' + LV.total + '</b><br>Zeit: <b>' + mmss(t) + '</b>' + (LV.rec ? ' · neue Bestzeit' : ' · Bestzeit ' + mmss(prog.best[LV.i])) + (LV.explore ? '<br>Erkundet: <b>' + LV.rooms.filter(R => R.seen).length + ' von ' + LV.rooms.length + ' Räumen</b>' : '') + (NMR ? '<br>Albtraum <b>' + ROM[NMR] + '</b>' + (LV.nmUp ? (NMR < 10 ? ' · Stufe ' + ROM[NMR + 1] + ' frei' : ' · höchste Stufe') : '') + '<br>Bonus: <b>' + 5 * NMR + ' Splitter</b>' + (NMR >= 3 ? ' und Trophäe' : '') : '') + '<br>Belohnung: <b>' + LV.gold + ' Gold</b> und Beute';
   $('resNext').hidden = LV.i + 1 >= LEVELS.length; $('result').hidden = false; paused = true; save();
 }
 const recPow = L => 20 + 40 * (L.lv - 1);
@@ -3414,7 +3451,7 @@ function dungeonList() {
   LEVELS.forEach((L, i) => {
     const done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i], act = ACTS.find(A => A[0] === i);
     if (act) h += '<span class="lbl akt">' + act[1] + '</span>';
-    h += '<button type="button" class="lvc' + (done ? ' done' : open ? ' open' : '') + '" data-i="' + i + '"' + (i > prog.max ? ' disabled' : '') + '><span class="lvb">' + (i + 1) + '</span><span class="rt"><b>' + L.n + '</b><span class="chips"><span class="chip">' + (L.pm ? PAINT[L.pm].n : THEMES[L.b].n) + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn" title="' + MODS[L.mod][1] + '">' + MODS[L.mod][0] + '</span>' : '') + '</span><small>Stufe ' + foeLv(L) + ' · Boss: ' + L.boss.n + '</small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small><span class="chips"><span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</span></span><span class="xpl"><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></span></button>';
+    h += '<button type="button" class="lvc' + (done ? ' done' : open ? ' open' : '') + '" data-i="' + i + '"' + (i > prog.max ? ' disabled' : '') + '><span class="lvb">' + (i + 1) + '</span><span class="rt"><b>' + L.n + '</b><span class="chips"><span class="chip">' + (L.pm ? PAINT[L.pm].n : THEMES[L.b].n) + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn" title="' + MODS[L.mod][1] + '">' + MODS[L.mod][0] + '</span>' : '') + '</span><small>Stufe ' + foeLv(L) + ' · Boss: ' + L.boss.n + '</small><small>' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small><span class="chips"><span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + (nmBest(i) ? '<span class="chip nmc">Albtraum ' + ROM[nmBest(i)] + '</span>' : '') + '</span></span><span class="xpl"><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></span></button>';
   });
   return h;
 }
@@ -3423,6 +3460,11 @@ const WMP = [[0.2216, 0.9615], [0.3875, 0.9527], [0.5549, 0.9499], [0.7219, 0.94
 const WML = [[0.64, 0.978, 'Aschenkathedrale'], [0.66, 0.75, 'Ertrunkene Gruft'], [0.66, 0.5, 'Totenhain'], [0.66, 0.25, 'Schlackenschlund']];
 const WROAD = [0.1967,0.9938,0.1985,0.9806,0.2073,0.9687,0.224,0.9608,0.2438,0.9567,0.2645,0.9545,0.2853,0.9534,0.3062,0.9528,0.3272,0.9526,0.3481,0.9526,0.369,0.9527,0.39,0.9528,0.4109,0.9527,0.4318,0.9525,0.4527,0.952,0.4736,0.9513,0.4945,0.9509,0.5155,0.9505,0.5364,0.9502,0.5573,0.9498,0.5782,0.9495,0.5992,0.9492,0.6201,0.9487,0.641,0.9481,0.6619,0.9473,0.6827,0.9463,0.7035,0.9448,0.7242,0.9428,0.7448,0.9404,0.7653,0.9376,0.7855,0.9342,0.8054,0.9302,0.8248,0.9252,0.8431,0.9187,0.8574,0.9092,0.8621,0.8965,0.8513,0.8856,0.8322,0.8803,0.8118,0.8773,0.7911,0.8753,0.7703,0.8739,0.7494,0.8729,0.7285,0.8722,0.7076,0.8719,0.6867,0.8721,0.6658,0.8727,0.6449,0.8734,0.624,0.8742,0.6031,0.8751,0.5822,0.876,0.5613,0.8768,0.5404,0.8774,0.5195,0.8779,0.4986,0.878,0.4776,0.878,0.4567,0.8779,0.4358,0.8776,0.4148,0.8773,0.3939,0.8768,0.373,0.8761,0.3521,0.8753,0.3313,0.8742,0.3105,0.8729,0.2897,0.8711,0.269,0.8691,0.2485,0.8666,0.2281,0.8637,0.2079,0.8601,0.1882,0.8556,0.1694,0.8498,0.1529,0.8417,0.1403,0.8312,0.1325,0.8189,0.1302,0.8058,0.138,0.7936,0.1504,0.7829,0.1632,0.7724,0.1773,0.7626,0.1921,0.7532,0.2061,0.7435,0.2106,0.7314,0.2075,0.7191,0.2264,0.714,0.247,0.7116,0.2678,0.71,0.2886,0.7087,0.3095,0.7077,0.3304,0.7069,0.3513,0.7062,0.3722,0.7056,0.3931,0.7052,0.414,0.7049,0.435,0.705,0.4559,0.7054,0.4768,0.706,0.4977,0.7067,0.5186,0.7073,0.5395,0.7079,0.5604,0.7084,0.5813,0.7086,0.6023,0.7085,0.6232,0.7079,0.6441,0.707,0.6649,0.7058,0.6857,0.7044,0.7065,0.7027,0.7272,0.7007,0.7478,0.6984,0.7683,0.6957,0.7885,0.6924,0.8083,0.6881,0.8271,0.6822,0.8444,0.6748,0.8586,0.6651,0.8571,0.6533,0.8377,0.6485,0.8172,0.646,0.7964,0.6441,0.7757,0.6425,0.7549,0.6411,0.734,0.6397,0.7132,0.6386,0.6923,0.6378,0.6714,0.6372,0.6505,0.6367,0.6296,0.6361,0.6087,0.6355,0.5878,0.6348,0.5669,0.6338,0.5461,0.6325,0.5253,0.6308,0.5046,0.629,0.4839,0.6269,0.4633,0.6247,0.4427,0.6222,0.4222,0.6196,0.4017,0.6168,0.3814,0.6137,0.3611,0.6102,0.3411,0.6064,0.3214,0.602,0.3019,0.5971,0.2829,0.5915,0.2644,0.5854,0.2464,0.5786,0.2287,0.5715,0.212,0.5635,0.1976,0.5539,0.1886,0.542,0.1877,0.5288,0.1913,0.5156,0.1967,0.5026,0.2013,0.4895,0.2042,0.4766,0.2217,0.4696,0.2417,0.4657,0.2621,0.4628,0.2827,0.4604,0.3034,0.4585,0.3242,0.457,0.345,0.4557,0.3659,0.4548,0.3868,0.4544,0.4078,0.4543,0.4287,0.4545,0.4496,0.4548,0.4705,0.4551,0.4915,0.4554,0.5124,0.4557,0.5333,0.4558,0.5543,0.4556,0.5752,0.4552,0.5961,0.4545,0.6169,0.4536,0.6378,0.4527,0.6587,0.4516,0.6795,0.4504,0.7004,0.449,0.7211,0.4473,0.7418,0.4453,0.7624,0.4429,0.7826,0.4395,0.8023,0.435,0.8209,0.4289,0.8376,0.421,0.8494,0.4102,0.8438,0.3981,0.8274,0.39,0.8087,0.384,0.789,0.3795,0.7688,0.3762,0.7482,0.3739,0.7274,0.3726,0.7065,0.3719,0.6855,0.3715,0.6646,0.3713,0.6437,0.3712,0.6228,0.3712,0.6018,0.371,0.5809,0.3708,0.56,0.3704,0.5391,0.3697,0.5182,0.3689,0.4973,0.3682,0.4764,0.3675,0.4555,0.3667,0.4346,0.3658,0.4137,0.3647,0.3929,0.3635,0.3721,0.362,0.3514,0.3602,0.3307,0.358,0.3101,0.3556,0.2897,0.3528,0.2693,0.3498,0.2491,0.3464,0.2291,0.3425,0.2095,0.3378,0.1908,0.3318,0.1747,0.3234,0.1636,0.3122,0.1601,0.2992,0.1704,0.288,0.1859,0.2791,0.2005,0.2696,0.2108,0.2579,0.2198,0.2453,0.2214,0.231,0.2352,0.2212,0.2552,0.2172,0.2757,0.2144,0.2963,0.2121,0.317,0.2101,0.3378,0.2085,0.3586,0.2071,0.3795,0.206,0.4004,0.205,0.4213,0.2045,0.4422,0.2044,0.4632,0.2046,0.4841,0.2049,0.505,0.2053,0.5259,0.2057,0.5468,0.206,0.5678,0.2061,0.5887,0.206,0.6096,0.2055,0.6305,0.2045,0.6513,0.2032,0.6721,0.2017,0.6929,0.2,0.7136,0.198,0.7342,0.1958,0.7547,0.1932,0.7751,0.1901,0.7951,0.1862,0.8142,0.1808,0.8313,0.1732,0.8432,0.1625,0.8399,0.15,0.8224,0.1429,0.8028,0.1383,0.7828,0.1345,0.7625,0.1311,0.7421,0.1281,0.7217,0.1253,0.7011,0.123,0.6803,0.1216,0.6594,0.1206,0.6385,0.1197,0.6177,0.1187,0.5969,0.1171,0.5764,0.1145,0.5564,0.1105,0.5371,0.1055,0.5186,0.0992,0.5019,0.0912,0.4942,0.0795,0.4991,0.0666], WRI = [3,11,19,27,35,43,51,59,67,75,81,89,96,103,111,118,126,133,141,148,154,162,169,177,185,192,200,208,215,223,228,233,239,244,250,255,261,266,272,277];   // Straße auf der Karte (x,y abwechselnd) und wo jeder Ort darauf liegt
 let wmSel = -1;
+const nmSel = i => Math.min(nmPick[i] || 0, Math.min(10, nmBest(i) + 1));
+function nmRow(i) {
+  const t = nmSel(i), mx = Math.min(10, nmBest(i) + 1), n = nmN(t);
+  return '<div class="nmrow' + (t ? ' on' : '') + '"><button class="nmb" type="button" data-nm="-1"' + (t ? '' : ' disabled') + '>‹</button><div class="nmv"><b>' + (t ? 'Albtraum ' + ROM[t] : 'Normal') + '</b><small>' + (t ? 'Gegner +' + nmLv(t) + ' Stufen und +' + 25 * t + ' % Leben · ' + n + (n > 1 ? '&nbsp;Flüche' : '&nbsp;Fluch') + ' · Gold +' + 50 * t + ' %' : 'Mit › wählst du Albtraum ' + ROM[mx]) + (nmBest(i) ? ' · Bestes: ' + ROM[nmBest(i)] : '') + '</small></div><button class="nmb" type="button" data-nm="1"' + (t < mx ? '' : ' disabled') + '>›</button></div>';
+}
 /* Höhle zeichnen: Boden im Umriss, weiche Schatten am Rand, Felskante rundum, an Nordwänden die Felswand nach oben */
 let caveFace = null;
 const PMI = {};
@@ -3520,7 +3562,7 @@ function drawWorld() {
   $('wmSvg').innerHTML = '<polyline points="' + pt(ra, WRI[WRI.length - 1]) + '" fill="none" stroke="rgba(20,12,4,.55)" stroke-width="7" stroke-dasharray="1 11" stroke-linecap="round"/>' + (rb > ra ? '<polyline points="' + pt(ra, rb) + '" fill="none" stroke="#ffe08a" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" style="filter:drop-shadow(0 0 3px #ffb43a)"/>' : '');
   $('wmTop').innerHTML = '<img class="mava" src="assets/i_' + C.ic.atk + '.webp" alt=""><div class="mwho"><b>' + C.n + '</b><small>Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em></small></div><button class="ibtn" type="button" data-a="welt">Welt</button><button class="ibtn" type="button" data-a="cls">Held</button><button class="ibtn" type="button" data-a="menu">Menü</button>';
   const i = wmSel, L = LEVELS[i], done = i < prog.max, open = i === prog.max, rec = recPow(L), bt = prog.best[i], act = ACTS.filter(A => A[0] <= i).pop();
-  $('wmCard').innerHTML = '<div class="wmInfo"><div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + (L.pm ? PAINT[L.pm].n : THEMES[L.b].n) + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small><span class="wact">' + act[1].replace(/ · /, ': ') + ' · </span>Gegner Stufe ' + foeLv(L) + ' · Boss: <b>' + L.boss.n + '</b></small><small class="wpool">' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small></div><button class="big wide" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? 'Erneut betreten' : 'Betreten') + '</button>';
+  $('wmCard').innerHTML = '<div class="wmInfo"><div class="dt"><span class="lvb">' + (i + 1) + '</span><b>' + L.n + '</b><span class="chip ' + (done ? 'ok">✓ geschafft' : open ? 'gold">neu' : '">gesperrt') + '</span></div><div class="chips"><span class="chip">' + (L.pm ? PAINT[L.pm].n : THEMES[L.b].n) + '</span><span class="chip">' + LAYN[layOf(i)] + '</span>' + (L.mod ? '<span class="chip warn">' + MODS[L.mod][0] + '</span>' : '') + '<span class="chip' + (i <= prog.max && H.power < rec * .75 ? ' bad' : '') + '">Empfohlene Kraft ' + rec + '</span>' + (bt ? '<span class="chip">Bestzeit ' + mmss(bt) + '</span>' : '') + '</div><small><span class="wact">' + act[1].replace(/ · /, ': ') + ' · </span>Gegner Stufe ' + foeLv(L) + ' · Boss: <b>' + L.boss.n + '</b></small><small class="wpool">' + [...new Set(L.pool)].map(k => KIND[k].n).join(', ') + '</small></div>' + (done ? nmRow(i) : '') + '<button class="big wide' + (done && nmSel(i) ? ' nmgo' : '') + '" type="button" id="wmGo"' + (i > prog.max ? ' disabled' : '') + '>' + (i > prog.max ? 'Erst Dungeon ' + (prog.max + 1) + ' schaffen' : done ? (nmSel(i) ? 'Albtraum ' + ROM[nmSel(i)] + ' betreten' : 'Erneut betreten') : 'Betreten') + '</button>';
 }
 const isLand = () => !!(window.matchMedia && matchMedia('(orientation: landscape) and (max-height: 560px)').matches);
 /* Weltkarte einpassen: so groß wie möglich, aber alle Orte (samt Beschriftung ganz unten) zwischen Kopfzeile und Infokarte; wo es geht, deckt das Bild den ganzen Bildschirm */
@@ -3548,12 +3590,13 @@ function showLevels() {
   wmSel = Math.min(prog.max, LEVELS.length - 1); drawWorld(); wmCenter(); setTimeout(wmCenter, 60); setTimeout(wmCenter, 400);
   if (window.R3D && opt.gfx > 0) R3D.warm({ ver, cls: H.cls });
 }
-function enterLevel(i, fl = 0, keep = null) {
+function enterLevel(i, fl = 0, keep = null, nm) {
+  if (nm !== undefined) NMR = clamp(nm | 0, 0, 10); if (!fl) nmRoll();
   initAudio(); startLevel(i, fl, keep); running = true; wantSprites(); if (!(lookB && HB[lookB])) wantLook();
   const need = LV.need = new Set(enemies.map(e => e.spr)); need.add('skel'); if (LV.def.boss.sum) need.add(KIND[LV.def.boss.sum].spr);
   for (const k in FS) if (!need.has(k)) delete FS[k];
   need.forEach(wantFoe);
-  $('levels').hidden = true; $('result').hidden = true; $('inv').hidden = true; $('dead').hidden = true; paused = false; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; if (fl) banner('Ebene ' + (fl + 1) + ' von ' + NFL, LV.def.n + (fl === NFL - 1 ? ' · ' + LV.def.boss.n + ' wartet' : '')); else banner(LV.def.n, 'Dungeon ' + (i + 1) + ' · ' + LV.th.n + (LV.def.mod ? ' · ' + MODS[LV.def.mod][0] : '') + ' · 3 Ebenen'); }
+  $('levels').hidden = true; $('result').hidden = true; $('inv').hidden = true; $('dead').hidden = true; paused = false; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; if (fl) banner('Ebene ' + (fl + 1) + ' von ' + NFL, LV.def.n + (fl === NFL - 1 ? ' · ' + LV.def.boss.n + ' wartet' : '')); else if (NMR) banner(LV.def.n + ' · Albtraum ' + ROM[NMR], NMA.map(k => NMD[k][0]).join(' · ')); else banner(LV.def.n, 'Dungeon ' + (i + 1) + ' · ' + LV.th.n + (LV.def.mod ? ' · ' + MODS[LV.def.mod][0] : '') + ' · 3 Ebenen'); }
 
 /* ---------- Welt-Update ---------- */
 function update(dt) {
@@ -4438,11 +4481,13 @@ function dngHtml() {
   } else if (running) {
     const d = LV.def;
     const gc = LV.groups.filter(G => G.cleared).length, pb = (n, v, m, c) => '<div class="pg' + (c || '') + '"><span>' + n + '<b>' + v + ' / ' + m + '</b></span><i><i style="width:' + (m ? clamp(v / m * 100, 0, 100) : 0).toFixed(0) + '%"></i></i></div>';
-    h += '<div class="dcard dnow"><div class="dt"><b>' + d.n + '</b><span>' + mmss(Math.round(LV.t)) + '</span></div><div class="chips"><span class="chip">Dungeon ' + (LV.i + 1) + '</span><span class="chip">' + LV.th.n + '</span><span class="chip">' + LAYN[LV.lay] + '</span>' + (d.mod ? '<span class="chip warn">' + MODS[d.mod][0] + '</span>' : '') + '</div><canvas id="bigmap" width="660" height="440"></canvas>' + (LV.explore ? pb('Erkundet', LV.rooms.filter(R => R.seen).length, LV.rooms.length) + (LV.seal ? pb('Siegel', LV.seal.rooms.filter(R => R.G.cleared).length, LV.seal.rooms.length) : '') : pb('Räume', gc, LV.groups.length)) + pb('Gegner', LV.killed, LV.total, ' red') + (LV.chests.length ? pb('Schatztruhen', LV.chests.filter(c => c.open).length, LV.chests.length) : '') + '<small>Boss: <b>' + d.boss.n + '</b> · Gegner Stufe ' + ELV + '</small><div class="btns"><button class="btn" type="button" data-a="restart">Neu starten</button><button class="btn" type="button" data-a="leave">Dungeon verlassen</button></div></div>';
+    h += '<div class="dcard dnow"><div class="dt"><b>' + d.n + '</b><span>' + mmss(Math.round(LV.t)) + '</span></div><div class="chips"><span class="chip">Dungeon ' + (LV.i + 1) + '</span><span class="chip">' + LV.th.n + '</span><span class="chip">' + LAYN[LV.lay] + '</span>' + (d.mod ? '<span class="chip warn">' + MODS[d.mod][0] + '</span>' : '') + (NMR ? '<span class="chip nmc">Albtraum ' + ROM[NMR] + '</span>' + nmChips() : '') + '</div><canvas id="bigmap" width="660" height="440"></canvas>' + (LV.explore ? pb('Erkundet', LV.rooms.filter(R => R.seen).length, LV.rooms.length) + (LV.seal ? pb('Siegel', LV.seal.rooms.filter(R => R.G.cleared).length, LV.seal.rooms.length) : '') : pb('Räume', gc, LV.groups.length)) + pb('Gegner', LV.killed, LV.total, ' red') + (LV.chests.length ? pb('Schatztruhen', LV.chests.filter(c => c.open).length, LV.chests.length) : '') + '<small>Boss: <b>' + d.boss.n + '</b> · Gegner Stufe ' + ELV + '</small><div class="btns"><button class="btn" type="button" data-a="restart">Neu starten</button><button class="btn" type="button" data-a="leave">Dungeon verlassen</button></div></div>';
     h += '<span class="lbl">Alle Dungeons</span>';
   }
   h += '<div class="rows">' + dungeonList() + '</div>';
   if (running && !LV.ow) h += '<p class="hint">Tippst du einen anderen Dungeon an, brichst du den aktuellen ab. Stufe, Gold und Beute behältst du.</p>';
+  { const rh = Object.keys(CLS).map(c => [c, c === H.cls ? H.nmTop || 0 : (chars[c] && chars[c].nmTop) || 0]).sort((a, b) => b[1] - a[1]);
+    h += '<span class="lbl">Ruhmeshalle · höchste Albtraum-Stufe</span><div class="rows rhall">' + rh.map((r, k) => '<div class="rhr' + (r[0] === H.cls ? ' me' : '') + '"><span class="lvb">' + (k + 1) + '</span><b>' + CLS[r[0]].n + '</b><span class="chip' + (r[1] ? ' nmc' : '') + '">' + (r[1] ? 'Albtraum ' + ROM[r[1]] : 'noch keine') + '</span></div>').join('') + '</div>' + (rh[0][1] ? '' : '<p class="hint">Schaffe einen Dungeon und betritt ihn über die Weltkarte erneut: Dort wählst du Albtraum I bis X.</p>'); }
   return h;
 }
 function optHtml() {
@@ -4497,7 +4542,7 @@ function heldHtml() {
 }
 $('inv').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; sfx.click();
-  if (b.classList.contains('lvc')) { if (!b.disabled) enterLevel(+b.dataset.i); return; }
+  if (b.classList.contains('lvc')) { if (!b.disabled) enterLevel(+b.dataset.i, 0, null, 0); return; }
   if (b.dataset.id) { const id = +b.dataset.id; sel = H.bag.find(i => i.id === id) || SLOTS.map(k => H.eq[k]).find(i => i && i.id === id) || null; confirmReset = false; drawInv(); const dt = $('detail'); if (dt) dt.scrollIntoView({ block: 'nearest' }); return; }
   const a = b.dataset.a;
   if (a === 'close') return closeInv();
@@ -4523,15 +4568,15 @@ $('inv').addEventListener('click', ev => {
   if (a === 'leave') { save(); owReturn(); return; }
   if (a === 'camp') { save(); enterWorld('lager'); return; }
   if (a === 'wmap') { save(); showLevels(); return; }
-  if (a === 'reset2') { try { localStorage.removeItem(KEY); localStorage.removeItem(KEYB); } catch (e) {} backup = {}; prog = { max: 0, best: {}, runs: {} }; fresh(); startLevel(0); showCls(); return; }
+  if (a === 'reset2') { try { localStorage.removeItem(KEY); localStorage.removeItem(KEYB); } catch (e) {} backup = {}; prog = { max: 0, best: {}, runs: {}, nm: {} }; fresh(); startLevel(0); showCls(); return; }
   hudDirty = true; save(); drawInv();
   if (a === 'tsel' || a === 'tput' || a === 'treset') { const d = $(a === 'treset' ? 'task' : 'tdetail'); if (d) d.scrollIntoView({ block: 'nearest' }); }
 });
 
 /* ---------- Speichern ---------- */
 /* tv: 2 = Stand mit Talentbäumen, großer Tasche und dreifacher Erfahrung je Stufe */
-const packHero = () => ({ lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0 });
-function unpackHero(d) { H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
+const packHero = () => ({ lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0, nmTop: H.nmTop || 0 });
+function unpackHero(d) { H.nmTop = d.nmTop || 0; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
   if (d.tv === 2) { if (d.tal && typeof d.tal === 'object') for (const tr of TREES[H.cls]) for (const row of tr.rows) for (const t of row) { const r = Math.floor(+d.tal[t.k] || 0); if (r > 0) H.tal[t.k] = Math.min(t.m, r); } }
   else {   /* älterer Stand: die sichere Tasche wandert in die Tasche (nichts geht verloren), alle Talentpunkte kommen zurück, Erfahrung der laufenden Stufe wird anteilig umgerechnet */
     if (Array.isArray(d.stash)) for (const it of d.stash) if (it && !H.bag.some(b => b.id === it.id)) H.bag.push(it);
@@ -4571,7 +4616,7 @@ function load() {
     for (const k of CLSK) { const bk = backup[k]; if (bk && typeof bk === 'object' && (!chars[k] || heroLv(chars[k]) < heroLv(bk))) { chars[k] = bk; (restored = restored || []).push(k); ok = true; } }
     if (backup.prog && typeof backup.prog.max === 'number' && (!prog || backup.prog.max > prog.max)) { prog = backup.prog; ok = true; }
     if (!ok) return false;
-    prog.max = Math.min(prog.max, LEVELS.length); prog.best = prog.best || {}; prog.runs = prog.runs || {};
+    prog.max = Math.min(prog.max, LEVELS.length); prog.best = prog.best || {}; prog.runs = prog.runs || {}; prog.nm = prog.nm || {};
     /* keine doppelten Kennungen, wenn Gegenstände aus der Sicherung zurückkommen */
     uid = Math.max(uid || 1000, backup.uid || 0); for (const k of CLSK) if (chars[k]) for (const it of [...(chars[k].bag || []), ...(chars[k].stash || []), ...Object.values(chars[k].eq || {})]) if (it && it.id >= uid) uid = it.id + 1;
     const want = d && CLS[d.cls] ? d.cls : null, c = want && chars[want] ? want : CLS[backup.cls] && chars[backup.cls] ? backup.cls : chars.ritter ? 'ritter' : CLSK.find(k => chars[k]) || 'ritter';
@@ -4763,12 +4808,13 @@ $('respawn').addEventListener('click', () => {
 });
 $('levels').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click();
-  if (b.id === 'wmGo') return enterLevel(wmSel);
+  if (b.id === 'wmGo') return enterLevel(wmSel, 0, null, Math.min(nmPick[wmSel] || 0, nmBest(wmSel) + 1));
+  if (b.classList.contains('nmb')) { const i = wmSel; nmPick[i] = clamp((nmPick[i] || 0) + +b.dataset.nm, 0, Math.min(10, nmBest(i) + 1)); drawWorld(); return; }
   if (b.classList.contains('wn')) { wmSel = +b.dataset.i; drawWorld(); wmCenter(); return; }
   const a = b.dataset.a; if (a === 'cls') showCls(); else if (a === 'welt') enterWorld(OWS.z); else if (a === 'menu') openMenu('eq');
 });
-$('owp').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click(); const a = b.dataset.a; if (a === 'zu') owClose(); else if (a) npcAct(a, b); else if (b.dataset.i) { owClose(); enterLevel(+b.dataset.i); } });
-$('resNext').addEventListener('click', () => enterLevel(Math.min(LV.i + 1, LEVELS.length - 1)));
+$('owp').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click(); const a = b.dataset.a; if (a === 'zu') owClose(); else if (a) npcAct(a, b); else if (b.dataset.i) { owClose(); enterLevel(+b.dataset.i, 0, null, +(b.dataset.nm || 0)); } });
+$('resNext').addEventListener('click', () => enterLevel(Math.min(LV.i + 1, LEVELS.length - 1), 0, null, 0));
 $('resMap').addEventListener('click', () => owReturn());
 window.addEventListener('keydown', ev => { inp.keys[ev.code] = true; if (ev.code === 'ShiftLeft' || ev.code === 'KeyK') { if (!paused) doDash(); } if (!paused) { if (ev.code === 'KeyE') slotSkill('bWirbel'); if (ev.code === 'KeyQ') slotSkill('bSturm'); if (ev.code === 'KeyR') slotSkill('bSpalt'); if (ev.code === 'KeyF') slotSkill('bZorn'); if (ev.code === 'KeyC' && H.cls !== 'ritter') useDef(); if (ev.code === 'KeyG') usePotion(); } if (ev.code === 'KeyI') { if ($('inv').hidden) openInv(); else closeInv(); } if (ev.code === 'Escape' || ev.code === 'KeyP') { if ($('inv').hidden) openMenu('dng'); else closeInv(); } if (ev.code === 'Space') ev.preventDefault(); });
 window.addEventListener('keyup', ev => { inp.keys[ev.code] = false; });
@@ -4796,7 +4842,7 @@ function tick(ts) {
   if ($('clsSel').hidden) { render(); hud(); } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { owGate, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->
