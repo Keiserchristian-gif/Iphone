@@ -221,6 +221,13 @@ button.mat:disabled { opacity: .4; }
 .lore.sm { padding: 12px 14px 10px; margin: 0 0 6px; } .lore.sm p { font-size: 14px; } .lore.sm p::first-letter { font-size: 22px; }
 .lfd { display: grid; gap: 2px; padding: 9px 12px; margin-bottom: 10px; border-radius: 10px; background: rgba(255, 231, 168, .08); border: 1px solid rgba(255, 231, 168, .3); text-align: left; }
 .lfd b { color: #ffe2a0; font-size: 14px; } .lfd small { opacity: .85; font-size: 12px; }
+.lore.fire { background: radial-gradient(ellipse at 50% 110%, rgba(255,140,50,.55), transparent 60%), radial-gradient(ellipse at 50% 40%, #f1dcb0, #d9b47a 70%, #b0824a); }
+.lore.fox h2::after { content: ' 🦊'; font-size: .8em; }
+.fxc { display: grid; gap: 6px; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px; background: linear-gradient(135deg, rgba(255,138,60,.12), rgba(255,255,255,.03)); border: 1px solid rgba(255,154,76,.35); text-align: left; }
+.fxc b { font-family: var(--display); color: #ffd2a8; font-size: 16px; } .fxc b em { font-style: normal; font-family: system-ui, sans-serif; font-size: 12px; color: #ff9a4c; margin-left: 6px; }
+.fxc small { opacity: .85; font-size: 12px; } .fxc .fxt { opacity: .6; font-size: 11px; }
+.fxb { height: 7px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .fxb i { display: block; height: 100%; background: linear-gradient(90deg, #ff7a2c, #ffcf5a); border-radius: 4px; }
+.fxc ul { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; } .fxc li { font-size: 12px; opacity: .45; } .fxc li.on { opacity: 1; color: #ffe2c0; }
 .lbk { display: grid; gap: 8px; margin-bottom: 10px; }
 .lbz { display: grid; gap: 4px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 231, 168, .14); text-align: left; }
 .lbz.full { border-color: rgba(255, 210, 120, .5); background: rgba(255, 210, 120, .07); }
@@ -1322,6 +1329,9 @@ Object.assign(sfx, {
   star: () => { tone(2093, .22, 'sine', .05, 800); tone(3136, .18, 'triangle', .03, 0, .04); noise(.12, .04, 8000, 0, 1); },
   thorn: () => { noise(.2, .14, 700); tone(90, .3, 'sawtooth', .1, 140); noise(.1, .08, 3500, .12, 1); },
   page: () => { noise(.09, .05, 2600, 0, 1); noise(.12, .04, 1800, .07, 1); tone(880, .5, 'sine', .04, 0, .12); tone(1320, .6, 'sine', .03, 0, .22); },
+  fox: () => { tone(1050, .07, 'triangle', .05, 520); tone(1250, .09, 'triangle', .045, -420, .09); },
+  purr: () => { noise(.5, .028, 260); tone(150, .45, 'sine', .03, 20); tone(880, .1, 'triangle', .03, 300, .3); },
+  dig: () => noise(.09, .045, 700),
   caw: () => { tone(760, .13, 'sawtooth', .035, -320); noise(.1, .025, 1400, 0, 1); tone(700, .15, 'sawtooth', .03, -330, .19); tone(640, .12, 'sawtooth', .02, -300, .4); },
   chron: () => { [[392, 494, 587], [523, 659, 784]].forEach((c, j) => c.forEach(f => tone(f, j ? .9 : .3, 'sawtooth', .045, 0, j * .3))); tone(131, 1.2, 'triangle', .14, 0, .3); },
   nmrec: () => { [110, 131, 165, 196].forEach((f, i) => tone(f, 1.6, 'sawtooth', .06, 0, i * .05)); [880, 1047].forEach((f, i) => tone(f, .9, 'sine', .05, 0, .5 + i * .15)); noise(.9, .08, 400); }
@@ -1465,6 +1475,7 @@ function questEvent(k, n) {
 }
 function gainXp(n) {
   if ((H.camp || 0) >= 4) n = Math.round(n * 1.1);
+  if (restOn()) n = Math.round(n * 1.15);
   H.xp += n;
   while (H.xp >= xpNeed(H.lv)) {
     H.xp -= xpNeed(H.lv); H.lv++; H.tp++; recalc(); H.hp = H.maxHp;
@@ -2926,7 +2937,7 @@ function startZone(id, at) {
     if (CL >= 3) LV.npcs.push({ k: 'mira', n: 'Runenweberin Mira', x: -235, y: -90 });
   }
   (WSD[id] || []).forEach((w, i) => { P('d_obelisk', w[0], w[1] - 34, .85); LV.npcs.push({ k: 'ws', id: id + i, n: w[2], x: w[0], y: w[1] }); });
-  owNodes(id, r, nearKey, free, P); loreSpawn(id, nearKey, free, P); birdSpawn(id, free);
+  owNodes(id, r, nearKey, free, P); loreSpawn(id, nearKey, free, P); birdSpawn(id, free); foxSpawn(id, free);
   { const D = WBD[id]; if (D) { const [x, y] = D.at; P('d_bones', x - 150, y + 70, 1); P('d_bones', x + 160, y - 30, .9); P('d_brazier', x - 190, y - 110, .95); P('d_brazier', x + 190, y - 110, .95); P('a_banner', x, y - 230, 1); } }
   /* umherziehende Gruppen */
   for (const q of Z.packs) if (!nearKey(q[0], q[1], 520)) owPack(q[0], q[1], r);
@@ -2975,7 +2986,7 @@ function owDraw(hw, hh) {
   owNodeDraw();
   for (const p of LV.pages || []) { if (Math.abs(p.x - cam.x) > 700 || Math.abs(p.y - cam.y) > 900) continue; glow(p.x, p.y - 10, 110, '#ffe7a8', .2 + .08 * Math.sin(T * 2.6 + p.x)); if (frameDt > 0 && Math.random() < 3 * frameDt) parts.push({ x: p.x + rnd(-24, 24), y: p.y - rnd(0, 30), vx: rnd(-6, 6), vy: rnd(-40, -18), life: 1.2, max: 1.2, size: rnd(1.2, 2.2), col: '#ffe7a8', gl: 1 }); }
   { const G = H.grave && H.grave.z === LV.owId ? H.grave : null; if (G) glow(G.x, G.y - 20, 130, '#f2c94c', .2 + .07 * Math.sin(T * 2.2)); }
-  birdDraw(false);
+  birdDraw(false); flyDraw(); restHint();
   ctx.restore(); ctx.lineCap = 'butt';
   /* Ausgänge: leuchtender Pfad, Dungeon-Tor mit Glut */
   for (const e of Z.exits) glow(e.x, e.y, 150, '#ffd28a', .22 + .06 * Math.sin(T * 2));
@@ -3296,7 +3307,7 @@ const hms = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.f
 function taleHtml() {
   const S0 = H.st || {}, own = TITLES.filter(q => (H.titles || {})[q.k]);
   let h = '<span class="lbl">Deine Geschichte</span><div class="tgrid">' + [
-    ['Gegner besiegt', H.kills], ['Elitegegner', stv('el')], ['Weltbosse', stv('wb')], ['Dungeons geschafft', stv('dng')], ['Seiten gefunden', loreAll() + ' / ' + LORET], ['Gefallen', stv('dth')], ['Zu Fuß', (stv('m') / 1000).toFixed(1).replace('.', ',') + ' km'], ['Spielzeit', hms(stv('t'))]
+    ['Gegner besiegt', H.kills], ['Elitegegner', stv('el')], ['Weltbosse', stv('wb')], ['Dungeons geschafft', stv('dng')], ['Seiten gefunden', loreAll() + ' / ' + LORET], ['Gefallen', stv('dth')], ['Zu Fuß', (stv('m') / 1000).toFixed(1).replace('.', ',') + ' km'], ['Spielzeit', hms(stv('t'))], ['Geschichten am Feuer', Object.keys(H.tales || {}).length + ' / ' + TALES.length], ['Ausgeruht', restOn() ? 'noch ' + Math.ceil((H.rest - Date.now()) / 60000) + ' min' : 'nein']
   ].map(([a, b]) => '<div><b>' + b + '</b><small>' + a + '</small></div>').join('') + '</div>';
   h += '<span class="lbl">Titel · ' + own.length + ' von ' + TITLES.length + ' · antippen zum Tragen</span><div class="ttl">';
   for (const T0 of TITLES) { const on = (H.titles || {})[T0.k]; h += '<button type="button" class="tt' + (on ? '' : ' off') + (H.title === T0.k ? ' sel' : '') + '" data-a="title" data-k="' + T0.k + '"' + (on ? '' : ' disabled') + '><b>' + (on ? T0.n : '???') + '</b><small>' + T0.d + '</small></button>'; }
@@ -3306,9 +3317,209 @@ function taleTick(dt) {
   H.st = H.st || {}; if (!paused) H.st.t = (H.st.t || 0) + dt;
   if (LV.ow) { const dm = Math.hypot(H.x - (LV.sx ?? H.x), H.y - (LV.sy ?? H.y)); if (dm < 80) H.st.m = (H.st.m || 0) + dm / 48; LV.sx = H.x; LV.sy = H.y;
     for (const p of LV.pages || []) if (!H.dead && Math.hypot(H.x - p.x, H.y - p.y) < 85) { lorePick(p); break; }
-    birdTick(dt); barkTick(); }
-  graveTick();
+    birdTick(dt); barkTick(); flyTick(dt); restTick(dt); }
+  graveTick(); foxTick(dt);
 }
+/* Funke, der Aschenfuchs: ein Begleiter, der Vertrauen fasst, gräbt, warnt und rettet */
+const FOX = { x: 0, y: 0, f: 1, st: 'sit', ph: 0, fox: 1, lv: null, heart: 0, warn: 0, idle: 0, wild: false, dg: null, rc: 0, bt: 0, digT: 0, petCd: 0, sitT: 0, hi: 0 };
+const FOXL = [[0, 'Scheu', 'Gräbt ab und zu etwas für dich aus'], [25, 'Neugierig', 'Gräbt öfter'], [70, 'Zutraulich', 'Knurrt, wenn ein Elitegegner in der Nähe ist'], [150, 'Treu', 'Findet manchmal Runen'], [280, 'Seelenverwandt', 'Schenkt dir neue Kraft, wenn du fast fällst']];
+const foxOn = () => !!(H.fox && H.fox.on);
+const foxLv = () => { const b = (H.fox && H.fox.b) || 0; let l = 0; FOXL.forEach((q, i) => { if (b >= q[0]) l = i; }); return l; };
+const foxVis = () => LV && FOX.lv === LV && (foxOn() || FOX.wild) && Math.abs(FOX.x - cam.x) < 800 && Math.abs(FOX.y - cam.y) < 1000;
+function foxBond(n) {
+  if (!foxOn()) return; const l0 = foxLv(); H.fox.b = (H.fox.b || 0) + n; const l1 = foxLv();
+  if (l1 > l0) { toast('<b>Funke vertraut dir mehr: ' + FOXL[l1][1] + '</b><small>' + FOXL[l1][2] + '</small>', 3600, '#ff9a4c'); FOX.heart = 2; sfx.fox(); save(); }
+}
+/* im Lager wartet ein wilder Fuchs beim Karren, bis jemand sein Brot teilt */
+function foxSpawn(id, free) {
+  FOX.wild = false; FOX.dg = null;
+  if (foxOn()) { FOX.lv = null; return; }
+  if (id !== 'lager') return;
+  const C = [[-350, 255], [-440, 262], [-325, 300], [300, 385], [420, 90]];
+  let p = C.find(([x, y]) => free(x, y, 26)); if (!p) p = C[0];
+  Object.assign(FOX, { x: p[0], y: p[1], f: 1, st: 'sniff', lv: LV, wild: true, idle: 0, hx: p[0], hy: p[1] }); LV.foxAsk = 0;
+}
+function foxPanel() {
+  return '<div class="lore fox"><small class="lz">Aschenlager · bei den Fässern</small><h2>Ein kleiner Fuchs</h2><p>Zwischen den Fässern raschelt es. Ein Fuchs, das Fell grau wie kalte Asche, nur die Schwanzspitze glimmt wie ein Funke. Er beäugt das Brot an deinem Gürtel. Er hat Hunger, aber er läuft nicht weg.</p></div>' +
+    '<button class="btn go" data-a="fox" data-k="ok" type="button" style="flex:none;width:100%;margin-bottom:8px">Brot teilen</button><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">In Ruhe lassen</button>';
+}
+function foxAct(a, b) {
+  if (a === 'fox' && b.dataset.k === 'ok' && !foxOn()) {
+    H.fox = { on: 1, b: 0, f: 0, t: Date.now() }; FOX.wild = false; FOX.heart = 2.6; FOX.st = 'sit'; sfx.fox(); save();
+    owPanel('<div class="lore fox"><small class="lz">Aschenlager</small><h2>Funke</h2><p>Er frisst dir aus der Hand und schnuppert an deinen Stiefeln. Als du aufstehst, trottet er hinter dir her. Hilde lacht: „Der hat sich entschieden. Ich würde ihn Funke nennen.“</p><i class="la">Funke begleitet dich jetzt überall. Je länger ihr zusammen unterwegs seid, desto mehr vertraut er dir.</i></div><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">Komm, Funke</button>');
+    return true;
+  }
+  if (a === 'rest') { owClose(); return true; }
+  return false;
+}
+function foxTick(dt) {
+  if (!LV || paused) return;
+  FOX.heart = Math.max(0, FOX.heart - dt); FOX.warn = Math.max(0, FOX.warn - dt);
+  const on = foxOn();
+  if (!on) {
+    if (!FOX.wild || FOX.lv !== LV) return;
+    const d = Math.hypot(H.x - FOX.x, H.y - FOX.y); FOX.idle -= dt;
+    if (d < 95 && !LV.foxAsk && !H.dead) { LV.foxAsk = 1; FOX.f = H.x > FOX.x ? 1 : -1; FOX.st = 'sit'; owPanel(foxPanel()); return; }
+    if (d > 160) LV.foxAsk = 0;
+    if (FOX.idle <= 0) { FOX.idle = rnd(1.5, 3.5); FOX.st = Math.random() < .55 ? 'sniff' : 'sit'; if (Math.random() < .4) FOX.f = -FOX.f; }
+    return;
+  }
+  if (FOX.lv !== LV) { FOX.lv = LV; FOX.x = H.x - 60; FOX.y = H.y + 24; FOX.st = 'sit'; FOX.dg = null; FOX.digT = Math.min(FOX.digT, 60); }
+  if (!paused) { FOX.bt += dt; if (FOX.bt > 45) { FOX.bt = 0; foxBond(1); } }
+  FOX.hi = H.moving > .1 || H.dead ? 0 : FOX.hi + dt;
+  const lv = foxLv(), camp = LV.ow && LV.ow.camp;
+  const aggro = enemies.some(e => !e.dead && e.aggro && Math.hypot(e.x - H.x, e.y - H.y) < 520);
+  /* warnen vor Elitegegnern */
+  if (lv >= 2 && T > (FOX.wcd || 0)) for (const e of enemies) if (!e.dead && e.elite && !e.aggro && !e.foxW && Math.hypot(e.x - H.x, e.y - H.y) < 560) { e.foxW = 1; FOX.warn = 2.4; FOX.wcd = T + 25; sfx.fox(); toast('Funke knurrt leise: ein Elitegegner ist in der Nähe', 2400, '#ff9a4c', true); break; }
+  /* retten, wenn du fast fällst */
+  if (lv >= 4 && !H.dead && H.hp < H.maxHp * .25 && T > FOX.rc) { FOX.rc = T + 120; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .25); FOX.x = H.x - 30; FOX.y = H.y + 10; FOX.heart = 2; ring(H.x, H.y, '#ff9a4c', 140, .7); burst(H.x, H.y - 20, 18, '#ffb060', -Math.PI / 2, 2, 220); sfx.fox(); toast('Funke schmiegt sich an dich: +25 % Leben', 2400, '#ff9a4c', true); hudDirty = true; }
+  /* graben */
+  if (!aggro && !camp && !FOX.dg && !H.dead) { FOX.digT += dt; if (FOX.digT > [190, 160, 140, 120, 105][lv]) { FOX.digT = 0; const a = rnd(0, TAU), o = { x: H.x + Math.cos(a) * rnd(110, 170), y: H.y + Math.sin(a) * rnd(90, 140) }; wclamp(o, 14); FOX.dg = { x: o.x, y: o.y, t: 0 }; toast('Funke wittert etwas …', 1600, '#ff9a4c', true); } }
+  if (aggro && FOX.dg && FOX.st !== 'dig') FOX.dg = null;
+  let tx, ty, go = 40;
+  if (FOX.dg) { tx = FOX.dg.x; ty = FOX.dg.y; go = 12; }
+  else if (aggro) { tx = H.x - Math.cos(H.face) * 130; ty = H.y - Math.sin(H.face) * 90 + 10; }
+  else if (FOX.hi > 2.6 && T > FOX.petCd) { tx = H.x + (FOX.x < H.x ? -52 : 52); ty = H.y + 10; go = 10; }
+  else { tx = H.x - Math.cos(H.face) * 70 + (FOX.x < H.x ? -16 : 16); ty = H.y - Math.sin(H.face) * 50 + 12; }
+  const dx = tx - FOX.x, dy = ty - FOX.y, d = Math.hypot(dx, dy);
+  if (d > 900 || (!LV.ow && d > 650)) { FOX.x = tx; FOX.y = ty; FOX.dg = null; return; }
+  if (FOX.st === 'dig') {
+    FOX.dg.t += dt; FOX.ph += dt * 22;
+    if (Math.random() < dt * 9) burst(FOX.x + FOX.f * 16, FOX.y, 2, '#6a5640', -Math.PI / 2 - FOX.f * .6, 1, 150);
+    if (Math.random() < dt * 3) sfx.dig();
+    if (FOX.dg.t > 2.3) { foxFind(); FOX.dg = null; FOX.st = 'sit'; }
+    return;
+  }
+  if (d > go) {
+    const sp = clamp(d * 3.2, 150, 560), m = Math.min(d, sp * dt); FOX.x += dx / d * m; FOX.y += dy / d * m; wclamp(FOX, 12);
+    if (Math.abs(dx) > 6) FOX.f = dx > 0 ? 1 : -1; FOX.st = 'run'; FOX.ph += dt * sp / 8; FOX.sitT = 0;
+  } else if (FOX.dg) { FOX.st = 'dig'; FOX.dg.t = 0; }
+  else {
+    FOX.sitT += dt;
+    if (FOX.hi > 2.6 && T > FOX.petCd && !aggro) { FOX.petCd = T + 40; FOX.st = 'pet'; FOX.heart = 2.2; FOX.f = H.x > FOX.x ? 1 : -1; sfx.purr(); foxBond(2); }
+    else if (FOX.st === 'pet' && FOX.heart > 0) { }
+    else if (FOX.hi > 12 || (camp && FOX.hi > 6)) FOX.st = 'sleep';
+    else if (FOX.sitT > .35) FOX.st = aggro ? 'alert' : 'sit';
+  }
+}
+function foxFind() {
+  const lv = foxLv(), r = Math.random(); let txt;
+  H.fox.f = (H.fox.f || 0) + 1; ring(FOX.x, FOX.y, '#ffcf5a', 60, .5); burst(FOX.x, FOX.y - 6, 10, '#ffd88a', -Math.PI / 2, 1.4, 200); FOX.heart = 1.4;
+  if (lv >= 3 && r < .12) { const ks = Object.keys(RN), k = ks[(Math.random() * ks.length) | 0]; H.runes = H.runes || {}; H.runes[k + '1'] = (H.runes[k + '1'] || 0) + 1; sfx.rune(); txt = 'eine Rune: <b>' + RN[k].n + ' I</b>'; }
+  else if (r < .52) { const g = Math.round((20 + H.lv * 7) * (1 + lv * .15)); H.gold += g; sfx.coin(); txt = '<b>' + g + ' Gold</b>'; }
+  else { const pool = LV.ow && OWND[LV.owId] ? [OWND[LV.owId].m, OWND[LV.owId].m, 'leder', 'splitter'] : ['erz', 'stein', 'kraut', 'leder', 'splitter', 'splitter'], k = pool[(Math.random() * pool.length) | 0], n = (k === 'splitter' ? 3 : 1) + (lv >= 1 ? 1 : 0) + ((Math.random() * (lv + 1)) | 0); addMat(k, n, true); sfx.coin(); txt = '<b>' + n + ' ' + MATS[k][0] + '</b>'; }
+  toast('Funke hat etwas ausgegraben: ' + txt, 2600, '#ffcf5a', true); foxBond(3); hudDirty = true;
+}
+function foxDraw(o) {
+  const st = o.st, s = 1.3, F = '#8f8782', D = '#4d4643', B = '#e2d8ca', E = '#ff8a3c';
+  ctx.save(); ctx.translate(o.x, o.y);
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, 1, 24 * s, 6 * s, 0, 0, TAU); ctx.fill();
+  ctx.scale(o.f * s, s);
+  const el = (x, y, rx, ry, c, r) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, r || 0, 0, TAU); ctx.fill(); };
+  const tri = (a, b, c, d, e, f, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.lineTo(e, f); ctx.closePath(); ctx.fill(); };
+  const leg = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
+  const head = (hx, hy, rot, sleep) => {
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(rot || 0);
+    tri(-4, -4, -2, -15, 3, -5, F); tri(1, -5, 5, -14, 7, -4, F); tri(-3, -5, -2, -12, 1, -5, D); tri(2, -5, 5, -11, 6, -5, D);
+    el(0, 0, 7, 6.2, F); tri(3, -3, 13, 1.5, 3, 4.5, F); el(5, 2.5, 5, 2.4, B); circ(12.6, 1.2, 1.5, '#1a1414');
+    if (sleep) { ctx.strokeStyle = '#2a2422'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(1.5, -1.5); ctx.lineTo(4.5, -1); ctx.stroke(); }
+    else { circ(3, -1.6, 1.6, '#1a1210'); circ(3.3, -1.9, .9, E); }
+    ctx.restore();
+  };
+  const tail = (pts, tip) => { ctx.strokeStyle = F; ctx.lineCap = 'round'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); ctx.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = '#b9aea5'; ctx.beginPath(); ctx.moveTo(pts[2] * .5 + pts[4] * .5, pts[3] * .5 + pts[5] * .5); ctx.lineTo(pts[4], pts[5]); ctx.stroke(); circ(tip[0], tip[1], 4.6, E); circ(tip[0], tip[1], 2.4, '#ffe0a0'); glow(tip[0], tip[1], 26, '#ff9a3c', .5 + .2 * Math.sin(T * 5)); ctx.lineCap = 'butt'; };
+  ctx.strokeStyle = D; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  if (st === 'run' || st === 'dig') {
+    const p = o.ph, dig = st === 'dig', bob = dig ? 0 : -Math.abs(Math.sin(p)) * 3, sw = Math.sin(p) * 7, sw2 = Math.sin(p + Math.PI) * 7;
+    tail([-14, -18 + bob, -26, -26 + Math.sin(p * .5) * 3, -36, dig ? -30 : -21 + bob], [-36, (dig ? -30 : -21 + bob)]);
+    ctx.strokeStyle = D; ctx.lineWidth = 3.4;
+    leg(-9, -14 + bob, -9 + sw2, 0); leg(9, -14 + bob, dig ? 13 + Math.sin(p) * 5 : 9 + sw, dig ? -3 + Math.cos(p) * 3 : 0);
+    el(0, -17 + bob, 16, 8, F, dig ? .25 : 0); el(1, -13 + bob, 10, 3.4, B, dig ? .25 : 0);
+    leg(-12, -14 + bob, -12 + sw, 0); leg(6, -14 + bob, dig ? 10 + Math.sin(p + 2) * 5 : 6 + sw2, dig ? -3 : 0);
+    el(11, -21 + bob, 7, 7, F); head(dig ? 18 : 18, dig ? -14 : -28 + bob, dig ? .7 : 0);
+  } else if (st === 'sleep') {
+    tail([-14, -6, -4, 4, 14, -3], [14, -3]);
+    el(0, -9, 17, 9.5, F); el(2, -5, 12, 3.5, B);
+    head(10, -10, .35, true);
+    ctx.globalAlpha = .7 + .3 * Math.sin(T * 2); ctx.fillStyle = '#e8ecff'; ctx.font = '700 9px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('z', 18, -26 - (T * 6 % 10)); ctx.globalAlpha = 1;
+  } else {
+    const sn = st === 'sniff', al = st === 'alert', wag = Math.sin(T * (st === 'pet' ? 9 : 2.2)) * (st === 'pet' ? 5 : 2);
+    tail([-10, -4, -2, 4 + wag * .2, 16, -1 + wag * .3], [16, -1 + wag * .3]);
+    ctx.strokeStyle = D; ctx.lineWidth = 3.4;
+    el(-4, -11, 11, 10, F); el(5, -20, 7.5, 11, F, -.2); el(7, -17, 4, 8, B, -.2);
+    leg(5, -12, 5, 0); leg(9, -12, 10, 0);
+    head(sn ? 13 : 8, sn ? -14 : al ? -36 : -34, sn ? .9 + Math.sin(T * 12) * .1 : st === 'pet' ? -.25 : 0);
+  }
+  ctx.restore();
+  if (o.heart > 0 || o.warn > 0) {
+    const up = o.y - 62 * s; ctx.save(); ctx.textAlign = 'center';
+    if (o.warn > 0) { ctx.font = '900 22px ' + FONT; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,6,4,.85)'; ctx.strokeText('!', o.x, up); ctx.fillStyle = '#ffcf5a'; ctx.fillText('!', o.x, up); }
+    else { const k = 1 - o.heart / 2.6; ctx.globalAlpha = Math.min(1, o.heart * 1.5); ctx.font = '900 16px ' + FONT; ctx.fillStyle = '#ff6f8e'; ctx.fillText('♥', o.x - 8, up - k * 26); ctx.font = '900 11px ' + FONT; ctx.fillText('♥', o.x + 10, up + 6 - k * 34); }
+    ctx.restore();
+  }
+}
+function foxHtml() {
+  if (!foxOn()) return '<span class="lbl">Begleiter</span><div class="fxc"><b>Noch allein unterwegs</b><small>Im Aschenlager schnüffelt ein kleiner Fuchs bei den Fässern am kleinen Feuer. Vielleicht teilt jemand sein Brot mit ihm?</small></div>';
+  const l = foxLv(), b = H.fox.b || 0, nx = FOXL[l + 1], p = nx ? (b - FOXL[l][0]) / (nx[0] - FOXL[l][0]) : 1;
+  let h = '<span class="lbl">Begleiter</span><div class="fxc"><b>Funke <em>' + FOXL[l][1] + '</em></b><div class="fxb"><i style="width:' + Math.round(p * 100) + '%"></i></div><small>' + (nx ? 'Noch ' + (nx[0] - b) + ' Vertrauen bis „' + nx[1] + '“' : 'Ihr seid unzertrennlich.') + ' · ' + (H.fox.f || 0) + ' Funde</small><ul>';
+  FOXL.forEach((q, i) => { h += '<li class="' + (i <= l ? 'on' : '') + '">' + (i <= l ? '✓ ' : '') + q[2] + '</li>'; });
+  return h + '</ul><small class="fxt">Vertrauen wächst, wenn ihr zusammen unterwegs seid, wenn er etwas findet und wenn du kurz stehen bleibst, damit er zu dir kommen kann.</small></div>';
+}
+/* Tageszeit nach deiner echten Uhr: Morgen heller, Abend warm, Nacht dunkler mit Glühwürmchen */
+const DAY = { d: 0, w: 0, n: 0, k: '' };
+function dayTick() {
+  const D0 = new Date(), h = D0.getHours() + D0.getMinutes() / 60, sm = (a, b, x) => clamp((x - a) / (b - a), 0, 1);
+  const n = Math.max(1 - sm(5, 7, h), sm(20, 22, h)), dusk = Math.max(sm(17, 19.5, h) * (1 - sm(20.5, 22, h)), sm(5, 6.5, h) * (1 - sm(7, 8.5, h)));
+  DAY.n = n; DAY.d = -.1 * (1 - n) * (1 - dusk) + .07 * n; DAY.w = .07 * dusk - .03 * n; DAY.k = n > .6 ? 'nacht' : dusk > .5 ? (h < 12 ? 'morgen' : 'abend') : 'tag';
+}
+dayTick();
+function flyTick(dt) {
+  if (!LV.ow || DAY.n < .4 || !['lager', 'moor', 'ruin'].includes(LV.owId)) { LV.flies = null; return; }
+  if (!LV.flies) { LV.flies = []; for (let i = 0; i < 16; i++) LV.flies.push({ x: cam.x + rnd(-420, 420), y: cam.y + rnd(-620, 620), z: rnd(14, 50), a: rnd(0, TAU), ph: rnd(0, 9), b: 0 }); }
+  for (const q of LV.flies) {
+    q.a += rnd(-2, 2) * dt; q.x += Math.cos(q.a) * 26 * dt; q.y += Math.sin(q.a) * 20 * dt; q.z = clamp(q.z + Math.sin(T * 1.3 + q.ph) * 8 * dt, 10, 60); q.b = clamp(.5 + .5 * Math.sin(T * 2.4 + q.ph * 3), 0, 1) * DAY.n;
+    if (Math.abs(q.x - cam.x) > 520) q.x = cam.x - Math.sign(q.x - cam.x) * 500; if (Math.abs(q.y - cam.y) > 720) q.y = cam.y - Math.sign(q.y - cam.y) * 700;
+  }
+}
+function flyDraw() { if (!LV.flies) return; for (const q of LV.flies) { if (q.b < .05) continue; glow(q.x, q.y - q.z, 16, '#d6ff7a', .55 * q.b); circ(q.x, q.y - q.z, 1.8, 'rgba(240,255,190,' + (.4 + .6 * q.b).toFixed(2) + ')'); } }
+/* Lagerfeuer: kurz am Feuer stehen bleiben, eine Geschichte hören, ausgeruht weiterziehen */
+const TALES = [
+  { w: 'Hilde', t: 'Der erste Funke', x: 'Als wir aus der Stadt flohen, hatten wir nichts. Kein Holz, kein Zunder. Ich bin noch einmal zurück in die Ruinen und fand in der Esse meines Vaters eine Glut, die einfach nicht ausgehen wollte. Ich trug sie in einem Topf hierher. Aus ihr ist dieses Feuer. Solange es brennt, sind wir nicht verloren.' },
+  { w: 'Varn', t: 'Der Händler und die Krähe', x: 'Eine Krähe hat mir einmal meinen besten Ring gestohlen. Drei Tage bin ich ihr nachgelaufen, bis ich ihr Nest fand: voller Knöpfe, Scherben, Münzen. Ich nahm meinen Ring und legte ihr eine Münze hin. Seitdem bringt sie mir manchmal Knöpfe. Ein schlechtes Geschäft, aber ein ehrliches.' },
+  { w: 'Mira', t: 'Die Rune ohne Namen', x: 'Meine Großmutter webte eine Rune, die niemand lesen konnte. Sie sagte, sie leuchtet nur, wenn jemand lügt. Ich habe sie noch. Sie hat geleuchtet, als der Ratsherr sagte, die Siegel seien sicher. Niemand wollte es sehen.' },
+  { w: 'Hilde', t: 'Das Hammerlied', x: 'Mein Vater sang beim Schmieden. Drei Schläge, eine Pause, zwei Schläge. „Eisen hört zu“, sagte er, „wenn du ihm vorsingst, bricht es nicht.“ Ich dachte immer, er macht Witze. Jetzt singe ich es auch. Leise. Die Klingen halten länger.' },
+  { w: 'Varn', t: 'Die Brücke über den Morast', x: 'Früher führte eine Handelsstraße durch das Moor, mit einer Brücke aus Eichenstämmen. In einer einzigen Nacht hat der Morast sie geschluckt, mit drei Wagen darauf. Manchmal, wenn der Nebel tief liegt, hört man dort noch die Glocken der Zugpferde.' },
+  { w: 'Mira', t: 'Was die Asche erinnert', x: 'Asche vergisst nicht. Sie erinnert sich an die Form dessen, was gebrannt hat. In stillen Nächten, wenn kein Wind geht, kann man über den Ruinen den Umriss der alten Türme sehen. Nur einen Atemzug lang. Dann ist es wieder Staub.' },
+  { w: 'Hilde', t: 'Warum ich blieb', x: 'Alle sind nach Süden gezogen. Sie haben mich gerufen, wieder und wieder. Aber jemand muss das Feuer hüten, damit die, die zurückkommen, den Weg finden. Du bist zurückgekommen. Also hatte ich recht.' },
+  { w: 'Varn', t: 'Zwölf Maultiere', x: 'Ich bin mit zwölf Maultieren über den Frostpass gezogen. Zurück kam ich mit dreien und einem Zahn, so groß wie mein Arm. Den Zahn verkaufe ich nicht. Er erinnert mich daran, dass man nicht jeden Weg gehen muss, nur weil er kürzer ist.' },
+  { w: 'Mira', t: 'Füchse mit Glutruten', x: 'Die Alten erzählen: Wo ein Feuer stirbt, bevor jemand seinen Wunsch aussprechen konnte, wird ein Aschenfuchs geboren. Er sucht dann jemanden, der den Wunsch zu Ende trägt. Sieh dir deinen Funke an. Er weiß, wohin du gehst. Vielleicht besser als du.', fox: 1 },
+  { w: 'Hilde, Varn und Mira', t: 'Lieder für morgen', x: '„Und wenn das Herz unter der Stadt endlich still ist?“, fragt Varn. Mira schweigt. Hilde legt Holz nach. „Dann bauen wir die Stadt neu“, sagt sie. „Stein für Stein. Und du hilfst mit.“ Alle drei sehen dich an. Das Feuer knistert, als hätte es zugestimmt.' }
+];
+const REST = 15 * 60000, RESTCD = 20 * 60000;
+function restTick(dt) {
+  if (!LV.ow || !LV.ow.camp || H.dead || paused) return;
+  const d = Math.hypot(H.x, H.y - 20); if (d > 220) { LV.restA = 0; return; }
+  if (H.moving > .1) { LV.restA = 0; return; }
+  LV.restA = (LV.restA || 0) + dt;
+  if (LV.restA > 2.2 && !LV.restDone && Date.now() > (H.restCd || 0)) { LV.restDone = 1; restOpen(); }
+}
+function restOpen() {
+  H.tales = H.tales || {}; const el = TALES.map((q, i) => i).filter(i => !TALES[i].fox || foxOn()), nw = el.filter(i => !H.tales[i]), i = nw.length ? nw[0] : el[(Math.random() * el.length) | 0], D = TALES[i];
+  H.tales[i] = 1; H.rest = Date.now() + REST; H.restCd = Date.now() + RESTCD; H.restEnd = 0; sfx.page();
+  if (foxOn()) { FOX.x = 70; FOX.y = 95; FOX.st = 'sleep'; FOX.hi = 20; }
+  owPanel('<div class="lore fire"><small class="lz">Am Lagerfeuer · erzählt von ' + D.w + '</small><h2>' + D.t + '</h2><p>' + D.x + '</p></div><div class="lfd"><b>Ausgeruht</b><small>+15 % Erfahrung für 15 Minuten. Das Feuer erzählt dir in 20 Minuten die nächste Geschichte.</small></div><button class="btn" data-a="rest" type="button" style="flex:none;width:100%">Aufstehen</button>');
+  save();
+}
+const restOn = () => (H.rest || 0) > Date.now();
+function restHint() {
+  if (!LV.ow || !LV.ow.camp || LV.restDone || Date.now() < (H.restCd || 0)) return;
+  const d = Math.hypot(H.x, H.y - 20); if (d > 420) return;
+  ctx.save(); if (KYc !== 1) { ctx.translate(0, 120); ctx.scale(1, 1 / KYc); ctx.translate(0, -120); }
+  ctx.textAlign = 'center'; ctx.globalAlpha = .75 + .25 * Math.sin(T * 2.4); ctx.font = '800 13px ' + FONT; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText('Am Feuer stehen bleiben: rasten', 1, 131); ctx.fillStyle = '#ffd88a'; ctx.fillText('Am Feuer stehen bleiben: rasten', 0, 130); ctx.restore();
+}
+function restSec() { if (H.rest && !restOn() && !H.restEnd) { H.restEnd = 1; toast('Die Wärme des Lagerfeuers lässt nach', 2400, '#ffb060', true); } dayTick(); }
+/* die Lagerleute bemerken Funke */
+{ const nb = { schmied: ['Funke! Finger weg von meinem Speck!', 'Dein Fuchs schläft gern neben der Esse. Kluges Tier.'], haendler: ['Dein Fuchs hat mir einen Knopf gebracht. Ich glaube, er will handeln.', 'Der Kleine hat ein Auge für Glänzendes. Wie ich.'], mira: ['Aschenfüchse folgen nur dem, der einen Funken in sich trägt.', 'Seine Rute glimmt heller als gestern. Er mag dich.'] };
+  for (const k in nb) { const f0 = NPCB[k]; if (f0) NPCB[k] = () => foxOn() && Math.random() < .35 ? nb[k] : f0(); } }
 /* Fundorte: woher jeder Rohstoff kommt (für Tasche, Hilde, Varn, Mira und Lagertafel) */
 const ZIN = { moor: 'im Grauen Morast', frost: 'im Frostpass', ruin: 'in den Ruinen von Valdrach', glut: 'im Glutschlund', lager: 'im Aschenlager' };
 function matSrc(k) {
@@ -3436,7 +3647,7 @@ function npcAct(a, b) {
 }
 /* läuft jede Sekunde: fertige Arbeiten melden, offene Tafel auffrischen */
 setInterval(() => {
-  chrTick(); titleCheck();
+  chrTick(); titleCheck(); restSec();
   if (!H.cq) return; const now = Date.now();
   for (const k in H.cq) { const q = H.cq[k]; if (q && !q.told && q.end <= now) { q.told = true; if (started) toast(NPCN[k] + ' ist fertig: ' + jobC(k, q).n + '. Abholen im Aschenlager.', 3400, '#f2c94c', true); } }
   if (owNpcK && !$('owp').hidden && H.cq[owNpcK]) { const sc = $('owpin').querySelector('.owl'), y = sc ? sc.scrollTop : 0; $('owpin').innerHTML = npcHtml(owNpcK); const s2 = $('owpin').querySelector('.owl'); if (s2) s2.scrollTop = y; }
@@ -4809,9 +5020,10 @@ function render() {
     }
   }
   for (const g of ghosts) { ctx.save(); ctx.translate(0, g.y); ctx.scale(1, 1 / KY); ctx.translate(0, -g.y); ctx.globalAlpha = g.life * 1.6; heroDraw(ctx, 'run', 2, dirIdx(g.face), g.x, g.y, SC); ctx.restore(); }
+  if (foxVis()) list.push(FOX);
   list.sort((a, b) => a.y - b.y);
   const upr = KY !== 1 && !r3;
-  for (const o of list) { if (upr) { ctx.save(); ctx.translate(0, o.y); ctx.scale(1, 1 / KY); ctx.translate(0, -o.y); } if (o === H) drawHero(); else if (o.n) drawProp(o); else drawEnemy(o); if (upr) ctx.restore(); }
+  for (const o of list) { if (upr) { ctx.save(); ctx.translate(0, o.y); ctx.scale(1, 1 / KY); ctx.translate(0, -o.y); } if (o === H) drawHero(); else if (o.fox) foxDraw(o); else if (o.n) drawProp(o); else drawEnemy(o); if (upr) ctx.restore(); }
   if (r3) {
     const hs = heroAnim3(), fo = [];
     for (const e of enemies) { const A = foeAnim(e), Kd = e.K, w = e.w || Kd.w; fo.push({ key: e, spr: base3(e.spr), an: A[0], u: A[1], loop: A[2], x: e.x, y: e.y, face: e.st === 'wind' || e.st === 'act' ? e.aim || e.face : e.face, sc: (Kd.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, wtype: w ? w[1] : '', tint: SPRV[e.spr] ? SPRV[e.spr][1] : '', hov: Kd.fly ? 26 : 0 }); }
@@ -4840,7 +5052,7 @@ function render() {
 
   /* Bildschirm-Ebene: Abendlicht, Randabdunklung, Treffer-Rot, Wegweiser, Joystick */
   const D = view.dpr; ctx.setTransform(D, 0, 0, D, 0, 0);
-  darkNow += (th.dark - darkNow) * .05; warmNow += (th.warm - warmNow) * .05;
+  darkNow += (th.dark + (LV.ow ? DAY.d : 0) - darkNow) * .05; warmNow += (Math.max(0, th.warm + (LV.ow ? DAY.w : 0)) - warmNow) * .05;
   const hx = view.w / 2 + (H.x - cam.x) * view.s, hy = view.h / 2 + (H.y - cam.y) * view.s * KY, big = Math.max(view.w, view.h);
   if (warmNow > .01) glow(0, 0, big * 1.25, '#ffb060', warmNow);
   const lmOn = !th.out && opt.gfx > 0 && !r3;
@@ -4857,6 +5069,8 @@ function render() {
     { const w = H.eq.waffe, wc = w && !H.dead && wglow(w); if (wc && w.r > 1) lit(H.x + Math.cos(H.face) * 26, H.y - 26, 80 + 26 * Math.min(5, w.r), wc, .2 + .07 * Math.min(5, w.r)); }
     for (const q of shots) lit(q.x, q.y, 130, q.col || '#ffd9a0', .6);
     for (const w of LV.wisps) if (!w.done) lit(w.x, w.y - 46, 240, '#8fd8ff', .85);
+    if (LV.flies) for (const q of LV.flies) if (q.b > .05) lit(q.x, q.y - q.z, 70, '#d6ff7a', .55 * q.b);
+    if (foxVis()) lit(FOX.x - FOX.f * 40, FOX.y - 24, 110, '#ff9a4c', .45);
     for (const hz of hazards) lit(hz.x, hz.y, hz.r * 1.9, HZC[hz.type][1], .5);
     for (const f of fzones) lit(f.x, f.y, f.r * 1.7, f.col, .5);
     for (const f of fx) if (f.d <= 0 && f.w > 90) lit(f.x, f.y, f.w * .85, f.tint || FXC[f.n] || '#ffd9a0', .55 * clamp(f.life / f.max, 0, 1));
@@ -5090,7 +5304,7 @@ function talHtml() {
 function heldHtml() {
   const C = CLS[H.cls];
   let h = '<div class="dcard"><div class="hcard"><img src="assets/i_' + C.ic.dash + '.webp" alt=""><div class="rt"><div class="dt"><b>' + C.n + '</b><span>' + C.role + '</span></div><small>' + C.d + '</small><small><b>Flucht · ' + C.escN + ':</b> ' + C.escD + '</small></div></div><div class="btns"><button class="btn" type="button" data-a="cls">Charakter wechseln</button></div></div>';
-  h += taleHtml();
+  h += foxHtml(); h += taleHtml();
   h += talHtml();
   h += '<div class="sbw">' + sbHtml() + '</div>';
   h += '<p class="xpl">Jede neue Stufe bringt einen Talentpunkt. Noch ' + Math.max(1, xpNeed(H.lv) - Math.floor(H.xp)) + ' Erfahrung bis Stufe ' + (H.lv + 1) + '.</p><span class="lbl">Stufenpfad</span><div class="rows">';
@@ -5143,8 +5357,8 @@ $('inv').addEventListener('click', ev => {
 
 /* ---------- Speichern ---------- */
 /* tv: 2 = Stand mit Talentbäumen, großer Tasche und dreifacher Erfahrung je Stufe */
-const packHero = () => ({ lore: H.lore || {}, heard: H.heard || {}, st: H.st || {}, titles: H.titles || {}, title: H.title || null, grave: H.grave || null, rwSeen: H.rwSeen || {}, runes: H.runes || {}, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0, nmTop: H.nmTop || 0, chr: H.chr || 0, chp: H.chp || 0 });
-function unpackHero(d) { H.lore = d.lore && typeof d.lore === 'object' ? d.lore : {}; H.heard = d.heard || {}; H.st = d.st && typeof d.st === 'object' ? d.st : {}; H.titles = d.titles || {}; H.title = d.title || null; H.grave = d.grave && d.grave.z && OWZ[d.grave.z] ? d.grave : null; H.rwSeen = d.rwSeen || {}; H.runes = d.runes || {}; H.nmTop = d.nmTop || 0; H.chr = d.chr || 0; H.chp = d.chp || 0; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
+const packHero = () => ({ fox: H.fox || null, tales: H.tales || {}, rest: H.rest || 0, restCd: H.restCd || 0, lore: H.lore || {}, heard: H.heard || {}, st: H.st || {}, titles: H.titles || {}, title: H.title || null, grave: H.grave || null, rwSeen: H.rwSeen || {}, runes: H.runes || {}, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0, nmTop: H.nmTop || 0, chr: H.chr || 0, chp: H.chp || 0 });
+function unpackHero(d) { H.fox = d.fox && d.fox.on ? d.fox : null; H.tales = d.tales || {}; H.rest = +d.rest || 0; H.restCd = +d.restCd || 0; H.restEnd = H.rest && H.rest < Date.now() ? 1 : 0; H.lore = d.lore && typeof d.lore === 'object' ? d.lore : {}; H.heard = d.heard || {}; H.st = d.st && typeof d.st === 'object' ? d.st : {}; H.titles = d.titles || {}; H.title = d.title || null; H.grave = d.grave && d.grave.z && OWZ[d.grave.z] ? d.grave : null; H.rwSeen = d.rwSeen || {}; H.runes = d.runes || {}; H.nmTop = d.nmTop || 0; H.chr = d.chr || 0; H.chp = d.chp || 0; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
   if (d.tv === 2) { if (d.tal && typeof d.tal === 'object') for (const tr of TREES[H.cls]) for (const row of tr.rows) for (const t of row) { const r = Math.floor(+d.tal[t.k] || 0); if (r > 0) H.tal[t.k] = Math.min(t.m, r); } }
   else {   /* älterer Stand: die sichere Tasche wandert in die Tasche (nichts geht verloren), alle Talentpunkte kommen zurück, Erfahrung der laufenden Stufe wird anteilig umgerechnet */
     if (Array.isArray(d.stash)) for (const it of d.stash) if (it && !H.bag.some(b => b.id === it.id)) H.bag.push(it);
@@ -5416,7 +5630,7 @@ $('levels').addEventListener('click', ev => {
   if (b.classList.contains('wn')) { wmSel = +b.dataset.i; drawWorld(); wmCenter(); return; }
   const a = b.dataset.a; if (a === 'cls') showCls(); else if (a === 'welt') enterWorld(OWS.z); else if (a === 'menu') openMenu('eq');
 });
-$('owp').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click(); const a = b.dataset.a; if (a === 'zu') owClose(); else if (a === 'wsgo') wsGo(b); else if (a) npcAct(a, b); else if (b.dataset.i) { owClose(); enterLevel(+b.dataset.i, 0, null, +(b.dataset.nm || 0)); } });
+$('owp').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click(); const a = b.dataset.a; if (a === 'zu') owClose(); else if (a === 'wsgo') wsGo(b); else if (foxAct(a, b)) {} else if (a) npcAct(a, b); else if (b.dataset.i) { owClose(); enterLevel(+b.dataset.i, 0, null, +(b.dataset.nm || 0)); } });
 $('resNext').addEventListener('click', () => enterLevel(Math.min(LV.i + 1, LEVELS.length - 1), 0, null, 0));
 $('resMap').addEventListener('click', () => owReturn());
 window.addEventListener('keydown', ev => { inp.keys[ev.code] = true; if (ev.code === 'ShiftLeft' || ev.code === 'KeyK') { if (!paused) doDash(); } if (!paused) { if (ev.code === 'KeyE') slotSkill('bWirbel'); if (ev.code === 'KeyQ') slotSkill('bSturm'); if (ev.code === 'KeyR') slotSkill('bSpalt'); if (ev.code === 'KeyF') slotSkill('bZorn'); if (ev.code === 'KeyC' && H.cls !== 'ritter') useDef(); if (ev.code === 'KeyG') usePotion(); } if (ev.code === 'KeyI') { if ($('inv').hidden) openInv(); else closeInv(); } if (ev.code === 'Escape' || ev.code === 'KeyP') { if ($('inv').hidden) openMenu('dng'); else closeInv(); } if (ev.code === 'Space') ev.preventDefault(); });
@@ -5445,7 +5659,7 @@ function tick(ts) {
   if ($('clsSel').hidden) { render(); hud(); } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->
