@@ -169,14 +169,21 @@ button.mat:disabled { opacity: .4; }
 .slot .sod { position: absolute; bottom: 4px; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; pointer-events: none; }
 .slot .sod i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid rgba(200, 170, 255, .7); background: rgba(0, 0, 0, .6); }
 .slot .sod i.on { background: var(--mc); border-color: #fff8; box-shadow: 0 0 5px var(--mc); }
+.bkt { color: #9fe08a !important; opacity: 1 !important; margin-top: 4px; }
+.bkq { display: grid; gap: 4px; margin-top: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid #f2c94c; background: rgba(40, 32, 12, .7); }
+.bkq small { font-size: 12px; color: #e8dcc0; }
+.rwb { padding: 8px 10px; border-radius: 11px; border: 1.5px solid var(--mc); background: color-mix(in srgb, var(--mc) 16%, #120e0a); font-size: 12.5px; line-height: 1.35; color: #f0e6d0; box-shadow: 0 0 14px color-mix(in srgb, var(--mc) 40%, transparent); }
+.rwb b { display: block; color: var(--mc); font-size: 13px; margin-bottom: 2px; }
+.rwh { font-size: 11.5px; color: #b8a890; }
+.rwr .rni { width: 30px; height: 30px; } .rwr .rni + .rni { margin-left: -12px; }
 .sockh { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #b48cff; }
-.sk, .rnb { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 10px; border-radius: 11px; border: 1.5px dashed rgba(180, 140, 255, .45); background: rgba(20, 16, 30, .8); color: #efe6d2; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
-.sk span, .rnb span, .rnr span { display: grid; line-height: 1.2; min-width: 0; }
-.sk b, .rnb b, .rnr b { font-size: 13px; } .sk small, .rnb small, .rnr small { font-size: 11.5px; opacity: .75; }
-.sk.on, .rnb { border-style: solid; border-color: var(--mc); background: color-mix(in srgb, var(--mc) 12%, #121018); }
-.sk.on b, .rnb b, .rnr b { color: var(--mc); }
-.sk.sel { box-shadow: 0 0 0 2px #fff4, 0 0 14px color-mix(in srgb, var(--mc, #b48cff) 60%, transparent); }
-.sk.add { border-color: rgba(180, 140, 255, .6); } .sk:disabled { opacity: .45; }
+.sko, .rnb { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 10px; border-radius: 11px; border: 1.5px dashed rgba(180, 140, 255, .45); background: rgba(20, 16, 30, .8); color: #efe6d2; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.sko span, .rnb span, .rnr span { display: grid; line-height: 1.2; min-width: 0; }
+.sko b, .rnb b, .rnr b { font-size: 13px; } .sko small, .rnb small, .rnr small { font-size: 11.5px; opacity: .75; }
+.sko.on, .rnb { border-style: solid; border-color: var(--mc); background: color-mix(in srgb, var(--mc) 12%, #121018); }
+.sko.on b, .rnb b, .rnr b { color: var(--mc); }
+.sko.sel { box-shadow: 0 0 0 2px #fff4, 0 0 14px color-mix(in srgb, var(--mc, #b48cff) 60%, transparent); }
+.sko.add { border-color: rgba(180, 140, 255, .6); } .sko:disabled { opacity: .45; }
 .skp { display: grid; gap: 6px; padding: 8px; border-radius: 12px; background: rgba(0, 0, 0, .35); }
 .rni { position: relative; flex: none; width: 34px; height: 34px; border-radius: 50%; background: center / 120% no-repeat, radial-gradient(circle, color-mix(in srgb, var(--mc, #b48cff) 40%, #000), #0a0a10 70%); box-shadow: 0 0 10px color-mix(in srgb, var(--mc, #b48cff) 55%, transparent); display: grid; place-items: center; font-style: normal; color: #d8c8ff; font-weight: 900; }
 .rni em { position: absolute; right: -4px; bottom: -3px; padding: 0 4px; border-radius: 6px; background: #0c0b12; border: 1px solid var(--mc); color: #fff; font-size: 9.5px; font-style: normal; font-weight: 900; line-height: 13px; }
@@ -700,6 +707,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   </div></div>
 
   <div id="inv" hidden><div id="invin"></div></div>
+  <input id="bkfile" type="file" accept=".json,application/json,text/plain" hidden>
 
   <div id="turn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><b>Bitte hochkant halten</b><small>Runenmark wird nur im Hochformat gespielt.</small></div>
   <div id="levels" hidden><div id="wmScroll"><div id="wmBg"></div><div id="wmMap"><img id="wmImg" alt=""><svg id="wmSvg" viewBox="0 0 1000 1482" preserveAspectRatio="none"></svg><div id="wmNodes"></div></div></div><div id="wmTop"></div><div id="wmCard"></div></div>
@@ -1018,6 +1026,20 @@ const cmpHtml = it => { const l = cmpList(it); return l.length ? '<span class="d
 const RN = { glut: { n: 'Glutrune', c: '#ff8a3c', s: 'pct', v: [0, 4, 7, 11], l: '% Schaden', m: 'glut' }, frost: { n: 'Frostrune', c: '#8fd8ff', s: 'hpp', v: [0, 3, 6, 9], l: '% Leben', m: 'erz' }, moor: { n: 'Moorrune', c: '#7dd36a', s: 'leech', v: [0, .5, 1, 1.5], l: '% Lebensraub', m: 'kraut' }, ruin: { n: 'Steinrune', c: '#e0b060', s: 'crit', v: [0, 2, 3, 5], l: '% Krit', m: 'stein' } };
 const rnK = r => r.slice(0, -1), rnT = r => +r.slice(-1), rnName = r => RN[rnK(r)].n + ' ' + ROM[rnT(r)], rnTxt = r => '+' + RN[rnK(r)].v[rnT(r)] + ' ' + RN[rnK(r)].l;
 const soMax = it => it.ms || it.r >= 4 ? 2 : it.r >= 2 ? 1 : 0, soCost = it => (it.so || []).length ? 25 : 10;
+/* Runenwörter: zwei bestimmte Runen in der richtigen Reihenfolge wecken eine besondere Kraft. Stärke nach der schwächeren der beiden Runen. */
+const RWF = [0, 1, 1.6, 2.4], rf = v => Math.round(v * 10) / 10;
+const RWD = [
+  { k: 'zorn', n: 'Flammenzorn', r: ['glut', 'glut'], c: '#ff6a2c', d: f => '+' + rf(6 * f) + ' % Schaden. Treffer entfachen zu 10 % eine Feuerexplosion.' },
+  { k: 'eisherz', n: 'Eisherz', r: ['frost', 'frost'], c: '#8fd8ff', d: f => '+' + rf(5 * f) + ' % Leben und ' + rf(4 * f) + ' % weniger erlittener Schaden.' },
+  { k: 'egel', n: 'Blutegel', r: ['moor', 'moor'], c: '#7dd36a', d: f => '+' + rf(f) + ' % Lebensraub. Jeder Sieg heilt ' + rf(1.5 * f) + ' % deines Lebens.' },
+  { k: 'falke', n: 'Falkenblick', r: ['ruin', 'ruin'], c: '#e0b060', d: f => '+' + rf(3 * f) + ' % Krit und +' + rf(10 * f) + ' % kritischer Schaden.' },
+  { k: 'funke', n: 'Funkenschlag', r: ['glut', 'ruin'], c: '#ffb04a', d: f => 'Kritische Treffer schlagen Funken: eine kleine Explosion um das Ziel (' + Math.round(60 * f) + ' % Schaden).' },
+  { k: 'dampf', n: 'Dampfkessel', r: ['frost', 'glut'], c: '#ffc0a0', d: f => '+' + rf(4 * f) + ' % Schaden und +' + rf(4 * f) + ' % Leben.' },
+  { k: 'winter', n: 'Wintersaft', r: ['moor', 'frost'], c: '#a8f0d0', d: f => '+' + rf(6 * f) + ' % Tempo und +' + rf(3 * f) + ' % Leben.' },
+  { k: 'wurzel', n: 'Wurzelstein', r: ['ruin', 'moor'], c: '#c8b070', d: f => 'Kritische Treffer heilen dich um ' + rf(.5 * f) + ' % deines Lebens.' }
+];
+const rwOf = it => { const o = it && it.so; if (!o || o.length < 2 || !o[0] || !o[1]) return null; return RWD.find(w => w.r[0] === rnK(o[0]) && w.r[1] === rnK(o[1])) || null; };
+const rwFo = it => RWF[Math.min(rnT(it.so[0]), rnT(it.so[1]))];
 function runesBack(it) { if (!it || !it.so) return; H.runes = H.runes || {}; for (const r of it.so) if (r) H.runes[r] = (H.runes[r] || 0) + 1; it.so = it.so.map(() => null); }
 function itemStats(it) {
   const s = { dmg: 0, hp: 0, crit: 0, pct: 0, tempo: 0, leech: 0, luck: 0, licht: 0, hpp: 0, score: 0 };
@@ -1031,7 +1053,7 @@ function itemStats(it) {
   if (it.slot === 'ring') s.pct = Math.round((4 + .6 * L) * m);
   for (const a of it.aff) s[a.k] += a.v;
   let rs = 0; for (const r of it.so || []) if (r && RN[rnK(r)]) { const D = RN[rnK(r)]; s[D.s] += D.v[rnT(r)]; rs += rnT(r); }
-  s.score = Math.round((10 + 5 * L) * m + it.aff.length * (4 + L) + rs * (3 + L / 2));
+  s.score = Math.round((10 + 5 * L) * m + it.aff.length * (4 + L) + rs * (3 + L / 2) + (rwOf(it) ? (8 + L) * rwFo(it) : 0));
   return s;
 }
 function recalc() {
@@ -1049,6 +1071,11 @@ function recalc() {
   if (H.msk.erdwall) H.maxHp = Math.round(H.maxHp * (1.06 + .02 * msS('erdwall')));
   if (H.msk.sternring) H.crit = Math.min(85, H.crit + 5 + msS('sternring'));
   { const n = Object.keys(H.msk).length; H.msb = n; if (n >= 2) H.maxHp = Math.round(H.maxHp * 1.06); if (n >= 3) H.dmg *= 1.08; if (n >= 4) H.speed *= 1.06; if (n >= 5) B.cdr *= .85; }
+  { const W = H.rw = {}; for (const k of SLOTS) { const it = H.eq[k], w = rwOf(it); if (w) W[w.k] = (W[w.k] || 0) + rwFo(it); }
+    if (W.zorn) H.dmg *= 1 + .06 * W.zorn; if (W.dampf) { H.dmg *= 1 + .04 * W.dampf; H.maxHp = Math.round(H.maxHp * (1 + .04 * W.dampf)); }
+    if (W.eisherz) H.maxHp = Math.round(H.maxHp * (1 + .05 * W.eisherz)); if (W.winter) { H.speed *= 1 + .06 * W.winter; H.maxHp = Math.round(H.maxHp * (1 + .03 * W.winter)); }
+    if (W.egel) H.leech = Math.round((H.leech + W.egel) * 10) / 10; if (W.falke) { H.crit = Math.min(85, H.crit + Math.round(3 * W.falke)); B.critx += .1 * W.falke; }
+    H.rwDr = W.eisherz ? Math.min(.3, .04 * W.eisherz) : 0; }
   if ((H.camp || 0) >= 4) H.dmg *= 1.1;
   if (H.buff) { if (H.buff.k === 'macht') H.dmg *= 1.35; if (H.buff.k === 'eile') H.speed *= 1.25; if (H.buff.k === 'gier') H.luck += 50; }
   H.power = score + H.lv * 10 + talSpent() * 8;
@@ -1298,7 +1325,7 @@ function sceneAudio() {
   setLoop('amb', an, LPV[an] || 1); setLoop('mus', mn, (inRun ? 1 : .75) * (LPV[mn] || 1));
 }
 /* jedes Gebiet der Oberwelt hat eigene Geräusche und eigene Musik: Lagerfeuer und Amboss, Sumpf und Frösche, Eiswind, Wind und ferne Glocken */
-const OWA = { lager: ['amb_lager', 'mus_lager'], moor: ['amb_moor', 'mus_moor'], frost: ['amb_ice', 'mus_frost'], ruin: ['amb_ruin', 'mus_ruin'] }, LPV = { amb_moor: 1.6, amb_ruin: 1.4, amb_lager: 1.35, mus_moor: 1.3 };
+const OWA = { lager: ['amb_lager', 'mus_lager'], moor: ['amb_moor', 'mus_moor'], frost: ['amb_ice', 'mus_frost'], ruin: ['amb_ruin', 'mus_ruin'], glut: ['amb_fire', 'mus_lager'] }, LPV = { amb_moor: 1.6, amb_ruin: 1.4, amb_lager: 1.35, mus_moor: 1.3 };
 /* Treffergeräusch je Waffe: Klingen schneidend, Äxte dumpf und schwer, Dolche kurz und hell, Bögen mit Pfeileinschlag, Stäbe magisch */
 const WHS = { sword: ['hit', .8, 1], axe: ['hit', .95, .8], dagger: ['hit', .6, 1.28], glaive: ['hit', .8, .9], staff: ['mhit', .7, 1.12], bow: ['arrow', .62, 1.15], lbow: ['arrow', .66, 1.05], rbow: ['arrow', .6, 1.2], xbow: ['arrow', .72, .92], hxbow: ['arrow', .78, .85] };
 function wHit() { const w = H.eq.waffe, m = w && WHS[w.type]; if (!m || !play(m[0], m[1], m[2])) sfx.hit(); if (w && w.type === 'axe') play('hit', .35, .62); }
@@ -1307,6 +1334,7 @@ function stepSnd() {
   if (!AC || !opt.vol) return; const z = LV && LV.ow ? LV.owId : null;
   if (z === 'moor') { noise(.16, .07, 380); tone(85, .1, 'sine', .03, -25); }
   else if (z === 'frost') { noise(.1, .06, 6000); noise(.05, .04, 1500); }
+  else if (z === 'glut') { noise(.08, .07, 1300); noise(.04, .03, 4200, .02, 1); }
   else noise(.07, .05, 850);
 }
 {
@@ -1332,7 +1360,7 @@ function banner(big, small) {
 function toast(html, ms, rc, plain) {
   const el = document.createElement('div'); el.className = 'toast' + (plain ? ' plain' : '');
   if (rc) el.style.setProperty('--rc', rc);
-  el.innerHTML = html; const st = $('stack'); st.appendChild(el);
+  el.innerHTML = plain ? '<span>' + html + '</span>' : html; const st = $('stack'); st.appendChild(el);
   const ts = st.querySelectorAll('.toast'); if (ts.length > 2) ts[0].remove();
   setTimeout(() => el.remove(), ms || 3000);
   return el;
@@ -1472,6 +1500,7 @@ function hurtHero(dmg, ang, o) {
   if (H.trotzT > 0) dmg *= .3;
   if (has('haut')) dmg *= .88;
   if (H.tdr) dmg *= 1 - H.tdr;
+  if (H.rwDr) dmg *= 1 - H.rwDr;
   if (H.msk && H.msk.erdwall && (H.stillT || 0) > .5) dmg *= 1 - (.22 + .03 * msS('erdwall'));
   if (H.act && tv('w_stand')) dmg *= 1 - .15 * tv('w_stand');
   if (!o.dot && H.veilT > 0 && Math.random() < .5) { num(H.x, H.y - 46, 'Verfehlt', '#c9a8ff', 13); H.inv = .2; return; }
@@ -1556,7 +1585,7 @@ function summon(e, kind, n, lv) {
   sfx.summon();
 }
 function kill(e) {
-  e.dead = true; H.kills++; if (H.msk && H.msk.seelenmond && !msBusy) msSoul(e); if (LV) { LV.killed++; hudDirty = true; }
+  e.dead = true; H.kills++; if (H.rw && H.rw.egel && !e.minion) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .015 * H.rw.egel); hudDirty = true; } if (H.msk && H.msk.seelenmond && !msBusy) msSoul(e); if (LV) { LV.killed++; hudDirty = true; }
   if (LV && LV.ow && !e.minion && Math.random() < (e.elite ? .8 : .28)) { addMat('leder', e.elite ? 2 : 1); qEv('leder', e.elite ? 2 : 1); }
   if (!e.minion) { if (LV && LV.ow) qEv('killz', 1, LV.owId); if (e.elite) qEv('elite', 1); }
   if (LV && !LV.ow && e.kind === 'boss') addMat('splitter', 3 + ((Math.random() * 4) | 0));
@@ -2759,8 +2788,8 @@ const OWZ = {
     gnd: ['df11', 'df1'], gk: [.62, .5], dim: 'rgba(5,3,2,.74)', tint: 'rgba(28,14,8,.42)', rim: 'rgba(16,10,6,.75)',
     clear: [[0, 0, 600], [-1500, 320, 390], [1450, -260, 380], [220, -1500, 390], [1320, 1340, 440]],
     paths: [[[0, 0], [-700, 200], [-1500, 320], [-2450, 260]], [[0, 0], [700, -140], [1450, -260], [2450, -200]], [[0, 0], [120, -800], [220, -1500], [260, -2450]], [[0, 0], [620, 720], [1320, 1340]]],
-    exits: [{ x: -2450, y: 260, to: 'moor', n: 'Grauer Morast', in: [-2150, 270] }, { x: 2450, y: -200, to: 'ruin', n: 'Ruinen von Valdrach', in: [2150, -210] }, { x: 260, y: -2450, to: 'frost', n: 'Frostpass', in: [250, -2150] }],
-    gate: { x: 1320, y: 1180, act: 3, n: 'Glutschlund' }, spawn: [0, 360],
+    exits: [{ x: -2450, y: 260, to: 'moor', n: 'Grauer Morast', in: [-2150, 270] }, { x: 2450, y: -200, to: 'ruin', n: 'Ruinen von Valdrach', in: [2150, -210] }, { x: 260, y: -2450, to: 'frost', n: 'Frostpass', in: [250, -2150] }, { x: 1320, y: 1180, to: 'glut', n: 'Glutschlund', in: [1300, 980] }],
+    gate: { x: 1320, y: 1180, act: 3, n: 'Glutschlund', pass: 1 }, spawn: [0, 360],
     edge: ['h_tree1', 'h_tree2', 'h_tree3', 'h_tree1', 'a_rocks', 'h_stump', 'h_tree2'], inner: ['a_rocks', 'h_stump', 'd_bones', 'a_boulder'],
     packs: [[-1500, 320], [1450, -260], [220, -1500], [620, 720], [-760, 220], [760, -150]] },
   moor: { n: 'Grauer Morast', act: 1, b: 10, size: 2900,
@@ -2789,9 +2818,18 @@ const OWZ = {
     exits: [{ x: -2450, y: 0, to: 'lager', n: 'Aschenlager', in: [-2150, 0] }],
     gate: { x: 400, y: -1760, act: 0, n: 'Kathedrale von Valdrach' }, spawn: [-2150, 0],
     edge: ['a_wall', 'd_rubble', 'a_columns', 'a_arch', 'd_rubble', 'k_pillar'], inner: ['d_rubble', 'd_statue', 'a_columns', 'd_brazier'],
-    packs: [[-900, 300], [300, -200], [1300, 600], [-200, -1300], [-800, -1100]] }
+    packs: [[-900, 300], [300, -200], [1300, 600], [-200, -1300], [-800, -1100]] },
+  glut: { n: 'Glutschlund', act: 3, b: 12, size: 2900, lava: 1, mote: 12,
+    th: { n: 'Glutschlund', dust: '#6a4434', voidc: '#0a0302', cap: '#24120c', capHi: '#5a2a18', wall: 11, dark: .56, warm: .2, torch: null, lc: '#ff6a2c', amb: 3 },
+    gnd: ['ow_ash', 'ow_lava'], gk: [.62, .7], dim: 'rgba(14,3,0,.42)', tint: 'rgba(40,10,2,.34)', rim: 'rgba(255,90,20,.28)',
+    clear: [[0, -2150, 380], [-700, -1100, 400], [600, -400, 430], [-500, 500, 440], [700, 1300, 420], [200, 2080, 440], [-1700, 200, 420], [1700, -1200, 380]],
+    paths: [[[0, -2450], [0, -2150], [-700, -1100], [600, -400], [-500, 500], [700, 1300], [200, 2080]], [[-500, 500], [-1100, 350], [-1700, 200]], [[600, -400], [1200, -800], [1700, -1200]]], pw: 250,
+    exits: [{ x: 0, y: -2450, to: 'lager', n: 'Aschenlager', in: [0, -2150] }],
+    gate: { x: 200, y: 1900, act: 3, n: 'Schlund des Feuers' }, spawn: [0, -2150],
+    edge: ['a_rocks', 'a_boulder', 'n_boulder', 'd_stalag', 'a_rocks', 'd_obelisk'], inner: ['a_rocks', 'd_rubble', 'd_bones', 's_brazier', 'd_stalag'], flats: ['s_lava', 's_lava2', 'd_crack'],
+    packs: [[-700, -1100], [600, -400], [-500, 500], [700, 1300], [1700, -1200], [-1100, 350], [1200, -800]] }
 };
-const OWN = { 0: 'ruin', 1: 'moor', 2: 'frost', 3: 'lager' };   // Akt -> Gebiet mit seinem Dungeon-Eingang
+const OWN = { 0: 'ruin', 1: 'moor', 2: 'frost', 3: 'glut' };   // Akt -> Gebiet mit seinem Dungeon-Eingang
 let OWS = { z: 'lager', ret: null }, owPats = {};
 const actIdx = a => LEVELS.map((d, i) => zoneOf(d) === a ? i : -1).filter(i => i >= 0);
 const actOpen = a => { const ix = actIdx(a); return !ix.length || a === 0 || prog.max >= ix[0]; };
@@ -2881,7 +2919,7 @@ function owPat(n) { const o = owPats[n]; if (!o || !o.img) return null; if (!o.p
 function owDraw(hw, hh) {
   const Z = LV.ow, C = LV.cave, x0 = cam.x - hw - 40, y0 = cam.y - hh - 40, w = hw * 2 + 80, h = hh * 2 + 80, on = owPat(Z.gnd[0]), off = owPat(Z.gnd[1]);
   /* außerhalb: Wasser, Fels, Schnee oder Trümmer, abgedunkelt */
-  if (off) { const k = Z.gk[1], dx = Z.water ? Math.sin(T * .3) * 30 : 0; off.setTransform(new DOMMatrix([k, 0, 0, k, dx, Z.water ? T * 6 : 0])); ctx.fillStyle = off; } else ctx.fillStyle = Z.th.voidc;
+  if (off) { const k = Z.gk[1], dx = Z.water ? Math.sin(T * .3) * 30 : Z.lava ? Math.sin(T * .15) * 12 : 0; off.setTransform(new DOMMatrix([k, 0, 0, k, dx, Z.water ? T * 6 : Z.lava ? T * 2.5 : 0])); ctx.fillStyle = off; } else ctx.fillStyle = Z.th.voidc;
   ctx.fillRect(x0, y0, w, h); ctx.fillStyle = Z.dim; ctx.fillRect(x0, y0, w, h);
   const edge = new Path2D(), vx0 = x0 - 60, vx1 = x0 + w + 60, vy0 = y0 - 60, vy1 = y0 + h + 60;
   for (const s of C.segs) if (Math.max(s[0], s[2]) > vx0 && Math.min(s[0], s[2]) < vx1 && Math.max(s[1], s[3]) > vy0 && Math.min(s[1], s[3]) < vy1) { edge.moveTo(s[0], s[1]); edge.lineTo(s[2], s[3]); }
@@ -2914,6 +2952,7 @@ function owTick(dt) {
     if (G.cleared) { G.back -= dt; if (G.back <= 0 && Math.hypot(H.x - G.x, H.y - G.y) > 1300) { owPack(G.x, G.y, Math.random, G); LV.total += G.list.length; } }
   }
   if (LV.owId === 'ruin') owEvent(dt);
+  if (Z.lava && !H.dead) { H.lavaT = (H.lavaT || 0) - dt; if (H.lavaT <= 0 && H.dashT <= 0 && !H.leap && LV.props.some(o => (o.n === 's_lava' || o.n === 's_lava2') && Math.hypot(H.x - o.x, (H.y - o.y) / .8) < PDEF[o.n].w * o.k * .42)) { H.lavaT = .5; hurtHero(H.maxHp * .035, 0, { dot: 1, col: '#ff7a2c' }); if (T - (LV.lavaHint || -99) > 30) { LV.lavaHint = T; toast('Lava! Weiche den glühenden Pfützen aus.', 2200, '#ff7a2c', true); } } }
   owWB(dt);
   owGather(dt);
   if (H.dead || OWS.busy) return;
@@ -2923,7 +2962,7 @@ function owTick(dt) {
     return owTravel(e.to, OWZ[e.to].exits.find(q => q.to === LV.owId).in);
   }
   const g = Z.gate, gd = Math.hypot(H.x - g.x, H.y - g.y);
-  if (gd < 120 && !g.shown) { g.shown = true; owGate(g); } else if (gd > 200) g.shown = false;
+  if (g.pass) {} else if (gd < 120 && !g.shown) { g.shown = true; owGate(g); } else if (gd > 200) g.shown = false;
   let nn = null, nd = 1e9; for (const p of LV.npcs) { const d = Math.hypot(H.x - p.x, H.y - p.y); if (d < nd) { nd = d; nn = p; } } for (const p of LV.npcs) { const d = Math.hypot(H.x - p.x, H.y - p.y); p.st = d < 95 && p === nn && !LV.mv ? (p.st || 0) + dt : 0; if (p.st > .3 && !p.shown) { p.shown = true; owNpc(p); } else if (d > 170) p.shown = false; }
 }
 function owTravel(id, at) { OWS.busy = true; fadeTo(() => { startZone(id, at); OWS.busy = false; banner(OWZ[id].n, OWZ[id].sub || ('Akt ' + (OWZ[id].act + 1))); save(); }); }
@@ -2989,7 +3028,6 @@ function owMap(m, s, ox, oy, mk) {
 function owQuest() {
   const Z = LV.ow, g = owGoal(), cur = zoneOf(LEVELS[Math.min(prog.max, LEVELS.length - 1)]), want = OWN[cur] || 'lager';
   let t = LV.owId === want ? 'Geh zum Tor: ' + Z.gate.n : Z.camp ? 'Reise weiter: ' + OWZ[want].n : 'Zurück zum Aschenlager';
-  if (Z.camp && LV.owId === want) t = 'Das Tor zum Glutschlund ist offen';
   const wbF = wbAlive() && LV.wb.aggro; if (wbF) t = '<span style="color:#d9a8ff">Weltboss-Kampf</span>';
   if (LV.ev && LV.ev.on) { const E = LV.ev; t = '<span style="color:#ff6a6a">Blutmond-Prozession ' + E.list.filter(e => e.dead).length + '/' + E.list.length + ' · ' + mmss(Math.max(0, Math.ceil(E.t))) + '</span>'; }
   return '<small>' + (Z.camp ? 'RASTPLATZ' : 'AKT ' + (Z.act + 1)) + ' · ' + Z.n.toUpperCase() + '</small>' + t + (wbF ? '' : qFold([aqLine() || (LV.killed ? '<br><b>' + LV.killed + ' Gegner besiegt</b>' : ''), msGoalLine(), chrLine()]));
@@ -3003,8 +3041,8 @@ function owRespawn() { const p = LV.ow.spawn; H.x = p[0]; H.y = p[1]; for (const
 /* ---------- Rohstoffe: Sammelstellen in den Gebieten, Leder von Gegnern, Splitter aus zerlegter Ausrüstung ---------- */
 const itTier = it => it.r >= 4 ? 2 : it.r >= 2 ? 1 : 0, itIc = it => it.ms && MSD[it.ms] ? 'ms_' + it.ms : 'it_' + (it.type || it.slot) + '_' + itTier(it), itSrc = it => ver('assets/' + itIc(it) + '.webp');
 const matI = m => '<i class="mi" style="background-image:url(' + ver('assets/m_' + m + '.webp') + ')"></i>';
-const MATS = { kraut: ['Moorkraut', '#7dd36a'], erz: ['Eisenerz', '#9fc4e0'], stein: ['Runenstein', '#e08a6a'], glut: ['Glutstein', '#ff8a3c'], leder: ['Leder', '#c8a070'], splitter: ['Runensplitter', '#b48cff'], tr_moor: ['Hexenauge', '#a6ff4a'], tr_frost: ['Frostriesenherz', '#8fd8ff'], tr_ruin: ['Hütersiegel', '#ffcf5a'] };
-const OWND = { moor: { m: 'kraut', spr: 'o_herb', k: 1, n: 10 }, frost: { m: 'erz', spr: 'o_ore', k: .9, n: 9 }, ruin: { m: 'stein', spr: 'k_rune', k: .85, n: 8 }, lager: { m: 'glut', spr: 'o_ember', k: .85, n: 4, near: [1320, 1300] } };
+const MATS = { kraut: ['Moorkraut', '#7dd36a'], erz: ['Eisenerz', '#9fc4e0'], stein: ['Runenstein', '#e08a6a'], glut: ['Glutstein', '#ff8a3c'], leder: ['Leder', '#c8a070'], splitter: ['Runensplitter', '#b48cff'], tr_moor: ['Hexenauge', '#a6ff4a'], tr_frost: ['Frostriesenherz', '#8fd8ff'], tr_ruin: ['Hütersiegel', '#ffcf5a'], tr_glut: ['Schlackenherz', '#ff5a2a'] };
+const OWND = { moor: { m: 'kraut', spr: 'o_herb', k: 1, n: 10 }, frost: { m: 'erz', spr: 'o_ore', k: .9, n: 9 }, ruin: { m: 'stein', spr: 'k_rune', k: .85, n: 8 }, lager: { m: 'glut', spr: 'o_ember', k: .85, n: 4, near: [1320, 1300] }, glut: { m: 'glut', spr: 'o_ember', k: .95, n: 9 } };
 OWS.used = {};
 const salvN = it => ((it.set ? 10 : [1, 2, 4, 7, 12, 20][it.r] || 1) + Math.floor((ilv(it) || 1) / 15)) * (H.msk && H.msk.krone ? 2 : 1);
 function addMat(k, n, quiet) { H.mats = H.mats || {}; H.mats[k] = (H.mats[k] || 0) + n; if (!quiet) toast('+' + n + ' ' + MATS[k][0], 1500, MATS[k][1], true); hudDirty = true; }
@@ -3170,10 +3208,11 @@ function owEvent(dt) {
 const WBD = {
   moor: { n: 'Morra, die Sumpfhexe', spr: 'necro4', vs: 2, kit: ['poison', 'summon', 'blink'], sum: 'slime', w: ['w_nstaff', 'staff', 1.2], at: [-2000, 700], where: 'im Westen des Morasts' },
   frost: { n: 'Hjalmar der Frostriese', spr: 'ogre2', vs: 1.75, kit: ['frost', 'slam', 'charge'], sum: 'frostghoul', w: ['w_club', 'axe', 1.6], at: [-1350, 520], where: 'in einer Seitenschlucht im Westen' },
-  ruin: { n: 'Der Gefallene Hüter', spr: 'dknight3', vs: 2, kit: ['cleave', 'charge', 'meteor'], sum: 'guard', w: ['w_sword3', 'sword', 1.25], at: [1300, 600], where: 'im Osten der Ruinen' }
+  ruin: { n: 'Der Gefallene Hüter', spr: 'dknight3', vs: 2, kit: ['cleave', 'charge', 'meteor'], sum: 'guard', w: ['w_sword3', 'sword', 1.25], at: [1300, 600], where: 'im Osten der Ruinen' },
+  glut: { n: 'Ignaros, der Schlackenherz', spr: 'ogre3', vs: 1.85, kit: ['fire', 'meteor', 'slam', 'bombs'], sum: 'fireslime', w: ['w_club', 'axe', 1.7], at: [-1700, 200], where: 'in der Lavaschlucht im Westen' }
 };
 OWS.wb = {};
-const WBC = { moor: '#9fe07a', frost: '#7fd0ff', ruin: '#ff7a3c' }, WBZ = { moor: { haz: 'poison', hazT: 3 }, frost: { slow: 2, snd: 'frost', haz: 'frost', hazT: 2.5 }, ruin: { haz: 'fire', hazT: 2.5 } };
+const WBC = { moor: '#9fe07a', frost: '#7fd0ff', ruin: '#ff7a3c', glut: '#ff4a1a' }, WBZ = { glut: { haz: 'fire', hazT: 3.5 }, moor: { haz: 'poison', hazT: 3 }, frost: { slow: 2, snd: 'frost', haz: 'frost', hazT: 2.5 }, ruin: { haz: 'fire', hazT: 2.5 } };
 function owWB(dt) {
   const D = WBD[LV.owId]; if (!D) return;
   let b = LV.wb;
@@ -3269,7 +3308,10 @@ function msReveal(it) {
 }
 let msBusy = false;
 function msHit(e, dmg, crit) {
-  const M = H.msk, x = e.x, y = e.y;
+  const M = H.msk, x = e.x, y = e.y, W = H.rw || {};
+  if (W.zorn && Math.random() < .1) after(.05, () => { msBusy = true; aoe(x, y, 120, .9 * W.zorn, 180); msBusy = false; ring(x, y, '#ff6a2c', 130, .45); burst(x, y, 20, '#ffae5a', undefined, 0, 380); fxAdd({ n: 'fx_boom', x, y: y - 20, w: 220, max: .4, rot: rnd(0, TAU), s0: .3, s1: 1.1 }); sfx.fire(); });
+  if (W.funke && crit && T >= (H.rwFT || 0)) { H.rwFT = T + .6; after(.04, () => { msBusy = true; aoe(x, y, 90, .6 * W.funke, 100); msBusy = false; burst(x, y - 20, 16, '#ffd27a', undefined, 0, 320); ring(x, y, '#ffb04a', 95, .3); sfx.star(); }); }
+  if (W.wurzel && crit) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .005 * W.wurzel); hudDirty = true; }
   const sg = M.gramfeuer - 1; if (M.gramfeuer && (H.msN = (H.msN || 0) + 1) % (sg >= 4 ? 2 : sg >= 2 ? 3 : 4) === 0) after(.06, () => { msBusy = true; aoe(x, y, 135 + 12 * sg, 1.8 * msPw(sg), 260); msBusy = false; ring(x, y, '#ff7a2c', 150, .5); burst(x, y, 26, '#ffae5a', undefined, 0, 440); fxAdd({ n: 'fx_boom', x, y: y - 20, w: 300, max: .5, rot: rnd(0, TAU), s0: .3, s1: 1.1, tint: '#ff7a2c' }); decal('fx_crack', x, y, 160, rnd(0, TAU), 2.5); shake = Math.max(shake, 8); sfx.boom(); });
   if (M.sturmsehne && Math.random() < .3 + .05 * (M.sturmsehne - 1)) after(.04, () => { const ss = M.sturmsehne - 1;
     let px = x, py = y - 30; const seen = new Set([e]);
@@ -3378,7 +3420,7 @@ function chrHtml() {
 }
 let tafT = 'chr';
 /* ---------- Wegschreine: einmal entzündet, reist man von Schrein zu Schrein ---------- */
-const WSD = { lager: [[-90, 430, 'Aschenlager']], moor: [[1950, 140, 'Morastufer'], [-1180, -640, 'Flutpforte']], frost: [[420, 2120, 'Passfuß'], [120, -1720, 'Eisgruft']], ruin: [[-1980, 130, 'Westtor'], [620, -1580, 'Kathedralplatz']] };
+const WSD = { lager: [[-90, 430, 'Aschenlager']], moor: [[1950, 140, 'Morastufer'], [-1180, -640, 'Flutpforte']], frost: [[420, 2120, 'Passfuß'], [120, -1720, 'Eisgruft']], ruin: [[-1980, 130, 'Westtor'], [620, -1580, 'Kathedralplatz']], glut: [[0, -1950, 'Aschensteig'], [520, 1700, 'Schlundrand']] };
 OWS.ws = {};
 const wsCount = () => Object.keys(OWS.ws).length;
 function wsShow(p) {
@@ -3504,12 +3546,15 @@ function runeHtml() {
   else { h += '<div class="rnown">'; for (const r of own) { const t = rnT(r), n = H.runes[r], up = t < 3, cs = 8 * t, ok = up && n >= 3 && (M.splitter || 0) >= cs;
     h += '<div class="rnr" style="--mc:' + RN[rnK(r)].c + '">' + runeIc(r) + '<span><b>' + rnName(r) + ' ×' + n + '</b><small>' + rnTxt(r) + '</small></span>' + (up ? '<button class="btn" type="button" data-a="rnup" data-r="' + r + '"' + (ok ? '' : ' disabled') + '>3 → ' + ROM[t + 1] + ' · ' + cs + ' Splitter</button>' : '<em>höchste Stärke</em>') + '</div>'; }
     h += '</div>'; }
+  h += '<span class="lbl">Runenwörter · zwei Runen, Reihenfolge zählt</span><div class="rnown">';
+  for (const w of RWD) h += '<div class="rnr rwr" style="--mc:' + w.c + '">' + runeIc(w.r[0] + '1') + runeIc(w.r[1] + '1') + '<span><b>' + w.n + ((H.rwSeen || {})[w.k] ? ' ✓' : '') + '</b><small>' + RN[w.r[0]].n + ' + ' + RN[w.r[1]].n + ' · ' + w.d(1) + '</small></span></div>';
+  h += '</div><small class="msk">Passt nur in Teile mit zwei Sockeln: legendäre Ausrüstung und Meisterstücke. Stärkere Runen machen das Runenwort stärker (II ×1,6 · III ×2,4).</small>';
   return h;
 }
 function miraHtml() {
   let h = '<h1>Runenweberin Mira</h1><p>„Jede Rune braucht ein Opfer. Bring mir die Trophäen der großen Bestien, und dein Meisterstück wird singen.“</p><div class="owl">' + runeHtml() + msVHtml('mira');
   h += '<span class="lbl">Trophäen tauschen · 2 gegen 1</span><div class="mats trx">';
-  const T3 = ['tr_moor', 'tr_frost', 'tr_ruin'];
+  const T3 = ['tr_moor', 'tr_frost', 'tr_ruin'].concat(zoneOpen('glut') || ((H.mats || {}).tr_glut || 0) ? ['tr_glut'] : []);
   for (const f of T3) for (const t of T3) if (f !== t) h += '<button class="mat mb" type="button" data-a="trx" data-f="' + f + '" data-t="' + t + '" style="--mc:' + MATS[t][1] + '"' + (((H.mats || {})[f] || 0) >= 2 ? '' : ' disabled') + '>' + matI(f) + '2 → ' + matI(t) + '1 ' + MATS[t][0] + '</button>';
   h += '</div><small class="msk">Du hast: ' + T3.map(t => ((H.mats || {})[t] || 0) + ' ' + MATS[t][0]).join(' · ') + '</small>';
   return h + npcFoot();
@@ -3518,7 +3563,7 @@ function miraHtml() {
 /* ---------- Tagesaufträge: drei neue jeden Tag, Belohnung bei Hilde oder Varn, Bonus für alle drei ---------- */
 const aqDay = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 function aqMake() {
-  const open = ['ruin', 'moor', 'frost'].filter(zoneOpen), pool = [];
+  const open = ['ruin', 'moor', 'frost', 'glut'].filter(zoneOpen), pool = [];
   for (const z of open) pool.push({ k: 'killz', z, n: 25, t: 'Besiege 25 Gegner: ' + OWZ[z].n });
   for (const z of open) { const m = OWND[z].m; pool.push({ k: 'mat', m, n: 12, t: 'Sammle 12 ' + MATS[m][0] }); }
   pool.push({ k: 'elite', n: 4, t: 'Besiege 4 Elitegegner' }, { k: 'dng', n: 2, t: 'Schließe 2 Dungeons ab' }, { k: 'salv', n: 6, t: 'Zerlege 6 Gegenstände' }, { k: 'leder', n: 8, t: 'Erbeute 8 Leder' });
@@ -4638,14 +4683,16 @@ function soHtml(it) {
   const mx = soMax(it); if (!mx) return ''; it.so = it.so || [];
   const pick = soSel && soSel.id === it.id ? soSel.i : -1, sp = (H.mats || {}).splitter || 0;
   let h = '<div class="sock"><span class="sockh">Sockel ' + it.so.length + ' / ' + mx + '</span>';
-  it.so.forEach((r, i) => { h += '<button type="button" class="sk' + (r ? ' on' : '') + (pick === i ? ' sel' : '') + '" data-a="sok" data-i="' + i + '"' + (r ? ' style="--mc:' + RN[rnK(r)].c + '"' : '') + '>' + (r ? runeIc(r) + '<span><b>' + rnName(r) + '</b><small>' + rnTxt(r) + '</small></span>' : '<i class="rni none"></i><span><b>Leerer Sockel</b><small>Antippen und Rune einsetzen</small></span>') + '</button>'; });
-  if (it.so.length < mx) h += '<button type="button" class="sk add" data-a="sodrill"' + (sp >= soCost(it) ? '' : ' disabled') + '><i class="rni none">＋</i><span><b>Sockel bohren</b><small>' + soCost(it) + ' Runensplitter · du hast ' + sp + '</small></span></button>';
+  it.so.forEach((r, i) => { h += '<button type="button" class="sko' + (r ? ' on' : '') + (pick === i ? ' sel' : '') + '" data-a="sok" data-i="' + i + '"' + (r ? ' style="--mc:' + RN[rnK(r)].c + '"' : '') + '>' + (r ? runeIc(r) + '<span><b>' + rnName(r) + '</b><small>' + rnTxt(r) + '</small></span>' : '<i class="rni none"></i><span><b>Leerer Sockel</b><small>Antippen und Rune einsetzen</small></span>') + '</button>'; });
+  if (it.so.length < mx) h += '<button type="button" class="sko add" data-a="sodrill"' + (sp >= soCost(it) ? '' : ' disabled') + '><i class="rni none">＋</i><span><b>Sockel bohren</b><small>' + soCost(it) + ' Runensplitter · du hast ' + sp + '</small></span></button>';
   if (pick >= 0 && pick < it.so.length) {
     const own = runeList(); h += '<div class="skp">';
     if (it.so[pick]) h += '<button type="button" class="btn" data-a="soout"' + (sp >= 5 ? '' : ' disabled') + '>Rune herauslösen · 5 Splitter</button>';
     h += own.length ? own.map(r => '<button type="button" class="rnb" data-a="soput" data-r="' + r + '" style="--mc:' + RN[rnK(r)].c + '">' + runeIc(r) + '<span><b>' + rnName(r) + ' ×' + H.runes[r] + '</b><small>' + rnTxt(r) + '</small></span></button>').join('') : '<small class="msk">Du hast keine Runen. ' + (campL() >= 3 ? 'Runenweberin Mira im Aschenlager webt sie aus Splittern und Rohstoffen.' : 'Runen webt Runenweberin Mira. Sie zieht ins Aschenlager, sobald du dort das Runenzelt baust (Lagertafel, Ausbau 3).') + '</small>';
     h += '</div>';
   }
+  const w = rwOf(it); if (w) h += '<div class="rwb" style="--mc:' + w.c + '"><b>Runenwort · ' + w.n + '</b>' + w.d(rwFo(it)) + '</div>';
+  else if (mx >= 2) h += '<small class="rwh">Tipp: Zwei passende Runen in der richtigen Reihenfolge ergeben ein Runenwort. Die Liste steht bei Mira.</small>';
   return h + '</div>';
 }
 function openMenu(tab) { if (!started || H.dead || !$('result').hidden || !$('intro').hidden || !$('owp').hidden) return; paused = true; sel = null; confirmReset = false; invTab = tab; sfx.open(); $('levels').hidden = true; $('inv').hidden = false; $('inv').scrollTop = 0; drawInv(); }
@@ -4724,7 +4771,7 @@ function optHtml() {
   h += sw('shake', 'Bildschirmwackeln', 'Erschütterung bei schweren Treffern.') + sw('nums', 'Schadenszahlen', 'Zahlen über getroffenen Gegnern.') + sw('fps', 'Bildrate anzeigen', 'Zeigt oben links, wie flüssig das Spiel läuft.') + '</div>';
   h += '<span class="lbl">Steuerung</span><div class="rows">' + sw('auto', 'Automatisch angreifen', 'Der Held schlägt von selbst zu, sobald ein Gegner in Reichweite ist.') + sw('guide', 'Wegweiser', 'Goldene Pfeile zeigen den Weg zum nächsten unerforschten Raum. Aus: du erkundest die Dungeons auf eigene Faust.') + sw('left', 'Linkshänder', 'Tauscht die Seiten: Laufen rechts, Angriffe links.') + '</div>';
   h += '<span class="lbl">Beute</span><div class="rows"><div class="opt col"><div class="rt"><b>Automatisch zerlegen</b><small>Schwache Beute wird beim Aufheben sofort zu Runensplittern. Verbesserungen und Set-Teile bleiben immer erhalten.</small></div>' + seg('salv', ['Aus', 'Gewöhnlich', '+ Ungewöhnlich', '+ Selten'], [0, 1, 2, 3]) + '</div></div>';
-  h += '<span class="lbl">Spielstand</span>';
+  h += '<span class="lbl">Spielstand</span>' + bkHtml();
   h += confirmReset ? '<div class="btns"><button class="btn" type="button" data-a="reset2">Wirklich alles löschen</button><button class="btn go" type="button" data-a="reset0">Doch nicht</button></div>' : '<div class="btns"><button class="btn" type="button" data-a="reset">Neu anfangen</button></div>';
   return h + '<p class="hint">Stand ' + (window.BUILD || 'Vorschau') + ' · ' + CLS[H.cls].n + ' Stufe ' + H.lv + ' · ' + prog.max + ' von ' + LEVELS.length + ' Dungeons geschafft. Dein Fortschritt und deine Einstellungen werden nur auf diesem Gerät gespeichert.</p>';
 }
@@ -4786,12 +4833,16 @@ $('inv').addEventListener('click', ev => {
   if (a === 'sell' && sel) { const i = H.bag.indexOf(sel); if (i >= 0) { H.gold += sellValue(sel); runesBack(sel); H.bag.splice(i, 1); sel = null; sfx.coin(); } }
   if (a === 'sok' && sel) { const i = +b.dataset.i; soSel = soSel && soSel.id === sel.id && soSel.i === i ? null : { id: sel.id, i }; }
   if (a === 'sodrill' && sel) { const c = soCost(sel); sel.so = sel.so || []; if (sel.so.length < soMax(sel) && (H.mats.splitter || 0) >= c) { H.mats.splitter -= c; sel.so.push(null); soSel = { id: sel.id, i: sel.so.length - 1 }; sfx.drill(); toast('Sockel gebohrt: <b>' + sel.name + '</b>', 2000, '#b48cff', true); } }
-  if (a === 'soput' && sel && soSel && soSel.id === sel.id) { const r = b.dataset.r, i = soSel.i; if ((H.runes[r] || 0) > 0 && i < sel.so.length) { if (sel.so[i]) H.runes[sel.so[i]] = (H.runes[sel.so[i]] || 0) + 1; H.runes[r]--; sel.so[i] = r; soSel = null; recalc(); sfx.rune(); toast(rnName(r) + ' eingesetzt · ' + rnTxt(r), 2200, RN[rnK(r)].c, true); } }
+  if (a === 'soput' && sel && soSel && soSel.id === sel.id) { const r = b.dataset.r, i = soSel.i; if ((H.runes[r] || 0) > 0 && i < sel.so.length) { if (sel.so[i]) H.runes[sel.so[i]] = (H.runes[sel.so[i]] || 0) + 1; H.runes[r]--; sel.so[i] = r; soSel = null; recalc(); const w = rwOf(sel); if (w) { sfx.runeup(); H.rwSeen = H.rwSeen || {}; const nw = !H.rwSeen[w.k]; H.rwSeen[w.k] = 1; toast('<i class="gem"></i><span class="tn">Runenwort ' + (nw ? 'entdeckt' : 'erweckt') + ': ' + w.n + '<small>' + w.d(rwFo(sel)) + '</small></span>', 4600, w.c); } else { sfx.rune(); toast(rnName(r) + ' eingesetzt · ' + rnTxt(r), 2200, RN[rnK(r)].c, true); } } }
   if (a === 'soout' && sel && soSel && soSel.id === sel.id) { const i = soSel.i, r = sel.so[i]; if (r && (H.mats.splitter || 0) >= 5) { H.mats.splitter -= 5; H.runes[r] = (H.runes[r] || 0) + 1; sel.so[i] = null; recalc(); sfx.drill(); } }
   if (a === 'up' && sel) { const c = upCost(sel); if (H.gold >= c) { H.gold -= c; sel.plus++; recalc(); sfx.equip(); } }
   if (a === 'junk') { let g = 0; H.bag = H.bag.filter(it => { if (isUpgrade(it) || it.set === H.cls || it.ms) return true; g += sellValue(it); runesBack(it); return false; }); H.gold += g; sel = null; if (g) sfx.coin(); }
   if (a === 'reset') confirmReset = true;
   if (a === 'reset0') confirmReset = false;
+  if (a === 'bkout') { bkExport(); return; }
+  if (a === 'bkpick') { const f = $('bkfile'); f.value = ''; f.click(); return; }
+  if (a === 'bkno') bkIn = null;
+  if (a === 'bkok') { bkLoad(); return; }
   if (a === 'cls') { showCls(); return; }
   if (a === 'restart') { enterLevel(LV.i); return; }
   if (a === 'leave') { save(); owReturn(); return; }
@@ -4804,8 +4855,8 @@ $('inv').addEventListener('click', ev => {
 
 /* ---------- Speichern ---------- */
 /* tv: 2 = Stand mit Talentbäumen, großer Tasche und dreifacher Erfahrung je Stufe */
-const packHero = () => ({ runes: H.runes || {}, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0, nmTop: H.nmTop || 0, chr: H.chr || 0, chp: H.chp || 0 });
-function unpackHero(d) { H.runes = d.runes || {}; H.nmTop = d.nmTop || 0; H.chr = d.chr || 0; H.chp = d.chp || 0; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
+const packHero = () => ({ rwSeen: H.rwSeen || {}, runes: H.runes || {}, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0, nmTop: H.nmTop || 0, chr: H.chr || 0, chp: H.chp || 0 });
+function unpackHero(d) { H.rwSeen = d.rwSeen || {}; H.runes = d.runes || {}; H.nmTop = d.nmTop || 0; H.chr = d.chr || 0; H.chp = d.chp || 0; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
   if (d.tv === 2) { if (d.tal && typeof d.tal === 'object') for (const tr of TREES[H.cls]) for (const row of tr.rows) for (const t of row) { const r = Math.floor(+d.tal[t.k] || 0); if (r > 0) H.tal[t.k] = Math.min(t.m, r); } }
   else {   /* älterer Stand: die sichere Tasche wandert in die Tasche (nichts geht verloren), alle Talentpunkte kommen zurück, Erfahrung der laufenden Stufe wird anteilig umgerechnet */
     if (Array.isArray(d.stash)) for (const it of d.stash) if (it && !H.bag.some(b => b.id === it.id)) H.bag.push(it);
@@ -4818,9 +4869,41 @@ function newHero(c) { setCls(c); unpackHero({}); const w = makeItem(1, 0, 0, 'wa
 /* Sicherung: zweiter Speicherplatz je Held. Er wird nur überschrieben, wenn der Held mindestens so weit ist wie die Sicherung –
    ein versehentlich zurückgesetzter Held (Fehler, ältere Fassung des Spiels, gelöschter Hauptspeicher) kann sie also nicht zerstören. */
 const KEYB = 'runenmark-helden-v1';
-let backup = {}, restored = null;
+let backup = {}, restored = null, bkLock = false, bkIn = null;
+/* Spielstand als Datei sichern und wieder laden: schützt den Fortschritt, falls Safari die Website-Daten löscht oder du das Gerät wechselst */
+const bkAt = () => { try { return +localStorage.getItem('runenmark-export-at') || 0; } catch (e) { return 0; } };
+const bkAgo = t => { const d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? 'heute' : d === 1 ? 'gestern' : 'vor ' + d + ' Tagen'; };
+function bkSum(main) { const c = main && main.chars || {}, k = Object.keys(c).filter(k => CLS[k] && c[k]).sort((a, b) => heroLv(c[b]) - heroLv(c[a])); return k.length ? k.map(k => CLS[k].n + ' Stufe ' + heroLv(c[k])).join(', ') + ' · ' + ((main.prog && main.prog.max) || 0) + ' von ' + LEVELS.length + ' Dungeons' : 'kein Held'; }
+function bkHtml() {
+  const t = bkAt();
+  let h = '<div class="opt col"><div class="rt"><b>Sicherung als Datei</b><small>Speichert alle Helden, Ausrüstung, Runen und deinen Fortschritt in einer Datei, zum Beispiel in der Dateien-App oder in iCloud. Damit kannst du alles zurückholen, falls Safari die Website-Daten löscht, oder auf einem anderen Gerät weiterspielen.</small><small class="bkt">' + (t ? 'Zuletzt gesichert: ' + bkAgo(t) : 'Noch nie gesichert') + '</small></div>';
+  if (bkIn) h += '<div class="bkq"><b>Diesen Spielstand laden?</b><small>' + bkSum(bkIn.main) + (bkIn.at ? ' · gesichert am ' + new Date(bkIn.at).toLocaleDateString('de-DE') : '') + '</small><small>Er ersetzt deinen jetzigen Stand auf diesem Gerät.</small><div class="btns"><button class="btn go" type="button" data-a="bkok">Ja, laden</button><button class="btn" type="button" data-a="bkno">Abbrechen</button></div></div>';
+  else h += '<div class="btns"><button class="btn go" type="button" data-a="bkout">Sichern</button><button class="btn" type="button" data-a="bkpick">Sicherung laden</button></div>';
+  return h + '</div>';
+}
+async function bkExport() {
+  save(); let main = null, helden = null; try { main = JSON.parse(localStorage.getItem(KEY) || 'null'); helden = JSON.parse(localStorage.getItem(KEYB) || 'null'); } catch (e) {}
+  if (!main) { toast('Es gibt noch nichts zu sichern', 2200, '#ff9a6a', true); return; }
+  const d = new Date(), name = 'runenmark-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
+  const txt = JSON.stringify({ app: 'runenmark', v: 1, at: d.toISOString(), main, helden }), done = () => { try { localStorage.setItem('runenmark-export-at', String(Date.now())); } catch (e) {} toast('<i class="gem"></i><span class="tn">Spielstand gesichert<small>' + bkSum(main) + '</small></span>', 3200, '#9fe08a'); if (invTab === 'opt' && !$('inv').hidden) drawInv(); };
+  try { const f = new File([txt], name, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Runenmark Spielstand' }); done(); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); done();
+}
+function bkRead(file) {
+  const r = new FileReader();
+  r.onload = () => { let o = null; try { o = JSON.parse(r.result); } catch (e) {}
+    if (!o || o.app !== 'runenmark' || !o.main || o.main.v !== 1 || typeof o.main.chars !== 'object') { toast('Das ist keine Runenmark-Sicherung', 2600, '#ff9a6a', true); return; }
+    bkIn = o; if (!$('inv').hidden) drawInv(); };
+  r.readAsText(file);
+}
+function bkLoad() {
+  const o = bkIn; if (!o) return; bkLock = true;
+  try { localStorage.setItem(KEY, JSON.stringify(o.main)); if (o.helden) localStorage.setItem(KEYB, JSON.stringify(o.helden)); else localStorage.removeItem(KEYB); } catch (e) { bkLock = false; toast('Laden fehlgeschlagen', 2400, '#ff9a6a', true); return; }
+  location.reload();
+}
 const heroLv = d => (d && d.lv) || 1;
 function save() {
+  if (bkLock) return;
   try {
     chars[H.cls] = packHero(); localStorage.setItem(KEY, JSON.stringify({ v: 1, cls: clsChosen ? H.cls : null, chars, uid, prog, opt, dv: 1, ov: 2, ow: OWS.z, ows: { wb: OWS.wb, bm: OWS.bmNext || 0, ws: OWS.ws } }));
     for (const k of CLSK) if (chars[k] && heroLv(chars[k]) >= heroLv(backup[k])) backup[k] = JSON.parse(JSON.stringify(chars[k]));   // eigene Kopie, unabhängig vom laufenden Spiel
@@ -5023,6 +5106,7 @@ hold($('bBlock'), () => { if (CLS[H.cls].block) inp.block = true; else if (!paus
 
 for (const id of ['bWirbel', 'bSturm', 'bSpalt', 'bZorn']) hold($(id), () => { if (!paused) slotSkill(id); });
 $('bag').addEventListener('click', () => { initAudio(); openInv(); });
+$('bkfile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; if (f) bkRead(f); });
 $('quest').addEventListener('click', () => { if (!LV || !LV.ow || !$('quest').classList.contains('qt')) return; opt.qOpen = !opt.qOpen; sfx.click(); hudDirty = true; try { save(); } catch (e) {} });
 $('sheath').addEventListener('click', () => { initAudio(); if ((H.sheath || 0) < .5 && !H.keepOut) { H.fightT = 0; H.keepOut = false; } else if (H.keepOut) { H.keepOut = false; H.fightT = 0; } else { H.keepOut = true; } });
 $('pause').addEventListener('click', () => { initAudio(); openMenu('dng'); });
