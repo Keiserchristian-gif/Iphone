@@ -42,6 +42,10 @@ button { font: inherit; color: inherit; }
 #quest .qtg { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 9px; background: rgba(12, 12, 18, .72); border: 1px solid rgba(217, 164, 65, .55); color: #f0d9a8; font-style: normal; font-size: 11px; font-weight: 800; }
 #quest b { color: var(--gold); font-variant-numeric: tabular-nums; }
 #quest small { display: block; font-size: 11px; color: #f0d9a8; font-weight: 800; letter-spacing: .04em; }
+#quest b.wgq { display: inline-block; margin-top: 2px; padding: 3px 8px; border-radius: 8px; background: rgba(12, 10, 6, .72); border: 1px solid rgba(255, 211, 106, .7); color: #ffe7a8; font-size: 12.5px; line-height: 1.25; box-shadow: 0 0 10px rgba(255, 190, 80, .25); }
+#quest b.spar { color: #cfe8b0; font-size: 11px; }
+.wgl span { display: block; padding: 2px 0; color: #b9ad97; font-size: 12px; } .wgl span.ok { color: #8fd08a; } .wgl span.now { color: #ffe7a8; font-weight: 800; }
+.wgs { margin: 2px 0 8px; font-size: 12px; line-height: 1.5; }
 .sheet { position: absolute; inset: 0; z-index: 5; background: linear-gradient(rgba(8, 9, 14, .55), rgba(8, 9, 14, .93) 34%), url(assets/keyart.jpg) center top / cover #0a0b10; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-block: 16px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .sheetin { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .lvc { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: rgba(21, 22, 28, .92); border: 1px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; touch-action: manipulation; }
@@ -794,8 +798,8 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   <div class="overlay" id="intro" style="background: linear-gradient(rgba(8, 9, 14, 0), rgba(8, 9, 14, .35) 40%, rgba(8, 9, 14, .88)), url(assets/keyart.jpg) center / cover #0a0b10;">
     <div class="card">
       <h1>RUNENMARK</h1>
-      <p>Vier Helden, 38 Dungeons und eine Welt voller Untoter. Erkunde verzweigte Gewölbe, brich die Siegel und stelle dich dem Boss.</p>
-      <p><b>Links ziehen</b> zum Laufen, <b>rechts halten</b> zum Angreifen. Weiche roten Warnflächen aus (violetten unbedingt!) und nutze Säulen als Deckung. Hoch oder quer: halte das Telefon, wie du magst.</p>
+      <p>Valdrach liegt unter Asche. Unter der alten Kathedrale schlägt ein glühendes Herz, gefesselt von vier Siegeln. Wähle deinen Helden, brich die Siegel und befreie das Land.</p>
+      <p><b>Links ziehen</b> zum Laufen, <b>rechts halten</b> zum Angreifen. <b>Oben rechts</b> steht immer dein nächstes Ziel, die <b>goldenen Pfeile</b> zeigen dir den Weg. Tippe auf das Ziel, um deinen ganzen Weg zu sehen.</p>
       <button class="big" id="start" type="button" disabled>Lädt …</button>
     </div>
   </div>
@@ -1018,7 +1022,7 @@ const H = { rageN: 0, rageT: 0, cryT: 0, trotzT: 0, formT: 0, formTick: 0, veilT
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [], fzones = [], beams = [], htraps = [];
 let quietHit = false, chars = {}, clsChosen = false;
 let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
-const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: false, left: false, salv: 1, qOpen: false };
+const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: true, left: false, salv: 1, qOpen: false, gv: 0 };
 const PMAX = [150, 280, 420, 520];
 let T = 0, hitStop = 0, shake = 0, paused = true, started = false, muted = false, spawnT = 0, saveT = 0;
 let boss = { alive: true, lv: 6, respawn: 0 };
@@ -1442,6 +1446,8 @@ function dropOrb(x, y) { loot.push({ t: 'orb', x, y, vx: rnd(-60, 60), vy: rnd(-
 function takeItem(it) {
   if (opt.salv && it.r < opt.salv && !it.set && !it.ms && !isUpgrade(it)) { const n = salvN(it); addMat('splitter', n, true); num(H.x, H.y - 74, '+' + n + ' Splitter', '#b48cff', 13); sfx.coin(); qEv('salv', 1); hudDirty = true; return; }
   H.bag.push(it); sfx.pickup(it.r);
+  tipOnce('loot', 'Beute!', 'Gegenstände landen in deiner Tasche oben rechts. Ein grüner Pfeil ▲ heißt: besser als das, was du trägst.');
+  if (H.bag.length >= BAG - 5) tipOnce('bag', 'Tasche fast voll', 'Zerlege alte Sachen in der Tasche („Zerlegen“ oder „Alles Alte zerlegen“). Daraus werden Splitter für Hilde und den Lagerausbau.');
   ring(H.x, H.y, rcol(it), 60 + it.r * 14, .45);
   if (it.set) { shake = Math.max(shake, 10); banner('Set-Teil!', it.name); burst(H.x, H.y, 40, SETC, undefined, 0, 420); }
   else if (it.r >= 4) { shake = Math.max(shake, 10); banner(R[it.r].n + '!', it.name); burst(H.x, H.y, 40, R[it.r].c, undefined, 0, 420); }
@@ -1466,7 +1472,7 @@ function equip(it) {
   sfx.equip(); ring(H.x, H.y, rcol(it), 90, .5); burst(H.x, H.y, 18, rcol(it), undefined, 0, 300);
   const d = H.power - before; if (d) num(H.x, H.y - 34, (d > 0 ? '+' : '') + d + ' Kraft', d > 0 ? '#7dff8f' : '#ff9a9a', 17);
   if (up) questEvent('equip', 1);
-  hudDirty = true; save();
+  wgSet('eq'); hudDirty = true; save(); wegCheck(true);
 }
 
 /* ---------- Quests ---------- */
@@ -1505,6 +1511,7 @@ function gainXp(n) {
     H.xp -= xpNeed(H.lv); H.lv++; H.tp++; recalc(); H.hp = H.maxHp;
     const u = UNLOCKS.find(u => u.lv === H.lv);
     banner('Stufe ' + H.lv, u ? 'Neu: ' + u.n : '+1 Talentpunkt'); sfx.level();
+    tipOnce('tal', 'Talentpunkt!', 'Jede neue Stufe gibt dir einen Talentpunkt. Öffne das Menü (oben rechts) und tippe auf „Held“, um ihn zu verteilen.');
     ring(H.x, H.y, '#f2c94c', 160, .7); burst(H.x, H.y, 40, '#f2c94c', undefined, 0, 400); shake = Math.max(shake, 8); flashA = Math.max(flashA, .2); zp = Math.max(zp, .05);
     fxAdd({ n: 'fx_ring', x: H.x, y: H.y - 14, w: 420, max: .7, s0: .2, s1: 1.1, spin: 4, follow: 1 });
     fxAdd({ n: 'fx_light', x: H.x, y: H.y + 10, w: 190, max: 1, py: .97, s0: .9, s1: 1.15, pw: .7, follow: 2 });
@@ -1601,7 +1608,7 @@ function hurtHero(dmg, ang, o) {
   if (H.hp <= 0 && tv('w_unb') && H.unbCd <= 0) { H.unbCd = 90; H.hp = Math.round(H.maxHp * .3); H.inv = 1.2; num(H.x, H.y - 56, 'Unbeugsam', '#ffd98a', 19); ring(H.x, H.y, '#ffd98a', 150, .6); burst(H.x, H.y, 26, '#ffd98a', undefined, 0, 380); sfx.block(); }
   if (H.msk && !o.dot) msHurt();
   if (H.hp <= 0 && H.msk && H.msk.wiederkehr && T >= (H.msRv || 0)) { H.msRv = T + 180 - 20 * msS('wiederkehr'); H.hp = Math.round(H.maxHp * (.4 + .08 * msS('wiederkehr'))); H.inv = 1.5; num(H.x, H.y - 56, 'Wiederkehr', '#ff7a5a', 20); ring(H.x, H.y, '#ff5040', 170, .7); burst(H.x, H.y, 34, '#ff8a4a', -Math.PI / 2, 1.4, 420); fxAdd({ n: 'fx_light', x: H.x, y: H.y + 10, w: 220, max: 1.1, py: .97, s0: .9, s1: 1.2, tint: '#ff7a5a' }); sfx.heal(); }
-  if (H.hp <= 0) { H.hp = 0; H.dead = true; H.deadT = 0; H.act = null; H.leap = null; H.dots = []; sfx.dead(); }
+  if (H.hp <= 0) { H.hp = 0; H.dead = true; H.deadT = 0; H.act = null; H.leap = null; H.dots = []; sfx.dead(); tipOnce('dead', 'Halb so schlimm', 'Du stehst gleich wieder auf. Ein Teil deines Goldes bleibt an deinem Grab liegen, du kannst es dort wieder einsammeln.'); }
 }
 function hitEnemy(e, dmg, crit, ang, kb) {
   if (e.dead) return;
@@ -1658,7 +1665,7 @@ function summon(e, kind, n, lv) {
 function kill(e) {
   e.dead = true; H.kills++; if (H.rw && H.rw.egel && !e.minion) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .015 * H.rw.egel); hudDirty = true; } if (H.msk && H.msk.seelenmond && !msBusy) msSoul(e); if (LV) { LV.killed++; hudDirty = true; }
   if (LV && LV.ow && !e.minion && Math.random() < (e.elite ? .8 : .28)) { addMat('leder', e.elite ? 2 : 1); qEv('leder', e.elite ? 2 : 1); }
-  if (!e.minion) { if (LV && LV.ow) qEv('killz', 1, LV.owId); if (e.elite) { qEv('elite', 1); (H.st = H.st || {}).el = (H.st.el || 0) + 1; } }
+  if (!e.minion) { wegEv('kill'); if (LV && LV.ow) qEv('killz', 1, LV.owId); if (e.elite) { qEv('elite', 1); (H.st = H.st || {}).el = (H.st.el || 0) + 1; } }
   if (LV && !LV.ow && e.kind === 'boss') addMat('splitter', 3 + ((Math.random() * 4) | 0));
   const isBoss = e.kind === 'boss' && !e.echo, tier = LV ? LV.i : 0, D = DIFF[opt.diff] || DIFF[0], K = e.K;
   if (K.corpse !== false) corpses.push({ x: e.x, y: e.y, face: e.face, t: 0, sc: (K.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, spr: e.spr, kind: e.kind });
@@ -2510,6 +2517,7 @@ const seesHero = e => { const R = e.room; return !R || (H.x > R.x - 50 && H.x < 
 /* fl = Ebene (0 bis NFL-1), keep = Stand aus der Ebene darüber (Zeit, Gegnerzahl); auf der untersten Ebene wartet der Boss */
 const NFL = 3;
 function startLevel(i, fl = 0, keep = null) {
+  if (!fl) { wgSet('dng'); tipOnce('dng', 'Im Dungeon', 'Folge den goldenen Pfeilen. Jeder Dungeon hat drei Ebenen, ganz unten wartet ein Boss. Rote Flächen am Boden zeigen Angriffe: rechtzeitig weglaufen!'); }
   ELV = DEEP ? DEEP.base + DEEP.n : foeLv(LEVELS[i]) + fl + nmLv(NMR);
   const def = LEVELS[i], PM = def.pm ? PAINT[def.pm] : null, th = PM ? Object.assign({}, THEMES[def.b], PM.th, { n: PM.n, dark: PM.dark, pm: def.pm }) : def.mod === 'finster' ? Object.assign({}, THEMES[def.b], { dark: Math.min(.72, THEMES[def.b].dark + .2) }) : THEMES[def.b], r = mulberry(PM ? (Math.random() * 2147483647) | 0 : 4242 + i * 7919 + fl * 104729), bossFl = fl === NFL - 1, rects = [], rooms = [], pts = [{ x: 0, y: 0 }], used = new Set();
   const room = (gx, gy, w, h, type, ord) => { let isl = null, rot = 0, fx = 1; if (PM) { [isl, rot, fx] = pmPick(PM, type, w / h, r); const a = rot & 1 ? 1 / PMK[isl].a : PMK[isl].a; if (type === 'boss') { w = 840; h = clamp(w / a, 700, 840); } else { h = Math.round(w / a); if (h > 760) { h = 760; w = Math.round(h * a); } if (h < 300) h = 300; } } const jx = th.look && type !== 'entry' ? (r() - .5) * 80 : 0, jy = th.look && type !== 'entry' ? (r() - .5) * 80 : 0;   /* Höhlen liegen nicht streng im Raster */
@@ -2930,7 +2938,7 @@ function owBuild(L, Z, seed) {
 function startZone(id, at) {
   NMR = 0; NMA = []; DEEP = null;
   const Z = OWZ[id], seed = Object.keys(OWZ).indexOf(id) * 17 + 5, r = mulberry(seed * 7919 + 13), ix = actIdx(Z.act), lv = owLv(Z), pool = owPool(Z);
-  ELV = lv; OWS.z = id;
+  ELV = lv; OWS.z = id; if (id !== 'lager') wgSet(id);
   enemies = []; loot = []; shots = []; fx = []; decals = []; corpses = []; timers = []; parts = []; nums = []; ghosts = []; hazards = []; zones = [];
   const th = Object.assign({ out: 0 }, Z.th), def = { n: Z.n, b: Z.b, z: Z.act, lv, rooms: 0, pool, mini: { n: '' }, boss: { n: '' }, ow: 1 };
   const big = { x: -Z.size, y: -Z.size, w: Z.size * 2, h: Z.size * 2, cx: 0, cy: 0, room: true, type: 'entry', ord: 1, seen: true };
@@ -3043,7 +3051,9 @@ function owTick(dt) {
 }
 function owTravel(id, at) { OWS.busy = true; fadeTo(() => { startZone(id, at); OWS.busy = false; banner(OWZ[id].n, OWZ[id].sub || ('Akt ' + (OWZ[id].act + 1))); save(); }); }
 function fadeTo(f) { const v = $('fade'); if (!v) return f(); v.classList.add('on'); setTimeout(() => { f(); v.classList.remove('on'); }, 260); }
-function enterWorld(id, at) { initAudio(); $('levels').hidden = true; $('result').hidden = true; $('inv').hidden = true; $('dead').hidden = true; $('owp').hidden = true; startZone(id || OWS.z || 'lager', at); running = true; if (clsChosen) aqCheck(); wantSprites(); wantLook(); paused = false; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; banner(LV.ow.n, LV.ow.sub || ('Akt ' + (LV.ow.act + 1))); }
+/* Beim Betreten der Welt: Erledigtes still abhaken; ein neuer Held bekommt sein erstes Ziel gezeigt */
+function wegIntro() { if (!clsChosen) return; wegCheck(false); if (wgF('hi')) return; wgSet('hi'); const N = wegCur(); setTimeout(() => wegAnnounce(N), 1800); }
+function enterWorld(id, at) { initAudio(); wegIntro(); $('levels').hidden = true; $('result').hidden = true; $('inv').hidden = true; $('dead').hidden = true; $('owp').hidden = true; startZone(id || OWS.z || 'lager', at); running = true; if (clsChosen) aqCheck(); wantSprites(); wantLook(); paused = false; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; banner(LV.ow.n, LV.ow.sub || ('Akt ' + (LV.ow.act + 1))); }
 /* zurück aus dem Dungeon: vor das Tor des Akts */
 function owReturn() { if (DEEP) return dpUp(false); const a = LV && !LV.ow ? zoneOf(LV.def) : 3, id = OWN[a] || 'lager', g = OWZ[id].gate; enterWorld(id, [g.x, g.y + 170]); }
 /* Tafeln: Dungeon-Eingang und Personen im Lager */
@@ -3057,6 +3067,7 @@ function owGate(g) {
 function owNpc(p) { if (p.k === 'ws') return wsShow(p); if (p.k === 'tafel') tafT = campCan() ? 'bau' : 'chr'; npcShow(p.k); }
 /* Wegweiser in der Oberwelt: über die Wegpunkte der Gebiete zum Tor oder zum Ausgang Richtung aktueller Akt */
 function owGoal() {
+  const W = wegAim(); if (W) return W;
   const Z = LV.ow, cur = zoneOf(LEVELS[Math.min(prog.max, LEVELS.length - 1)]), want = OWN[cur] || 'lager';
   if (LV.owId === want) return { x: Z.gate.x, y: Z.gate.y };
   const e = Z.exits.find(q => q.to === (Z.camp ? want : 'lager')) || Z.exits[0]; return { x: e.x, y: e.y };
@@ -3071,14 +3082,18 @@ function owGraph(Z) {
 }
 function owRoute() {
   if (LV.ev && LV.ev.on) { const e = LV.ev.list.find(e => !e.dead); if (e) return { x: e.x, y: e.y, d: Math.hypot(H.x - e.x, H.y - e.y) }; }
-  const Z = LV.ow, g = owGoal(), G = owGraph(Z), t = G.key.get(g.x + ',' + g.y);
-  if (t === undefined) return { x: g.x, y: g.y, d: Math.hypot(H.x - g.x, H.y - g.y) };
+  const Z = LV.ow, g = owGoal(), G = owGraph(Z); let t = G.key.get(g.x + ',' + g.y), tail = null;
+  if (t === undefined) {   /* Ziel abseits der Wege (Person, Weltboss, Schrein): bis zum nächsten Wegpunkt, dann direkt hin */
+    let bd = 1e18; G.N.forEach((n, i) => { const d = Math.hypot(n.x - g.x, n.y - g.y); if (d < bd) { bd = d; t = i; } });
+    const dh = Math.hypot(H.x - g.x, H.y - g.y); if (t === undefined || dh < bd + 200) return { x: g.x, y: g.y, d: dh }; tail = g;
+  }
   /* kürzeste Wege vom Ziel aus */
   const dist = G.N.map(() => 1e18), nxt = G.N.map(() => -1), done = G.N.map(() => false); dist[t] = 0;
   for (;;) { let u = -1; for (let i = 0; i < dist.length; i++) if (!done[i] && (u < 0 || dist[i] < dist[u])) u = i; if (u < 0 || dist[u] >= 1e18) break; done[u] = true; for (const v of G.E[u]) { const w = dist[u] + Math.hypot(G.N[u].x - G.N[v].x, G.N[u].y - G.N[v].y); if (w < dist[v]) { dist[v] = w; nxt[v] = u; } } }
   /* Startpunkt: der Wegpunkt, über den es insgesamt am kürzesten ist */
   let s = t, sb = 1e18; G.N.forEach((n, i) => { const v = Math.hypot(H.x - n.x, H.y - n.y) * 1.3 + dist[i]; if (v < sb) { sb = v; s = i; } });
   const o = [{ x: H.x, y: H.y }]; for (let i = s; i >= 0; i = nxt[i]) { o.push(G.N[i]); if (i === t) break; }
+  if (tail) o.push(tail);
   return aimAlong(o, o.length - 1);
 }
 /* Karte des Gebiets: begehbare Fläche einmal als kleines Bild, darauf Ausgänge, Tor, Personen und Gruppen */
@@ -3103,14 +3118,21 @@ function owMap(m, s, ox, oy, mk) {
   if (Z.camp) { m.fillStyle = '#ff9a4c'; m.beginPath(); m.arc(X(0), Y(20), 6 * mk, 0, TAU); m.fill(); }
   { const D = WBD[LV.owId]; if (D) { const al = wbAlive(), x = X(D.at[0]), y = Y(D.at[1]), q = (al ? 9 + 1.5 * Math.sin(performance.now() / 200) : 7) * mk; m.fillStyle = al ? '#b060ff' : 'rgba(140,110,170,.5)'; m.beginPath(); m.arc(x, y, q, 0, TAU); m.fill(); m.strokeStyle = al ? '#fff' : 'rgba(255,255,255,.4)'; m.lineWidth = 1.5 * mk; m.stroke(); m.fillStyle = '#1a0a24'; m.beginPath(); m.arc(x - q * .32, y - q * .1, q * .2, 0, TAU); m.arc(x + q * .32, y - q * .1, q * .2, 0, TAU); m.fill(); m.fillRect(x - q * .25, y + q * .3, q * .5, q * .16); } }
   if (LV.ev && LV.ev.on) { m.strokeStyle = '#ff4a4a'; m.lineWidth = 3; m.beginPath(); m.arc(X(LV.ev.x), Y(LV.ev.y), (10 + 3 * Math.sin(performance.now() / 160)) * mk, 0, TAU); m.stroke(); }
+  { const W = wegAim(); if (W) { const q = (9 + 3 * Math.sin(performance.now() / 180)) * mk; m.strokeStyle = '#ffd36a'; m.lineWidth = 2.5 * mk; m.beginPath(); m.arc(X(W.x), Y(W.y), q, 0, TAU); m.fillStyle = 'rgba(255,211,106,.35)'; m.fill(); m.stroke(); } }   // Ziel des Wegs
   m.save(); m.translate(X(H.x), Y(H.y)); m.rotate(H.face); m.scale(mk, mk); m.fillStyle = '#ffffff'; m.strokeStyle = '#0a0c12'; m.lineWidth = 2.5; m.beginPath(); m.moveTo(12, 0); m.lineTo(-8, -8); m.lineTo(-4, 0); m.lineTo(-8, 8); m.closePath(); m.stroke(); m.fill(); m.restore();
 }
 function owQuest() {
   const Z = LV.ow, g = owGoal(), cur = zoneOf(LEVELS[Math.min(prog.max, LEVELS.length - 1)]), want = OWN[cur] || 'lager';
-  let t = LV.owId === want ? 'Geh zum Tor: ' + Z.gate.n : Z.camp ? 'Reise weiter: ' + OWZ[want].n : 'Zurück zum Aschenlager';
+  const ws = wegCur();
+  let t = ws ? '<b class="wgq">' + ws.t + wegPT(ws) + '&nbsp;›</b>' : LV.owId === want ? 'Geh zum Tor: ' + Z.gate.n : Z.camp ? 'Reise weiter: ' + OWZ[want].n : 'Zurück zum Aschenlager';
   const wbF = wbAlive() && LV.wb.aggro; if (wbF) t = '<span style="color:#d9a8ff">Weltboss-Kampf</span>';
   if (LV.ev && LV.ev.on) { const E = LV.ev; t = '<span style="color:#ff6a6a">Blutmond-Prozession ' + E.list.filter(e => e.dead).length + '/' + E.list.length + ' · ' + mmss(Math.max(0, Math.ceil(E.t))) + '</span>'; }
-  return '<small>' + (Z.camp ? 'RASTPLATZ' : 'AKT ' + (Z.act + 1)) + ' · ' + Z.n.toUpperCase() + '</small>' + t + (wbF ? '' : qFold([aqLine() || (LV.killed ? '<br><b>' + LV.killed + ' Gegner besiegt</b>' : ''), msGoalLine(), chrLine(), sgLine(), dpLine()]));
+  return '<small>' + (Z.camp ? 'RASTPLATZ' : 'AKT ' + (Z.act + 1)) + ' · ' + Z.n.toUpperCase() + '</small>' + t + (wbF ? '' : sparLine() + (ws ? '' : '<br><i class="qtg">Dein Weg ›</i>'));
+}
+/* Hinweise rutschen unter den Ziel-Kasten, statt ihn zu verdecken (nur wo sie oben in der Mitte stehen) */
+function stackBelow(q) {
+  const st = $('stack'), par = st.offsetParent; if (!par) return; st.style.top = ''; const t0 = parseFloat(getComputedStyle(st).top);
+  const qb = q.getBoundingClientRect().bottom - par.getBoundingClientRect().top; if (t0 >= 150 && qb + 8 > t0) st.style.top = Math.round(qb + 8) + 'px';
 }
 function qFold(x) {
   x = x.filter(Boolean); if (!x.length) return '';
@@ -3125,7 +3147,7 @@ const MATS = { kraut: ['Moorkraut', '#7dd36a'], erz: ['Eisenerz', '#9fc4e0'], st
 const OWND = { moor: { m: 'kraut', spr: 'o_herb', k: 1, n: 10 }, frost: { m: 'erz', spr: 'o_ore', k: .9, n: 9 }, ruin: { m: 'stein', spr: 'k_rune', k: .85, n: 8 }, lager: { m: 'glut', spr: 'o_ember', k: .85, n: 4, near: [1320, 1300] }, glut: { m: 'glut', spr: 'o_ember', k: .95, n: 9 } };
 OWS.used = {};
 const salvN = it => ((it.set ? 10 : [1, 2, 4, 7, 12, 20][it.r] || 1) + Math.floor((ilv(it) || 1) / 15)) * (H.msk && H.msk.krone ? 2 : 1);
-function addMat(k, n, quiet) { H.mats = H.mats || {}; H.mats[k] = (H.mats[k] || 0) + n; if (!quiet) toast('+' + n + ' ' + MATS[k][0], 1500, MATS[k][1], true); hudDirty = true; }
+function addMat(k, n, quiet) { H.mats = H.mats || {}; H.mats[k] = (H.mats[k] || 0) + n; if (!quiet) { toast('+' + n + ' ' + MATS[k][0], 1500, MATS[k][1], true); tipOnce('mat', 'Rohstoffe', 'Leder, Erz, Kräuter und mehr: Hilde und Varn im Aschenlager machen daraus Tränke und Ausrüstung. Auch den Lagerausbau bezahlst du damit.'); } hudDirty = true; }
 function matsHtml() {
   const m = H.mats || {}, ks = Object.keys(MATS).filter(k => m[k] > 0);
   return '<span class="lbl">Rohstoffe</span><div class="mats">' + (ks.length ? ks.map(k => '<span class="mat" style="--mc:' + MATS[k][1] + '">' + matI(k) + MATS[k][0] + ' <b>' + m[k] + '</b></span>').join('') : '<small>Noch keine. Sammle Kräuter, Erz und Runensteine in der Welt, oder zerlege Ausrüstung.</small>') + '</div>'
@@ -3559,6 +3581,7 @@ function sgSpawn(id, free, P) {
   if (id === 'lager' && heartDone()) { P('d_statue', 0, -300, 1.05); LV.cg = LV.cg || []; LV.cg.push([0, -330, 170, '#ffd27a', .3]); LV.mon = { x: 0, y: -300 }; } else LV.mon = null;
 }
 function sgPanel() {
+  wgSet('sg');
   const n = sgN(), cd = (H.hcd || 0) - Date.now();
   let h = '<h1>Der Siegelkreis</h1><p class="npq">Vier Steine stehen im Kreis vor der Kathedrale. Unter deinen Füßen pocht etwas, langsam und schwer, wie ein Herz unter Stein. Jeder Stein trägt das Zeichen eines der vier Wächter, die Ignaros einst an die Siegel band.</p><div class="sgl">';
   for (const z of SGO) { const D = WBD[z], on = sgHas(z); h += '<div class="sgs' + (on ? ' on' : '') + '" style="--sc:' + WBC[z] + '"><i></i><b>' + D.n + '</b><small>' + (on ? 'Siegel gebrochen' : 'lebt noch · ' + OWZ[z].n + ', ' + D.where) + '</small></div>'; }
@@ -3921,12 +3944,12 @@ function npcHtml(k) {
 }
 const npcFoot = () => '</div><small class="gold">' + H.gold + ' Gold</small><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">Gehen</button>';
 const jobC = (k, q) => q.k.startsWith('ms:') ? { n: 'Meisterstück: ' + MSD[q.k.slice(3)].n, ms: q.k.slice(3) } : RCP[k].find(c => c.k === q.k);
-function npcShow(k) { owNpcK = k; owPanel(npcHtml(k)); }
+function npcShow(k) { if (k === 'schmied') { wgSet('hilde'); wegCheck(true); } owNpcK = k; owPanel(npcHtml(k)); }
 function npcAct(a, b) {
   const k = owNpcK; if (!k) return; H.cq = H.cq || {};
   if (a === 'aq') aqClaim(+b.dataset.i);
   if (a === 'aqb') aqBonus();
-  if (a === 'mk') { const c = RCP[k].find(c => c.k === b.dataset.k); if (!c || H.cq[k] || !canPay(c)) return; H.gold -= rcpGold(c); for (const m in c.cost) H.mats[m] -= c.cost[m]; const du = Math.round(c.dur * campDur()); H.cq[k] = { k: c.k, end: Date.now() + du * 1000, dur: du }; sfx.equip(); }
+  if (a === 'mk') { const c = RCP[k].find(c => c.k === b.dataset.k); if (!c || H.cq[k] || !canPay(c)) return; H.gold -= rcpGold(c); for (const m in c.cost) H.mats[m] -= c.cost[m]; const du = Math.round(c.dur * campDur()); H.cq[k] = { k: c.k, end: Date.now() + du * 1000, dur: du }; wgSet('craft'); sfx.equip(); }
   if (a === 'fast') { const q = H.cq[k]; if (!q) return; const n = Math.ceil((q.end - Date.now()) / 20000); if ((H.mats.splitter || 0) < n) return; H.mats.splitter -= n; q.end = Date.now(); sfx.coin(); }
   if (a === 'msgoal') { const g = b.dataset.k; H.goal = H.goal === g ? null : g; if (H.goal) toast('Sparziel: <b>' + MSD[g].n + '</b> · Fortschritt steht oben links', 2600, MSD[g].c, true); }
   if (a === 'msmk') { const g = b.dataset.k, D = MSD[g]; if (!D || D.at !== k || msOwned(g) || !msCan(g) || (k === 'schmied' && H.cq[k])) return; H.gold -= msGold(g); const c = msCost(g); for (const m in c) H.mats[m] -= c[m];
@@ -3950,7 +3973,7 @@ function npcAct(a, b) {
 }
 /* läuft jede Sekunde: fertige Arbeiten melden, offene Tafel auffrischen */
 setInterval(() => {
-  chrTick(); titleCheck(); restSec();
+  chrTick(); wegCheck(true); titleCheck(); restSec();
   if (!H.cq) return; const now = Date.now();
   for (const k in H.cq) { const q = H.cq[k]; if (q && !q.told && q.end <= now) { q.told = true; if (started) toast(NPCN[k] + ' ist fertig: ' + jobC(k, q).n + '. Abholen im Aschenlager.', 3400, '#f2c94c', true); } }
   if (owNpcK && !$('owp').hidden && H.cq[owNpcK]) { const sc = $('owpin').querySelector('.owl'), y = sc ? sc.scrollTop : 0; $('owpin').innerHTML = npcHtml(owNpcK); const s2 = $('owpin').querySelector('.owl'); if (s2) s2.scrollTop = y; }
@@ -4216,6 +4239,104 @@ function chrHtml() {
   return h;
 }
 let tafT = 'chr';
+/* ---------- Dein Weg: der rote Faden für Einsteiger ----------
+   Eine feste Kette kleiner Schritte von der Ankunft bis zum Aschenherz. Offen ist immer der erste noch nicht erledigte Schritt:
+   er steht oben rechts, die goldenen Pfeile zeigen hin, und jeder Schritt sagt in einem Satz, wofür er gut ist. */
+const wgF = k => !!(H.wgf && H.wgf[k]), dngN = n => prog.max >= n;
+function wgSet(k) { if (!clsChosen) return; H.wgf = H.wgf || {}; if (H.wgf[k]) return; H.wgf[k] = 1; hudDirty = true; }
+const wgDng = (id, c, n, w, z) => ({ id, c, t: 'Schließe ' + n + ' Dungeons ab', w, at: { z, gate: 1 }, f: () => dngN(n), p: () => Math.min(prog.max, n), n, dg: 1 });
+const WEGC = ['Ankunft im Aschenlager', 'Der Graue Morast', 'Der Frostpass', 'Der Glutschlund', 'Das Herz von Valdrach'];
+const WEG = [
+  { id: 'hilde', c: 0, t: 'Sprich mit Schmiedin Hilde', w: 'Hilde steht am Amboss mitten im Lager. Sie erklärt dir, was hier los ist.', at: { z: 'lager', x: 68, y: 235 }, f: () => wgF('hilde') || dngN(1) },
+  { id: 'ruin', c: 0, t: 'Geh in die Ruinen von Valdrach', w: 'Der Weg nach Osten führt in die Ruinen. Dort lauern Plünderer, und dort liegt der Eingang zu den Dungeons.', at: { z: 'ruin' }, f: () => wgF('ruin') || dngN(1) },
+  { id: 'kill', c: 0, t: 'Besiege 5 Gegner', w: 'Links ziehen zum Laufen, rechts halten zum Angreifen. Jeder Sieg bringt Erfahrung und Gold.', k: 'kill', n: 5, p: () => H.wgp || 0, f: () => (H.wgp || 0) >= 5 || dngN(1) },
+  { id: 'dng', c: 0, t: 'Steig in den ersten Dungeon hinab', w: 'Das Tor in den Ruinen führt in die Gewölbe unter der Stadt. Dort gibt es die beste Beute.', at: { z: 'ruin', gate: 1 }, f: () => wgF('dng') || dngN(1) },
+  { id: 'dng1', c: 0, t: 'Schließe den ersten Dungeon ab', w: 'Folge den goldenen Pfeilen. Am Ende jedes Dungeons wartet ein Boss.', at: { z: 'ruin', gate: 1 }, f: () => dngN(1), dg: 1 },
+  { id: 'eq', c: 0, t: 'Leg einen besseren Gegenstand an', w: 'Öffne die Tasche oben rechts. Ein grüner Pfeil ▲ bedeutet: Dieses Teil macht dich stärker. Antippen und „Anlegen“.', f: () => wgF('eq') || dngN(4) },
+  { id: 'craft', c: 0, t: 'Lass dir bei Hilde etwas herstellen', w: 'Aus Rohstoffen wie Erz und Leder macht Hilde Tränke und Ausrüstung. Das dauert ein paar Minuten, spiel einfach weiter.', at: { z: 'lager', x: 68, y: 235 }, f: () => wgF('craft') || campL() >= 1 },
+  wgDng('d5', 0, 5, 'Mit jedem Dungeon wirst du stärker. Ist einer zu schwer, spiel einen früheren noch einmal.', 'ruin'),
+  { id: 'ws', c: 0, t: 'Entzünde einen Wegschrein in den Ruinen', w: 'Wegschreine sind blaue Flammen am Wegrand. Einmal entzündet, reist du im Nu von Schrein zu Schrein.', at: { z: 'ruin', x: -1980, y: 130 }, f: () => !!(OWS.ws.ruin0 || OWS.ws.ruin1) },
+  wgDng('d10', 0, 10, 'Der zehnte Dungeon öffnet den Weg in den Grauen Morast.', 'ruin'),
+  { id: 'camp1', c: 0, t: 'Baue das Lager aus', w: 'Dein erstes Sparziel: Sammle Gold und Rohstoffe und bezahle den Ausbau an der Lagertafel. Danach arbeiten Hilde und Varn schneller.', at: { z: 'lager', x: -262, y: 100 }, f: () => campL() >= 1, p: () => Math.round(costProg(CAMP[1].cost, campGold(1)) * 100), n: 100, pct: 1 },
+  { id: 'wb1', c: 0, t: 'Besiege den Gefallenen Hüter', w: 'Dieser Weltboss im Osten der Ruinen bewacht das erste Siegel. Er ist stark: Nimm Tränke mit und weiche seinen Angriffen aus.', at: { z: 'ruin', x: 1300, y: 600 }, f: () => sgHas('ruin') },
+  { id: 'sg', c: 0, t: 'Schau dir den Siegelkreis an', w: 'Vor der Kathedrale liegt das Herz allen Übels. Noch halten es drei Siegel fest.', at: { z: 'ruin', x: 160, y: -1400 }, f: () => wgF('sg') || sgN() >= 2 },
+  { id: 'moor', c: 1, t: 'Reise in den Grauen Morast', w: 'Der Weg nach Westen aus dem Lager. Neue Dungeons, neue Gegner, neue Rohstoffe.', at: { z: 'moor' }, f: () => wgF('moor') || dngN(15) },
+  wgDng('d15', 1, 15, 'Das Tor des Morasts heißt Flutpforte. Dahinter liegen die nächsten Dungeons.', 'moor'),
+  wgDng('d20', 1, 20, 'Der zwanzigste Dungeon öffnet den Frostpass.', 'moor'),
+  { id: 'wb2', c: 1, t: 'Besiege Morra, die Sumpfhexe', w: 'Sie haust im Westen des Morasts und hält das zweite Siegel.', at: { z: 'moor', x: -2000, y: 700 }, f: () => sgHas('moor') },
+  { id: 'frost', c: 2, t: 'Reise zum Frostpass', w: 'Der Weg nach Norden aus dem Lager. Hier wird es kalt und gefährlich.', at: { z: 'frost' }, f: () => wgF('frost') || dngN(25) },
+  wgDng('d25', 2, 25, 'Das Tor des Frostpasses heißt Eisgruft.', 'frost'),
+  wgDng('d30', 2, 30, 'Der dreißigste Dungeon öffnet den Glutschlund.', 'frost'),
+  { id: 'wb3', c: 2, t: 'Besiege Hjalmar den Frostriesen', w: 'Er wartet in einer Seitenschlucht im Westen des Passes und hält das dritte Siegel.', at: { z: 'frost', x: -1350, y: 520 }, f: () => sgHas('frost') },
+  { id: 'camp2', c: 2, t: 'Baue die Große Schmiede', w: 'Lagerausbau Stufe 2: Hilde schmiedet danach viel bessere Ausrüstung. Dafür brauchst du die Trophäe des Frostriesen.', at: { z: 'lager', x: -262, y: 100 }, f: () => campL() >= 2, p: () => campL() >= 1 ? Math.round(costProg(CAMP[2].cost, campGold(2)) * 100) : 0, n: 100, pct: 1 },
+  { id: 'glut', c: 3, t: 'Steig in den Glutschlund hinab', w: 'Der Eingang liegt im Süden des Lagers. Achte auf Lava am Boden.', at: { z: 'glut' }, f: () => wgF('glut') || dngN(35) },
+  wgDng('d35', 3, 35, 'Das Tor heißt Schlund des Feuers.', 'glut'),
+  wgDng('d40', 3, 40, 'Der vierzigste und letzte Dungeon von Valdrach.', 'glut'),
+  { id: 'wb4', c: 3, t: 'Besiege Ignaros, den Schlackenherz', w: 'Er tobt in der Lavaschlucht im Westen und hält das letzte Siegel.', at: { z: 'glut', x: -1700, y: 200 }, f: () => sgHas('glut') },
+  { id: 'heart', c: 4, t: 'Erwecke das Herz am Siegelkreis', w: 'Alle vier Siegel sind gebrochen. Geh zum Siegelkreis vor der Kathedrale in den Ruinen und beende es.', at: { z: 'ruin', x: 160, y: -1400 }, f: () => heartDone() }
+];
+const wgDone = s => !!(H.wgd && H.wgd[s.id]), wegCur = () => WEG.find(s => !wgDone(s)) || null;
+const wegGold = () => 40 + H.lv * 15;
+/* Alles, was schon erledigt ist, abhaken; live = im laufenden Spiel (mit Belohnung), sonst still (Spielstand laden) */
+function wegCheck(live) {
+  if (!clsChosen) return; H.wgd = H.wgd || {}; const before = wegCur(); let n = 0, g = 0; const got = [];
+  for (const s of WEG) if (!wgDone(s) && s.f()) { H.wgd[s.id] = 1; n++; got.push(s); }
+  if (!n) return; hudDirty = true;
+  if (!live || !wgF('hi')) return;
+  g = wegGold() * n; H.gold += g; sfx.coin();
+  const last = got[got.length - 1];
+  toast('<i class="gem"></i><span class="tn">✓ ' + last.t + '<small>+' + g + ' Gold</small></span>', 3400, '#9fe08a');
+  for (let c = 0; c < WEGC.length; c++) {
+    if (H.wgd['c' + c] || !WEG.filter(s => s.c === c).every(wgDone)) continue; H.wgd['c' + c] = 1;
+    const it = makeItem(H.lv + 2, c >= 3 ? 4 : 3, 0, undefined, c >= 3 ? 4 : 3); it.r = Math.max(it.r, c >= 3 ? 4 : 3); H.bag.push(it);
+    setTimeout(() => { banner('Kapitel geschafft', WEGC[c]); toast('<i class="gem"></i><span class="tn">Belohnung: ' + it.name + '<small>liegt in deiner Tasche</small></span>', 5000, rcol(it)); sfx.chron && sfx.chron(); }, 900);
+  }
+  const N = wegCur(); if (N && N !== before) H.wgp = 0;
+  setTimeout(() => wegAnnounce(N), 2600); save();
+}
+function wegAnnounce(N) {
+  if (!N) { banner('Valdrach ist frei', 'Du hast den Weg zu Ende gegangen'); return; }
+  toast('<i class="gem"></i><span class="tn">' + N.t + '<small>' + N.w + '</small></span>', 7000, '#ffd36a');
+}
+function wegEv(k) { const s = wegCur(); if (!s || s.k !== k) return; H.wgp = (H.wgp || 0) + 1; hudDirty = true; if (s.f()) wegCheck(true); }
+/* Ziel für Pfeile und Karte: das Ziel des offenen Schritts, notfalls der Ausgang dorthin */
+function wegAim() {
+  const s = wegCur(); if (!s || !s.at || !LV || !LV.ow) return null; const A = s.at, Z = LV.ow;
+  if (LV.owId === A.z) { if (A.gate) return { x: Z.gate.x, y: Z.gate.y }; return A.x !== undefined ? { x: A.x, y: A.y } : null; }
+  const e = Z.exits.find(q => q.to === A.z) || Z.exits.find(q => q.to === 'lager'); return e ? { x: e.x, y: e.y } : null;
+}
+const wegPT = s => s.n && s.p ? ' · ' + (s.pct ? s.p() + ' %' : Math.min(s.p(), s.n) + '/' + s.n) : '';
+/* Worauf gespart wird: ein gemerktes Meisterstück, sonst die nächste Ausbaustufe des Lagers */
+function sparGoal() {
+  if (H.goal && MSD[H.goal] && !msOwned(H.goal)) return { n: MSD[H.goal].n, s: MSD[H.goal].n, p: msProg(H.goal), ok: msCan(H.goal), w: 'Meisterstück bei Hilde oder Varn' };
+  const l = campL(); if (l >= 4) return null; const C = CAMP[l + 1];
+  return { n: 'Lagerausbau: ' + C.n, s: 'Lagerausbau ' + (l + 1), p: costProg(C.cost, campGold(l + 1)), ok: campCan(), w: C.d, cost: costHtml(C.cost, campGold(l + 1)) };
+}
+const sparLine = () => { const G = sparGoal(), s = wegCur(); if (!G || (s && s.pct)) return ''; return '<br><b class="spar">Sparen: ' + G.s + ' · ' + (G.ok ? 'bereit!' : Math.round(G.p * 100) + ' %') + '</b>'; };
+function wegHint(s) {
+  if (!s.dg) return ''; const L = LEVELS[Math.min(prog.max, LEVELS.length - 1)];
+  return L && H.power < recPow(L) * .8 ? '<br><b>Tipp:</b> Deine Kraft (' + H.power + ') ist für den nächsten Dungeon noch niedrig (empfohlen ' + recPow(L) + '). Leg bessere Ausrüstung an, verteile Talentpunkte (Menü › Held) oder spiel frühere Dungeons noch einmal.' : '';
+}
+function wegHtml() {
+  const s = wegCur(), dn = WEG.filter(wgDone).length, G = sparGoal();
+  let h = '<h1>Dein Weg</h1><p class="npq">Valdrach liegt unter Asche. Unter der alten Kathedrale schlägt ein glühendes Herz, gefesselt von vier Siegeln. Jedes Siegel bewacht ein Weltboss.<br><b>Dein Ziel: Brich die vier Siegel und besiege das Aschenherz.</b></p>';
+  h += '<span class="lbl">Fortschritt · ' + dn + ' von ' + WEG.length + ' Schritten</span><span class="jbar"><i style="width:' + Math.round(dn / WEG.length * 100) + '%"></i></span><div class="owl">';
+  if (s) { const v = s.n && s.p ? Math.min(1, s.p() / s.n) : 0; h += '<div class="chc cur"><b>Jetzt: ' + s.t + '</b><p>' + s.w + wegHint(s) + '</p>' + (s.n && s.p ? '<small class="cg">' + wegPT(s).slice(3) + '</small><span class="jbar"><i style="width:' + Math.round(v * 100) + '%"></i></span>' : '') + '<small>Belohnung: ' + wegGold() + ' Gold' + (WEG.filter(q => q.c === s.c && !wgDone(q)).length === 1 ? ' · dazu ein ' + (s.c >= 3 ? 'legendärer' : 'epischer') + ' Gegenstand für das Kapitel' : '') + '</small></div>'; }
+  else h += '<div class="chc done"><b>Valdrach ist frei ✓</b><p>Du hast den Weg zu Ende gegangen. Jetzt warten Albträume, die Aschentiefe, Meisterstücke und die Lagerchronik auf dich.</p></div>';
+  if (G) h += '<span class="lbl">Worauf du sparst</span><div class="chc"><b>' + G.n + (G.ok ? ' · bereit!' : '') + '</b><p>' + G.w + '</p>' + (G.cost ? '<span class="mats">' + G.cost + '</span>' : '') + '<span class="jbar"><i style="width:' + Math.round(G.p * 100) + '%"></i></span><small>' + (G.ok ? 'Du kannst es dir leisten. Bezahle an der Lagertafel im Aschenlager.' : 'Gold bekommst du von Gegnern und Dungeons, Rohstoffe an Sammelstellen und von Varn.') + '</small></div>';
+  h += '<span class="lbl">Kapitel</span>';
+  WEGC.forEach((n, c) => {
+    const L = WEG.filter(q => q.c === c), d = L.filter(wgDone).length, cur = s && s.c === c, all = d === L.length;
+    h += '<div class="chc ' + (all ? 'done' : cur ? 'cur' : 'lock') + '"><b>' + (c + 1) + ' · ' + n + (all ? ' ✓' : ' · ' + d + '/' + L.length) + '</b>';
+    if (cur) h += '<p class="wgl">' + L.map(q => '<span class="' + (wgDone(q) ? 'ok' : q === s ? 'now' : '') + '">' + (wgDone(q) ? '✓ ' : q === s ? '➤ ' : '○ ') + q.t + '</span>').join('') + '</p>';
+    h += '</div>';
+  });
+  const side = [aqLine(), chrLine(), dpLine()].filter(Boolean).map(x => x.replace(/^<br>/, ''));
+  if (side.length) h += '<span class="lbl">Nebenbei</span><p class="wgs">' + side.join('<br>') + '</p>';
+  return h + '</div><button class="btn go" data-a="zu" type="button" style="flex:none;width:100%">Los geht’s</button>';
+}
+/* Einmalige Erklärungen genau dann, wenn etwas zum ersten Mal passiert */
+function tipOnce(id, t, d) { if (!clsChosen) return; H.tips = H.tips || {}; if (H.tips[id]) return; H.tips[id] = 1; setTimeout(() => toast('<i class="gem"></i><span class="tn">' + t + '<small>' + d + '</small></span>', 7500, '#7fd0ff'), 600); }
 /* ---------- Wegschreine: einmal entzündet, reist man von Schrein zu Schrein ---------- */
 const WSD = { lager: [[-90, 430, 'Aschenlager']], moor: [[1950, 140, 'Morastufer'], [-1180, -640, 'Flutpforte']], frost: [[420, 2120, 'Passfuß'], [120, -1720, 'Eisgruft']], ruin: [[-1980, 130, 'Westtor'], [620, -1580, 'Kathedralplatz']], glut: [[0, -1950, 'Aschensteig'], [520, 1700, 'Schlundrand']] };
 OWS.ws = {};
@@ -5567,7 +5688,7 @@ function hud() {
   $('potn').textContent = H.pots; $('bPot').classList.toggle('locked', !H.pots);
   $('lv').textContent = H.lv; $('hpf').style.width = clamp(H.hp / H.maxHp * 100, 0, 100) + '%'; $('hpt').textContent = Math.ceil(H.hp) + ' / ' + H.maxHp;
   $('xpf').style.width = clamp(H.xp / xpNeed(H.lv) * 100, 0, 100) + '%'; $('pow').textContent = H.power; $('gold').textContent = H.gold;
-  if (LV && LV.ow) { const q = $('quest'); q.innerHTML = owQuest(); q.classList.toggle('qt', !!q.querySelector('.qtg')); } else if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>' + (LV.deep ? 'ASCHENTIEFE · TIEFE ' + LV.deep + ' · ' + LV.def.n.toUpperCase() : 'DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + ' · EBENE ' + (LV.fl + 1) + '/' + LV.nfl) + '</small>' + (LV.done ? 'Geschafft' : LV.explore ? exploreText() : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'stairs' ? 'Besiege die Wächter der Tiefe und steig hinab' : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (H.flameT > 0 ? '<br><span style="color:#ffb35c">Flammensegen ' + mmss(Math.ceil(H.flameT)) + '</span>' : '') + (LV.fires ? '<br><span style="color:#ffcf8a">Feuer ' + LV.lit + '/' + LV.fires + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
+  if (LV && LV.ow) { const q = $('quest'); q.innerHTML = owQuest(); q.classList.toggle('qt', !!q.querySelector('.qtg, .wgq')); stackBelow(q); } else if (LV) { const ng = LV.groups[LV.next < 0 ? LV.groups.length - 1 : LV.next], rt = ng.room.type; $('quest').innerHTML = '<small>' + (LV.deep ? 'ASCHENTIEFE · TIEFE ' + LV.deep + ' · ' + LV.def.n.toUpperCase() : 'DUNGEON ' + (LV.i + 1) + ' · ' + LV.def.n.toUpperCase() + ' · EBENE ' + (LV.fl + 1) + '/' + LV.nfl) + '</small>' + (LV.done ? 'Geschafft' : LV.explore ? exploreText() : rt === 'boss' ? 'Besiege ' + LV.def.boss.n : rt === 'stairs' ? 'Besiege die Wächter der Tiefe und steig hinab' : rt === 'mini' ? 'Besiege ' + LV.def.mini.n : rt === 'seal' ? 'Brich das Siegel: besiege den Siegelwächter' : ng.amb ? 'Erkunde Raum ' + ng.room.ord + ' von ' + LV.groups.length : 'Säubere Raum ' + ng.room.ord + ' von ' + LV.groups.length) + ' <b>' + LV.killed + '/' + LV.total + '</b>' + (H.buff ? '<br><span style="color:' + BUFF[H.buff.k][2] + '">' + BUFF[H.buff.k][3] + ' ' + mmss(Math.max(0, Math.ceil(H.buff.t))) + '</span>' : '') + (H.flameT > 0 ? '<br><span style="color:#ffb35c">Flammensegen ' + mmss(Math.ceil(H.flameT)) + '</span>' : '') + (LV.fires ? '<br><span style="color:#ffcf8a">Feuer ' + LV.lit + '/' + LV.fires + '</span>' : '') + (LV.key ? '<br><span style="color:#f2c94c">Tresorschlüssel</span>' : ''); }
   const ups = H.bag.filter(isUpgrade).length, b = $('bagn'); b.hidden = !(ups || H.tp); b.textContent = ups || '+';
 }
 const icon = it => '<img src="' + itSrc(it) + '" alt=""><span class="il">Lv ' + ilv(it) + '</span>' + (it.ms ? '<i class="msf" style="--mc:' + rcol(it) + '"></i>' : '');
@@ -5755,8 +5876,8 @@ $('inv').addEventListener('click', ev => {
 
 /* ---------- Speichern ---------- */
 /* tv: 2 = Stand mit Talentbäumen, großer Tasche und dreifacher Erfahrung je Stufe */
-const packHero = () => ({ dp: H.dp || null, hcd: H.hcd || 0, fox: H.fox || null, tales: H.tales || {}, rest: H.rest || 0, restCd: H.restCd || 0, lore: H.lore || {}, heard: H.heard || {}, st: H.st || {}, titles: H.titles || {}, title: H.title || null, grave: H.grave || null, rwSeen: H.rwSeen || {}, runes: H.runes || {}, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0, nmTop: H.nmTop || 0, chr: H.chr || 0, chp: H.chp || 0 });
-function unpackHero(d) { H.dp = d.dp && typeof d.dp === 'object' ? d.dp : null; H.hcd = +d.hcd || 0; H.fox = d.fox && d.fox.on ? d.fox : null; H.tales = d.tales || {}; H.rest = +d.rest || 0; H.restCd = +d.restCd || 0; H.restEnd = H.rest && H.rest < Date.now() ? 1 : 0; H.lore = d.lore && typeof d.lore === 'object' ? d.lore : {}; H.heard = d.heard || {}; H.st = d.st && typeof d.st === 'object' ? d.st : {}; H.titles = d.titles || {}; H.title = d.title || null; H.grave = d.grave && d.grave.z && OWZ[d.grave.z] ? d.grave : null; H.rwSeen = d.rwSeen || {}; H.runes = d.runes || {}; H.nmTop = d.nmTop || 0; H.chr = d.chr || 0; H.chp = d.chp || 0; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
+const packHero = () => ({ dp: H.dp || null, hcd: H.hcd || 0, fox: H.fox || null, tales: H.tales || {}, rest: H.rest || 0, restCd: H.restCd || 0, lore: H.lore || {}, heard: H.heard || {}, st: H.st || {}, titles: H.titles || {}, title: H.title || null, grave: H.grave || null, rwSeen: H.rwSeen || {}, runes: H.runes || {}, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0, nmTop: H.nmTop || 0, chr: H.chr || 0, chp: H.chp || 0, wgd: H.wgd || {}, wgf: H.wgf || {}, wgp: H.wgp || 0, tips: H.tips || {} });
+function unpackHero(d) { H.dp = d.dp && typeof d.dp === 'object' ? d.dp : null; H.hcd = +d.hcd || 0; H.fox = d.fox && d.fox.on ? d.fox : null; H.tales = d.tales || {}; H.rest = +d.rest || 0; H.restCd = +d.restCd || 0; H.restEnd = H.rest && H.rest < Date.now() ? 1 : 0; H.lore = d.lore && typeof d.lore === 'object' ? d.lore : {}; H.heard = d.heard || {}; H.st = d.st && typeof d.st === 'object' ? d.st : {}; H.titles = d.titles || {}; H.title = d.title || null; H.grave = d.grave && d.grave.z && OWZ[d.grave.z] ? d.grave : null; H.rwSeen = d.rwSeen || {}; H.runes = d.runes || {}; H.nmTop = d.nmTop || 0; H.chr = d.chr || 0; H.chp = d.chp || 0; H.wgd = d.wgd && typeof d.wgd === 'object' ? d.wgd : {}; H.wgf = d.wgf && typeof d.wgf === 'object' ? d.wgf : {}; H.wgp = +d.wgp || 0; H.tips = d.tips && typeof d.tips === 'object' ? d.tips : {}; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
   if (d.tv === 2) { if (d.tal && typeof d.tal === 'object') for (const tr of TREES[H.cls]) for (const row of tr.rows) for (const t of row) { const r = Math.floor(+d.tal[t.k] || 0); if (r > 0) H.tal[t.k] = Math.min(t.m, r); } }
   else {   /* älterer Stand: die sichere Tasche wandert in die Tasche (nichts geht verloren), alle Talentpunkte kommen zurück, Erfahrung der laufenden Stufe wird anteilig umgerechnet */
     if (Array.isArray(d.stash)) for (const it of d.stash) if (it && !H.bag.some(b => b.id === it.id)) H.bag.push(it);
@@ -5818,7 +5939,7 @@ function load() {
   try {
     if (d && d.v === 1) {
       uid = d.uid || 1000; if (d.ow && OWZ[d.ow]) OWS.z = d.ow; if (d.ows) { OWS.wb = Object.assign({}, d.ows.wb); OWS.ws = Object.assign({}, d.ows.ws); OWS.bmNext = +d.ows.bm || 0; } prog = d.dv === 1 && d.prog && typeof d.prog.max === 'number' ? d.prog : { max: 0 };
-      if (d.opt) for (const k in opt) if (typeof d.opt[k] === typeof opt[k]) opt[k] = d.opt[k]; if (d.ov !== 2) opt.gfx = 3;
+      if (d.opt) for (const k in opt) if (typeof d.opt[k] === typeof opt[k]) opt[k] = d.opt[k]; if (d.ov !== 2) opt.gfx = 3; if (!opt.gv) { opt.guide = true; opt.gv = 1; }
       /* Spielstände aus der Zeit vor den vier Helden kennen nur einen Helden: das ist der Ritter */
       chars = d.chars && typeof d.chars === 'object' ? d.chars : { ritter: { lv: d.lv, xp: d.xp, gold: d.gold, eq: d.eq, bag: d.bag, kills: d.kills } };
       ok = true;
@@ -6007,7 +6128,7 @@ hold($('bBlock'), () => { if (CLS[H.cls].block) inp.block = true; else if (!paus
 for (const id of ['bWirbel', 'bSturm', 'bSpalt', 'bZorn']) hold($(id), () => { if (!paused) slotSkill(id); });
 $('bag').addEventListener('click', () => { initAudio(); openInv(); });
 $('bkfile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; if (f) bkRead(f); });
-$('quest').addEventListener('click', () => { if (!LV || !LV.ow || !$('quest').classList.contains('qt')) return; opt.qOpen = !opt.qOpen; sfx.click(); hudDirty = true; try { save(); } catch (e) {} });
+$('quest').addEventListener('click', () => { if (!LV || !LV.ow || !$('quest').classList.contains('qt') || !running || H.dead) return; sfx.click(); owNpcK = null; owPanel(wegHtml()); });
 $('sheath').addEventListener('click', () => { initAudio(); if ((H.sheath || 0) < .5 && !H.keepOut) { H.fightT = 0; H.keepOut = false; } else if (H.keepOut) { H.keepOut = false; H.fightT = 0; } else { H.keepOut = true; } });
 $('pause').addEventListener('click', () => { initAudio(); openMenu('dng'); });
 
@@ -6058,7 +6179,7 @@ function tick(ts) {
   if ($('clsSel').hidden) { render(); hud(); } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { wantLook, get PZL() { return PZL; }, get DEEP() { return DEEP; }, dpStart, dpS, dpWin, dpFree, dpPanel, SGP, sgN, heartStart, get hf() { return LV && LV.hf; }, FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { wegCur, WEG, wegCheck, wegAim, npcShow, owTravel, wantLook, get PZL() { return PZL; }, get DEEP() { return DEEP; }, dpStart, dpS, dpWin, dpFree, dpPanel, SGP, sgN, heartStart, get hf() { return LV && LV.hf; }, FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->

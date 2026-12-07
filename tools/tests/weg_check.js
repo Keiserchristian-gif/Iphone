@@ -1,0 +1,40 @@
+// Roter Faden: neuer Held sieht sein erstes Ziel, Pfeile zeigen hin, Schritte haken sich ab und belohnen, „Dein Weg“ öffnet sich
+const { chromium } = require('playwright');
+const fs = require('fs'), http = require('http'), path = require('path');
+const ROOT = path.resolve(__dirname, '../../prototype'), OUT = process.argv[2] || path.join(__dirname, 'weg');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json' };
+const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') u = '/index.html'; const f = path.join(ROOT, u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  await new Promise(r => srv.listen(0, r)); const port = srv.address().port; const b = await chromium.launch(); const errs = []; let bad = 0;
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, serviceWorkers: 'block' });
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_INTERNET|ERR_FAILED|net::/.test(m.text())) errs.push(m.text()); });
+  const ok = (name, cond, info) => { if (!cond) bad++; console.log((cond ? 'ok   ' : 'FEHLER ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : '')); };
+  await p.goto('http://127.0.0.1:' + port + '/'); await p.waitForFunction(() => !document.getElementById('start').disabled, null, { timeout: 60000 });
+  await p.screenshot({ path: OUT + '/0_intro.png' });
+  await p.click('#start'); await p.waitForTimeout(500); await p.click('.clsc[data-c="jaeger"]'); await p.click('#selGo'); await p.waitForTimeout(3500);
+  let w = await p.evaluate(() => { const r = window.__rm, s = r.wegCur(); return { id: s && s.id, q: document.getElementById('quest').innerText, aim: r.wegAim() }; });
+  ok('neuer Held: erstes Ziel „Hilde“ steht oben rechts', w.id === 'hilde' && /Hilde/.test(w.q), w);
+  ok(' … und die Pfeile zeigen auf Hilde', w.aim && w.aim.x === 68 && w.aim.y === 235, w.aim);
+  await p.screenshot({ path: OUT + '/1_lager.png' });
+  await p.click('#quest'); await p.waitForTimeout(400); ok('Antippen öffnet „Dein Weg“', await p.evaluate(() => !document.getElementById('owp').hidden && /Dein Weg/.test(document.getElementById('owpin').innerText)));
+  await p.screenshot({ path: OUT + '/2_weg.png' });
+  await p.evaluate(() => document.querySelector('#owp [data-a="zu"]').click());
+  const g0 = await p.evaluate(() => window.__rm.H.gold);
+  await p.evaluate(() => window.__rm.npcShow('schmied')); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('#owp [data-a="zu"]').click());
+  await p.waitForTimeout(3000);
+  w = await p.evaluate(() => { const r = window.__rm, s = r.wegCur(); return { id: s && s.id, gold: r.H.gold, aim: r.wegAim() }; });
+  ok('Hilde besucht: nächstes Ziel Ruinen, Belohnung bezahlt', w.id === 'ruin' && w.gold > g0, w);
+  ok(' … Pfeile zeigen zum Ausgang nach Osten', w.aim && w.aim.x === 2450, w.aim);
+  await p.screenshot({ path: OUT + '/3_naechstes.png' });
+  await p.evaluate(() => window.__rm.owTravel('ruin', [-2150, 0])); await p.waitForTimeout(2500);
+  w = await p.evaluate(() => { const r = window.__rm, s = r.wegCur(); return { id: s && s.id, q: document.getElementById('quest').innerText }; });
+  ok('in den Ruinen: Ziel „Besiege 5 Gegner“ mit Zähler', w.id === 'kill' && /0\/5/.test(w.q), w);
+  await p.screenshot({ path: OUT + '/4_ruinen.png' });
+  // alter Spielstand: 12 Dungeons geschafft, Lager nicht ausgebaut -> still vorgespult bis zum Lagerausbau
+  await p.evaluate(() => { const r = window.__rm; r.prog.max = 12; r.H.wgd = {}; r.wegCheck(false); });
+  w = await p.evaluate(() => { const s = window.__rm.wegCur(); return s && s.id; });
+  ok('älterer Stand wird still vorgespult (erster offener Schritt)', w === 'craft', w);
+  ok('keine Fehler', !errs.length, errs.slice(0, 5));
+  console.log(bad ? 'FEHLER: ' + bad : 'alles ok'); await b.close(); srv.close(); process.exit(bad ? 1 : 0);
+})();
