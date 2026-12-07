@@ -1,0 +1,77 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }</script>
+</head><body style="margin:0">
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+renderer.setPixelRatio(1); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.28;
+const sun = new THREE.DirectionalLight(0xffdcaa, 3.0); sun.position.set(-3, 4.2, 2.2); scene.add(sun);
+const rim = new THREE.DirectionalLight(0xffb87a, 1.4); rim.position.set(3, 2, -3); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0x9eb8ff, 0x4d3d29, 0.55));
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
+const loader = new GLTFLoader(), V = () => new THREE.Vector3();
+let K, root, mixer, action, B = {}, P = {}, bodyMeshes = [], depthMat = new THREE.MeshBasicMaterial({ colorWrite: false });
+const ELEV = 50 * Math.PI / 180;
+window.init = async () => {
+  const g = await loader.loadAsync('/glb/knight_run.glb'); K = g.scene; root = new THREE.Group(); root.add(K); scene.add(root);
+  K.traverse(o => { if (o.isBone) B[o.name] = o; if (o.isMesh) { o.frustumCulled = false; if (!o.isSkinnedMesh) o.visible = false; else bodyMeshes.push(o); } });
+  mixer = new THREE.AnimationMixer(K); K.updateMatrixWorld(true);
+  return Object.keys(B);
+};
+const wp = n => B[n].getWorldPosition(V());
+/* Teil in Ruhelage (Bindepose) platzieren und an den Knochen hängen. spec: {glb, bone, a, b, along:'y'|'-y', k, at, fwd, out, up, ry, rx, rz, side:'L'|'R'|'C'} */
+const PIECES = {};
+window.piece = async (name, spec) => {
+  if (PIECES[name]) { for (const h of PIECES[name].holders) h.parent.remove(h); }
+  mixer.stopAllAction(); K.traverse(o => { if (o.isBone && o.userData.rest) { o.position.copy(o.userData.rest[0]); o.quaternion.copy(o.userData.rest[1]); o.scale.copy(o.userData.rest[2]); } });
+  root.rotation.set(0, 0, 0); root.position.set(0, 0, 0); K.traverse(o => { if (o.isBone && !o.userData.rest) o.userData.rest = [o.position.clone(), o.quaternion.clone(), o.scale.clone()]; }); K.updateMatrixWorld(true);
+  const g = await loader.loadAsync('/glb/' + spec.glb); const M = g.scene;
+  M.traverse(o => { if (o.isMesh) { o.frustumCulled = false; for (const m of [].concat(o.material)) { m.side = THREE.FrontSide; } } });
+  const box = new THREE.Box3().setFromObject(M), size = box.getSize(V()), ctr = box.getCenter(V());
+  const hips = wp('Hips'), toe = wp('LeftToeBase'), foot = wp('LeftFoot'); const fwd = toe.clone().sub(foot); fwd.y = 0; fwd.normalize();
+  const upW = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, upW).normalize();   // Figur-rechts
+  const holders = [];
+  for (const side of spec.side === 'C' ? ['C'] : ['L', 'R']) {
+    const sw = n => side === 'R' ? n.replace(/^Left/, 'Right') : n;
+    const A = wp(sw(spec.a)), Bp = wp(sw(spec.b)), L = A.distanceTo(Bp);
+    const inner = new THREE.Group(); const Mc = side === 'R' ? M.clone(true) : M; Mc.position.copy(ctr).multiplyScalar(-1); inner.add(Mc);
+    inner.rotation.set(spec.rx || 0, spec.ry || 0, spec.rz || 0);
+    const dim = spec.dim === 'x' ? size.x : spec.dim === 'z' ? size.z : size.y; inner.scale.setScalar(spec.k * L / dim);
+    const outer = new THREE.Group(); outer.add(inner);
+    // Grundausrichtung: Modell +z = Figur vorn, +y = oben, +x = Figur links (Spiegelung für rechts)
+    const basis = new THREE.Matrix4().makeBasis(right.clone().multiplyScalar(-1), upW, fwd);
+    const c = A.clone().lerp(Bp, spec.at ?? .5).addScaledVector(fwd, (spec.fwd || 0) * L).addScaledVector(upW, (spec.up || 0) * L);
+    const outV = right.clone().multiplyScalar(side === 'R' ? 1 : side === 'L' ? -1 : 0); c.addScaledVector(outV, (spec.out || 0) * L);
+    if (side === 'R') basis.multiply(new THREE.Matrix4().makeScale(-1, 1, 1));
+    outer.matrix.copy(new THREE.Matrix4().setPosition(c).multiply(basis)); outer.matrix.decompose(outer.position, outer.quaternion, outer.scale);
+    scene.add(outer); outer.updateMatrixWorld(true); B[sw(spec.bone)].attach(outer); holders.push(outer);
+  }
+  PIECES[name] = { holders, M }; return { size: size.toArray() };
+};
+const clips = {};
+window.anim = async (file) => {
+  if (!clips[file]) { const g = await loader.loadAsync('/glb/' + file); let hipsLen = 0; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isBone && o.name === 'Hips') hipsLen = o.position.length(); });
+    const clip = g.animations[0].clone(); const k = B.Hips.position.length() / Math.max(1e-6, hipsLen);
+    for (const tr of clip.tracks) if (/Hips\.position$/.test(tr.name)) for (let i = 0; i < tr.values.length; i++) tr.values[i] *= k;
+    clips[file] = clip; }
+  mixer.stopAllAction(); action = mixer.clipAction(clips[file]); action.play(); return clips[file].duration;
+};
+/* Ein Bild: Richtung th, Zeit t, Zelle, ppm. what: 'body' | Teilname */
+window.frame = (o) => {
+  mixer.setTime(o.t); root.position.set(0, 0, 0); root.rotation.set(0, Math.PI / 2 - o.th, 0); root.updateMatrixWorld(true);
+  const h = wp('Hips'); root.position.x = -h.x; root.position.z = -h.z; root.updateMatrixWorld(true);
+  const F = o.F || o.cell / o.ppm, EL = (o.el ?? 50) * Math.PI / 180, TY = o.ty ?? 0.9; cam.left = -F / 2; cam.right = F / 2; cam.top = F / 2; cam.bottom = -F / 2;
+  cam.position.set(0, TY + Math.sin(EL) * 10, Math.cos(EL) * 10); cam.lookAt(0, TY, 0); cam.updateProjectionMatrix();
+  renderer.setSize(o.cell, o.cell, false);
+  const [wn, ws] = String(o.what).split(':'); for (const n in PIECES) PIECES[n].holders.forEach((hh, i) => { hh.visible = o.what === 'all' || (wn === n && (ws === undefined || +ws === i)); });
+  for (const m of bodyMeshes) m.material = o.what === 'body' || o.what === 'all' ? (m.userData.mat || m.material) : ((m.userData.mat = m.userData.mat || m.material), depthMat);
+  if (o.what === 'body' || o.what === 'all') for (const m of bodyMeshes) if (m.userData.mat) m.material = m.userData.mat;
+  renderer.render(scene, cam); return renderer.domElement.toDataURL('image/png');
+};
+window.ready = true;
+</script></body></html>

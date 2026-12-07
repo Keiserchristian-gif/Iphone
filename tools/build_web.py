@@ -30,6 +30,9 @@ src = src.replace(tag, '<script>window.BUILD = "' + BUILD + '"; window.AV = ' + 
 # ebenso die Spur der linken Hand (zweite Waffe des Kriegers)
 tag2 = '<script src="assets/trkl.js"></script>'
 if tag2 in src: src = src.replace(tag2, '<script>' + open(os.path.join(ROOT, 'assets', 'trkl.js'), encoding='utf8').read().strip() + '</script>')
+# und die Lage der sichtbaren Rüstungsteile
+tag3 = '<script src="assets/pz.js"></script>'
+if tag3 in src: src = src.replace(tag3, '<script>' + open(os.path.join(ROOT, 'assets', 'pz.js'), encoding='utf8').read().strip() + '</script>')
 
 index = '''<!doctype html>
 <html lang="de">
@@ -119,7 +122,7 @@ self.addEventListener('fetch', e => {
 # ohne Kennung fragt die Seite nur die Symbole und das Titelbild an (aus CSS und HTML heraus)
 plain = [f for f in files if re.match(r'assets/(i_[^/]*\.webp|keyart\.jpg|lib/.*)$', f)]   # werden ohne Kennung angefragt (Symbole im Menü, 3D-Bibliothek)
 # Figuren der drei weiteren Klassen werden erst geladen und gespeichert, wenn man sie spielt
-pre = [f + '?v=' + ver[f] for f in files if not re.match(r'assets/(sel_|c_(jaeger|magier|schurke|daemon)|layers\.js|lib/|m3d/(mage|rogue|archer|dh)|pm/[bcdefo])', f)] + plain
+pre = [f + '?v=' + ver[f] for f in files if not re.match(r'assets/(sel_|pz_|pz\.js|c_(jaeger|magier|schurke|daemon)|layers\.js|lib/|m3d/(mage|rogue|archer|dh)|pm/[bcdefo])', f)] + plain
 json.dump({'v': ver, 'pre': pre, 'plain': plain}, open(os.path.join(ROOT, 'precache.json'), 'w'))
 open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf8').write(sw)
 print('Stand', BUILD, '· index.html', len(index) // 1024, 'KB ·', len(files), 'Dateien in assets, davon', len(pre), 'vorab gespeichert')

@@ -803,6 +803,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 <script src="assets/layers.js"></script>
 <script src="assets/trkl.js"></script>
+<script src="assets/pz.js"></script>
 <script>
 (function () {
 'use strict';
@@ -4828,7 +4829,48 @@ function wantHelm() {
   set.p = Promise.all(HANS.map(a => loadImg(AS + 'hh_' + a + '.webp').then(img => { if (!img) return null; if (!HAN[a]) return null; const rows = HAN[a][1], hc = LAY.hc; return fit(img, k, 0, t * rows * hc, img.naturalWidth, rows * hc); }).then(im => { set.im[a] = im; }))).then(() => { set.old = null; });
   return set.p;
 }
-function wantLook() { return Promise.all([wantBody(), wantHelm()]); }
+/* Sichtbare Rüstungsteile des Kriegers (Bilder aus Higgsfield-3D-Modellen, passgenau zu den Körperbögen gerechnet):
+   Helm, Schulterstücke (gehören zur Rüstung), Beinschienen und Stiefel. Gewöhnlich bis Selten tragen die einfache Form,
+   Episch bis Mythisch die Prunkform, jeweils in der Farbe ihrer Seltenheit. Geladen wird nur, was angelegt ist. */
+const PZSLOT = { beine: 'leg', stiefel: 'boot', ruestung: 'sh', helm: 'helm' }, PZORD = ['beine', 'stiefel', 'ruestung', 'helm'];
+let PZL = {};
+function wantPieces() {
+  if (!window.PZ || HM.pre !== 'hb') { PZL = {}; return Promise.resolve(); }
+  const k = figK(), out = {}, ps = [];
+  for (const s of PZORD) {
+    const it = H.eq[s]; if (!it) continue;
+    const r = Math.max(0, Math.min(5, it.r | 0)), f = r < 3 ? 's' : 'p', p = PZSLOT[s], keys = p === 'helm' ? [p + '_' + f] : [p + '_' + f + '_0', p + '_' + f + '_1'], key = keys.join() + r + '|' + k;
+    if (PZL[s] && PZL[s].key === key) { out[s] = PZL[s]; continue; }
+    const set = out[s] = { key, keys, r, im: {}, old: PZL[s] && PZL[s].im };
+    ps.push(Promise.all(HANS.flatMap(a => keys.map((q, j) => PZ[q] && PZ[q][a] ? loadImg(AS + 'pz_' + q + r + '_' + a + '.webp').then(img => fit(img, k)).then(im => { (set.im[a] = set.im[a] || [])[j] = im; }) : null))).then(() => { set.old = null; }));
+  }
+  PZL = out; return Promise.all(ps);
+}
+/* Schimmer über einem Rüstungsteil: Set-Teile türkis, Mythisch rot glühend. Rechnet auf einer kleinen Zwischenfläche. */
+let pzA = null;
+function pzFx(c, im, sx, sy, sw, sh, dx, dy, dw, dh, col, myth, ph) {
+  if (!pzA) pzA = document.createElement('canvas'); const A = pzA, w = Math.ceil(sw), h = Math.ceil(sh); if (A.width < w || A.height < h) { A.width = Math.max(A.width, w); A.height = Math.max(A.height, h); }
+  const x = A.getContext('2d'), t = performance.now() / 1000; x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, w, h); x.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+  x.globalCompositeOperation = 'source-in'; const u = ((t * .45 + ph) % 1.6) - .3, gr = x.createLinearGradient(u * w * 2 - w, 0, u * w * 2, h);
+  const base = myth ? .3 + .2 * Math.sin(t * 4 + ph * 6) : .22 + .1 * Math.sin(t * 3 + ph * 6);
+  const cb = 'rgba(' + col + ',' + base.toFixed(3) + ')'; gr.addColorStop(0, cb); gr.addColorStop(.38, cb); gr.addColorStop(.5, 'rgba(' + col + ',1)'); gr.addColorStop(.62, cb); gr.addColorStop(1, cb); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+  const a0 = c.globalAlpha; c.globalCompositeOperation = myth ? 'lighter' : 'source-over'; c.globalAlpha = a0 * (myth ? .85 : .6);
+  c.drawImage(A, 0, 0, sw, sh, dx, dy, dw, dh); c.globalAlpha = a0; c.globalCompositeOperation = 'source-over';   // Set: türkiser Schleier, damit er auch auf Gold erkennbar bleibt
+}
+function pieceDraw(c, an, col, r, idx, x0, y0, k) {
+  for (const s of PZORD) {
+    const P = PZL[s]; if (!P) continue; const ims = P.im[an] || (P.old && P.old[an]); if (!ims) continue; const it = H.eq[s];
+    const fx = opt.gfx > 0 && c.globalAlpha > .9 && it && (it.set || P.r === 5), fcol = it && it.set ? '80,255,215' : '255,90,50';
+    for (let j = 0; j < P.keys.length; j++) {
+      const im = ims[j], m = PZ[P.keys[j]][an]; if (!im || !m) continue; const o = m[2][idx]; if (!o) continue;
+      const q = im.k || 1, sx = col * m[0] * q, sy = r * m[1] * q, sw = Math.min(m[0] * q, im.width - sx), sh = Math.min(m[1] * q, im.height - sy); if (sw <= 0 || sh <= 0) continue;
+      const dx = x0 + o[0] * k, dy = y0 + o[1] * k, dw = m[0] * k * sw / (m[0] * q), dh = m[1] * k * sh / (m[1] * q);
+      c.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh);
+      if (fx) pzFx(c, im, sx, sy, sw, sh, dx, dy, dw, dh, fcol, !it.set, PZORD.indexOf(s) * .37 + j * .2);
+    }
+  }
+}
+function wantLook() { return Promise.all([wantBody(), wantHelm(), wantPieces()]); }
 function reloadFigs() { figKNow = figK(); for (const q in FS) delete FS[q]; wantLook(); if (LV && LV.need) LV.need.forEach(wantFoe); else wantFoe('skel'); }
 /* a = [Spalten, Zeilen, volle Zelle, zugeschnittene Zelle]; die Figur steht mit den Füßen auf (x, y) */
 /* Zeichnet ein quadratisches Feld aus einem Bogen. Bei verkleinerten Bögen ragt das letzte Feld rechnerisch einen halben
@@ -4984,6 +5026,7 @@ function heroDraw(c, an, col, row, x, y, k) {
   figFrame(c, b, a, HM.off[an], col, row, x, y, k);
   const hi = HM.helm && HHS && (HHS.im[an] || (HHS.old && HHS.old[an]));
   if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], q = hi.k || 1; cell(c, hi, col * hc * q, r * hc * q, hc * q, x0 + o[0] * k, y0 + o[1] * k, hc * k); }
+  if (HM.pre === 'hb') pieceDraw(c, an, col, r, idx, x0, y0, k);
   if (RIM && c.globalAlpha > .9) {
     const bo = HM.off[an][idx], bq = b.k || 1, bc = a[3], s = Math.round(bc * bq);
     rimLight(c, A => { cell(A, b, col * bc * bq, r * bc * bq, bc * bq, 0, 0, s); if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], q = hi.k || 1; cell(A, hi, col * hc * q, r * hc * q, hc * q, (o[0] - bo[0]) * bq, (o[1] - bo[1]) * bq, hc * bq); } }, s, x0 + bo[0] * k, y0 + bo[1] * k, bc * k);
@@ -6006,7 +6049,7 @@ function tick(ts) {
   if ($('clsSel').hidden) { render(); hud(); } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { get DEEP() { return DEEP; }, dpStart, dpS, dpWin, dpFree, dpPanel, SGP, sgN, heartStart, get hf() { return LV && LV.hf; }, FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { wantLook, get PZL() { return PZL; }, get DEEP() { return DEEP; }, dpStart, dpS, dpWin, dpFree, dpPanel, SGP, sgN, heartStart, get hf() { return LV && LV.hf; }, FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->
