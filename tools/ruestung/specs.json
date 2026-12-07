@@ -30,18 +30,26 @@
    "b": "LeftFoot",
    "at": 0.42,
    "k": 0.9,
-   "ry": -1.5708
+   "ry": -1.5708,
+   "plug": [
+    0.085,
+    -0.05
+   ]
   },
   "boot": {
    "glb": "p_boot_p.glb",
-   "bone": "LeftFoot",
+   "bone": "LeftLeg",
    "a": "LeftLeg",
    "b": "LeftFoot",
    "at": 0.76,
    "up": -0.07,
-   "fwd": 0.17,
+   "fwd": 0.08,
    "k": 0.95,
-   "ry": 1.5708
+   "ry": 1.5708,
+   "plug": [
+    0.075,
+    0.1
+   ]
   }
  },
  "s": {
@@ -75,18 +83,26 @@
    "b": "LeftFoot",
    "at": 0.42,
    "k": 0.85,
-   "ry": -1.5708
+   "ry": -1.5708,
+   "plug": [
+    0.085,
+    -0.05
+   ]
   },
   "boot": {
    "glb": "p_boot_s.glb",
-   "bone": "LeftFoot",
+   "bone": "LeftLeg",
    "a": "LeftLeg",
    "b": "LeftFoot",
    "at": 0.76,
    "up": -0.07,
-   "fwd": 0.17,
+   "fwd": 0.08,
    "k": 0.95,
-   "ry": 1.5708
+   "ry": 1.5708,
+   "plug": [
+    0.075,
+    0.1
+   ]
   }
  }
 }

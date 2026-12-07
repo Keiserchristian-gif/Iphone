@@ -5010,7 +5010,7 @@ const AFB = { atk2: 'atk', slam: 'atk', cast: 'atk', spin: 'atk', leap: 'run', r
 const HB = {};
 let lookB = null, HHS = null, figKNow = 0;
 const tierOf = it => it ? '' + it.r : 'n';
-const WLEN = { glaive: 1.05, sword: 1.2, axe: 1.22, staff: 1.55, bow: 1.25, lbow: 1.6, rbow: 1.02, xbow: .62, hxbow: .72, dagger: .55 }, WGRIP = { glaive: .5, sword: .1, axe: .2, staff: .36, bow: .5, lbow: .5, rbow: .5, xbow: .5, hxbow: .5, dagger: .2 };
+const WLEN = { glaive: 1.05, sword: 1.2, axe: .98, staff: 1.55, bow: 1.25, lbow: 1.6, rbow: 1.02, xbow: .62, hxbow: .72, dagger: .55 }, WGRIP = { glaive: .5, sword: .1, axe: .09, staff: .36, bow: .5, lbow: .5, rbow: .5, xbow: .5, hxbow: .5, dagger: .2 };
 Object.assign(LAY.w, { w_sword_r0: [600, 195, 0.503], w_sword_r1: [600, 206, 0.5], w_sword_r2: [600, 204, 0.502], w_sword_r3: [600, 256, 0.504], w_sword_r4: [600, 257, 0.514], w_sword_r5: [600, 237, 0.508], w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52], w_glaive0: [300, 227, .5], w_glaive1: [300, 227, .5], w_glaive2: [300, 227, .5], w_glaive3: [300, 227, .5], w_glaive4: [300, 227, .5], w_glaive5: [600, 256, 0.764], w_ms_gramfeuer: [400, 62, .477], w_ms_sturmsehne: [400, 36, .453], w_ms_sternenasche: [400, 57, .536], w_ms_nachtzahn: [400, 106, .451], w_ms_seelenmond: [400, 35, .488] });
 const wname = it => it.ms && LAY.w['w_ms_' + it.ms] ? 'w_ms_' + it.ms : it.type === 'sword' && LAY.w['w_sword_r0'] ? 'w_sword_r' + Math.min(5, it.r) : it.type === 'glaive' ? 'w_glaive' + Math.min(5, it.r) : 'w_' + (it.type === 'lbow' || it.type === 'rbow' ? 'bow' : it.type) + Math.min(3, (it.ilvl / 6) | 0);
 /* Unterhalb von „Ultra“ reichen kleinere Figuren: sie werden beim Laden verkleinert und brauchen dann weniger als die Hälfte des Speichers. */
@@ -5257,12 +5257,26 @@ function backTr(t, anc, side, s, type, row, P, feet) {
   for (let i = 0; i < 4; i++) r[i] = t[i] + (q[i] - t[i]) * e;
   r[4] = e > .5 ? q[4] : t[4]; r[5] = e > .5 ? q[5] : t[5]; r[6] = 1 + (q[6] - 1) * e; return r;
 }
+/* Axt: die Schneide zeigt in Schlagrichtung (Bewegung der Spitze), in Ruhe und beim Laufen nach vorn. */
+function axeTr(T, an, r, col, cols, tr) {
+  if (!T || !tr) return tr;
+  const n = T[r * cols + Math.min(cols - 1, col + 1)], p = T[r * cols + Math.max(0, col - 1)]; if (!n || !p) return tr;
+  const a = Math.atan2(tr[3] - tr[1], tr[2] - tr[0]), Lh = Math.hypot(tr[2] - tr[0], tr[3] - tr[1]), fa = r * Math.PI / 4, mv = /^(atk|atk2|slam|spin|leap|cast)$/.test(an) ? 1 : .25;
+  const dx = (n[2] - p[2]) * mv + Math.cos(fa) * Lh * .45, dy = (n[3] - p[3]) * mv + Math.sin(fa) * Lh * .45, s = -Math.sin(a) * dx + Math.cos(a) * dy, f = s >= 0 ? 1 : -1;
+  const q = tr.slice(); q[5] = f;
+  if (mv < 1) {   // in Ruhe, beim Laufen usw. hängt die Axt locker nach unten, leicht vom Körper weg
+    const side = Math.cos(a) >= 0 ? 1 : -1, want = Math.PI / 2 - side * .4; let dA = a - want; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); const b = want + Math.max(-.6, Math.min(.6, dA)) * .3, Lv = (HM.ppm || LAY.ppm) * .62;
+    q[2] = tr[0] + Math.cos(b) * Lv; q[3] = tr[1] + Math.sin(b) * Lv; q[5] = -Math.sin(b) * Math.cos(fa) + Math.cos(b) * Math.sin(fa) >= 0 ? 1 : -1;
+  }
+  return q;
+}
 function heroDraw(c, an, col, row, x, y, k) {
   if (R3ON && c === ctx) return true;
   { const set = lookB && HB[lookB]; let g = 0; while (set && !set.im[an] && g++ < 4) an = AFB[an] || 'idle'; }
   const a = HAN[an], b = lookB && HB[lookB] && HB[lookB].im[an]; if (!b) return false; col = Math.min(col, a[0] - 1);
   const r = a[1] === 1 ? 0 : row, idx = r * a[0] + col, x0 = x - a[2] / 2 * k, y0 = y - (a[2] / 2 + HM.ay) * k, w = H.eq.waffe; let tr = HM.trk[an][idx];
   const TL = HM.trkl || (HM.pre === 'hb' && window.TRKL); let tl = CLS[H.cls].dual && TL && TL[an] && TL[an][idx];
+  if (w && w.type === 'axe') { tr = axeTr(HM.trk[an], an, r, col, a[0], tr); if (tl) tl = axeTr(TL[an], an, r, col, a[0], tl); }
   const wg = w && wglow(w), wr = w ? wGl(w) : 0;
   if (w && SHEATH > 0) { const anc = bodyAnc(b, a[0], a[1], a[3], a[3], HM.off[an])[idx], P = HM.ppm || LAY.ppm, ft = a[2] / 2 + HM.ay; if (anc) { tr = backTr(tr, anc, 1, SHEATH, w.type, r, P, ft); if (tl) tl = backTr(tl, anc, -1, SHEATH, w.type, r, P, ft); } }
   if (w && tl && !tl[4]) weaponDraw(c, wname(w), w.type, tl, x0, y0, k, wg, 0, 0, wr);

@@ -49,7 +49,11 @@ window.piece = async (name, spec) => {
     const outV = right.clone().multiplyScalar(side === 'R' ? 1 : side === 'L' ? -1 : 0); c.addScaledVector(outV, (spec.out || 0) * L);
     if (side === 'R') basis.multiply(new THREE.Matrix4().makeScale(-1, 1, 1));
     outer.matrix.copy(new THREE.Matrix4().setPosition(c).multiply(basis)); outer.matrix.decompose(outer.position, outer.quaternion, outer.scale);
-    scene.add(outer); outer.updateMatrixWorld(true); B[sw(spec.bone)].attach(outer); holders.push(outer);
+    scene.add(outer); outer.updateMatrixWorld(true);
+    if (spec.plug) { const P0 = wp(sw(spec.a)).lerp(wp(sw(spec.b)), spec.plug[1] ?? .15), P1 = wp(sw(spec.b)), len = P0.distanceTo(P1);
+      const cy = new THREE.Mesh(new THREE.CylinderGeometry(spec.plug[0] * L, spec.plug[0] * L, len, 16), depthMat); cy.renderOrder = -1; cy.frustumCulled = false;
+      cy.position.copy(P0).lerp(P1, .5); cy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), P1.clone().sub(P0).normalize()); scene.add(cy); cy.updateMatrixWorld(true); outer.attach(cy); }
+    B[sw(spec.bone)].attach(outer); holders.push(outer);
   }
   PIECES[name] = { holders, M }; return { size: size.toArray() };
 };
@@ -69,6 +73,7 @@ window.frame = (o) => {
   cam.position.set(0, TY + Math.sin(EL) * 10, Math.cos(EL) * 10); cam.lookAt(0, TY, 0); cam.updateProjectionMatrix();
   renderer.setSize(o.cell, o.cell, false);
   const [wn, ws] = String(o.what).split(':'); for (const n in PIECES) PIECES[n].holders.forEach((hh, i) => { hh.visible = o.what === 'all' || (wn === n && (ws === undefined || +ws === i)); });
+  for (const m of bodyMeshes) m.renderOrder = -1;
   for (const m of bodyMeshes) m.material = o.what === 'body' || o.what === 'all' ? (m.userData.mat || m.material) : ((m.userData.mat = m.userData.mat || m.material), depthMat);
   if (o.what === 'body' || o.what === 'all') for (const m of bodyMeshes) if (m.userData.mat) m.material = m.userData.mat;
   renderer.render(scene, cam); return renderer.domElement.toDataURL('image/png');

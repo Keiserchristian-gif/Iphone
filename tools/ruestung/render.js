@@ -17,7 +17,7 @@ if (CLS === 'ritter') {
 const ONE = { die: 2 };
 const only = only0 ? only0.split(',') : Object.keys(HERO);
 (async () => { const d = await D(); const S = specs; const names = [];
-  for (const f of ['s', 'p']) for (const n in S[f]) { await d.p.evaluate(([n, s]) => window.piece(n, s), [n + '_' + f, S[f][n]]); if (S[f][n].side === 'C') names.push(n + '_' + f); else names.push(n + '_' + f + ':0', n + '_' + f + ':1'); }
+  for (const f of ['s', 'p']) for (const n in S[f]) { if (process.env.PIECES && !process.env.PIECES.split(',').includes(n)) continue; await d.p.evaluate(([n, s]) => window.piece(n, s), [n + '_' + f, S[f][n]]); if (S[f][n].side === 'C') names.push(n + '_' + f); else names.push(n + '_' + f + ':0', n + '_' + f + ':1'); }
   const t0 = Date.now(); let cnt = 0;
   for (const an of only) { const [glb, cell, times] = HERO[an]; await d.p.evaluate(a => window.anim(a), glb + '.glb');
     const dirs = an === 'spin' ? [Math.PI / 2] : D8;
