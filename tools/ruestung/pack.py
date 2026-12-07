@@ -1,10 +1,14 @@
-"""Packt die gerenderten Rüstungsteile zu Bögen: je Teil, Form und Bewegung ein Bild mit drei Seltenheiten untereinander.
-python3 pack.py [ziel]   -> <ziel>/pz_<teil>_<form>_<bewegung>.webp und pz.json"""
+"""Packt die gerenderten Rüstungsteile zu Bögen: je Teil, Form, Seltenheit und Bewegung ein Bild.
+python3 pack.py [ziel] [klasse]   -> <ziel>/pz_<vorsilbe><teil>_<form>_<seite><stufe>_<bewegung>.webp und pz.json (bzw. pz_<klasse>.json)
+Krieger: Stahl wird eingefärbt, Gold bleibt. Andere Klassen (Leder, Holz, Stoff): alles außer Gold bekommt die Farbe der Seltenheit."""
 import json, os, sys, numpy as np
 from PIL import Image, ImageFilter
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'pk'
+CLS = sys.argv[2] if len(sys.argv) > 2 else 'ritter'
+PRE = {'ritter': '', 'jaeger': 'j_', 'magier': 'm_', 'schurke': 'r_', 'daemon': 'd_'}[CLS]
+SRC = 'out' if CLS == 'ritter' else 'out_' + CLS
 os.makedirs(OUT, exist_ok=True)
-ANIMS = ['run', 'idle', 'atk', 'atk2', 'slam', 'leap', 'spin', 'roll', 'hit', 'die', 'cast', 'block']
+ANIMS = [a for a in ['run', 'idle', 'atk', 'atk2', 'slam', 'leap', 'spin', 'roll', 'hit', 'die', 'cast', 'block'] if os.path.exists(f'{SRC}/{a}.json')]
 PIECES = ['helm', 'sh', 'leg', 'boot']
 
 def load(d, info):
@@ -29,8 +33,19 @@ def from_hsv(h, s, v):
 
 # Seltenheit: (Farbton, Sättigung Metall, Helligkeit Metall, Gold behalten)
 TIER = {0: None, 1: (125, .42, 1.0), 2: (212, .48, 1.05), 3: (278, .45, 1.0), 4: (43, .62, 1.18), 5: (356, .62, .52)}
+def recolor_soft(img, r):
+    th, ts, tv = TIER[r]; rgb = img[..., :3]; h, s, v = hsv(rgb); out = rgb.copy()
+    gold = (h >= 28) & (h <= 62) & (s > .35) & (v > .42); rest = ~gold
+    tone = from_hsv(np.full_like(h, th), np.clip(.25 + .5 * ts + .2 * s, 0, .85), np.clip(v * (.85 + .25 * tv) + .03, 0, 1))
+    out[rest] = out[rest] * .35 + tone[rest] * .65
+    if r == 5:
+        g2 = from_hsv(np.full_like(h, 8), np.full_like(s, .9), np.clip(v * 1.15 + .1, 0, 1)); out[gold] = g2[gold]
+        d2 = from_hsv(np.full_like(h, 352), np.full_like(s, .7), v * .62); out[rest] = d2[rest]
+    return np.concatenate([out, img[..., 3:]], -1)
+
 def recolor(img, r):
     if TIER[r] is None: return img
+    if CLS != 'ritter': return recolor_soft(img, r)
     th, ts, tv = TIER[r]; rgb = img[..., :3]; h, s, v = hsv(rgb); out = rgb.copy()
     gold = (h >= 28) & (h <= 62) & (s > .35) & (v > .42)
     leather = (h >= 5) & (h <= 45) & (s > .3) & (v <= .42)
@@ -63,11 +78,11 @@ meta = {}; total = 0
 KEYS = []
 for p in PIECES:
     for f, tiers in (('s', (0, 1, 2)), ('p', (3, 4, 5))):
-        KEYS += [(p + '_' + f, tiers)] if p == 'helm' else [(p + '_' + f + '_0', tiers), (p + '_' + f + '_1', tiers)]
+        KEYS += [(PRE + p + '_' + f, tiers)] if p == 'helm' else [(PRE + p + '_' + f + '_0', tiers), (PRE + p + '_' + f + '_1', tiers)]
 for key, tiers in KEYS:
         meta[key] = {}
         for an in ANIMS:
-            info = json.load(open(f'out/{an}.json')); cell = info['cell']; img = load(f'out/{key}/{an}', info)
+            info = json.load(open(f'{SRC}/{an}.json')); cell = info['cell']; img = load(f'{SRC}/{key[len(PRE):]}/{an}', info)
             rows, cols, bx = boxes(img[..., 3], cell)
             w = max([b[2] - b[0] for b in bx if b] + [8]); h = max([b[3] - b[1] for b in bx if b] + [8])
             w = (w + 3) // 4 * 4; h = (h + 3) // 4 * 4
@@ -85,5 +100,5 @@ for key, tiers in KEYS:
                 fn = f'{OUT}/pz_{key}{t}_{an}.webp'; finish(recolor(sheet, t)).save(fn, quality=84, method=5); total += os.path.getsize(fn)
             meta[key][an] = [int(w), int(h), [[int(a), int(b)] for a, b in offs]]
         print(key, 'ok', flush=True)
-json.dump(meta, open(f'{OUT}/pz.json', 'w'), separators=(',', ':'))
+json.dump(meta, open(f'{OUT}/pz.json' if CLS == 'ritter' else f'{OUT}/pz_{CLS}.json', 'w'), separators=(',', ':'))
 print('gesamt', total // 1024, 'KB')

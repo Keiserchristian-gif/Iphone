@@ -4829,19 +4829,28 @@ function wantHelm() {
   set.p = Promise.all(HANS.map(a => loadImg(AS + 'hh_' + a + '.webp').then(img => { if (!img) return null; if (!HAN[a]) return null; const rows = HAN[a][1], hc = LAY.hc; return fit(img, k, 0, t * rows * hc, img.naturalWidth, rows * hc); }).then(im => { set.im[a] = im; }))).then(() => { set.old = null; });
   return set.p;
 }
-/* Sichtbare Rüstungsteile des Kriegers (Bilder aus Higgsfield-3D-Modellen, passgenau zu den Körperbögen gerechnet):
+/* Sichtbare Rüstungsteile aller Klassen (Bilder aus Higgsfield-3D-Modellen, passgenau zu den Körperbögen gerechnet):
    Helm, Schulterstücke (gehören zur Rüstung), Beinschienen und Stiefel. Gewöhnlich bis Selten tragen die einfache Form,
    Episch bis Mythisch die Prunkform, jeweils in der Farbe ihrer Seltenheit. Geladen wird nur, was angelegt ist. */
 const PZSLOT = { beine: 'leg', stiefel: 'boot', ruestung: 'sh', helm: 'helm' }, PZORD = ['beine', 'stiefel', 'ruestung', 'helm'];
+/* jede Klasse hat ihre eigenen Teile: Krieger Stahl, Waldläufer Holz und Laub, Magier Stoff und Gold, Schurke schwarzes Leder und Klingen, Dämonenjäger Eisen und Hörner */
+const PZPRE = { ritter: '', jaeger: 'j_', magier: 'm_', schurke: 'r_', daemon: 'd_' };
 let PZL = {};
+/* Die Lagedaten der Teile anderer Klassen liegen in eigenen kleinen Dateien und werden erst geholt, wenn die Klasse gespielt wird */
+const PZQ = {};
+function pzMeta(cls) {
+  if (!PZQ[cls]) PZQ[cls] = new Promise(res => { const s = document.createElement('script'); s.src = AS + 'pz_meta_' + cls + '.js?v=1'; s.onload = () => res(true); s.onerror = () => { delete PZQ[cls]; res(false); }; document.head.appendChild(s); });
+  return PZQ[cls];
+}
 function wantPieces() {
-  if (!window.PZ || HM.pre !== 'hb') { PZL = {}; return Promise.resolve(); }
+  const pre = PZPRE[H.cls]; if (!window.PZ || pre === undefined) { PZL = {}; return Promise.resolve(); }
+  if (!PZ[pre + 'sh_s_0']) { PZL = {}; if (!pre) return Promise.resolve(); const c = H.cls; return pzMeta(c).then(ok => { if (ok && H.cls === c && PZ[pre + 'sh_s_0']) return wantPieces(); }); }
   const k = figK(), out = {}, ps = [];
   for (const s of PZORD) {
     const it = H.eq[s]; if (!it) continue;
-    const r = Math.max(0, Math.min(5, it.r | 0)), f = r < 3 ? 's' : 'p', p = PZSLOT[s], keys = p === 'helm' ? [p + '_' + f] : [p + '_' + f + '_0', p + '_' + f + '_1'], key = keys.join() + r + '|' + k;
+    const r = Math.max(0, Math.min(5, it.r | 0)), f = r < 3 ? 's' : 'p', p = pre + PZSLOT[s], keys = PZSLOT[s] === 'helm' ? [p + '_' + f] : [p + '_' + f + '_0', p + '_' + f + '_1'], key = keys.join() + r + '|' + k;
     if (PZL[s] && PZL[s].key === key) { out[s] = PZL[s]; continue; }
-    const set = out[s] = { key, keys, r, im: {}, old: PZL[s] && PZL[s].im };
+    const set = out[s] = { key, keys, r, im: {}, old: PZL[s] && PZL[s].keys.join() === keys.join() ? PZL[s].im : null };   // alte Bilder nur zeigen, solange dieselbe Form geladen wird
     ps.push(Promise.all(HANS.flatMap(a => keys.map((q, j) => PZ[q] && PZ[q][a] ? loadImg(AS + 'pz_' + q + r + '_' + a + '.webp').then(img => fit(img, k)).then(im => { (set.im[a] = set.im[a] || [])[j] = im; }) : null))).then(() => { set.old = null; }));
   }
   PZL = out; return Promise.all(ps);
@@ -5026,7 +5035,7 @@ function heroDraw(c, an, col, row, x, y, k) {
   figFrame(c, b, a, HM.off[an], col, row, x, y, k);
   const hi = HM.helm && HHS && (HHS.im[an] || (HHS.old && HHS.old[an]));
   if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], q = hi.k || 1; cell(c, hi, col * hc * q, r * hc * q, hc * q, x0 + o[0] * k, y0 + o[1] * k, hc * k); }
-  if (HM.pre === 'hb') pieceDraw(c, an, col, r, idx, x0, y0, k);
+  pieceDraw(c, an, col, r, idx, x0, y0, k);
   if (RIM && c.globalAlpha > .9) {
     const bo = HM.off[an][idx], bq = b.k || 1, bc = a[3], s = Math.round(bc * bq);
     rimLight(c, A => { cell(A, b, col * bc * bq, r * bc * bq, bc * bq, 0, 0, s); if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], q = hi.k || 1; cell(A, hi, col * hc * q, r * hc * q, hc * q, (o[0] - bo[0]) * bq, (o[1] - bo[1]) * bq, hc * bq); } }, s, x0 + bo[0] * k, y0 + bo[1] * k, bc * k);
