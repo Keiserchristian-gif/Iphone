@@ -4780,6 +4780,7 @@ const PDEF = {
 const TORCH = { t_torch: [20, 8, 80], t_torchb: [30, 14, 74], t_banner: [44, 14, 0] };   // Breite, Abstand zum Boden, Höhe der Flamme
 const WALL = [];
 const IMGS = [...['sword', 'axe', 'staff', 'bow', 'lbow', 'rbow', 'xbow', 'hxbow', 'dagger', 'glaive', 'helm', 'ruestung', 'ring', 'beine', 'stiefel'].flatMap(k => [0, 1, 2].map(t => 'it_' + k + '_' + t)), 'n_pillar', 'n_stump', 'n_crate', 'n_statue', 'n_boulder', 'fx_boom', 'fx_frost', 'fx_arcane', 'fx_meteor', 'fx_poison', 'fx_light', 'fx_shock', 'fx_shadow', 'w_bow0', 'w_bow1', 'w_bow2', 'w_bow3', 'w_dagger0', 'w_dagger1', 'w_dagger2', 'w_dagger3', 'w_club', 'w_nstaff', 'w_cleaver', 'w_bow', 'w_xbow0', 'w_xbow1', 'w_xbow2', 'w_xbow3', 'w_hxbow0', 'w_hxbow1', 'w_hxbow2', 'w_hxbow3', 'w_glaive0', 'w_glaive1', 'w_glaive2', 'w_glaive3', 'w_glaive4', 'w_glaive5', 'trap0', 'trap1', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3', 'w_ms_gramfeuer', 'w_ms_sturmsehne', 'w_ms_sternenasche', 'w_ms_nachtzahn', 'w_ms_seelenmond', 'ms_gramfeuer', 'ms_sturmsehne', 'ms_sternenasche', 'ms_nachtzahn', 'ms_seelenmond', 'ms_krone', 'ms_frostherz', 'ms_wiederkehr', 'ms_schatten'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_glaive', 'i_bow', 'i_lbow', 'i_rbow', 'i_xbow', 'i_hxbow', 'i_dagger', 'i_ruestung', 'i_helm', 'i_ring', 'i_beine', 'i_stiefel', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure', 't_torch', 't_torchb', 't_banner']);
+IMGS.push('w_sword_r0', 'w_sword_r1', 'w_sword_r2', 'w_sword_r3', 'w_sword_r4', 'w_sword_r5');
 let assetsReady = false, dirtDecal = null;
 /* lädt ein Bild; schlägt das fehl (Funkloch, Speicherwechsel), wird es noch dreimal versucht */
 function loadImg(src) { const u = ver(src); return new Promise(res => { let n = 0; const go = () => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { if (++n > 3) res(null); else setTimeout(go, [0, 500, 1500, 3500][n]); }; i.src = u; }; go(); }); }
@@ -4799,8 +4800,8 @@ const HB = {};
 let lookB = null, HHS = null, figKNow = 0;
 const tierOf = it => it ? '' + it.r : 'n';
 const WLEN = { glaive: 1.05, sword: 1.2, axe: 1.22, staff: 1.55, bow: 1.25, lbow: 1.6, rbow: 1.02, xbow: .62, hxbow: .72, dagger: .55 }, WGRIP = { glaive: .5, sword: .1, axe: .2, staff: .36, bow: .5, lbow: .5, rbow: .5, xbow: .5, hxbow: .5, dagger: .2 };
-Object.assign(LAY.w, { w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52], w_glaive0: [300, 227, .5], w_glaive1: [300, 227, .5], w_glaive2: [300, 227, .5], w_glaive3: [300, 227, .5], w_glaive4: [300, 227, .5], w_glaive5: [600, 256, 0.764], w_ms_gramfeuer: [400, 62, .477], w_ms_sturmsehne: [400, 36, .453], w_ms_sternenasche: [400, 57, .536], w_ms_nachtzahn: [400, 106, .451], w_ms_seelenmond: [400, 35, .488] });
-const wname = it => it.ms && LAY.w['w_ms_' + it.ms] ? 'w_ms_' + it.ms : it.type === 'glaive' ? 'w_glaive' + Math.min(5, it.r) : 'w_' + (it.type === 'lbow' || it.type === 'rbow' ? 'bow' : it.type) + Math.min(3, (it.ilvl / 6) | 0);
+Object.assign(LAY.w, { w_sword_r0: [600, 195, 0.503], w_sword_r1: [600, 206, 0.5], w_sword_r2: [600, 204, 0.502], w_sword_r3: [600, 256, 0.504], w_sword_r4: [600, 257, 0.514], w_sword_r5: [600, 237, 0.508], w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52], w_glaive0: [300, 227, .5], w_glaive1: [300, 227, .5], w_glaive2: [300, 227, .5], w_glaive3: [300, 227, .5], w_glaive4: [300, 227, .5], w_glaive5: [600, 256, 0.764], w_ms_gramfeuer: [400, 62, .477], w_ms_sturmsehne: [400, 36, .453], w_ms_sternenasche: [400, 57, .536], w_ms_nachtzahn: [400, 106, .451], w_ms_seelenmond: [400, 35, .488] });
+const wname = it => it.ms && LAY.w['w_ms_' + it.ms] ? 'w_ms_' + it.ms : it.type === 'sword' && LAY.w['w_sword_r0'] ? 'w_sword_r' + Math.min(5, it.r) : it.type === 'glaive' ? 'w_glaive' + Math.min(5, it.r) : 'w_' + (it.type === 'lbow' || it.type === 'rbow' ? 'bow' : it.type) + Math.min(3, (it.ilvl / 6) | 0);
 /* Unterhalb von „Ultra“ reichen kleinere Figuren: sie werden beim Laden verkleinert und brauchen dann weniger als die Hälfte des Speichers. */
 const figK = () => opt.gfx >= 3 ? 1 : opt.gfx === 2 ? .8 : .66;   // die nahe Kamera zeigt die Figuren doppelt so groß: „Hoch“ lädt sie deshalb etwas feiner als früher
 function fit(img, k, sx, sy, sw, sh) {
@@ -4842,6 +4843,8 @@ function figFrame(c, img, a, offs, col, row, x, y, k) {
 }
 /* Waffenleuchten nach Seltenheit: ein weicher Lichtsaum in Waffenform wird je Waffe und Farbe EINMAL gebaut und danach nur noch
    aufaddiert (kein Weichzeichner pro Bild). Ab „Episch“ pulsiert er und wirft Funken, „Legendär“ und „Mythisch“ am stärksten. */
+/* mittlere Helligkeit einer Waffe: helle (goldene) Waffen bekommen weniger aufaddiertes Licht, sonst überstrahlen sie */
+const wLum = sp => { if (sp.lum !== undefined) return sp.lum; const c = document.createElement('canvas'); c.width = 48; c.height = 16; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(sp.img, 0, 0, 48, 16); let d; try { d = x.getImageData(0, 0, 48, 16).data; } catch (e) { return sp.lum = 0; } let a = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { a += (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255; n++; } return sp.lum = n ? a / n : 0; };
 const WGC = {}, WGI = [0, .5, .66, .86, 1.12, 1.2, 1.3, 1.42, 1.56, 1.72, 1.95], WSPK = [0, 0, 0, 9, 22, 26, 30, 36, 42, 50, 60];
 /* fertiges Bild „Waffe mit Lichtsaum“: Saum, Waffe und Glanz liegen schon übereinander, im Spiel kostet das Leuchten nur EIN Bild mehr */
 function wglowImg(name, col, gl) {
@@ -4852,7 +4855,7 @@ function wglowImg(name, col, gl) {
   for (const [r, a, n] of [[.87, .016, 16], [.57, .026, 12], [.33, .038, 10], [.15, .06, 6]]) { x.globalAlpha = Math.min(1, a * I); for (let i = 0; i < n; i++) { const an = i / n * TAU; x.drawImage(t, p + Math.cos(an) * r * p, p + Math.sin(an) * r * p); } }
   if (gl >= 4) { x.globalAlpha = .26; x.drawImage(glowImg(col), p + w * .1, p + h / 2 - w * .4, w * .8, w * .8); }
   x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.drawImage(sp.img, p, p);
-  x.globalCompositeOperation = 'lighter'; x.globalAlpha = .08 + .035 * gl; x.drawImage(sp.img, p, p); x.globalAlpha = .1 + .03 * gl; x.drawImage(t, p, p);
+  const lum = wLum(sp); if (lum < .5) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = .08 + .035 * gl; x.drawImage(sp.img, p, p); x.globalAlpha = .1 + .03 * gl; x.drawImage(t, p, p); }
   g.px = p / w; g.py = p / h; return WGC[key] = g;
 }
 function weaponDraw(c, name, type, tr, x0, y0, k, glowCol, size, ppm, gl) {
@@ -4864,16 +4867,51 @@ function weaponDraw(c, name, type, tr, x0, y0, k, glowCol, size, ppm, gl) {
   c.save(); c.translate(ox, oy); c.rotate(ang); if (tr[5] < 0) c.scale(1, -1);
   if (gi) {
     c.drawImage(gi, gx - gi.px * L, gy - gi.py * h, L * (1 + 2 * gi.px), h * (1 + 2 * gi.py));
-    if (gl >= 3) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = a0 * (.2 + .05 * Math.min(7, gl)) * (.5 + .5 * Math.sin(performance.now() / 1000 * (3 + Math.min(7, gl)))); c.drawImage(gi, gx - gi.px * L, gy - gi.py * h, L * (1 + 2 * gi.px), h * (1 + 2 * gi.py)); c.globalAlpha = a0; c.globalCompositeOperation = 'source-over'; }
+    if (gl >= 3) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = a0 * (wLum(sp) < .5 ? 1 : .3) * (.2 + .05 * Math.min(7, gl)) * (.5 + .5 * Math.sin(performance.now() / 1000 * (3 + Math.min(7, gl)))); c.drawImage(gi, gx - gi.px * L, gy - gi.py * h, L * (1 + 2 * gi.px), h * (1 + 2 * gi.py)); c.globalAlpha = a0; c.globalCompositeOperation = 'source-over'; }
   } else c.drawImage(sp.img, gx, gy, L, h);
+  if (gl >= 4 && opt.gfx > 0) wfxDraw(c, name, sp, gx, gy, L, h, glowCol, gl, a0);
   c.restore();
   if (gi && c === ctx && frameDt > 0 && a0 > .9 && parts.length < 300 && Math.random() < WSPK[gl] * frameDt) {
     const u = L * (rnd(.3, 1) - WGRIP[type]); parts.push({ x: ox + Math.cos(ang) * u + rnd(-3, 3), y: oy + Math.sin(ang) * u + rnd(-3, 3), vx: rnd(-26, 26), vy: rnd(-95, -30), life: .62, max: .62, size: rnd(.9, 1.9), col: glowCol, gl: 1 });
   }
   /* ab ★3: Flammen lecken an der Klinge entlang */
-  if (gi && gl >= 8 && c === ctx && frameDt > 0 && a0 > .9 && parts.length < 320) for (let n = (gl - 6) * 9 * frameDt + Math.random(); n >= 1; n--) {
-    const u = L * (rnd(.35, 1) - WGRIP[type]); parts.push({ x: ox + Math.cos(ang) * u + rnd(-4, 4), y: oy + Math.sin(ang) * u + rnd(-4, 4), vx: rnd(-14, 14), vy: rnd(-120, -60), life: .34, max: .34, size: rnd(2.2, 3.8 + (gl - 8)), col: glowCol, gl: 1 });
+  if (gi && (gl >= 8 || gl === 5 && glowCol === R[5].c) && c === ctx && frameDt > 0 && a0 > .9 && parts.length < 320) for (let n = (gl >= 8 ? gl - 6 : 1.4) * 9 * frameDt + Math.random(); n >= 1; n--) {
+    const u = L * (rnd(.35, 1) - WGRIP[type]); parts.push({ x: ox + Math.cos(ang) * u + rnd(-4, 4), y: oy + Math.sin(ang) * u + rnd(-4, 4), vx: rnd(-14, 14), vy: rnd(-120, -60), life: .34, max: .34, size: rnd(2.2, 3.8 + Math.max(0, gl - 8)), col: glowCol, gl: 1 });
   }
+}
+
+/* Rang-Effekte ab Legendär: Leuchtbahnen der Waffe (helle, kräftige Stellen im Bild) werden einmal herausgelöst.
+   Darauf läuft eine Lichtwelle vom Griff zur Spitze, alle paar Sekunden zieht ein Glanzstreifen über die ganze Waffe,
+   Mythisch pulsiert zusätzlich rot. Gerechnet wird auf einer kleinen Zwischenfläche, aufaddiert mit 'lighter'. */
+const WFXM = {}; let wfxA = null;
+function wfxMask(name, sp) {
+  if (WFXM[name] !== undefined) return WFXM[name];
+  const w = Math.min(600, sp.img.width), h = Math.round(sp.img.height * w / sp.img.width), m = document.createElement('canvas'); m.width = w; m.height = h;
+  const x = m.getContext('2d', { willReadFrequently: true }); x.drawImage(sp.img, 0, 0, w, h); let d;
+  try { d = x.getImageData(0, 0, w, h); } catch (e) { return WFXM[name] = null; }
+  const p = d.data; let n = 0;
+  for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+    const e = p[i + 3] > 128 && mx > 200 && sat > .42 ? Math.min(1, (mx - 200) / 40) * Math.min(1, (sat - .42) / .2) : 0; p[i + 3] = Math.round(255 * e); if (e > .3) n++; }
+  x.putImageData(d, 0, 0); return WFXM[name] = n > w * h * .004 ? m : null;
+}
+function wfxDraw(c, name, sp, gx, gy, L, h, col, gl, a0) {
+  const t = performance.now() / 1000, myth = gl === 5 || col === R[5].c, m = wfxMask(name, sp);
+  if (!wfxA) wfxA = document.createElement('canvas'); const A = wfxA, w = 300, hh = Math.max(8, Math.round(w * h / L));
+  if (A.width !== w || A.height !== hh) { A.width = w; A.height = hh; } const x = A.getContext('2d');
+  c.globalCompositeOperation = 'lighter';
+  if (m) {   // Lichtwelle durch die Leuchtbahnen, dazu ein ruhiges Grundglühen
+    x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, hh); x.drawImage(m, 0, 0, w, hh); x.globalCompositeOperation = 'source-in';
+    const u = ((t * (myth ? .75 : .55)) % 1.5) - .25, gr = x.createLinearGradient(0, 0, w, 0), base = myth ? .35 + .25 * Math.sin(t * 5) : .06;
+    const cl = v => Math.min(1, Math.max(0, v)); gr.addColorStop(0, 'rgba(255,255,255,' + base + ')'); gr.addColorStop(cl(u - .18), 'rgba(255,255,255,' + base + ')'); gr.addColorStop(cl(u), 'rgba(255,255,255,1)'); gr.addColorStop(cl(u + .18), 'rgba(255,255,255,' + base + ')'); gr.addColorStop(1, 'rgba(255,255,255,' + base + ')');
+    x.fillStyle = gr; x.fillRect(0, 0, w, hh);
+    c.globalAlpha = a0 * (myth ? 1 : .5); c.drawImage(A, gx, gy, L, h); if (myth) c.drawImage(A, gx, gy, L, h);
+  }
+  const ph = (t % 2.4) / 2.4;   // Glanzstreifen über die ganze Waffe
+  if (ph < .45) { const u = ph / .45 * 1.6 - .3;
+    x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, hh); x.drawImage(sp.img, 0, 0, w, hh); x.globalCompositeOperation = 'source-in';
+    const gr = x.createLinearGradient(u * w - hh, 0, u * w + hh, hh); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, myth ? 'rgba(255,170,140,.9)' : 'rgba(255,240,190,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, w, hh); c.globalAlpha = a0 * (myth ? .8 : wLum(sp) < .5 ? .55 : .28); c.drawImage(A, gx, gy, L, h); }
+  c.globalAlpha = a0; c.globalCompositeOperation = 'source-over';
 }
 /* Kantenlicht: warmer Lichtsaum auf der Seite der nächsten Flamme, kühler Saum gegenüber. Gerechnet wird auf einer kleinen
    Zwischenfläche in Sprite-Auflösung (drei kleine Bildkopien), das Ergebnis wird aufaddiert. */
