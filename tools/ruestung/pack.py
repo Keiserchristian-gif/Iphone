@@ -9,7 +9,9 @@ PRE = {'ritter': '', 'jaeger': 'j_', 'magier': 'm_', 'schurke': 'r_', 'daemon': 
 SRC = 'out' if CLS == 'ritter' else 'out_' + CLS
 os.makedirs(OUT, exist_ok=True)
 ANIMS = [a for a in ['run', 'idle', 'atk', 'atk2', 'slam', 'leap', 'spin', 'roll', 'hit', 'die', 'cast', 'block'] if os.path.exists(f'{SRC}/{a}.json')]
-PIECES = ['helm', 'sh', 'leg', 'boot']
+PIECES = os.environ.get('PIECES', 'helm,sh,leg,boot').split(',')
+ANIMS = os.environ['ANIMS'].split(',') if os.environ.get('ANIMS') else ANIMS
+SRC = os.environ.get('SRC', SRC)
 
 def load(d, info):
     cell = info['cell']; img = np.zeros((info['rows'] * cell, info['cols'] * cell, 4), np.float32)

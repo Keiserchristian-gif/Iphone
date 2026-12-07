@@ -2871,7 +2871,7 @@ const OWZ = {
     exits: [{ x: -2450, y: 260, to: 'moor', n: 'Grauer Morast', in: [-2150, 270] }, { x: 2450, y: -200, to: 'ruin', n: 'Ruinen von Valdrach', in: [2150, -210] }, { x: 260, y: -2450, to: 'frost', n: 'Frostpass', in: [250, -2150] }, { x: 1320, y: 1180, to: 'glut', n: 'Glutschlund', in: [1300, 980] }],
     gate: { x: 1320, y: 1180, act: 3, n: 'Glutschlund', pass: 1 }, spawn: [0, 360],
     edge: ['h_tree1', 'h_tree2', 'h_tree3', 'h_tree1', 'a_rocks', 'h_stump', 'h_tree2'], inner: ['a_rocks', 'h_stump', 'd_bones', 'a_boulder'],
-    packs: [[-1500, 320], [1450, -260], [220, -1500], [620, 720], [-760, 220], [760, -150]] },
+    packs: [] },
   moor: { n: 'Grauer Morast', act: 1, b: 10, size: 2900,
     th: { n: 'Grauer Morast', dust: '#5d6a44', voidc: '#020403', cap: '#1c221e', capHi: '#3c4a3e', wall: 9, dark: .58, warm: .02, torch: null, lc: '#9fe0a0', amb: 0, fog: 1 },
     gnd: ['df4', 'pm/kw'], gk: [.6, .55], dim: 'rgba(2,6,5,.55)', tint: 'rgba(8,16,10,.5)', rim: 'rgba(10,14,8,.8)', water: 1,
@@ -2909,7 +2909,9 @@ const OWZ = {
     edge: ['a_rocks', 'a_boulder', 'n_boulder', 'd_stalag', 'a_rocks', 'd_obelisk'], inner: ['a_rocks', 'd_rubble', 'd_bones', 's_brazier', 'd_stalag'], flats: ['s_lava', 's_lava2', 'd_crack'],
     packs: [[-700, -1100], [600, -400], [-500, 500], [700, 1300], [1700, -1200], [-1100, 350], [1200, -800]] }
 };
-const OWN = { 0: 'ruin', 1: 'moor', 2: 'frost', 3: 'glut' };   // Akt -> Gebiet mit seinem Dungeon-Eingang
+const OWN = { 0: 'ruin', 1: 'moor', 2: 'frost', 3: 'glut' };
+/* Portal der Asche am Nordweg des Lagers: führt über die Weltkarte direkt in jeden offenen Dungeon, danach kommt man hier wieder heraus */
+const PORTAL = { x: 60, y: -540 };   // Akt -> Gebiet mit seinem Dungeon-Eingang
 let OWS = { z: 'lager', ret: null }, owPats = {};
 const actIdx = a => LEVELS.map((d, i) => zoneOf(d) === a ? i : -1).filter(i => i >= 0);
 const actOpen = a => { const ix = actIdx(a); return !ix.length || a === 0 || prog.max >= ix[0]; };
@@ -2946,7 +2948,7 @@ function startZone(id, at) {
   owBuild(LV, Z, seed);
   const P = (n, x, y, k, extra) => { if (!PDEF[n]) return null; const o = Object.assign({ n, x, y, k: k || 1 }, extra); LV.props.push(o); return o; };
   const free = (x, y, d) => caveD(x, y) >= d && !LV.props.some(o => !o.deco && Math.abs(o.x - x) < 70 && Math.abs(o.y - y) < 60);
-  const keep = [Z.spawn, [Z.gate.x, Z.gate.y], ...Z.exits.map(e => e.in), ...Z.exits.map(e => [e.x, e.y]), ...(WBD[id] ? [WBD[id].at] : []), ...(WSD[id] || [])];
+  const keep = [Z.spawn, [Z.gate.x, Z.gate.y], ...(Z.camp ? [[PORTAL.x, PORTAL.y]] : []), ...Z.exits.map(e => e.in), ...Z.exits.map(e => [e.x, e.y]), ...(WBD[id] ? [WBD[id].at] : []), ...(WSD[id] || [])];
   const nearKey = (x, y, d) => keep.some(q => Math.hypot(q[0] - x, q[1] - y) < d);
   /* Rand: dichter Wald, Fels oder Trümmer knapp außerhalb des Begehbaren verdecken die harte Kante */
   for (let y = -Z.size - 200; y < Z.size + 200; y += 92) for (let x = -Z.size - 200; x < Z.size + 200; x += 92) {
@@ -2964,9 +2966,9 @@ function startZone(id, at) {
     const CL = campL();
     P('a_fire', 0, 20, CL >= 4 ? 1.32 : 1.15); P('a_tent_red', -330, -190, 1); P('a_tent_blue', 330, -210, 1); P('a_crates', -560, 40, .9); P('a_rack', 470, 20, .95); P('o_cart', -165, 165, .9); P('o_forge', 165, 150, CL >= 2 ? 1.12 : .9); P('p_smith', 68, 240, 1); P('p_trader', -68, 250, 1);
     if (CL < 4) { P('a_banner', -120, -330, 1); P('a_banner', 140, -330, 1); }
-    P('o_sign', -262, 92, 1); campProps(CL, P);
+    P('o_sign', -262, 92, 1); P('a_arch', PORTAL.x, PORTAL.y - 40, 1.3); campProps(CL, P);
     for (let k = 0; k < 26; k++) { const a = k / 26 * TAU; if (!free(Math.cos(a) * 540, Math.sin(a) * 470, -9999)) continue; if (Math.abs(Math.sin(a - Math.atan2(200, -700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-140, 700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-800, 120))) < .2 || Math.abs(Math.sin(a - Math.atan2(720, 620))) < .2) continue; P('d_rubble', Math.cos(a) * 540, Math.sin(a) * 470, .8, { deco: 1 }); }
-    LV.npcs.push({ k: 'haendler', n: 'Händler Varn', x: -68, y: 245, spr: 'd_chest' }, { k: 'schmied', n: 'Schmiedin Hilde', x: 68, y: 235, spr: 's_anvil' }, { k: 'tafel', n: 'Lagertafel', x: -262, y: 100 });
+    LV.npcs.push({ k: 'haendler', n: 'Händler Varn', x: -68, y: 245, spr: 'd_chest' }, { k: 'schmied', n: 'Schmiedin Hilde', x: 68, y: 235, spr: 's_anvil' }, { k: 'tafel', n: 'Lagertafel', x: -262, y: 100 }, { k: 'portal', n: 'Portal der Asche', x: PORTAL.x, y: PORTAL.y });
     if (CL >= 3) LV.npcs.push({ k: 'mira', n: 'Runenweberin Mira', x: -235, y: -90 });
   }
   (WSD[id] || []).forEach((w, i) => { P('d_obelisk', w[0], w[1] - 34, .85); LV.npcs.push({ k: 'ws', id: id + i, n: w[2], x: w[0], y: w[1] }); });
@@ -3021,6 +3023,7 @@ function owDraw(hw, hh) {
   { const G = H.grave && H.grave.z === LV.owId ? H.grave : null; if (G) glow(G.x, G.y - 20, 130, '#f2c94c', .2 + .07 * Math.sin(T * 2.2)); }
   birdDraw(false); flyDraw(); restHint(); sgDraw(); dpDraw();
   ctx.restore(); ctx.lineCap = 'butt';
+  if (Z.camp) portalDraw();
   /* Ausgänge: leuchtender Pfad, Dungeon-Tor mit Glut */
   for (const e of Z.exits) glow(e.x, e.y, 150, '#ffd28a', .22 + .06 * Math.sin(T * 2));
   if (LV.ev && LV.ev.on) { ctx.fillStyle = 'rgba(90,0,0,.18)'; ctx.fillRect(x0, y0, w, h); glow(LV.ev.x, LV.ev.y, 320, '#ff2a2a', .22 + .06 * Math.sin(T * 3)); }
@@ -3055,7 +3058,22 @@ function fadeTo(f) { const v = $('fade'); if (!v) return f(); v.classList.add('o
 function wegIntro() { if (!clsChosen) return; wegCheck(false); if (wgF('hi')) return; wgSet('hi'); const N = wegCur(); setTimeout(() => wegAnnounce(N), 1800); }
 function enterWorld(id, at) { initAudio(); wegIntro(); $('levels').hidden = true; $('result').hidden = true; $('inv').hidden = true; $('dead').hidden = true; $('owp').hidden = true; startZone(id || OWS.z || 'lager', at); running = true; if (clsChosen) aqCheck(); wantSprites(); wantLook(); paused = false; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; banner(LV.ow.n, LV.ow.sub || ('Akt ' + (LV.ow.act + 1))); }
 /* zurück aus dem Dungeon: vor das Tor des Akts */
-function owReturn() { if (DEEP) return dpUp(false); const a = LV && !LV.ow ? zoneOf(LV.def) : 3, id = OWN[a] || 'lager', g = OWZ[id].gate; enterWorld(id, [g.x, g.y + 170]); }
+function owReturn() { if (DEEP) return dpUp(false); const id = OWS.ret && OWZ[OWS.ret] && !OWZ[OWS.ret].camp ? OWS.ret : 'lager'; if (id === 'lager') return enterWorld('lager', [PORTAL.x, PORTAL.y + 170]); const g = OWZ[id].gate; enterWorld(id, [g.x, g.y + 170]); }
+/* Wirbel im Bogen des Portals: dunkler Kern, kreisende Lichtarme, Funken, die hineingezogen werden */
+function portalDraw() {
+  const x = PORTAL.x + 3, y = PORTAL.y - 150, rx = 60, ry = 94;
+  if (Math.abs(x - cam.x) > 900 || Math.abs(y - cam.y) > 1100) return;
+  glow(PORTAL.x, PORTAL.y - 20, 190, '#9a6aff', .2 + .05 * Math.sin(T * 2)); glow(x, y, 230, '#8a5cff', .28 + .07 * Math.sin(T * 2.3));
+  ctx.save(); ctx.translate(x, y); ctx.scale(rx / ry, 1);
+  const g = ctx.createRadialGradient(0, 0, 4, 0, 0, ry); g.addColorStop(0, 'rgba(255,236,255,.95)'); g.addColorStop(.22, 'rgba(184,140,255,.9)'); g.addColorStop(.62, 'rgba(76,34,160,.82)'); g.addColorStop(.9, 'rgba(26,10,60,.55)'); g.addColorStop(1, 'rgba(20,8,50,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, ry, 0, TAU); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  { const c = ctx.createRadialGradient(0, 0, 2, 0, 0, ry * .8); c.addColorStop(0, 'rgba(255,240,255,.9)'); c.addColorStop(.35, 'rgba(170,120,255,.55)'); c.addColorStop(1, 'rgba(90,40,200,0)'); ctx.fillStyle = c; ctx.globalAlpha = .75 + .2 * Math.sin(T * 3); ctx.beginPath(); ctx.arc(0, 0, ry * .8, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  for (let i = 0; i < 6; i++) { const a0 = -T * 1.7 + i * TAU / 6; ctx.strokeStyle = i % 2 ? 'rgba(220,190,255,.8)' : 'rgba(140,210,255,.7)'; ctx.lineWidth = 7 - i % 3; ctx.beginPath(); for (let k = 0; k <= 18; k++) { const u = k / 18, r = ry * (.96 - .84 * u), a = a0 + u * 2.8, px = Math.cos(a) * r, py = Math.sin(a) * r; if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke(); }
+  ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+  if (frameDt > 0 && Math.random() < 14 * frameDt) { const a = Math.random() * TAU, r = 1.25; parts.push({ x: x + Math.cos(a) * rx * r, y: y + Math.sin(a) * ry * r, vx: -Math.cos(a) * rx * 1.1, vy: -Math.sin(a) * ry * 1.1, life: .9, max: .9, size: rnd(1.4, 2.6), col: Math.random() < .5 ? '#d8c0ff' : '#9fe0ff', gl: 1 }); }
+}
+function portalOpen() { OWS.ret = null; wgSet('portal'); save(); showLevels(); }
 /* Tafeln: Dungeon-Eingang und Personen im Lager */
 function owPanel(html) { const p = $('owp'); $('owpin').innerHTML = srcBox(html); p.hidden = false; paused = true; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; }
 function owClose() { $('owp').hidden = true; paused = false; owNpcK = null; }
@@ -3064,13 +3082,11 @@ function owGate(g) {
   for (const i of ix) { const d = LEVELS[i], open = i <= prog.max, done = i < prog.max; h += '<button class="btn owd' + (done ? ' done' : '') + '" data-i="' + i + '"' + (open ? '' : ' disabled') + '><b>' + (i + 1) + ' · ' + d.n + '</b><small>Stufe ' + foeLv(d) + (done ? ' · geschafft' : open ? ' · offen' : ' · verschlossen') + '</small></button>'; if (done) { const t = Math.min(10, nmBest(i) + 1); h += '<button class="btn owd nmd" data-i="' + i + '" data-nm="' + t + '"><b>Albtraum ' + ROM[t] + ' · ' + d.n + '</b><small>Gegner Stufe ' + (foeLv(d) + nmLv(t)) + ' · ' + nmN(t) + (nmN(t) > 1 ? ' Flüche' : ' Fluch') + ' · mehr Beute</small></button>'; } }
   owPanel(h + '</div><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">Weitergehen</button>');
 }
-function owNpc(p) { if (p.k === 'ws') return wsShow(p); if (p.k === 'tafel') tafT = campCan() ? 'bau' : 'chr'; npcShow(p.k); }
+function owNpc(p) { if (p.k === 'portal') return portalOpen(); if (p.k === 'ws') return wsShow(p); if (p.k === 'tafel') tafT = campCan() ? 'bau' : 'chr'; npcShow(p.k); }
 /* Wegweiser in der Oberwelt: über die Wegpunkte der Gebiete zum Tor oder zum Ausgang Richtung aktueller Akt */
 function owGoal() {
   const W = wegAim(); if (W) return W;
-  const Z = LV.ow, cur = zoneOf(LEVELS[Math.min(prog.max, LEVELS.length - 1)]), want = OWN[cur] || 'lager';
-  if (LV.owId === want) return { x: Z.gate.x, y: Z.gate.y };
-  const e = Z.exits.find(q => q.to === (Z.camp ? want : 'lager')) || Z.exits[0]; return { x: e.x, y: e.y };
+  return dngAim();
 }
 function owGraph(Z) {
   if (Z.gr) return Z.gr; const N = [], key = new Map(), E = [];
@@ -3144,6 +3160,7 @@ function owRespawn() { const p = LV.ow.spawn; H.x = p[0]; H.y = p[1]; for (const
 const itTier = it => it.r >= 4 ? 2 : it.r >= 2 ? 1 : 0, itIc = it => it.ms && MSD[it.ms] ? 'ms_' + it.ms : 'it_' + (it.type || it.slot) + '_' + itTier(it), itSrc = it => ver('assets/' + itIc(it) + '.webp');
 const matI = m => '<i class="mi" data-m="' + m + '" style="background-image:url(' + ver('assets/m_' + m + '.webp') + ')"></i>';
 const MATS = { kraut: ['Moorkraut', '#7dd36a'], erz: ['Eisenerz', '#9fc4e0'], stein: ['Runenstein', '#e08a6a'], glut: ['Glutstein', '#ff8a3c'], leder: ['Leder', '#c8a070'], splitter: ['Runensplitter', '#b48cff'], tr_moor: ['Hexenauge', '#a6ff4a'], tr_frost: ['Frostriesenherz', '#8fd8ff'], tr_ruin: ['Hütersiegel', '#ffcf5a'], tr_glut: ['Schlackenherz', '#ff5a2a'] };
+const OWND2 = { ruin: { m: 'erz', spr: 'o_ore', k: .85, n: 5, pre: 'e' } };
 const OWND = { moor: { m: 'kraut', spr: 'o_herb', k: 1, n: 10 }, frost: { m: 'erz', spr: 'o_ore', k: .9, n: 9 }, ruin: { m: 'stein', spr: 'k_rune', k: .85, n: 8 }, lager: { m: 'glut', spr: 'o_ember', k: .85, n: 4, near: [1320, 1300] }, glut: { m: 'glut', spr: 'o_ember', k: .95, n: 9 } };
 OWS.used = {};
 const salvN = it => ((it.set ? 10 : [1, 2, 4, 7, 12, 20][it.r] || 1) + Math.floor((ilv(it) || 1) / 15)) * (H.msk && H.msk.krone ? 2 : 1);
@@ -3854,7 +3871,7 @@ function matSrc(k) {
   if (k.startsWith('tr_')) { const z = k.slice(3); return [wb(z)].concat(z !== 'glut' ? ['Dungeons ab Albtraum III'] : [], campL() >= 3 ? ['Bei Runenweberin Mira tauschen: 2 andere Trophäen gegen 1'] : []); }
   return {
     kraut: ['Grün leuchtende Kräuter ' + zi('moor') + '. Hingehen und kurz stehen bleiben.' + nach, 'Weltboss ' + WBD.moor.n + ' ' + zi('moor'), varn],
-    erz: ['Blau leuchtende Erzadern ' + zi('frost') + '. Hingehen und kurz stehen bleiben.' + nach, 'Weltboss ' + WBD.frost.n + ' ' + zi('frost'), varn],
+    erz: ['Blau leuchtende Erzadern ' + zi('ruin') + ' und ' + zi('frost') + '. Hingehen und kurz stehen bleiben.' + nach, 'Weltboss ' + WBD.frost.n + ' ' + zi('frost'), varn],
     stein: ['Runensteine ' + zi('ruin') + '. Hingehen und kurz stehen bleiben.' + nach, 'Blutmond-Prozession und Weltboss ' + WBD.ruin.n + ' ' + zi('ruin'), varn],
     glut: ['Glutnester im Aschenlager, unten rechts am Durchgang, und ' + zi('glut') + '.' + nach, 'Jeder Weltboss lässt 1 bis 2 fallen'],
     leder: ['Gegner in der offenen Welt, Elitegegner öfter', varn],
@@ -3868,12 +3885,13 @@ function srcBox(html) {
   const i = html.lastIndexOf('</div><small class="gold">'); if (!ks.length || i < 0) return html;
   return html.slice(0, i) + '<span class="lbl">Dir fehlt etwas? Hier findest du es</span><div class="msrc">' + ks.map(msrRow).join('') + '</div>' + html.slice(i);
 }
-function owNodes(id, r, nearKey, free, P) {
-  const ND = OWND[id], Z = OWZ[id]; if (!ND) return;
+function owNodes(id, r, nearKey, free, P) { for (const ND of [OWND[id], OWND2[id]]) if (ND) owNodeSet(id, ND, r, nearKey, free, P); }
+function owNodeSet(id, ND, r, nearKey, free, P) {
+  const Z = OWZ[id];
   for (let n = 0, tries = 0; n < ND.n && tries < 600; tries++) {
     let x, y; if (ND.near) { const a = r() * TAU, d = 160 + r() * 320; x = ND.near[0] + Math.cos(a) * d; y = ND.near[1] + Math.sin(a) * d * .8; } else { x = (r() * 2 - 1) * Z.size; y = (r() * 2 - 1) * Z.size; }
     if (caveD(x, y) < 70 || nearKey(x, y, ND.near ? 130 : 280) || LV.nodes.some(q => Math.hypot(q.x - x, q.y - y) < 340) || !free(x, y, 60)) continue;
-    const key = id + ':' + n, gone = (OWS.used[key] || 0) > Date.now(), o = P(ND.spr, x, y, ND.k); if (!o) continue;
+    const key = id + ':' + (ND.pre || '') + n, gone = (OWS.used[key] || 0) > Date.now(), o = P(ND.spr, x, y, ND.k); if (!o) continue;
     const N = { key, x, y, m: ND.m, p: o, left: gone ? 0 : 4, g: 0, until: OWS.used[key] || 0 }; LV.nodes.push(N); if (gone) LV.props.splice(LV.props.indexOf(o), 1); n++;
   }
 }
@@ -4244,34 +4262,48 @@ let tafT = 'chr';
    er steht oben rechts, die goldenen Pfeile zeigen hin, und jeder Schritt sagt in einem Satz, wofür er gut ist. */
 const wgF = k => !!(H.wgf && H.wgf[k]), dngN = n => prog.max >= n;
 function wgSet(k) { if (!clsChosen) return; H.wgf = H.wgf || {}; if (H.wgf[k]) return; H.wgf[k] = 1; hudDirty = true; }
-const wgDng = (id, c, n, w, z) => ({ id, c, t: 'Schließe ' + n + ' Dungeons ab', w, at: { z, gate: 1 }, f: () => dngN(n), p: () => Math.min(prog.max, n), n, dg: 1 });
+const wgDng = (id, c, n, w) => ({ id, c, t: 'Schließe ' + n + ' Dungeons ab', w, at: { portal: 1 }, f: () => dngN(n), p: () => Math.min(prog.max, n), n, dg: 1 });
+/* Was für ein Rezept oder einen Ausbau noch fehlt: der erste fehlende Rohstoff (mit Bestand) oder Gold */
+function needOf(cost, gold) {
+  const M = H.mats || {}; for (const m in cost) if ((M[m] || 0) < cost[m]) return { m, have: M[m] || 0, n: cost[m] };
+  return H.gold < gold ? { gold: 1, have: H.gold, n: gold } : null;
+}
+/* Hilde: kann sie schon etwas schmieden? Sonst das Rezept, dem am wenigsten fehlt */
+function craftNeed() {
+  const R = RCP.schmied.filter(c => c.k === 'ruest' || c.k === 'waffe'); if (R.some(canPay)) return null;
+  const c = R.slice().sort((a, b) => costProg(b.cost, rcpGold(b)) - costProg(a.cost, rcpGold(a)))[0]; return needOf(c.cost, rcpGold(c));
+}
+const campNeed = l => campL() >= l || campL() < l - 1 ? null : needOf(CAMP[l].cost, campGold(l));
+const needT = (q, f) => q ? (q.gold ? 'Verdiene Gold in den Dungeons' : 'Sammle ' + MATS[q.m][0]) + ' für ' + f : null;
+const needW = q => q.gold ? 'Dir fehlt noch Gold. Gegner und Truhen in den Dungeons bringen am meisten. Das Portal im Lager bringt dich hin.' : matSrc(q.m)[0];
 const WEGC = ['Ankunft im Aschenlager', 'Der Graue Morast', 'Der Frostpass', 'Der Glutschlund', 'Das Herz von Valdrach'];
 const WEG = [
   { id: 'hilde', c: 0, t: 'Sprich mit Schmiedin Hilde', w: 'Hilde steht am Amboss mitten im Lager. Sie erklärt dir, was hier los ist.', at: { z: 'lager', x: 68, y: 235 }, f: () => wgF('hilde') || dngN(1) },
-  { id: 'ruin', c: 0, t: 'Geh in die Ruinen von Valdrach', w: 'Der Weg nach Osten führt in die Ruinen. Dort lauern Plünderer, und dort liegt der Eingang zu den Dungeons.', at: { z: 'ruin' }, f: () => wgF('ruin') || dngN(1) },
-  { id: 'kill', c: 0, t: 'Besiege 5 Gegner', w: 'Links ziehen zum Laufen, rechts halten zum Angreifen. Jeder Sieg bringt Erfahrung und Gold.', k: 'kill', n: 5, p: () => H.wgp || 0, f: () => (H.wgp || 0) >= 5 || dngN(1) },
-  { id: 'dng', c: 0, t: 'Steig in den ersten Dungeon hinab', w: 'Das Tor in den Ruinen führt in die Gewölbe unter der Stadt. Dort gibt es die beste Beute.', at: { z: 'ruin', gate: 1 }, f: () => wgF('dng') || dngN(1) },
-  { id: 'dng1', c: 0, t: 'Schließe den ersten Dungeon ab', w: 'Folge den goldenen Pfeilen. Am Ende jedes Dungeons wartet ein Boss.', at: { z: 'ruin', gate: 1 }, f: () => dngN(1), dg: 1 },
+  { id: 'dng', c: 0, t: 'Geh durch das Portal in den ersten Dungeon', w: 'Das Portal am Nordweg des Lagers bringt dich direkt in die Dungeons. Dort gibt es Gold, Erfahrung und die beste Beute.', at: { portal: 1 }, f: () => wgF('dng') || dngN(1) },
+  { id: 'dng1', c: 0, t: 'Schließe den ersten Dungeon ab', w: 'Folge den goldenen Pfeilen. Am Ende jedes Dungeons wartet ein Boss. Danach bringt dich das Portal zurück ins Lager.', at: { portal: 1 }, f: () => dngN(1), dg: 1 },
   { id: 'eq', c: 0, t: 'Leg einen besseren Gegenstand an', w: 'Öffne die Tasche oben rechts. Ein grüner Pfeil ▲ bedeutet: Dieses Teil macht dich stärker. Antippen und „Anlegen“.', f: () => wgF('eq') || dngN(4) },
-  { id: 'craft', c: 0, t: 'Lass dir bei Hilde etwas herstellen', w: 'Aus Rohstoffen wie Erz und Leder macht Hilde Tränke und Ausrüstung. Das dauert ein paar Minuten, spiel einfach weiter.', at: { z: 'lager', x: 68, y: 235 }, f: () => wgF('craft') || campL() >= 1 },
-  wgDng('d5', 0, 5, 'Mit jedem Dungeon wirst du stärker. Ist einer zu schwer, spiel einen früheren noch einmal.', 'ruin'),
+  { id: 'ruin', c: 0, t: 'Geh in die Ruinen von Valdrach', w: 'Rund um das Lager liegen Gebiete zum Sammeln. In den Ruinen im Osten leuchten Erzadern und Runensteine, und Gegner lassen Leder fallen.', at: { z: 'ruin' }, f: () => wgF('ruin') || dngN(5) },
+  { id: 'kill', c: 0, t: 'Besiege 5 Gegner in der Wildnis', w: 'Links ziehen zum Laufen, rechts halten zum Angreifen. Gegner draußen lassen Gold und Leder fallen.', k: 'kill', n: 5, p: () => H.wgp || 0, at: { z: 'ruin' }, f: () => (H.wgp || 0) >= 5 || dngN(5), aim: () => LV.ow.camp ? null : foeAim() },
+  { id: 'craft', c: 0, get t() { return needT(craftNeed(), 'Hilde') || 'Lass dir bei Hilde etwas herstellen'; }, get w() { const q = craftNeed(); return q ? needW(q) + ' Damit schmiedet Hilde dir eine Rüstung oder Waffe.' : 'Du hast alles beisammen. Hilde schmiedet daraus Ausrüstung. Das dauert ein paar Minuten, spiel einfach weiter.'; },
+    at: { z: 'lager', x: 68, y: 235 }, f: () => wgF('craft') || campL() >= 1, get n() { const q = craftNeed(); return q ? q.n : 0; }, p: () => { const q = craftNeed(); return q ? q.have : 0; }, aim: () => needAim(craftNeed()) },
+  wgDng('d5', 0, 5, 'Mit jedem Dungeon wirst du stärker. Ist einer zu schwer, spiel einen früheren noch einmal.'),
   { id: 'ws', c: 0, t: 'Entzünde einen Wegschrein in den Ruinen', w: 'Wegschreine sind blaue Flammen am Wegrand. Einmal entzündet, reist du im Nu von Schrein zu Schrein.', at: { z: 'ruin', x: -1980, y: 130 }, f: () => !!(OWS.ws.ruin0 || OWS.ws.ruin1) },
-  wgDng('d10', 0, 10, 'Der zehnte Dungeon öffnet den Weg in den Grauen Morast.', 'ruin'),
-  { id: 'camp1', c: 0, t: 'Baue das Lager aus', w: 'Dein erstes Sparziel: Sammle Gold und Rohstoffe und bezahle den Ausbau an der Lagertafel. Danach arbeiten Hilde und Varn schneller.', at: { z: 'lager', x: -262, y: 100 }, f: () => campL() >= 1, p: () => Math.round(costProg(CAMP[1].cost, campGold(1)) * 100), n: 100, pct: 1 },
+  wgDng('d10', 0, 10, 'Der zehnte Dungeon öffnet den Weg in den Grauen Morast.'),
+  { id: 'camp1', c: 0, get t() { return needT(campNeed(1), 'den Lagerausbau') || 'Baue das Lager aus'; }, get w() { const q = campNeed(1); return 'Dein erstes Sparziel: der Ausbau an der Lagertafel. Danach arbeiten Hilde und Varn schneller.' + (q ? ' ' + needW(q) : ' Du hast alles beisammen, geh zur Lagertafel.'); }, at: { z: 'lager', x: -262, y: 100 }, f: () => campL() >= 1, p: () => Math.round(costProg(CAMP[1].cost, campGold(1)) * 100), n: 100, pct: 1, aim: () => needAim(campNeed(1)) },
   { id: 'wb1', c: 0, t: 'Besiege den Gefallenen Hüter', w: 'Dieser Weltboss im Osten der Ruinen bewacht das erste Siegel. Er ist stark: Nimm Tränke mit und weiche seinen Angriffen aus.', at: { z: 'ruin', x: 1300, y: 600 }, f: () => sgHas('ruin') },
   { id: 'sg', c: 0, t: 'Schau dir den Siegelkreis an', w: 'Vor der Kathedrale liegt das Herz allen Übels. Noch halten es drei Siegel fest.', at: { z: 'ruin', x: 160, y: -1400 }, f: () => wgF('sg') || sgN() >= 2 },
   { id: 'moor', c: 1, t: 'Reise in den Grauen Morast', w: 'Der Weg nach Westen aus dem Lager. Neue Dungeons, neue Gegner, neue Rohstoffe.', at: { z: 'moor' }, f: () => wgF('moor') || dngN(15) },
-  wgDng('d15', 1, 15, 'Das Tor des Morasts heißt Flutpforte. Dahinter liegen die nächsten Dungeons.', 'moor'),
-  wgDng('d20', 1, 20, 'Der zwanzigste Dungeon öffnet den Frostpass.', 'moor'),
+  wgDng('d15', 1, 15, 'Die Dungeons des Morasts erreichst du über das Portal im Lager oder durch die Flutpforte im Morast.'),
+  wgDng('d20', 1, 20, 'Der zwanzigste Dungeon öffnet den Frostpass.'),
   { id: 'wb2', c: 1, t: 'Besiege Morra, die Sumpfhexe', w: 'Sie haust im Westen des Morasts und hält das zweite Siegel.', at: { z: 'moor', x: -2000, y: 700 }, f: () => sgHas('moor') },
   { id: 'frost', c: 2, t: 'Reise zum Frostpass', w: 'Der Weg nach Norden aus dem Lager. Hier wird es kalt und gefährlich.', at: { z: 'frost' }, f: () => wgF('frost') || dngN(25) },
-  wgDng('d25', 2, 25, 'Das Tor des Frostpasses heißt Eisgruft.', 'frost'),
-  wgDng('d30', 2, 30, 'Der dreißigste Dungeon öffnet den Glutschlund.', 'frost'),
+  wgDng('d25', 2, 25, 'Über das Portal im Lager oder durch die Eisgruft am Ende des Passes.'),
+  wgDng('d30', 2, 30, 'Der dreißigste Dungeon öffnet den Glutschlund.'),
   { id: 'wb3', c: 2, t: 'Besiege Hjalmar den Frostriesen', w: 'Er wartet in einer Seitenschlucht im Westen des Passes und hält das dritte Siegel.', at: { z: 'frost', x: -1350, y: 520 }, f: () => sgHas('frost') },
-  { id: 'camp2', c: 2, t: 'Baue die Große Schmiede', w: 'Lagerausbau Stufe 2: Hilde schmiedet danach viel bessere Ausrüstung. Dafür brauchst du die Trophäe des Frostriesen.', at: { z: 'lager', x: -262, y: 100 }, f: () => campL() >= 2, p: () => campL() >= 1 ? Math.round(costProg(CAMP[2].cost, campGold(2)) * 100) : 0, n: 100, pct: 1 },
+  { id: 'camp2', c: 2, get t() { return needT(campNeed(2), 'die Große Schmiede') || 'Baue die Große Schmiede'; }, get w() { const q = campNeed(2); return 'Lagerausbau Stufe 2: Hilde schmiedet danach viel bessere Ausrüstung. Dafür brauchst du auch die Trophäe des Frostriesen.' + (q ? ' ' + needW(q) : ' Du hast alles beisammen, geh zur Lagertafel.'); }, at: { z: 'lager', x: -262, y: 100 }, f: () => campL() >= 2, p: () => campL() >= 1 ? Math.round(costProg(CAMP[2].cost, campGold(2)) * 100) : 0, n: 100, pct: 1, aim: () => needAim(campNeed(2)) },
   { id: 'glut', c: 3, t: 'Steig in den Glutschlund hinab', w: 'Der Eingang liegt im Süden des Lagers. Achte auf Lava am Boden.', at: { z: 'glut' }, f: () => wgF('glut') || dngN(35) },
-  wgDng('d35', 3, 35, 'Das Tor heißt Schlund des Feuers.', 'glut'),
-  wgDng('d40', 3, 40, 'Der vierzigste und letzte Dungeon von Valdrach.', 'glut'),
+  wgDng('d35', 3, 35, 'Über das Portal im Lager oder durch den Schlund des Feuers.'),
+  wgDng('d40', 3, 40, 'Der vierzigste und letzte Dungeon von Valdrach.'),
   { id: 'wb4', c: 3, t: 'Besiege Ignaros, den Schlackenherz', w: 'Er tobt in der Lavaschlucht im Westen und hält das letzte Siegel.', at: { z: 'glut', x: -1700, y: 200 }, f: () => sgHas('glut') },
   { id: 'heart', c: 4, t: 'Erwecke das Herz am Siegelkreis', w: 'Alle vier Siegel sind gebrochen. Geh zum Siegelkreis vor der Kathedrale in den Ruinen und beende es.', at: { z: 'ruin', x: 160, y: -1400 }, f: () => heartDone() }
 ];
@@ -4301,9 +4333,35 @@ function wegAnnounce(N) {
 function wegEv(k) { const s = wegCur(); if (!s || s.k !== k) return; H.wgp = (H.wgp || 0) + 1; hudDirty = true; if (s.f()) wegCheck(true); }
 /* Ziel für Pfeile und Karte: das Ziel des offenen Schritts, notfalls der Ausgang dorthin */
 function wegAim() {
-  const s = wegCur(); if (!s || !s.at || !LV || !LV.ow) return null; const A = s.at, Z = LV.ow;
-  if (LV.owId === A.z) { if (A.gate) return { x: Z.gate.x, y: Z.gate.y }; return A.x !== undefined ? { x: A.x, y: A.y } : null; }
-  const e = Z.exits.find(q => q.to === A.z) || Z.exits.find(q => q.to === 'lager'); return e ? { x: e.x, y: e.y } : null;
+  const s = wegCur(); if (!s || !LV || !LV.ow) return null;
+  if (s.aim) { const a = s.aim(); if (a) return a; }
+  if (!s.at) return null; const A = s.at;
+  if (A.portal) return dngAim();
+  return zoneAim(A.z, A.x, A.y);
+}
+/* Punkt (x, y) im Gebiet z; ohne Punkt reicht es, dort zu sein. Aus einem anderen Gebiet: der Ausgang dorthin, sonst ins Lager */
+function zoneAim(z, x, y) {
+  const Z = LV.ow; if (LV.owId === z) return x !== undefined ? { x, y } : null;
+  const e = Z.exits.find(q => q.to === z) || Z.exits.find(q => q.to === 'lager'); return e ? { x: e.x, y: e.y } : null;
+}
+/* der kürzeste Weg in die Dungeons: im Gebiet des nächsten Dungeons dessen Tor, sonst das Portal im Lager */
+function dngAim() {
+  const a = zoneOf(LEVELS[Math.min(prog.max, LEVELS.length - 1)]), Z = LV.ow;
+  if (!Z.camp && Z.act === a && !Z.gate.pass) return { x: Z.gate.x, y: Z.gate.y };
+  return zoneAim('lager', PORTAL.x, PORTAL.y);
+}
+/* nächster lebender Gegner im Gebiet */
+function foeAim() { let b = null, bd = 1e9; for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x - H.x, e.y - H.y); if (d < bd) { bd = d; b = e; } } return b ? { x: b.x, y: b.y } : null; }
+/* wohin für einen fehlenden Rohstoff: die nächste leuchtende Sammelstelle hier, sonst das nächste offene Gebiet, in dem es ihn gibt, sonst Varn */
+const MATZ = { kraut: ['moor'], erz: ['ruin', 'frost'], stein: ['ruin'], glut: ['lager', 'glut'], leder: ['ruin', 'moor', 'frost', 'glut'], tr_moor: ['moor'], tr_frost: ['frost'], tr_ruin: ['ruin'], tr_glut: ['glut'] };
+function needAim(q) {
+  if (!q) return null; if (q.gold || q.m === 'splitter') return dngAim(); const m = q.m;
+  if (m.startsWith('tr_')) { const z = m.slice(3); if (zoneOpen(z) && WBD[z]) return zoneAim(z, WBD[z].at[0], WBD[z].at[1]); return dngAim(); }
+  if (m === 'leder') { if (!LV.ow.camp) { const f = foeAim(); if (f) return f; } }
+  else { let b = null, bd = 1e9; for (const N of LV.nodes || []) { if (N.m !== m || N.left <= 0) continue; const d = Math.hypot(N.x - H.x, N.y - H.y); if (d < bd) { bd = d; b = N; } } if (b) return { x: b.x, y: b.y }; }
+  const zs = (MATZ[m] || []).filter(z => z !== LV.owId && zoneOpen(z)); if (zs.length) return zoneAim(zs[0]);
+  if (BUYM.includes(m) && H.gold >= matPrice()) return zoneAim('lager', -68, 245);
+  return dngAim();
 }
 const wegPT = s => s.n && s.p ? ' · ' + (s.pct ? s.p() + ' %' : Math.min(s.p(), s.n) + '/' + s.n) : '';
 /* Worauf gespart wird: ein gemerktes Meisterstück, sonst die nächste Ausbaustufe des Lagers */
@@ -4382,7 +4440,7 @@ function costProg(c, g) { const l = Object.entries(c).map(([m, n]) => Math.min(1
 function campProps(L, P) {
   LV.cg = [];
   if (L >= 1) {
-    for (const [x, y] of [[-112, -68], [118, -72], [-205, 330], [205, 335], [-420, 215], [-450, 30], [430, -185], [152, -402], [-26, -430], [361, 284], [225, 420]]) P('d_brazier', x, y, .85);
+    for (const [x, y] of [[-112, -68], [118, -72], [-205, 330], [205, 335], [-420, 215], [-450, 30], [430, -185], [180, -400], [-120, -440], [361, 284], [225, 420]]) P('d_brazier', x, y, .85);
     P('a_wall', -330, -470, .75); P('a_wall', 390, -450, .75); P('a_wall', -350, 460, .7);
     P('a_fire', -400, 330, .62); P('g_barrel', -255, 225, .75); P('s_barrel', -515, 135, .8); P('h_lantern', -245, -40, 1); P('h_lantern', 250, -70, 1);
     LV.cg.push([-400, 330, 160, '#ff9a4c', .14]);
@@ -4391,7 +4449,7 @@ function campProps(L, P) {
   if (L >= 3) { P('fd_rune', -235, -82, .62); P('p_mira', -235, -95, 1); P('k_candles', -305, -60, .65); P('a_tent_blue', -545, -255, .85); P('d_obelisk', -470, -60, .8); LV.cg.push([-235, -95, 170, '#5ae6ff', .24]); }
   if (L >= 4) {
     P('d_statue', -150, -340, .85); P('d_statue', 170, -350, .85);
-    for (const [x, y, k] of [[-80, -205, 'tr_moor'], [95, -210, 'tr_frost'], [-80, -480, 'tr_ruin'], [205, -500, 'tr_ruin']]) { P('s_trophy', x, y, 1.3); LV.cg.push([x, y - 60, 110, MATS[k][1], .3]); }
+    for (const [x, y, k] of [[-80, -205, 'tr_moor'], [95, -210, 'tr_frost'], [-170, -500, 'tr_ruin'], [265, -480, 'tr_ruin']]) { P('s_trophy', x, y, 1.3); LV.cg.push([x, y - 60, 110, MATS[k][1], .3]); }
     LV.cg.push([0, 20, 380, '#ffb347', .12]);
   }
 }
@@ -4418,6 +4476,7 @@ function campUp() {
   ring(0, 20, '#ffb347', 520, 1.2); burst(0, 0, 60, '#ffcf7a', -Math.PI / 2, 1.8, 600); shake = Math.max(shake, 10); if (sfx.level) sfx.level(); hudDirty = true;
 }
 function npcLbl(p) {
+  if (p.k === 'portal') return ['Portal', 'zu den Dungeons', true];
   if (p.k === 'tafel') { const c = campCan(); return ['Lagertafel', c ? 'Ausbau möglich!' : CHR[H.chr || 0] ? 'Chronik · Kapitel ' + ((H.chr || 0) + 1) : 'Chronik vollständig', c]; }
   if (p.k === 'ws') return ['Wegschrein', OWS.ws[p.id] ? p.n : 'nicht entzündet', !OWS.ws[p.id]];
   if (p.k === 'mira') { const v = msVReady('mira'); return ['Mira', v ? 'Veredeln möglich!' : 'Runenweberin', v]; }
@@ -4960,7 +5019,7 @@ let PZL = {};
 /* Die Lagedaten der Teile anderer Klassen liegen in eigenen kleinen Dateien und werden erst geholt, wenn die Klasse gespielt wird */
 const PZQ = {};
 function pzMeta(cls) {
-  if (!PZQ[cls]) PZQ[cls] = new Promise(res => { const s = document.createElement('script'); s.src = AS + 'pz_meta_' + cls + '.js?v=1'; s.onload = () => res(true); s.onerror = () => { delete PZQ[cls]; res(false); }; document.head.appendChild(s); });
+  if (!PZQ[cls]) PZQ[cls] = new Promise(res => { const s = document.createElement('script'); s.src = ver(AS + 'pz_meta_' + cls + '.js'); s.onload = () => res(true); s.onerror = () => { delete PZQ[cls]; res(false); }; document.head.appendChild(s); });
   return PZQ[cls];
 }
 function wantPieces() {
@@ -5001,6 +5060,31 @@ function pieceDraw(c, an, col, r, idx, x0, y0, k) {
   }
 }
 function wantLook() { return Promise.all([wantBody(), wantHelm(), wantPieces()]); }
+/* Heldenauswahl: dieselben Teile in doppelter Auflösung (Ruhehaltung, acht Richtungen, vier Bilder), nur dort geladen */
+let SELPZ = { key: '', P: {} };
+function wantSelPz() {
+  const pre = PZPRE[H.cls]; if (!window.PZ || pre === undefined) return;
+  if (!PZ[pre + 'sh_s_0'] || !PZ[pre + 'sh_s_0'].sel) { if (pre) pzMeta(H.cls); return; }
+  const key = H.cls + PZORD.map(s => H.eq[s] ? H.eq[s].r | 0 : '-').join(''); if (SELPZ.key === key) return;
+  const P = {}; SELPZ = { key, P };
+  for (const s of PZORD) {
+    const it = H.eq[s]; if (!it) continue; const r = Math.max(0, Math.min(5, it.r | 0)), f = r < 3 ? 's' : 'p', p = pre + PZSLOT[s], keys = PZSLOT[s] === 'helm' ? [p + '_' + f] : [p + '_' + f + '_0', p + '_' + f + '_1'], set = P[s] = { keys, r, im: [] };
+    keys.forEach((q, j) => { if (PZ[q] && PZ[q].sel) loadImg(AS + 'pz_' + q + r + '_sel.webp').then(img => { if (img && SELPZ.P === P) { img.k = 1; set.im[j] = img; } }); });
+  }
+}
+/* gezeichnet erst, wenn alle Bilder eines Teils da sind (sonst flackert halbe Rüstung) */
+function selPzDraw(c, ci, row, x0, y0, k) {
+  for (const s of PZORD) {
+    const P = SELPZ.P[s]; if (!P || P.keys.some((q, j) => PZ[q] && PZ[q].sel && !P.im[j])) continue; const it = H.eq[s];
+    const fx = opt.gfx > 0 && it && (it.set || P.r === 5), fcol = it && it.set ? '80,255,215' : '255,90,50';
+    P.keys.forEach((q, j) => {
+      const im = P.im[j], m = PZ[q] && PZ[q].sel; if (!im || !m) return; const o = m[2][row * 4 + ci]; if (!o) return;
+      const sx = ci * m[0], sy = row * m[1], sw = Math.min(m[0], im.width - sx), sh = Math.min(m[1], im.height - sy); if (sw <= 0 || sh <= 0) return;
+      const dx = x0 + o[0] * k, dy = y0 + o[1] * k; c.drawImage(im, sx, sy, sw, sh, dx, dy, sw * k, sh * k);
+      if (fx) pzFx(c, im, sx, sy, sw, sh, dx, dy, sw * k, sh * k, fcol, !it.set, PZORD.indexOf(s) * .37 + j * .2);
+    });
+  }
+}
 function reloadFigs() { figKNow = figK(); for (const q in FS) delete FS[q]; wantLook(); if (LV && LV.need) LV.need.forEach(wantFoe); else wantFoe('skel'); }
 /* a = [Spalten, Zeilen, volle Zelle, zugeschnittene Zelle]; die Figur steht mit den Füßen auf (x, y) */
 /* Zeichnet ein quadratisches Feld aus einem Bogen. Bei verkleinerten Bögen ragt das letzte Feld rechnerisch einen halben
@@ -5832,7 +5916,7 @@ function heldHtml() {
 }
 $('inv').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; sfx.click();
-  if (b.classList.contains('lvc')) { if (!b.disabled) enterLevel(+b.dataset.i, 0, null, 0); return; }
+  if (b.classList.contains('lvc')) { if (!b.disabled) { OWS.ret = null; enterLevel(+b.dataset.i, 0, null, 0); } return; }
   if (b.dataset.id) { const id = +b.dataset.id; sel = H.bag.find(i => i.id === id) || SLOTS.map(k => H.eq[k]).find(i => i && i.id === id) || null; confirmReset = false; drawInv(); const dt = $('detail'); if (dt) dt.scrollIntoView({ block: 'nearest' }); return; }
   const a = b.dataset.a;
   if (a === 'close') return closeInv();
@@ -6044,7 +6128,7 @@ function selDraw() {
   /* der Held mit seiner Ausrüstung, vom Feuer hinter ihm angestrahlt */
   const k = Math.min(Hh * .31, W * .74) / (1.8 * HM.ppm), row = dirIdx(selA);
   c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(cx, fy + 2 * D, rx * .36, ry * .36, 0, 0, TAU); c.fill();
-  wantSelHD(); const M = SELHD[H.cls];
+  wantSelHD(); wantSelPz(); const M = SELHD[H.cls];
   let ok = M && selHeroHD(c, row, Math.floor(t * 5), cx, fy, k * HM.ppm / M.ppm);
   if (!ok) { RIM = SELRIM; SHEATH = 1; ok = heroDraw(c, 'idle', Math.floor(t * 5) % HAN.idle[0], row, cx, fy, k); SHEATH = 0; RIM = null; }
   if (!ok) { c.fillStyle = 'rgba(240,217,168,.7)'; c.font = '700 ' + 14 * D + 'px ' + FONT; c.textAlign = 'center'; c.fillText('Held wird geladen …', cx, fy - Hh * .14); }
@@ -6072,6 +6156,7 @@ function selHeroHD(c, row, col, x, y, k) {
   if (tl && !tl[4]) wd(tl); if (tr && !tr[4]) wd(tr);
   body(c, x0, y0, k);
   if (opt.gfx > 1) { const s = Math.max(M.cw, M.ch); RIM = SELRIM; rimLight(c, A => body(A, -o[0], -o[1], 1), s, x0 + o[0] * k, y0 + o[1] * k, s * k); RIM = null; }
+  selPzDraw(c, ci, row, x0, y0, k);
   if (tr && tr[4]) wd(tr); if (tl && tl[4]) wd(tl);
   return true;
 }
@@ -6145,12 +6230,12 @@ $('respawn').addEventListener('click', () => {
 });
 $('levels').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click();
-  if (b.id === 'wmGo') return enterLevel(wmSel, 0, null, Math.min(nmPick[wmSel] || 0, nmBest(wmSel) + 1));
+  if (b.id === 'wmGo') { OWS.ret = null; return enterLevel(wmSel, 0, null, Math.min(nmPick[wmSel] || 0, nmBest(wmSel) + 1)); }
   if (b.classList.contains('nmb')) { const i = wmSel; nmPick[i] = clamp((nmPick[i] || 0) + +b.dataset.nm, 0, Math.min(10, nmBest(i) + 1)); drawWorld(); return; }
   if (b.classList.contains('wn')) { wmSel = +b.dataset.i; drawWorld(); wmCenter(); return; }
-  const a = b.dataset.a; if (a === 'cls') showCls(); else if (a === 'welt') enterWorld(OWS.z); else if (a === 'menu') openMenu('eq');
+  const a = b.dataset.a; if (a === 'cls') showCls(); else if (a === 'welt') enterWorld(OWS.z, OWS.z === 'lager' ? [PORTAL.x, PORTAL.y + 170] : undefined); else if (a === 'menu') openMenu('eq');
 });
-$('owp').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click(); const a = b.dataset.a; if (a === 'zu') owClose(); else if (a === 'wsgo') wsGo(b); else if (foxAct(a, b) || sgAct(a, b) || dpAct(a, b)) {} else if (a) npcAct(a, b); else if (b.dataset.i) { owClose(); enterLevel(+b.dataset.i, 0, null, +(b.dataset.nm || 0)); } });
+$('owp').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || b.disabled) return; sfx.click(); const a = b.dataset.a; if (a === 'zu') owClose(); else if (a === 'wsgo') wsGo(b); else if (foxAct(a, b) || sgAct(a, b) || dpAct(a, b)) {} else if (a) npcAct(a, b); else if (b.dataset.i) { owClose(); OWS.ret = LV.owId; enterLevel(+b.dataset.i, 0, null, +(b.dataset.nm || 0)); } });
 $('resNext').addEventListener('click', () => enterLevel(Math.min(LV.i + 1, LEVELS.length - 1), 0, null, 0));
 $('resMap').addEventListener('click', () => owReturn());
 window.addEventListener('keydown', ev => { inp.keys[ev.code] = true; if (ev.code === 'ShiftLeft' || ev.code === 'KeyK') { if (!paused) doDash(); } if (!paused) { if (ev.code === 'KeyE') slotSkill('bWirbel'); if (ev.code === 'KeyQ') slotSkill('bSturm'); if (ev.code === 'KeyR') slotSkill('bSpalt'); if (ev.code === 'KeyF') slotSkill('bZorn'); if (ev.code === 'KeyC' && H.cls !== 'ritter') useDef(); if (ev.code === 'KeyG') usePotion(); } if (ev.code === 'KeyI') { if ($('inv').hidden) openInv(); else closeInv(); } if (ev.code === 'Escape' || ev.code === 'KeyP') { if ($('inv').hidden) openMenu('dng'); else closeInv(); } if (ev.code === 'Space') ev.preventDefault(); });
@@ -6179,7 +6264,7 @@ function tick(ts) {
   if ($('clsSel').hidden) { render(); hud(); } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { wegCur, WEG, wegCheck, wegAim, npcShow, owTravel, wantLook, get PZL() { return PZL; }, get DEEP() { return DEEP; }, dpStart, dpS, dpWin, dpFree, dpPanel, SGP, sgN, heartStart, get hf() { return LV && LV.hf; }, FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { portalOpen, showCls, selPick, dngAim, needAim, craftNeed, PORTAL, wegAim, wegCur, WEG, wegCheck, wegAim, npcShow, owTravel, wantLook, get PZL() { return PZL; }, get DEEP() { return DEEP; }, dpStart, dpS, dpWin, dpFree, dpPanel, SGP, sgN, heartStart, get hf() { return LV && LV.hf; }, FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->

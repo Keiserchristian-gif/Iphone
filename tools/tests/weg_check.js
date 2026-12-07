@@ -24,12 +24,18 @@ const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split
   await p.evaluate(() => window.__rm.npcShow('schmied')); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('#owp [data-a="zu"]').click());
   await p.waitForTimeout(3000);
   w = await p.evaluate(() => { const r = window.__rm, s = r.wegCur(); return { id: s && s.id, gold: r.H.gold, aim: r.wegAim() }; });
-  ok('Hilde besucht: nächstes Ziel Ruinen, Belohnung bezahlt', w.id === 'ruin' && w.gold > g0, w);
-  ok(' … Pfeile zeigen zum Ausgang nach Osten', w.aim && w.aim.x === 2450, w.aim);
+  ok('Hilde besucht: nächstes Ziel Dungeon über das Portal, Belohnung bezahlt', w.id === 'dng' && w.gold > g0, w);
+  ok(' … Pfeile zeigen zum Portal im Lager', w.aim && w.aim.x === 60 && w.aim.y === -540, w.aim);
+  w = await p.evaluate(() => { const L = window.__rm.LV; return { packs: (L.ow.packs || []).length, foes: window.__rm.enemies.filter(e => e && !e.dead && e.hp > 0).length, portal: (L.ow.npcs || L.npcs || []).some(n => n.k === 'portal') }; });
+  ok('Lager ohne Gegner, Portal steht da', w.packs === 0 && w.foes === 0 && w.portal, w);
   await p.screenshot({ path: OUT + '/3_naechstes.png' });
+  await p.evaluate(() => window.__rm.portalOpen && window.__rm.portalOpen()); await p.waitForTimeout(800);
+  ok('Portal öffnet die Dungeon-Auswahl', await p.evaluate(() => { const e = document.getElementById('levels'); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; }));
+  await p.screenshot({ path: OUT + '/3b_portal.png' });
   await p.evaluate(() => window.__rm.owTravel('ruin', [-2150, 0])); await p.waitForTimeout(2500);
-  w = await p.evaluate(() => { const r = window.__rm, s = r.wegCur(); return { id: s && s.id, q: document.getElementById('quest').innerText }; });
-  ok('in den Ruinen: Ziel „Besiege 5 Gegner“ mit Zähler', w.id === 'kill' && /0\/5/.test(w.q), w);
+  await p.evaluate(() => { const r = window.__rm; r.prog.max = Math.max(r.prog.max, 5); r.wegCheck(false); });
+  w = await p.evaluate(() => { const r = window.__rm, s = r.wegCur(), a = r.wegAim(), N = r.LV.nodes.filter(n => n.m === 'erz' && n.left > 0); return { id: s && s.id, q: document.getElementById('quest').innerText, aim: a, ore: N.some(n => a && Math.abs(n.x - a.x) < 2 && Math.abs(n.y - a.y) < 2), nOre: N.length }; });
+  ok('nach 5 Dungeons in den Ruinen: Ziel „Sammle Eisenerz“, Pfeil zeigt auf ein Erzvorkommen', w.id === 'craft' && /Eisenerz/.test(w.q) && w.ore, w);
   await p.screenshot({ path: OUT + '/4_ruinen.png' });
   // alter Spielstand: 12 Dungeons geschafft, Lager nicht ausgebaut -> still vorgespult bis zum Lagerausbau
   await p.evaluate(() => { const r = window.__rm; r.prog.max = 12; r.H.wgd = {}; r.wegCheck(false); });
