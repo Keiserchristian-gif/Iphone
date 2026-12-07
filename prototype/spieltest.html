@@ -33,9 +33,11 @@ button { font: inherit; color: inherit; }
 #trrow { display: flex; gap: 8px; align-items: flex-start; }
 #mini { width: 96px; height: 120px; border-radius: 12px; border: 2px solid rgba(217, 164, 65, .7); background: rgba(8, 12, 20, .62); }
 #btns { display: flex; flex-direction: column; gap: 8px; }
-#bag, #pause, #sheath { pointer-events: auto; position: relative; width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--gold); background: rgba(16, 16, 20, .85); color: var(--gold); display: grid; place-items: center; touch-action: manipulation; cursor: pointer; }
-#bag svg, #pause svg, #sheath svg { width: 24px; height: 24px; }
-#sheath.on { background: rgba(60, 46, 18, .9); }
+#bag, #pause { pointer-events: auto; position: relative; width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--gold); background: rgba(16, 16, 20, .85); color: var(--gold); display: grid; place-items: center; touch-action: manipulation; cursor: pointer; }
+#bag svg, #pause svg { width: 24px; height: 24px; }
+#sheath { right: 6px; bottom: 184px; width: 40px; height: 40px; border-width: 1.5px; opacity: .9; }
+#sheath svg { width: 58%; height: 58%; }
+#sheath.on { background: radial-gradient(circle at 35% 30%, rgba(150, 120, 70, .9), rgba(40, 30, 16, .9)); border-color: var(--gold); }
 #bagn { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--ok); color: #06210b; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; }
 #quest { max-width: 190px; text-align: right; font-size: 12px; font-weight: 700; line-height: 1.3; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
 #quest.qt { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
@@ -750,7 +752,6 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
         <div id="btns">
         <button id="pause" type="button" aria-label="Pause und Menü"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
         <button id="bag" type="button" aria-label="Ausrüstung öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h12l1.5 10a1.5 1.5 0 0 1-1.5 1.7H6A1.5 1.5 0 0 1 4.5 19z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg><b id="bagn" hidden></b></button>
-        <button id="sheath" type="button" aria-label="Waffen wegstecken oder ziehen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l10 10M4 5l1-1M13 16l3-3M15 18l3 3M18 15l3 3"/><path d="M19 4L9 14M20 5l-1-1M11 16l-3-3M9 18l-3 3M6 15l-3 3"/></svg></button>
         </div>
         <canvas id="mini" width="192" height="240"></canvas>
       </div>
@@ -766,6 +767,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       <button class="act" id="bBlock" type="button" aria-label="Blocken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg></button>
       <button class="act" id="bPot" type="button" aria-label="Heiltrank trinken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5l-4.5 8.5A3 3 0 0 0 8.2 21h7.6a3 3 0 0 0 2.7-4.5L14 8V3"/><path d="M7.5 14h9"/></svg><b id="potn">3</b></button>
       <button class="act" id="bDash" type="button" aria-label="Ausweichen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6"/><path d="M13 6l6 6-6 6"/></svg></button>
+      <button class="act" id="sheath" type="button" aria-label="Waffen wegstecken oder ziehen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v5"/><path d="M8.5 7.5h7"/><path d="M10 10h4v8.5l-2 3-2-3z" fill="currentColor" fill-opacity=".35"/><path d="M5 9.5v6M3 13.5l2 2 2-2"/></svg></button>
       <button class="act" id="bAtk" type="button" aria-label="Angreifen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5L9 15M6.5 13.5l4 4M8 16l-3 3"/></svg></button>
     </div>
   </div></div>
@@ -1042,7 +1044,7 @@ function camStep(dt) {
   if (n) { tx = tx / n * .45; ty = ty / n * .45; z = clamp(Math.min(hw0 / (mx - Math.abs(tx) + 46), hh0 / (my - Math.abs(ty) + (boss ? 230 : 120))), boss ? .95 : 1.15, boss ? 1.15 : CAMZ); }
   else if (H.moving > .1) { tx = Math.cos(H.face) * 34; ty = Math.sin(H.face) * 46; }
   /* im Lager und in der Oberwelt: steht der Held still, weicht die Kamera langsam zurück und zeigt mehr von der Umgebung */
-  let zr = 0; if (!n && LV && LV.ow) { H.idleT = H.moving > .1 || H.dead ? 0 : (H.idleT || 0) + dt; if (H.idleT > .6) { z = LV.ow.camp ? .98 : 1.06; zr = .75; } else z = CAMZ * .95; } else H.idleT = 0;
+  let zr = 0; if (!n && LV && LV.ow) { H.idleT = H.moving > .1 || H.dead ? 0 : (H.idleT || 0) + dt; if (H.idleT > .6) { z = LV.ow.camp ? .66 : 1.06; zr = .75; } else z = LV.ow.camp ? .8 : CAMZ * .95; } else H.idleT = 0;
   let cin = false; if (LV && LV.cine && LV.cine.t > 0) { LV.cine.t -= dt; tx = LV.cine.x - H.x; ty = LV.cine.y - H.y; z = 1.05; zr = 2.4; cin = true; }
   if (!cin) { tx = clamp(tx, -hw0 / z * .34, hw0 / z * .34); ty = clamp(ty, -hh0 / z * .26, hh0 / z * .26); }
   const k = 1 - Math.exp(-2.6 * dt); camOx += (tx - camOx) * k; camOy += (ty - camOy) * k; camZ += (z - camZ) * (1 - Math.exp(-(zr || (z < camZ ? 3.2 : 1.1)) * dt));
@@ -2866,7 +2868,7 @@ const OWZ = {
   lager: { n: 'Aschenlager', sub: 'Rastplatz', act: 3, b: 12, camp: 1, size: 2900,
     th: { n: 'Aschenlager', dust: '#8a6e5c', voidc: '#060403', cap: '#1a1410', capHi: '#3a2a20', wall: 11, dark: .5, warm: .14, torch: null, lc: '#ff8a3c', amb: 3 },
     gnd: ['df11', 'df1'], gk: [.62, .5], dim: 'rgba(5,3,2,.74)', tint: 'rgba(28,14,8,.42)', rim: 'rgba(16,10,6,.75)',
-    clear: [[0, 0, 600], [-1500, 320, 390], [1450, -260, 380], [220, -1500, 390], [1320, 1340, 440]],
+    clear: [[0, 0, 960], [-1500, 320, 390], [1450, -260, 380], [220, -1500, 390], [1320, 1340, 440]],
     paths: [[[0, 0], [-700, 200], [-1500, 320], [-2450, 260]], [[0, 0], [700, -140], [1450, -260], [2450, -200]], [[0, 0], [120, -800], [220, -1500], [260, -2450]], [[0, 0], [620, 720], [1320, 1340]]],
     exits: [{ x: -2450, y: 260, to: 'moor', n: 'Grauer Morast', in: [-2150, 270] }, { x: 2450, y: -200, to: 'ruin', n: 'Ruinen von Valdrach', in: [2150, -210] }, { x: 260, y: -2450, to: 'frost', n: 'Frostpass', in: [250, -2150] }, { x: 1320, y: 1180, to: 'glut', n: 'Glutschlund', in: [1300, 980] }],
     gate: { x: 1320, y: 1180, act: 3, n: 'Glutschlund', pass: 1 }, spawn: [0, 360],
@@ -2957,7 +2959,7 @@ function startZone(id, at) {
     else if (d < -230 && d > -420 && r() < .14) P(pick2(Z.edge, r), jx, jy, .9 + r() * .4, { deco: 1 });
   }
   /* im Begehbaren: vereinzelte Felsen, Stümpfe, Gräber; nicht auf Wegen zu Zielen */
-  for (let n = 0; n < 70; n++) { const x = (r() * 2 - 1) * Z.size, y = (r() * 2 - 1) * Z.size; if (caveD(x, y) > 90 && !nearKey(x, y, 320) && free(x, y, 90)) P(pick2(Z.inner, r), x, y, .75 + r() * .35); }
+  for (let n = 0; n < 70; n++) { const x = (r() * 2 - 1) * Z.size, y = (r() * 2 - 1) * Z.size; if (caveD(x, y) > 90 && !nearKey(x, y, 320) && free(x, y, 90) && !(Z.camp && Math.hypot(x, y * 1.15) < 1050)) P(pick2(Z.inner, r), x, y, .75 + r() * .35); }
   if (Z.flats) for (let n = 0; n < 40; n++) { const x = (r() * 2 - 1) * Z.size, y = (r() * 2 - 1) * Z.size; if (caveD(x, y) > 60) P(pick2(Z.flats, r), x, y, .8 + r() * .6); }
   /* Ausgänge in andere Gebiete und der Dungeon-Eingang */
   for (const e of Z.exits) { P('o_sign', e.x + 100, e.y - 20, 1); P('d_brazier', e.x - 90, e.y + 10, .8); }
@@ -2966,8 +2968,8 @@ function startZone(id, at) {
     const CL = campL();
     P('a_fire', 0, 20, CL >= 4 ? 1.32 : 1.15); P('a_tent_red', -330, -190, 1); P('a_tent_blue', 330, -210, 1); P('a_crates', -560, 40, .9); P('a_rack', 470, 20, .95); P('o_cart', -165, 165, .9); P('o_forge', 165, 150, CL >= 2 ? 1.12 : .9); P('p_smith', 68, 240, 1); P('p_trader', -68, 250, 1);
     if (CL < 4) { P('a_banner', -120, -330, 1); P('a_banner', 140, -330, 1); }
-    P('o_sign', -262, 92, 1); P('a_arch', PORTAL.x, PORTAL.y - 40, 1.3); campProps(CL, P);
-    for (let k = 0; k < 26; k++) { const a = k / 26 * TAU; if (!free(Math.cos(a) * 540, Math.sin(a) * 470, -9999)) continue; if (Math.abs(Math.sin(a - Math.atan2(200, -700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-140, 700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-800, 120))) < .2 || Math.abs(Math.sin(a - Math.atan2(720, 620))) < .2) continue; P('d_rubble', Math.cos(a) * 540, Math.sin(a) * 470, .8, { deco: 1 }); }
+    P('o_sign', -262, 92, 1); P('a_arch', PORTAL.x, PORTAL.y - 40, 1.3); campProps(CL, P); marktProps(CL, P);
+    for (let k = 0; k < 40; k++) { const a = k / 40 * TAU; if (!free(Math.cos(a) * 960, Math.sin(a) * 830, -9999)) continue; if (Math.abs(Math.sin(a - Math.atan2(200, -700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-140, 700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-800, 120))) < .2 || Math.abs(Math.sin(a - Math.atan2(720, 620))) < .2) continue; P('d_rubble', Math.cos(a) * 960, Math.sin(a) * 830, .8, { deco: 1 }); }
     LV.npcs.push({ k: 'haendler', n: 'Händler Varn', x: -68, y: 245, spr: 'd_chest' }, { k: 'schmied', n: 'Schmiedin Hilde', x: 68, y: 235, spr: 's_anvil' }, { k: 'tafel', n: 'Lagertafel', x: -262, y: 100 }, { k: 'portal', n: 'Portal der Asche', x: PORTAL.x, y: PORTAL.y });
     if (CL >= 3) LV.npcs.push({ k: 'mira', n: 'Runenweberin Mira', x: -235, y: -90 });
   }
@@ -4424,10 +4426,10 @@ const msGoalLine = () => H.goal && MSD[H.goal] && !msOwned(H.goal) ? '<br><b sty
    Jede Stufe kostet Gold, Rohstoffe und Trophäen, verändert sichtbar das Lager und bringt einen dauerhaften Vorteil. */
 const CAMP = [
   { n: 'Rastplatz' },
-  { n: 'Wachfeuer und Mauern', d: 'Feuerschalen an allen Wegen, Mauern, Fässer und ein zweites Lagerfeuer. Hilde und Varn arbeiten 30 % schneller. Hilde kann Meisterstücke bis ★3 veredeln.', g: 1500, cost: { erz: 12, leder: 12, stein: 8 } },
-  { n: 'Große Schmiede', d: 'Eine zweite Esse mit Amboss und Waffengestell. Hilde schmiedet drei Stufen höher und öfter seltener, Varn bietet ein legendäres Stück an.', g: 4000, cost: { erz: 30, glut: 5, splitter: 40, tr_frost: 1 } },
-  { n: 'Runenzelt', d: 'Runenweberin Mira zieht ins Lager. Sie webt Runen für die Sockel deiner Ausrüstung, veredelt Meisterstücke bis ★5 und tauscht Trophäen.', g: 8000, cost: { stein: 25, kraut: 15, splitter: 80, tr_moor: 1, tr_ruin: 1 } },
-  { n: 'Halle der Trophäen', d: 'Trophäen deiner Weltbosse und zwei Heldenstatuen säumen den Weg nach Norden. Lagersegen: dauerhaft +10 % Schaden, Gold und Erfahrung.', g: 14000, cost: { glut: 10, splitter: 120, tr_moor: 2, tr_frost: 2, tr_ruin: 2 } }
+  { n: 'Wachfeuer und Mauern', d: 'Ledermacher und Metzger bauen ihre Marktstände auf. Feuerschalen an allen Wegen, Mauern, Fässer und ein zweites Lagerfeuer. Hilde und Varn arbeiten 30 % schneller. Hilde kann Meisterstücke bis ★3 veredeln.', g: 1500, cost: { erz: 12, leder: 12, stein: 8 } },
+  { n: 'Große Schmiede', d: 'Ein Tuchhändler und ein Brunnen kommen auf den Markt. Eine zweite Esse mit Amboss und Waffengestell. Hilde schmiedet drei Stufen höher und öfter seltener, Varn bietet ein legendäres Stück an.', g: 4000, cost: { erz: 30, glut: 5, splitter: 40, tr_frost: 1 } },
+  { n: 'Runenzelt', d: 'Alchemist und Juwelier eröffnen ihre Stände. Runenweberin Mira zieht ins Lager. Sie webt Runen für die Sockel deiner Ausrüstung, veredelt Meisterstücke bis ★5 und tauscht Trophäen.', g: 8000, cost: { stein: 25, kraut: 15, splitter: 80, tr_moor: 1, tr_ruin: 1 } },
+  { n: 'Halle der Trophäen', d: 'Wimpel, Kräuterkübel und Tische schmücken den ganzen Markt. Trophäen deiner Weltbosse und zwei Heldenstatuen säumen den Weg nach Norden. Lagersegen: dauerhaft +10 % Schaden, Gold und Erfahrung.', g: 14000, cost: { glut: 10, splitter: 120, tr_moor: 2, tr_frost: 2, tr_ruin: 2 } }
 ];
 const campL = () => H.camp || 0, campGold = l => Math.round(CAMP[l].g * (.6 + H.lv / 50)), campDur = () => campL() >= 1 ? .7 : 1, msDur = () => Math.round(MSDUR * campDur());
 const payOk = (c, g) => H.gold >= g && Object.entries(c).every(([m, n]) => ((H.mats || {})[m] || 0) >= n);
@@ -4436,12 +4438,34 @@ function costHtml(c, g) {
   return Object.keys(c).map(m => { const have = (H.mats || {})[m] || 0; return '<span class="mat' + (have >= c[m] ? '' : ' no') + '" style="--mc:' + MATS[m][1] + '">' + matI(m) + Math.min(have, c[m]) + '/' + c[m] + ' ' + MATS[m][0] + '</span>'; }).join('') + '<span class="mat' + (H.gold >= g ? '' : ' no') + '" style="--mc:#f2c94c"><i></i>' + Math.min(H.gold, g) + '/' + g + ' Gold</span>';
 }
 function costProg(c, g) { const l = Object.entries(c).map(([m, n]) => Math.min(1, ((H.mats || {})[m] || 0) / n)); l.push(Math.min(1, H.gold / g), Math.min(1, H.gold / g)); return l.reduce((a, b) => a + b, 0) / l.length; }
+/* Markt rund um das Lagerfeuer: Stände auf einem Ring zwischen den Wegen; jede Ausbaustufe bringt neue Stände */
+const MKR = (a, r) => [Math.round(Math.cos(a * Math.PI / 180) * 760 * (r || 1)), Math.round(Math.sin(a * Math.PI / 180) * 645 * (r || 1))];
+const MARKT = [
+  { l: 0, n: 'mk_obst', a: 98, nm: 'Obststand' }, { l: 0, n: 'mk_brot', a: 122, nm: 'Bäckerin' }, { l: 0, n: 'mk_bier', a: 18, nm: 'Bierausschank' },
+  { l: 1, n: 'mk_leder', a: 146, nm: 'Ledermacher' }, { l: 1, n: 'mk_fleisch', a: 186, nm: 'Metzger' },
+  { l: 2, n: 'mk_tuch', a: -33, nm: 'Tuchhändler' },
+  { l: 3, n: 'mk_alchi', a: 212, nm: 'Alchemist' }, { l: 3, n: 'mk_juwel', a: 238, nm: 'Juwelier' }
+];
+function marktProps(L, P) {
+  const on = MARKT.filter(m => m.l <= L);
+  for (const m of on) { const [x, y] = MKR(m.a); P(m.n, x, y, 1); LV.cg.push([x, y - 60, 190, m.n === 'mk_alchi' ? '#b48cff' : m.n === 'mk_juwel' ? '#6ad0ff' : '#ffb35a', .13]); }
+  /* Laternen zwischen den Ständen, Wimpel und Kleinkram */
+  const lamps = [110, 30, 160, 198, -45, 225, 250].slice(0, 3 + L);
+  for (const a of lamps) { const [x, y] = MKR(a, .9); P('mk_lampe', x, y, 1); }
+  { const [x, y] = MKR(98, .78); P('mk_saecke', x - 120, y + 10, .9); }
+  { const [x, y] = MKR(18, .8); P('mk_tisch', x - 30, y + 120, 1); P('g_barrel', x + 95, y + 105, .7); }
+  { const [x, y] = MKR(110, 1.02); P('mk_wimpel', x, y + 40, 1); }
+  if (L >= 1) { const [x, y] = MKR(166, .98); P('mk_wimpel', x, y + 30, 1); const [a, b] = MKR(-58); P('mk_saecke', a, b, .85); P('mk_kraut', a + 90, b + 30, .9); }
+  if (L >= 2) { P('mk_brunnen', 470, 360, 1); const [x, y] = MKR(-33, .82); P('mk_kraut', x - 110, y + 50, .9); }
+  if (L >= 3) { const [x, y] = MKR(225, 1.02); P('mk_wimpel', x, y + 20, 1); P('mk_kraut', -150, 560, .9); }
+  if (L >= 4) { const [x, y] = MKR(-58, .95); P('mk_wimpel', x - 40, y, 1.05); P('mk_tisch', -520, 260, .95); P('mk_kraut', 560, -60, .9); P('mk_kraut', -620, 60, .9); }
+}
 /* sichtbare Veränderungen je Stufe; feste Plätze, damit das Lager bei jedem Betreten gleich aussieht */
 function campProps(L, P) {
   LV.cg = [];
   if (L >= 1) {
     for (const [x, y] of [[-112, -68], [118, -72], [-205, 330], [205, 335], [-420, 215], [-450, 30], [430, -185], [180, -400], [-120, -440], [361, 284], [225, 420]]) P('d_brazier', x, y, .85);
-    P('a_wall', -330, -470, .75); P('a_wall', 390, -450, .75); P('a_wall', -350, 460, .7);
+    P('a_wall', -560, -690, .8); P('a_wall', 610, -660, .8); P('a_wall', -600, 640, .75);
     P('a_fire', -400, 330, .62); P('g_barrel', -255, 225, .75); P('s_barrel', -515, 135, .8); P('h_lantern', -245, -40, 1); P('h_lantern', 250, -70, 1);
     LV.cg.push([-400, 330, 160, '#ff9a4c', .14]);
   }
@@ -4956,6 +4980,9 @@ const PDEF = {
   d_chest: { w: 78, py: .9, solid: 26, sh: 40 }, d_chest_open: { w: 84, py: .9, solid: 26, sh: 40 },
   d_stalag: { w: 110, py: .9, solid: 36, tall: 1, sh: 56 }, d_ice: { w: 110, py: .92, solid: 36, tall: 1, sh: 50, light: 1, lc: '#7fc4ff', ly: 60, lr: 110, la: .4 }, d_obelisk: { w: 72, py: .94, solid: 24, tall: 1, sh: 40, light: 1, lc: '#ff6a2c', ly: 60, lr: 90, la: .4 },
   n_pillar: { w: 86, py: .84, solid: 30, tall: 1, sh: 40 }, n_stump: { w: 112, py: .54, solid: 40, sh: 52 }, n_crate: { w: 80, py: .66, solid: 30, sh: 40 }, n_statue: { w: 116, py: .66, solid: 40, tall: 1, sh: 54 }, n_boulder: { w: 128, py: .73, solid: 52, sh: 62 },
+  mk_obst: { w: 210, py: .86, solid: 70, tall: 1, sh: 100, light: 1, lc: '#ffbe6a', ly: 95, lr: 110, la: .35 }, mk_brot: { w: 210, py: .86, solid: 70, tall: 1, sh: 100, light: 1, lc: '#ffbe6a', ly: 95, lr: 110, la: .35 }, mk_bier: { w: 215, py: .86, solid: 70, tall: 1, sh: 100, light: 1, lc: '#ffbe6a', ly: 95, lr: 110, la: .35 }, mk_leder: { w: 210, py: .86, solid: 70, tall: 1, sh: 100, light: 1, lc: '#ffbe6a', ly: 95, lr: 110, la: .35 }, mk_fleisch: { w: 205, py: .86, solid: 70, tall: 1, sh: 100, light: 1, lc: '#ffbe6a', ly: 95, lr: 110, la: .35 },
+  mk_tuch: { w: 205, py: .86, solid: 70, tall: 1, sh: 100 }, mk_alchi: { w: 210, py: .86, solid: 70, tall: 1, sh: 100, light: 1, lc: '#c08aff', ly: 80, lr: 120, la: .4 }, mk_juwel: { w: 210, py: .86, solid: 70, tall: 1, sh: 100, light: 1, lc: '#6ad0ff', ly: 70, lr: 120, la: .4 },
+  mk_lampe: { w: 60, py: .96, solid: 8, tall: 1, sh: 18, light: 1, lc: '#ffbe6a', ly: 92, lr: 150, la: .55 }, mk_saecke: { w: 95, py: .8, solid: 30, sh: 44 }, mk_brunnen: { w: 125, py: .86, solid: 45, tall: 1, sh: 56 }, mk_tisch: { w: 130, py: .78, solid: 40, sh: 56, light: 1, lc: '#ffcf7a', ly: 60, lr: 80, la: .3 }, mk_wimpel: { w: 150, py: .95, solid: 6, tall: 1, sh: 30 }, mk_kraut: { w: 72, py: .9, solid: 24, sh: 30 },
   d_statue: { w: 92, py: .95, solid: 30, tall: 1, sh: 46 }, d_shroom: { w: 100, py: .92, solid: 24, sh: 44, light: 1, lc: '#4fe0c0', ly: 50, lr: 110, la: .45 }, d_rubble: { w: 130, py: .86, solid: 42, sh: 60 }
 };
 const TORCH = { t_torch: [20, 8, 80], t_torchb: [30, 14, 74], t_banner: [44, 14, 0] };   // Breite, Abstand zum Boden, Höhe der Flamme
