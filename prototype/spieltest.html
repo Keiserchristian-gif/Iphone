@@ -3391,7 +3391,9 @@ function taleTick(dt) {
 /* Funke, der Aschenfuchs: ein Begleiter, der Vertrauen fasst, gräbt, warnt und rettet */
 const FOX = { x: 0, y: 0, f: 1, st: 'sit', ph: 0, fox: 1, lv: null, heart: 0, warn: 0, idle: 0, wild: false, dg: null, rc: 0, bt: 0, digT: 0, petCd: 0, sitT: 0, hi: 0 };
 const FOXL = [[0, 'Scheu', 'Gräbt ab und zu etwas für dich aus'], [25, 'Neugierig', 'Gräbt öfter'], [70, 'Zutraulich', 'Knurrt, wenn ein Elitegegner in der Nähe ist'], [150, 'Treu', 'Findet manchmal Runen'], [280, 'Seelenverwandt', 'Schenkt dir neue Kraft, wenn du fast fällst']];
-const foxOn = () => !!(H.fox && H.fox.on);
+/* der Fuchs-Begleiter ist auf Wunsch abgeschaltet; sein Spielstand bleibt erhalten */
+const FOXOFF = true;
+const foxOn = () => !FOXOFF && !!(H.fox && H.fox.on);
 const foxLv = () => { const b = (H.fox && H.fox.b) || 0; let l = 0; FOXL.forEach((q, i) => { if (b >= q[0]) l = i; }); return l; };
 const foxVis = () => LV && FOX.lv === LV && (foxOn() || FOX.wild) && Math.abs(FOX.x - cam.x) < 800 && Math.abs(FOX.y - cam.y) < 1000;
 function foxBond(n) {
@@ -3401,7 +3403,7 @@ function foxBond(n) {
 /* im Lager wartet ein wilder Fuchs beim Karren, bis jemand sein Brot teilt */
 function foxSpawn(id, free) {
   FOX.wild = false; FOX.dg = null;
-  if (foxOn()) { FOX.lv = null; return; }
+  if (FOXOFF || foxOn()) { FOX.lv = null; return; }
   if (id !== 'lager') return;
   const C = [[-350, 255], [-440, 262], [-325, 300], [300, 385], [420, 90]];
   let p = C.find(([x, y]) => free(x, y, 26)); if (!p) p = C[0];
@@ -3526,6 +3528,7 @@ function foxDraw(o) {
   }
 }
 function foxHtml() {
+  if (FOXOFF) return '';
   if (!foxOn()) return '<span class="lbl">Begleiter</span><div class="fxc"><b>Noch allein unterwegs</b><small>Im Aschenlager schnüffelt ein kleiner Fuchs bei den Fässern am kleinen Feuer. Vielleicht teilt jemand sein Brot mit ihm?</small></div>';
   const l = foxLv(), b = H.fox.b || 0, nx = FOXL[l + 1], p = nx ? (b - FOXL[l][0]) / (nx[0] - FOXL[l][0]) : 1;
   let h = '<span class="lbl">Begleiter</span><div class="fxc"><b>Funke <em>' + FOXL[l][1] + '</em></b><div class="fxb"><i style="width:' + Math.round(p * 100) + '%"></i></div><small>' + (nx ? 'Noch ' + (nx[0] - b) + ' Vertrauen bis „' + nx[1] + '“' : 'Ihr seid unzertrennlich.') + ' · ' + (H.fox.f || 0) + ' Funde</small><ul>';
