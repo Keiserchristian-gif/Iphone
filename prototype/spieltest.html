@@ -276,7 +276,7 @@ button.mat:disabled { opacity: .4; }
 .msr .mi { flex: none; width: 26px; height: 26px; background: transparent center/contain no-repeat; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
 .msr span { display: grid; gap: 1px; min-width: 0; font-size: 12px; line-height: 1.3; }
 .msr b { color: var(--mc); font-size: 13px; } .msr em { font-style: normal; opacity: .6; font-size: 11px; } .msr small { opacity: .85; font-size: 11.5px; }
-.msbtn { width: 100%; margin: 2px 0 8px; font-size: 13px; padding: 9px; }
+.msbtn { flex: none; width: 100%; margin: 2px 0 8px; font-size: 13px; padding: 9px; }
 .mat i.mi { width: 22px; height: 22px; margin: -5px -2px -5px -4px; border-radius: 0; background: transparent center/contain no-repeat; box-shadow: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
 .owl .owd { position: relative; padding-right: 66px !important; }
 .owd .oic { position: absolute; right: 10px; top: 50%; width: 48px; height: 48px; margin-top: -24px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.8)); pointer-events: none; }
@@ -1428,7 +1428,11 @@ function burst(x, y, n, col, ang, spread, sp) {
   }
 }
 function ring(x, y, col, r, life) { parts.push({ x, y, vx: 0, vy: 0, life: life || .5, max: life || .5, size: r, col, ring: true }); }
-function num(x, y, txt, col, size) { if (!opt.nums) return; nums.push({ x: x + rnd(-8, 8), y, vy: -70, txt, col, life: .8, size: size || 16 }); }
+/* Zahlen über einem Ziel stapeln sich, statt übereinander zu liegen */
+function num(x, y, txt, col, size) {
+  if (!opt.nums) return; let k = 0; for (const n of nums) if (n.life > .45 && Math.abs(n.x0 - x) < 46 && Math.abs(n.y0 - y) < 46) k++;
+  if (k >= 5) return; nums.push({ x: x + (k ? (k % 2 ? 16 : -16) : rnd(-6, 6)), y: y - 19 * k, x0: x, y0: y, vy: -70, txt, col, life: .8, size: size || 16 });
+}
 let bannerT = 0;
 function banner(big, small) {
   const b = $('banner'); b.innerHTML = big + (small ? '<small>' + small + '</small>' : '');
@@ -3585,9 +3589,9 @@ function restOpen() {
 const restOn = () => (H.rest || 0) > Date.now();
 function restHint() {
   if (!LV.ow || !LV.ow.camp || LV.restDone || Date.now() < (H.restCd || 0)) return;
-  const d = Math.hypot(H.x, H.y - 20); if (d > 420) return;
-  ctx.save(); if (KYc !== 1) { ctx.translate(0, 120); ctx.scale(1, 1 / KYc); ctx.translate(0, -120); }
-  ctx.textAlign = 'center'; ctx.globalAlpha = .75 + .25 * Math.sin(T * 2.4); ctx.font = '800 13px ' + FONT; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText('Am Feuer stehen bleiben: rasten', 1, 131); ctx.fillStyle = '#ffd88a'; ctx.fillText('Am Feuer stehen bleiben: rasten', 0, 130); ctx.restore();
+  const d = Math.hypot(H.x, H.y - 20); if (d > 300) return;
+  ctx.save(); if (KYc !== 1) { ctx.translate(0, -100); ctx.scale(1, 1 / KYc); ctx.translate(0, 100); }
+  ctx.textAlign = 'center'; ctx.globalAlpha = .75 + .25 * Math.sin(T * 2.4); ctx.font = '800 13px ' + FONT; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText('Am Feuer stehen bleiben: rasten', 1, -99); ctx.fillStyle = '#ffd88a'; ctx.fillText('Am Feuer stehen bleiben: rasten', 0, -100);   // über dem Feuer, nicht zwischen Varn und Hilde ctx.restore();
 }
 function restSec() { if (H.rest && !restOn() && !H.restEnd) { H.restEnd = 1; toast('Die Wärme des Lagerfeuers lässt nach', 2400, '#ffb060', true); } dayTick(); }
 /* die Lagerleute bemerken Funke */
@@ -4331,7 +4335,8 @@ function wegCheck(live) {
     setTimeout(() => { banner('Kapitel geschafft', WEGC[c]); toast('<i class="gem"></i><span class="tn">Belohnung: ' + it.name + '<small>liegt in deiner Tasche</small></span>', 5000, rcol(it)); sfx.chron && sfx.chron(); }, 900);
   }
   const N = wegCur(); if (N && N !== before) H.wgp = 0;
-  setTimeout(() => wegAnnounce(N), 2600); save();
+  if (N !== before) setTimeout(() => wegAnnounce(N), 2600);   // nur ankündigen, wenn sich das Ziel wirklich geändert hat
+  save();
 }
 function wegAnnounce(N) {
   if (!N) { banner('Valdrach ist frei', 'Du hast den Weg zu Ende gegangen'); return; }
@@ -5026,7 +5031,7 @@ function fit(img, k, sx, sy, sw, sh) {
 }
 function wantBody() {
   const hm = HM, b = tierOf(H.eq.ruestung), staff = wtype() === 'staff', k = figK(), key = hm.pre + b + '|' + k + '|' + (staff ? 1 : 0);
-  if (!HB[key]) { const set = HB[key] = { im: {} }; set.p = Promise.all(Object.keys(hm.an).filter(a => a !== 'cast' || staff).map(a => loadImg(AS + hm.pre + b + '_' + a + '.webp').then(img => fit(img, k)).then(im => { set.im[a] = im; }))); }
+  if (!HB[key]) { const set = HB[key] = { im: {}, pre: hm.pre }; set.p = Promise.all(Object.keys(hm.an).filter(a => a !== 'cast' || staff).map(a => loadImg(AS + hm.pre + b + '_' + a + '.webp').then(img => fit(img, k)).then(im => { set.im[a] = im; }))); }
   return HB[key].p.then(() => {
     const set = HB[key], miss = set ? Object.keys(hm.an).filter(a => (a !== 'cast' || staff) && !set.im[a]) : [];
     if (miss.length && !set.again) { set.again = 1; setTimeout(() => miss.forEach(a => loadImg(AS + hm.pre + b + '_' + a + '.webp').then(img => fit(img, k)).then(im => { if (im) set.im[a] = im; })), 6000); }
@@ -5277,7 +5282,7 @@ function axeTr(T, an, r, col, cols, tr) {
 function heroDraw(c, an, col, row, x, y, k) {
   if (R3ON && c === ctx) return true;
   { const set = lookB && HB[lookB]; let g = 0; while (set && !set.im[an] && g++ < 4) an = AFB[an] || 'idle'; }
-  const a = HAN[an], b = lookB && HB[lookB] && HB[lookB].im[an]; if (!b) return false; col = Math.min(col, a[0] - 1);
+  const a = HAN[an], b = lookB && HB[lookB] && HB[lookB].pre === HM.pre && HB[lookB].im[an]; if (!b) return false;   // nach Klassenwechsel nie die Bilder der alten Klasse mit den Maßen der neuen zeichnen col = Math.min(col, a[0] - 1);
   const r = a[1] === 1 ? 0 : row, idx = r * a[0] + col, x0 = x - a[2] / 2 * k, y0 = y - (a[2] / 2 + HM.ay) * k, w = H.eq.waffe; let tr = HM.trk[an][idx];
   const TL = HM.trkl || (HM.pre === 'hb' && window.TRKL); let tl = CLS[H.cls].dual && TL && TL[an] && TL[an][idx];
   if (w && w.type === 'axe') { tr = axeTr(HM.trk[an], an, r, col, a[0], tr); if (tl) tl = axeTr(TL[an], an, r, col, a[0], tl); }

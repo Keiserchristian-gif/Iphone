@@ -1,4 +1,4 @@
-// Sichere Tasche, mitwachsende Set-Teile, seltenere Beute
+// Alte sichere Tasche wird übernommen, mitwachsende Set-Teile, seltenere Beute
 const { chromium } = require('playwright');
 const fs = require('fs'), http = require('http'), path = require('path');
 const ROOT = '/home/user/Iphone/prototype', OUT = process.argv[2] || __dirname;
@@ -20,26 +20,12 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEHL ') + m); if
   // vier Set-Teile: ein etwas besserer Helm ohne Set gilt nicht als Verbesserung
   const up = await p.evaluate(() => { const r = window.__rm, H = r.H; for (const k of ['ruestung', 'beine', 'stiefel']) { const it = r.makeSetItem(H.lv, k); H.bag.push(it); r.equip(it); } const n = r.setInfo().n; const x = r.makeItem(H.lv + 2, 4, 0, 'helm', 4); x.r = 4; const y = r.makeItem(H.lv + 2, 5, 0, 'helm', 5); y.r = 5; return { n, leg: r.isUpgrade(x), myth: r.isUpgrade(y) }; });
   ok(up.n === 4 && !up.leg, 'volles Set wird nicht für ein legendäres Einzelteil aufgegeben · ' + JSON.stringify(up));
-  // sichere Tasche
-  await p.evaluate(() => { const r = window.__rm, H = r.H; for (const k of ['waffe', 'ring']) { const g = r.makeItem(H.lv + 2, 5, 0, k, 5); g.r = 5; H.bag.push(g); r.equip(g); } H.bag.length = 0; H.stash.length = 0; for (let i = 0; i < 6; i++) { const it = r.makeItem(10, 0, 0, i < 3 ? 'waffe' : 'ring'); it.r = 0; H.bag.push(it); } document.getElementById('levels').hidden = true; r.openMenu('eq'); });
-  await p.waitForTimeout(300);
-  const ids = await p.evaluate(() => window.__rm.H.bag.filter(i => i.slot === 'waffe').map(i => i.id));
-  for (const id of ids) { await p.click('.bag:not(.safe) .slot[data-id="' + id + '"]'); await p.waitForTimeout(120); await p.click('button[data-a="safe"]'); await p.waitForTimeout(120); }
-  let s1 = await p.evaluate(() => ({ bag: window.__rm.H.bag.length, stash: window.__rm.H.stash.length }));
-  ok(s1.bag === 3 && s1.stash === 3, 'drei Waffen in die sichere Tasche gelegt · ' + JSON.stringify(s1));
-  await p.evaluate(() => document.querySelector('.slot[data-id]') && 0); await p.screenshot({ path: OUT + '/stash_eq.png', fullPage: false });
-  await p.evaluate(() => document.getElementById('inv').scrollTo(0, 99999)); await p.waitForTimeout(200); await p.screenshot({ path: OUT + '/stash_unten.png' });
-  await p.click('button[data-a="junk"]'); await p.waitForTimeout(150);
-  s1 = await p.evaluate(() => ({ bag: window.__rm.H.bag.length, stash: window.__rm.H.stash.length }));
-  ok(s1.bag === 0 && s1.stash === 3, 'Schwächeres verkaufen lässt die sichere Tasche in Ruhe · ' + JSON.stringify(s1));
-  // aus der sicheren Tasche anlegen und zurück in die Tasche
-  const eq = await p.evaluate(() => { const r = window.__rm, H = r.H, it = H.stash[0], old = H.eq.waffe; r.equip(it); return { on: H.eq.waffe === it, stash: H.stash.length, oldInBag: H.bag.includes(old) }; });
-  ok(eq.on && eq.stash === 2 && eq.oldInBag, 'aus der sicheren Tasche anlegen · ' + JSON.stringify(eq));
-  // Speichern und Neuladen
-  await p.evaluate(() => window.__rm.closeInv());
-  await p.waitForTimeout(400); await p.reload(); await p.waitForFunction(() => !document.getElementById('start').disabled); await p.click('#start'); await p.waitForTimeout(400);
-  const after = await p.evaluate(() => ({ cls: window.__rm.H.cls, stash: (window.__rm.H.stash || []).length }));
-  ok(after.stash === 2, 'sichere Tasche bleibt nach Neuladen erhalten · ' + JSON.stringify(after));
+  // vier Set-Teile + Schultern: fünf Teile, fünf Set-Plätze
+  const n5 = await p.evaluate(() => { const r = window.__rm, H = r.H; const it = r.makeSetItem(H.lv, 'schulter'); H.bag.push(it); r.equip(it); H.bag.length = 0; return r.setInfo().n; });
+  ok(n5 === 5, 'Schulterstück zählt als fünftes Set-Teil · ' + n5);
+  // alter Spielstand mit sicherer Tasche: alles landet in der Tasche
+  const mig = await p.evaluate(() => { const r = window.__rm, H = r.H; const d = JSON.parse(JSON.stringify(r.packHero())); delete d.tv; d.bag = []; d.stash = [0, 1, 2].map(() => r.makeItem(10, 0, 0, 'waffe')); const ids = d.stash.map(i => i.id); r.unpackHero(d); return { bag: H.bag.length, alle: ids.every(id => H.bag.some(b => b.id === id)) }; });
+  ok(mig.bag >= 3 && mig.alle, 'sichere Tasche aus altem Stand wandert in die Tasche · ' + JSON.stringify(mig));
   ok(!errs.length, 'keine Fehler · ' + errs.slice(0, 3).join(' | '));
   await b.close(); srv.close(); console.log(bad ? bad + ' FEHLER' : 'alles ok'); process.exit(bad ? 1 : 0);
 })();
