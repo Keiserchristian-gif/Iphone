@@ -25,6 +25,45 @@ window.init = async (model) => {
 };
 const wp = n => B[n].getWorldPosition(V());
 /* Teil in Ruhelage (Bindepose) platzieren und an den Knochen hängen. spec: {glb, bone, a, b, along:'y'|'-y', k, at, fwd, out, up, ry, rx, rz, side:'L'|'R'|'C'} */
+/* Stiefel biegen sich mit: Schaft folgt dem Schienbein, Fuß dem Fuß, Spitze den Zehen (weiche Übergänge).
+   Das Teil steht dabei in Ruhelage; daraus wird ein mit dem Skelett verbundenes Netz. */
+function skinWeights(p, K, A, T, fw) {
+  const d = A.clone().sub(K).normalize(), f = T.clone().sub(A).normalize(), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const s = p.clone().sub(A).dot(d), q = p.clone().sub(A).dot(fw);
+  const wf = Math.max(ss(-.06, .015, s), ss(.03, .085, q) * ss(-.12, -.04, s)), wt = ss(-.015, .04, p.clone().sub(T).dot(f)) * wf;
+  return [1 - wf, wf - wt, wt];
+}
+function skinPiece(outer, sw) {
+  const bones = [B[sw('LeftLeg')], B[sw('LeftFoot')], B[sw('LeftToeBase')]], K = wp(sw('LeftLeg')), A = wp(sw('LeftFoot')), T = wp(sw('LeftToeBase'));
+  const fw = T.clone().sub(A); fw.y = 0; fw.normalize();
+  const skel = new THREE.Skeleton(bones), hold = new THREE.Group(); outer.updateMatrixWorld(true); const meshes = []; outer.traverse(o => { if (o.isMesh) meshes.push(o); });
+  for (const o of meshes) {
+    const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
+    if (o.matrixWorld.determinant() < 0) { if (g.index) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } } else { for (const n in g.attributes) { const at = g.attributes[n], is = at.itemSize, a = at.array; for (let i = 0; i < at.count; i += 3) for (let k = 0; k < is; k++) { const t = a[(i + 1) * is + k]; a[(i + 1) * is + k] = a[(i + 2) * is + k]; a[(i + 2) * is + k] = t; } } } }
+    const pos = g.attributes.position, n = pos.count, si = new Uint16Array(n * 4), sw4 = new Float32Array(n * 4), v = V();
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i); const w = skinWeights(v, K, A, T, fw); si.set([0, 1, 2, 0], i * 4); sw4.set([w[0], w[1], w[2], 0], i * 4); }
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw4, 4));
+    const sm = new THREE.SkinnedMesh(g, o.material); sm.frustumCulled = false; sm.renderOrder = o.renderOrder; sm.bind(skel, new THREE.Matrix4()); hold.add(sm);
+  }
+  outer.parent && outer.parent.remove(outer); root.add(hold); return hold;
+}
+/* Fuß der Figur in Ruhelage vermessen (Ecken in Figur-Achsen rechts/oben/vorn, Meter): nur Punkte, die vor allem am Fuß/den Zehen hängen */
+function footBox(side, right, upW, fwd) {
+  const want = new Set([side === 'R' ? 'RightFoot' : 'LeftFoot', side === 'R' ? 'RightToeBase' : 'LeftToeBase']), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], v = V();
+  for (const m of bodyMeshes) { const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bn = m.skeleton.bones; m.updateMatrixWorld(true); m.skeleton.update();
+    for (let i = 0; i < g.attributes.position.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (want.has(bn[si.getComponent(i, k)].name)) w += sw.getComponent(i, k); if (w < .5) continue;
+      m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); const c = [v.dot(right), v.dot(upW), v.dot(fwd)]; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], c[k]); hi[k] = Math.max(hi[k], c[k]); } } }
+  return { lo, hi };
+}
+/* Spitzenrichtung eines Stiefelmodells: von der Schaftmitte (oben) zur Mitte der Sohle (unten), waagerecht. Gibt den Winkel um y zurück, der die Spitze nach +z dreht. */
+function toeYaw(M) {
+  const M0 = M.clone(); M0.position.set(0, 0, 0); M0.updateMatrixWorld(true); const pts = [], v = V();
+  M0.traverse(o => { if (o.isMesh) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i += 3) pts.push(v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).clone()); } });
+  let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } const H = y1 - y0;
+  const cen = f => { const c = V(); let n = 0; for (const p of pts) if (f(p.y)) { c.add(p); n++; } return c.multiplyScalar(1 / Math.max(1, n)); };
+  const lo = cen(y => y < y0 + .12 * H), hi = cen(y => y > y1 - .3 * H), d = lo.sub(hi);
+  return -Math.atan2(d.x, d.z);
+}
 const PIECES = {};
 window.piece = async (name, spec) => {
   if (PIECES[name]) { for (const h of PIECES[name].holders) h.parent.remove(h); }
@@ -40,25 +79,37 @@ window.piece = async (name, spec) => {
     const sw = n => side === 'R' ? n.replace(/^Left/, 'Right') : n;
     const A = wp(sw(spec.a)), Bp = wp(sw(spec.b)), L = A.distanceTo(Bp);
     const inner = new THREE.Group(); const Mc = side === 'R' ? M.clone(true) : M; Mc.position.copy(ctr).multiplyScalar(-1); inner.add(Mc);
-    inner.rotation.set(spec.rx || 0, spec.ry || 0, spec.rz || 0);
+    inner.rotation.set(spec.rx || 0, spec.fit ? toeYaw(M) : spec.ry || 0, spec.rz || 0);
     const dim = spec.dim === 'x' ? size.x : spec.dim === 'z' ? size.z : size.y; inner.scale.setScalar(spec.k * L / dim);
+    let fitC = null;
+    if (spec.fit) {   // Stiefel an den Fuß anpassen: Sohle auf Sohle, Spitze über die Zehen, etwas größer als der Fuß
+      const fb = footBox(side, right, upW, fwd); inner.scale.setScalar(1); inner.updateMatrix();
+      const bb = new THREE.Box3().setFromObject(Mc.clone()).applyMatrix4(inner.matrix);   // Modellachsen nach Drehung: x = Figur links, y = oben, z = vorn
+      const len = fb.hi[2] - fb.lo[2], wid = fb.hi[0] - fb.lo[0], kk = Math.max(len * spec.fit[0] / (bb.max.z - bb.min.z), Math.min(len * spec.fit[0] * 1.15 / (bb.max.z - bb.min.z), wid * spec.fit[1] / (bb.max.x - bb.min.x)));
+      inner.scale.setScalar(kk);
+      const bc = bb.getCenter(V()).multiplyScalar(kk), sole = fb.lo[1] - (spec.fit[2] || .004), toe = fb.hi[2] + len * (spec.fit[3] || .04);
+      // Mitte des Stiefels in Figur-Achsen: seitlich Fußmitte, unten an der Sohle, vorn an der Spitze
+      fitC = right.clone().multiplyScalar((fb.lo[0] + fb.hi[0]) / 2).addScaledVector(upW, sole - bb.min.y * kk + 0 * bc.y).addScaledVector(fwd, toe - bb.max.z * kk);
+    }
     const outer = new THREE.Group(); outer.add(inner);
     // Grundausrichtung: Modell +z = Figur vorn, +y = oben, +x = Figur links (Spiegelung für rechts)
     const basis = new THREE.Matrix4().makeBasis(right.clone().multiplyScalar(-1), upW, fwd);
-    const c = A.clone().lerp(Bp, spec.at ?? .5).addScaledVector(fwd, (spec.fwd || 0) * L).addScaledVector(upW, (spec.up || 0) * L);
-    const outV = right.clone().multiplyScalar(side === 'R' ? 1 : side === 'L' ? -1 : 0); c.addScaledVector(outV, (spec.out || 0) * L);
+    const c = fitC || A.clone().lerp(Bp, spec.at ?? .5).addScaledVector(fwd, (spec.fwd || 0) * L).addScaledVector(upW, (spec.up || 0) * L);
+    const outV = right.clone().multiplyScalar(side === 'R' ? 1 : side === 'L' ? -1 : 0); if (!fitC) c.addScaledVector(outV, (spec.out || 0) * L);
     if (side === 'R') basis.multiply(new THREE.Matrix4().makeScale(-1, 1, 1));
     outer.matrix.copy(new THREE.Matrix4().setPosition(c).multiply(basis)); outer.matrix.decompose(outer.position, outer.quaternion, outer.scale);
     scene.add(outer); outer.updateMatrixWorld(true);
     if (spec.plug) { const P0 = wp(sw(spec.a)).lerp(wp(sw(spec.b)), spec.plug[1] ?? .15), P1 = wp(sw(spec.b)), len = P0.distanceTo(P1);
       const cy = new THREE.Mesh(new THREE.CylinderGeometry(spec.plug[0] * L, spec.plug[0] * L, len, 16), depthMat); cy.renderOrder = -1; cy.frustumCulled = false;
       cy.position.copy(P0).lerp(P1, .5); cy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), P1.clone().sub(P0).normalize()); scene.add(cy); cy.updateMatrixWorld(true); outer.attach(cy); }
+    if (spec.skin) { holders.push(skinPiece(outer, sw)); continue; }
     B[sw(spec.bone)].attach(outer); holders.push(outer);
   }
   PIECES[name] = { holders, M }; return { size: size.toArray() };
 };
 const clips = {};
 window.anim = async (file) => {
+  if (file === 'rest') { mixer.stopAllAction(); K.traverse(o => { if (o.isBone && o.userData.rest) { o.position.copy(o.userData.rest[0]); o.quaternion.copy(o.userData.rest[1]); o.scale.copy(o.userData.rest[2]); } }); return 0; }
   if (!clips[file]) { const g = await loader.loadAsync('/glb/' + file); let hipsLen = 0; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isBone && o.name === 'Hips') hipsLen = o.position.length(); });
     const clip = g.animations[0].clone(); const k = B.Hips.position.length() / Math.max(1e-6, hipsLen);
     for (const tr of clip.tracks) if (/Hips\.position$/.test(tr.name)) for (let i = 0; i < tr.values.length; i++) tr.values[i] *= k;
