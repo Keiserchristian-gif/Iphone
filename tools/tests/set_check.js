@@ -34,7 +34,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEHL ') + m); if
   await p.evaluate(() => { document.getElementById('levels').hidden = true; window.__rm.enterLevel(3); }); await p.waitForTimeout(1200);
   await p.evaluate(() => { window.__rm.closeInv(); window.__rm.openMenu('eq'); }); await p.waitForTimeout(400);
   await p.screenshot({ path: OUT + '/set_eq.png' });
-  await p.evaluate(() => { const s = document.querySelector('.dollrow .slot[data-id]:nth-child(2)'); s.click(); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const H = window.__rm.H, it = ['helm', 'ruestung', 'schulter', 'beine', 'stiefel'].map(k => H.eq[k]).find(i => i && i.set), s = document.querySelector('.dollrow .slot[data-id="' + it.id + '"]') || document.querySelector('.slot[data-id="' + it.id + '"]'); s.click(); }); await p.waitForTimeout(300);
   await p.evaluate(() => document.getElementById('detail').scrollIntoView({ block: 'start' })); await p.waitForTimeout(200);
   await p.screenshot({ path: OUT + '/set_detail.png' });
   // Boni der anderen Klassen

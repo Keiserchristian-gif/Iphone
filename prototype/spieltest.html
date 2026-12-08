@@ -691,16 +691,16 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .dollrow .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .dollrow .slot .il { top: 4px; left: 4px; height: 17px; padding: 0 5px; font-size: 10px; line-height: 16px; }
 @media (orientation: landscape) and (max-height: 560px) { .dollrow .grid { grid-template-columns: repeat(3, minmax(0, 60px)); } }
-.setline { margin: 8px 0 2px; padding: 8px 11px; border-radius: 10px; border: 1px solid color-mix(in srgb, #37e0c0 55%, transparent); background: rgba(55, 224, 192, .08); color: var(--muted); font-size: 12.5px; cursor: pointer; }
-.setline b { color: #37e0c0; }
+.setline { margin: 8px 0 2px; padding: 8px 11px; border-radius: 10px; border: 1px solid color-mix(in srgb, #f0453f 55%, transparent); background: rgba(240, 69, 63, .09); color: var(--muted); font-size: 12.5px; cursor: pointer; }
+.setline b { color: #ff6a5c; }
 .setb { border-top: 1px solid rgba(255, 255, 255, .08); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-.setb > b { color: #37e0c0; font-size: 14px; }
+.setb > b { color: #ff6a5c; font-size: 14px; }
 .setb small { color: var(--muted); font-size: 11px; }
 .setp { display: flex; flex-wrap: wrap; gap: 5px; }
 .setp span { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9px; background: rgba(255, 255, 255, .05); color: var(--muted); }
-.setp span.got { color: #b9e8de; } .setp span.on { color: #0d1512; background: #37e0c0; }
+.setp span.got { color: #f3c0b8; } .setp span.on { color: #1a0605; background: #ff6a5c; }
 .setbn { font-size: 12.5px; color: var(--muted); opacity: .75; } .setbn em { font-style: normal; font-weight: 800; margin-right: 6px; color: var(--text); }
-.setbn.on { opacity: 1; color: #bff5e9; } .setbn.on em { color: #37e0c0; }
+.setbn.on { opacity: 1; color: #ffd6cf; } .setbn.on em { color: #ff6a5c; }
 /* ---------- Heldenauswahl: Held groß auf der Runenscheibe, Ausrüstung ringsum, unten die fünf Klassen ---------- */
 #clsSel { padding: 0; overflow: hidden; background: #06070c; touch-action: none; }
 #selCv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -826,12 +826,12 @@ const ease = t => 1 - Math.pow(1 - t, 3);
 
 /* ---------- Daten ---------- */
 const R = [
-  { n: 'Gewöhnlich', c: '#aab1bd', m: 1, w: 60 },
+  { n: 'Gewöhnlich', c: '#aab1bd', m: 1, w: 0 },   // grau gibt es nicht mehr (Wunsch), Platz bleibt für alte Spielstände
   { n: 'Ungewöhnlich', c: '#4ccb5a', m: 1.25, w: 25 },
   { n: 'Selten', c: '#3d9bff', m: 1.6, w: 10 },
   { n: 'Episch', c: '#b06cf5', m: 2.1, w: 3.5 },
   { n: 'Legendär', c: '#f2b632', m: 2.8, w: 1.2 },
-  { n: 'Mythisch', c: '#f0453f', m: 3.8, w: .35 }
+  { n: 'Set', c: '#f0453f', m: 3.8, w: 0 }   // Rot ist jetzt die Klasse der Set-Teile; zufällig fällt nichts Rotes mehr
 ];
 const WT = {
   sword: { d: 1, cd: .36, sw: .2, arc: 2.3, range: 82, kb: 230, n: 'Schwert' },
@@ -867,7 +867,7 @@ const BASE = {
 };
 /* Sets: je Klasse ein Set aus Helm, Rüstung, Schultern, Beinen und Stiefeln. Zwei und vier angelegte Teile schalten Boni frei.
    Sets gibt es in vier Stufen (nach Gegenstandsstufe), höhere Stufen verstärken die Boni. Gezählt wird die niedrigste angelegte Stufe. */
-const SETSL = ['helm', 'ruestung', 'schulter', 'beine', 'stiefel'], SETC = '#37e0c0', ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], SETF = [1, 1, 1.3, 1.6, 2];
+const SETSL = ['helm', 'ruestung', 'schulter', 'beine', 'stiefel'], SETC = '#f0453f', SETM = 4.4, ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], SETF = [1, 1, 1.3, 1.6, 2];
 const SETP = { helm: 'Helm', ruestung: 'Harnisch', schulter: 'Schulterstücke', beine: 'Beinschutz', stiefel: 'Stiefel' };
 const SETS = {
   ritter: { n: 'Sturmbrecher', b2: f => 'Fähigkeiten laden 20 % schneller, +' + Math.round(8 * f) + ' % Leben', b4: f => 'Raserei: unter halbem Leben ' + Math.round(20 * f) + ' % mehr Schaden, jeder Treffer heilt dich ein wenig',
@@ -1025,7 +1025,7 @@ const H = { rageN: 0, rageT: 0, cryT: 0, trotzT: 0, formT: 0, formTick: 0, veilT
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [], fzones = [], beams = [], htraps = [];
 let quietHit = false, chars = {}, clsChosen = false;
 let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
-const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: true, left: false, salv: 1, qOpen: false, gv: 0, h3d: true };
+const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: true, left: false, salv: 0, qOpen: false, gv: 0, h3d: true };
 const PMAX = [150, 280, 420, 520];
 let T = 0, hitStop = 0, shake = 0, paused = true, started = false, muted = false, spawnT = 0, saveT = 0;
 let boss = { alive: true, lv: 6, respawn: 0 };
@@ -1055,10 +1055,10 @@ const inp = { mx: 0, my: 0, atk: false, joy: null, atkPtr: null, keys: {}, btnAt
 
 /* ---------- Gegenstände ---------- */
 function rollR(minR, bonus, cap) {
-  const w = R.map((r, i) => i < minR || i > cap ? 0 : r.w * Math.pow(1 + bonus + H.luck / 100, i));
+  const lo = Math.max(1, minR), hi = Math.min(4, cap), w = R.map((r, i) => i < lo || i > hi ? 0 : r.w * Math.pow(1 + bonus + H.luck / 100, i));
   let t = Math.random() * w.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < w.length; i++) { t -= w[i]; if (t <= 0) return i; }
-  return minR;
+  for (let i = 0; i < w.length; i++) { t -= w[i]; if (t <= 0 && w[i]) return i; }
+  return Math.max(lo, Math.min(hi, minR));
 }
 function makeItem(ilvl, minR, bonus, slot, cap) {
   slot = slot || pick(['waffe', 'waffe', 'ruestung', 'helm', 'ring', 'beine', 'stiefel', 'schulter']);
@@ -1073,12 +1073,12 @@ function makeItem(ilvl, minR, bonus, slot, cap) {
 function makeSetItem(ilvl, slot) {
   const t = setTier(ilvl), mine = [...H.bag, ...SLOTS.map(k => H.eq[k])].filter(i => i && i.set === H.cls && i.st >= t);
   if (!slot) { const miss = SETSL.filter(k => !mine.some(i => i.slot === k)); slot = pick(miss.length ? miss : SETSL); }
-  const it = makeItem(ilvl, 3, 0, slot, 3); it.r = t >= 3 ? 4 : 3; it.set = H.cls; it.st = t;
-  if (it.r >= 4 && it.aff.length < 2) { const k = pick(Object.keys(AFF).filter(k => !it.aff.some(a => a.k === k))); it.aff.push({ k, v: k === 'tempo' ? 12 : k === 'leech' ? 6 : 22 }); }
+  const it = makeItem(ilvl, 3, 0, slot, 3); it.r = 5; it.set = H.cls; it.st = t;
+  while (it.aff.length < 2) { const k = pick(Object.keys(AFF).filter(k => !it.aff.some(a => a.k === k))); it.aff.push({ k, v: k === 'tempo' ? 12 : k === 'leech' ? 6 : 22 }); }
   it.name = SETS[H.cls].n + '-' + SETP[slot] + ' ' + ROM[t];
   return it;
 }
-/* Glücksfund: selten steckt in besonderer Beute etwas Legendäres. Mythisches gibt es weiterhin nur bei Endbossen. */
+/* Glücksfund: selten steckt in besonderer Beute etwas Legendäres. */
 function luckyItem(ilvl, minR, pLeg, bonus, slot) {
   if (Math.random() < pLeg * (1 + H.luck / 100)) { const it = makeItem(ilvl, 4, 0, slot, 4); it.r = 4; return it; }
   return makeItem(ilvl, minR, bonus === undefined ? .6 : bonus, slot);
@@ -1112,7 +1112,7 @@ function runesBack(it) { if (!it || !it.so) return; H.runes = H.runes || {}; for
 function itemStats(it) {
   const s = { dmg: 0, hp: 0, crit: 0, pct: 0, tempo: 0, leech: 0, luck: 0, licht: 0, hpp: 0, score: 0 };
   if (!it) return s;
-  const m = R[it.r].m * (1 + .1 * it.plus), L = ilv(it);
+  const m = (it.set ? SETM : R[it.r].m) * (1 + .1 * it.plus), L = ilv(it);   // Set-Teile sind immer die stärksten (vor Legendär und Meisterstück)
   if (it.slot === 'waffe') s.dmg = Math.round((6 + 3 * L) * m * WT[it.type].d);
   if (it.slot === 'ruestung') s.hp = Math.round((18 + 6 * L) * m);   // ein Teil des Lebens steckt jetzt in den Schultern
   if (it.slot === 'helm') { s.hp = Math.round((10 + 4 * L) * m); s.crit = Math.round((3 + .25 * L) * Math.sqrt(m)); }
@@ -1686,14 +1686,14 @@ function kill(e) {
   const val = Math.round((2 + e.lv * 1.5) * (isBoss ? 3 : 1) * 1.25 * (1 + .4 * NMR));
   if (!e.minion) { const coins = isBoss ? 14 : e.elite ? 5 : (Math.random() < .6 ? 1 : 0) + (Math.random() < .25 ? 1 : 0); for (let i = 0; i < coins; i++) dropGold(e.x, e.y, val); }
   if (isBoss) {
-    /* nur Endbosse können Legendäres und Mythisches fallen lassen */
-    dropItem(e.x, e.y, bossItem(e.lv + 2, tier + 2 * NMR)); if (Math.random() < .35) dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .5)); if (Math.random() < .45) dropItem(e.x, e.y, makeSetItem(e.lv + 2));
+    /* nur Endbosse können Legendäres fallen lassen; Rotes gibt es nur als Set-Teil */
+    dropItem(e.x, e.y, bossItem(e.lv + 2, tier + 2 * NMR)); if (Math.random() < .35) dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .5)); if (Math.random() < .04) dropItem(e.x, e.y, makeSetItem(e.lv + 2));   // Set-Teile sehr selten (Wunsch); sicherer Weg: Hilde schmiedet sie teuer
     $('bossbar').hidden = true; shake = 18; LV.lock = null; sfx.bossdie();
     burst(e.x, e.y, 80, '#e8e0c8', undefined, 0, 520); ring(e.x, e.y, '#f2b632', 260, .9); fxAdd({ n: 'fx_boom', x: e.x, y: e.y - 30, w: 430, max: .7, a: .9, rot: rnd(0, TAU), s0: .3, s1: 1.1, pw: 1.3 }); fxAdd({ n: 'fx_light', x: e.x, y: e.y + 10, w: 260, max: 1.4, py: .97, s0: .9, s1: 1.2 });
   } else if (!e.minion) {
-    if (K.ai === 'flee') { if (Math.random() < .3) dropItem(e.x, e.y, makeSetItem(e.lv + 2)); dropItem(e.x, e.y, luckyItem(e.lv + 2, 2, .08)); if (Math.random() < .5) dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .6)); for (let i = 0; i < 14; i++) dropGold(e.x, e.y, val * 2); banner('Beutedieb gefasst', 'Fette Beute'); ring(e.x, e.y, '#f2c94c', 220, .8); shake = Math.max(shake, 12); }
-    else if (e.mini) { if (Math.random() < .15) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); if (Math.random() < .6) dropItem(e.x, e.y, luckyItem(e.lv + 1, 2, .03)); for (let i = 0; i < 6; i++) dropGold(e.x, e.y, val * 2); banner(e.name, 'besiegt'); shake = Math.max(shake, 14); ring(e.x, e.y, '#f2b632', 200, .7); }
-    else if (e.elite) { if (Math.random() < .25) dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .5)); if (Math.random() < .02) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); }
+    if (K.ai === 'flee') { if (Math.random() < .03) dropItem(e.x, e.y, makeSetItem(e.lv + 2)); dropItem(e.x, e.y, luckyItem(e.lv + 2, 2, .08)); if (Math.random() < .5) dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .6)); for (let i = 0; i < 14; i++) dropGold(e.x, e.y, val * 2); banner('Beutedieb gefasst', 'Fette Beute'); ring(e.x, e.y, '#f2c94c', 220, .8); shake = Math.max(shake, 12); }
+    else if (e.mini) { if (Math.random() < .012) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); if (Math.random() < .6) dropItem(e.x, e.y, luckyItem(e.lv + 1, 2, .03)); for (let i = 0; i < 6; i++) dropGold(e.x, e.y, val * 2); banner(e.name, 'besiegt'); shake = Math.max(shake, 14); ring(e.x, e.y, '#f2b632', 200, .7); }
+    else if (e.elite) { if (Math.random() < .25) dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .5)); if (Math.random() < .0015) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); }
     else if (Math.random() < (.045 + H.luck / 1000) * (1 + .2 * NMR)) dropItem(e.x, e.y, luckyItem(e.lv + (Math.random() < .3 ? 1 : 0), 1, .003, Math.min(.5, .1 + tier * .05)));
     if (Math.random() < (e.elite ? .5 : .07)) dropOrb(e.x, e.y);
     if (e.elite && LV && H.pots < potCap() && Math.random() < .35) { H.pots++; num(e.x, e.y - 50, '+1 Heiltrank', '#ff8a8a', 15); hudDirty = true; }
@@ -1714,7 +1714,7 @@ function kill(e) {
 }
 function bossItem(ilvl, tier) {
   const q = Math.random() * 100 - H.luck / 8, my = tier >= 3 ? Math.min(14, 2 + (tier - 3) * 1.5) : 0, lg = Math.min(36, 8 + tier * 4);
-  const r = q < my ? 5 : q < my + lg ? 4 : Math.min(3, 1 + (tier >> 1) + (Math.random() < .35 ? 1 : 0));
+  const r = q < my + lg ? 4 : Math.min(3, 1 + (tier >> 1) + (Math.random() < .35 ? 1 : 0));
   const it = makeItem(ilvl, r, 0, null, 5); it.r = Math.max(it.r, r); return it;
 }
 function setTele(e, type, T0, o) { e.st = 'wind'; e.t = T0 * 1.2 * (hasAff(e, 'rasend') || nmHas('rasend') ? .78 : 1);   /* etwas mehr Zeit zum Ausweichen */ e.tele = Object.assign({ type, T: e.t }, o); e.hitDone = false; }
@@ -3188,7 +3188,7 @@ const MATS = { kraut: ['Moorkraut', '#7dd36a'], erz: ['Eisenerz', '#9fc4e0'], st
 const OWND2 = { ruin: { m: 'erz', spr: 'o_ore', k: .85, n: 5, pre: 'e' } };
 const OWND = { moor: { m: 'kraut', spr: 'o_herb', k: 1, n: 10 }, frost: { m: 'erz', spr: 'o_ore', k: .9, n: 9 }, ruin: { m: 'stein', spr: 'k_rune', k: .85, n: 8 }, lager: { m: 'glut', spr: 'o_ember', k: .85, n: 4, near: [1320, 1300] }, glut: { m: 'glut', spr: 'o_ember', k: .95, n: 9 } };
 OWS.used = {};
-const salvN = it => ((it.set ? 10 : [1, 2, 4, 7, 12, 20][it.r] || 1) + Math.floor((ilv(it) || 1) / 15)) * (H.msk && H.msk.krone ? 2 : 1);
+const salvN = it => ((it.set ? 40 : [1, 2, 4, 7, 12, 20][it.r] || 1) + Math.floor((ilv(it) || 1) / 15)) * (H.msk && H.msk.krone ? 2 : 1);
 function addMat(k, n, quiet) { H.mats = H.mats || {}; H.mats[k] = (H.mats[k] || 0) + n; if (!quiet) { toast('+' + n + ' ' + MATS[k][0], 1500, MATS[k][1], true); tipOnce('mat', 'Rohstoffe', 'Leder, Erz, Kräuter und mehr: Hilde und Varn im Aschenlager machen daraus Tränke und Ausrüstung. Auch den Lagerausbau bezahlst du damit.'); } hudDirty = true; }
 function matsHtml() {
   const m = H.mats || {}, ks = Object.keys(MATS).filter(k => m[k] > 0);
@@ -3690,10 +3690,10 @@ function heartWin() {
   const first = !heartDone(); H.st = H.st || {}; H.st.heart = (H.st.heart || 0) + 1; H.hcd = Date.now() + HCD;
   for (const e of enemies) if (e.echo && !e.dead) e.dead = true;
   addMat('splitter', first ? 60 : 25, true); addMat('glut', first ? 5 : 2, true); const g = Math.round((first ? 3000 : 1200) * (.6 + H.lv / 40)); H.gold += g;
-  dropItem(SGP.x, SGP.y + 60, makeItem(H.lv + 3, 5, 0, undefined, 5));
+  dropItem(SGP.x, SGP.y + 60, first ? makeSetItem(H.lv + 3) : makeItem(H.lv + 3, 4, 0, undefined, 4));
   banner('Das Herz ist still', first ? 'Valdrach ist frei' : 'Das Echo verhallt'); sfx.chron(); flashA = Math.max(flashA, .5); shake = Math.max(shake, 22);
   ring(SGP.x, SGP.y, '#fff0c0', 420, 1.4); burst(SGP.x, SGP.y - 60, 90, '#ffd88a', undefined, 0, 700);
-  toast('<i class="gem"></i><span class="tn">' + (first ? 'Das Aschenherz ist bezwungen' : 'Das Echo ist bezwungen') + '<small>+' + g + ' Gold · ' + (first ? 60 : 25) + ' Runensplitter · ein Mythischer Gegenstand</small></span>', 5600, '#ffcf6a');
+  toast('<i class="gem"></i><span class="tn">' + (first ? 'Das Aschenherz ist bezwungen' : 'Das Echo ist bezwungen') + '<small>+' + g + ' Gold · ' + (first ? 60 : 25) + ' Runensplitter · ' + (first ? 'ein rotes Set-Teil' : 'ein legendärer Gegenstand') + '</small></span>', 5600, '#ffcf6a');
   if (first) { recalc(); titleCheck(); setTimeout(() => { if (!H.dead) owPanel(endPage(0)); }, 2600); }
   hudDirty = true; save();
 }
@@ -3818,7 +3818,7 @@ function dpWin() {
   const gold = Math.round((60 + ELV * 30) * (1 + .12 * n)); H.gold += gold; DEEP.gold += gold; gainXp(Math.round(xpNeedOld(H.lv) * .12));
   for (let k = 0; k < 8; k++) dropGold(e.x, e.y, Math.round(3 + ELV * 2));
   for (const o of enemies) if (!o.dead && o.room === e.room) { o.dead = true; burst(o.x, o.y, 12, '#d8d2c4', undefined, 0, 260); }
-  const r = n >= 15 ? 5 : n >= 6 ? 4 : 3, it = makeItem(ELV + 2, r, 0, null, 5); it.r = Math.max(it.r, r); dropItem(e.x, e.y, it);
+  const r = n >= 6 ? 4 : 3, it = makeItem(ELV + 2, r, 0, null, 4); it.r = Math.max(it.r, r); dropItem(e.x, e.y, it);
   if (fast) dropItem(e.x, e.y, makeItem(ELV + 2, Math.min(5, r), .2));
   if (n % 5 === 0) dropItem(e.x, e.y, bossItem(ELV + 2, LV.i + 2 * NMR));
   addMat('splitter', 4 + 2 * n, true); if (n >= 3) addMat(pick(['tr_moor', 'tr_frost', 'tr_ruin']), n >= 10 ? 2 : 1);
@@ -3949,7 +3949,8 @@ const RCP = {
     { k: 'ruest', n: 'Rüstung schmieden', d: 'Seltener Helm, Harnisch, Schulterstücke, Beinschutz oder Stiefel', cost: { erz: 5, leder: 4 }, g: 1, dur: 90, r: 2, slot: ['helm', 'ruestung', 'schulter', 'beine', 'stiefel'] },
     { k: 'ring', n: 'Runenring fassen', d: 'Epischer Ring', cost: { stein: 6, splitter: 8 }, g: 2, dur: 180, r: 3, slot: ['ring'] },
     { k: 'meister', n: 'Meisterwaffe', d: 'Epische Waffe deiner Klasse', cost: { erz: 12, leder: 6, splitter: 15 }, g: 3, dur: 300, r: 3, slot: ['waffe'] },
-    { k: 'glut', n: 'Glutgehärtetes Stück', d: 'Legendär, Platz zufällig', cost: { glut: 4, erz: 10, splitter: 30 }, g: 6, dur: 600, r: 4, slot: ['waffe', 'ruestung', 'helm', 'ring', 'beine', 'stiefel', 'schulter'] }
+    { k: 'glut', n: 'Glutgehärtetes Stück', d: 'Legendär, Platz zufällig', cost: { glut: 4, erz: 10, splitter: 30 }, g: 6, dur: 600, r: 4, slot: ['waffe', 'ruestung', 'helm', 'ring', 'beine', 'stiefel', 'schulter'] },
+    { k: 'set', n: 'Set-Teil schmieden', d: 'Rotes Teil deines Klassensets, das Stärkste im Spiel. Fehlende Plätze zuerst.', cost: { glut: 12, erz: 40, leder: 20, splitter: 150 }, g: 25, dur: 3600, r: 5, set: 1, slot: SETSL }
   ],
   haendler: [
     { k: 'macht', n: 'Elixier der Macht', d: '+35 % Schaden für 6 Minuten', cost: { kraut: 3 }, g: .5, dur: 45, buff: 'macht' },
@@ -3960,7 +3961,7 @@ const RCP = {
 const NPCN = { schmied: 'Schmiedin Hilde', haendler: 'Händler Varn', mira: 'Runenweberin Mira', tafel: 'Lagerausbau' }, BUYM = ['leder', 'erz', 'kraut', 'stein'];
 let owNpcK = null;
 const rcpGold = c => Math.round(c.g * (20 + H.lv * 8)), matPrice = () => Math.round(6 + H.lv * 1.5);
-const rcpImg = c => '<img class="oic" alt="" src="' + (c.buff ? 'assets/i_pot.webp' : itSrc({ r: c.r, slot: c.slot.length > 1 && c.k !== 'glut' ? 'ruestung' : c.slot[0], type: c.slot[0] === 'waffe' ? CLS[H.cls].w[0] : '' })) + '">';
+const rcpImg = c => '<img class="oic" alt="" src="' + (c.buff ? 'assets/i_pot.webp' : itSrc({ r: Math.min(4, c.r), slot: c.slot.length > 1 && c.k !== 'glut' ? 'ruestung' : c.slot[0], type: c.slot[0] === 'waffe' ? CLS[H.cls].w[0] : '' })) + '">';
 const canPay = c => H.gold >= rcpGold(c) && Object.keys(c.cost).every(k => ((H.mats || {})[k] || 0) >= c.cost[k]);
 const mmssL = s => { s = Math.max(0, Math.ceil(s)); return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min' : s + ' s'; };
 function shopRoll(force) {
@@ -4004,6 +4005,7 @@ function npcAct(a, b) {
   if (a === 'get') { const q = H.cq[k]; if (!q || q.end > Date.now()) return; const c = jobC(k, q); H.cq[k] = null;
     if (c.ms) { const it = makeMS(c.ms); H.bag.push(it); msReveal(it); }
     else if (c.buff) { H.buff = { k: c.buff, t: 360, s: 360, el: 1 }; recalc(); toast(c.n + ' getrunken', 2200, BUFF[c.buff][2], true); }
+    else if (c.set) { const it = makeSetItem(H.lv + 1); H.bag.push(it); banner('Set-Teil!', it.name); burst(H.x, H.y, 40, SETC, undefined, 0, 420); toast('Hilde hat geschmiedet: <b>' + it.name + '</b>', 3000, SETC, true); }
     else { const big = campL() >= 2, rr = big && Math.random() < .3 ? Math.min(4, c.r + 1) : c.r, it = makeItem(H.lv + 1 + (big ? 3 : 0), rr, 0, pick(c.slot), rr); H.bag.push(it); toast('Hergestellt: <b>' + it.name + '</b>', 2600, rcol(it)); }
     sfx.equip(); }
   if (a === 'rnmk') { const kk = b.dataset.k, c = RN[kk] && rnCost(kk); if (!c || H.gold < RNG || !Object.keys(c).every(m => (H.mats[m] || 0) >= c[m])) return; H.gold -= RNG; for (const m in c) H.mats[m] -= c[m]; H.runes = H.runes || {}; H.runes[kk + '1'] = (H.runes[kk + '1'] || 0) + 1; sfx.rune(); toast('Gewebt: <b>' + RN[kk].n + ' I</b> · einsetzen in der Tasche', 2400, RN[kk].c, true); qEv('rune', 1); }
@@ -5033,7 +5035,7 @@ let HM = clsMeta('ritter'), HAN = HM.an, HANS = Object.keys(HAN);
 const AFB = { atk2: 'atk', slam: 'atk', cast: 'atk', spin: 'atk', leap: 'run', roll: 'run', block: 'idle', hit: 'idle', die: 'idle', atk: 'idle', run: 'idle' };
 const HB = {};
 let lookB = null, HHS = null, figKNow = 0;
-const tierOf = it => it ? (it.set ? '6' : '' + it.r) : 'n';
+const tierOf = it => it ? '' + Math.max(1, Math.min(5, it.r | 0)) : 'n';   // Set-Teile tragen die rote Prunkform
 const WLEN = { glaive: 1.05, sword: 1.2, axe: .98, staff: 1.55, bow: 1.25, lbow: 1.6, rbow: 1.02, xbow: .62, hxbow: .72, dagger: .55 }, WGRIP = { glaive: .5, sword: .1, axe: .09, staff: .36, bow: .5, lbow: .5, rbow: .5, xbow: .5, hxbow: .5, dagger: .2 };
 Object.assign(LAY.w, { w_sword_r0: [600, 195, 0.503], w_sword_r1: [600, 206, 0.5], w_sword_r2: [600, 204, 0.502], w_sword_r3: [600, 256, 0.504], w_sword_r4: [600, 257, 0.514], w_sword_r5: [600, 237, 0.508], w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52], w_glaive0: [300, 227, .5], w_glaive1: [300, 227, .5], w_glaive2: [300, 227, .5], w_glaive3: [300, 227, .5], w_glaive4: [300, 227, .5], w_glaive5: [600, 256, 0.764], w_ms_gramfeuer: [400, 62, .477], w_ms_sturmsehne: [400, 36, .453], w_ms_sternenasche: [400, 57, .536], w_ms_nachtzahn: [400, 106, .451], w_ms_seelenmond: [400, 35, .488] });
 const wname = it => it.ms && LAY.w['w_ms_' + it.ms] ? 'w_ms_' + it.ms : it.type === 'sword' && LAY.w['w_sword_r0'] ? 'w_sword_r' + Math.min(5, it.r) : it.type === 'glaive' ? 'w_glaive' + Math.min(5, it.r) : 'w_' + (it.type === 'lbow' || it.type === 'rbow' ? 'bow' : it.type) + Math.min(3, (it.ilvl / 6) | 0);
@@ -5067,8 +5069,8 @@ function wantHelm() {
    Helm, Schulterstücke (gehören zur Rüstung), Beinschienen und Stiefel. Gewöhnlich bis Selten tragen die einfache Form,
    Episch bis Mythisch die Prunkform, jeweils in der Farbe ihrer Seltenheit. Geladen wird nur, was angelegt ist. */
 const PZSLOT = { beine: 'leg', stiefel: 'boot', schulter: 'sh', helm: 'helm' }, PZORD = ['beine', 'stiefel', 'schulter', 'helm'];
-/* Set-Teile tragen ihre eigene Farbe (Türkis, Stufe 6 der Bilder), sonst die Seltenheit */
-const pzR = it => it.set ? 6 : Math.max(0, Math.min(5, it.r | 0));
+/* Set-Teile sind die rote Klasse (Stufe 5 der Bilder), sonst die Seltenheit */
+const pzR = it => Math.max(1, Math.min(5, it.r | 0));
 /* jede Klasse hat ihre eigenen Teile: Krieger Stahl, Waldläufer Holz und Laub, Magier Stoff und Gold, Schurke schwarzes Leder und Klingen, Dämonenjäger Eisen und Hörner */
 const PZPRE = { ritter: '', jaeger: 'j_', magier: 'm_', schurke: 'r_', daemon: 'd_' };
 let PZL = {};
@@ -5091,7 +5093,7 @@ function wantPieces() {
   }
   PZL = out; return Promise.all(ps);
 }
-/* Schimmer über einem Rüstungsteil: Set-Teile türkis, Mythisch rot glühend. Rechnet auf einer kleinen Zwischenfläche. */
+/* Schimmer über einem Rüstungsteil: Set-Teile (rote Klasse) glühen rot. Rechnet auf einer kleinen Zwischenfläche. */
 let pzA = null;
 function pzFx(c, im, sx, sy, sw, sh, dx, dy, dw, dh, col, myth, ph) {
   if (!pzA) pzA = document.createElement('canvas'); const A = pzA, w = Math.ceil(sw), h = Math.ceil(sh); if (A.width < w || A.height < h) { A.width = Math.max(A.width, w); A.height = Math.max(A.height, h); }
@@ -5100,18 +5102,18 @@ function pzFx(c, im, sx, sy, sw, sh, dx, dy, dw, dh, col, myth, ph) {
   const base = myth ? .3 + .2 * Math.sin(t * 4 + ph * 6) : .22 + .1 * Math.sin(t * 3 + ph * 6);
   const cb = 'rgba(' + col + ',' + base.toFixed(3) + ')'; gr.addColorStop(0, cb); gr.addColorStop(.38, cb); gr.addColorStop(.5, 'rgba(' + col + ',1)'); gr.addColorStop(.62, cb); gr.addColorStop(1, cb); x.fillStyle = gr; x.fillRect(0, 0, w, h);
   const a0 = c.globalAlpha; c.globalCompositeOperation = myth ? 'lighter' : 'source-over'; c.globalAlpha = a0 * (myth ? .85 : .6);
-  c.drawImage(A, 0, 0, sw, sh, dx, dy, dw, dh); c.globalAlpha = a0; c.globalCompositeOperation = 'source-over';   // Set: türkiser Schleier, damit er auch auf Gold erkennbar bleibt
+  c.drawImage(A, 0, 0, sw, sh, dx, dy, dw, dh); c.globalAlpha = a0; c.globalCompositeOperation = 'source-over';
 }
 function pieceDraw(c, an, col, r, idx, x0, y0, k) {
   for (const s of PZORD) {
     const P = PZL[s]; if (!P) continue; const ims = P.im[an] || (P.old && P.old[an]); if (!ims) continue; const it = H.eq[s];
-    const fx = opt.gfx > 0 && c.globalAlpha > .9 && it && (it.set || P.r === 5), fcol = it && it.set ? '80,255,215' : '255,90,50';
+    const fx = opt.gfx > 0 && c.globalAlpha > .9 && it && (it.set || P.r === 5), fcol = '255,80,55';
     for (let j = 0; j < P.keys.length; j++) {
       const im = ims[j], m = PZ[P.keys[j]][an]; if (!im || !m) continue; const o = m[2][idx]; if (!o) continue;
       const q = im.k || 1, sx = col * m[0] * q, sy = r * m[1] * q, sw = Math.min(m[0] * q, im.width - sx), sh = Math.min(m[1] * q, im.height - sy); if (sw <= 0 || sh <= 0) continue;
       const dx = x0 + o[0] * k, dy = y0 + o[1] * k, dw = m[0] * k * sw / (m[0] * q), dh = m[1] * k * sh / (m[1] * q);
       c.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh);
-      if (fx) pzFx(c, im, sx, sy, sw, sh, dx, dy, dw, dh, fcol, !it.set, PZORD.indexOf(s) * .37 + j * .2);
+      if (fx) pzFx(c, im, sx, sy, sw, sh, dx, dy, dw, dh, fcol, true, PZORD.indexOf(s) * .37 + j * .2);
     }
   }
 }
@@ -5132,12 +5134,12 @@ function wantSelPz() {
 function selPzDraw(c, ci, row, x0, y0, k) {
   for (const s of PZORD) {
     const P = SELPZ.P[s]; if (!P || P.keys.some((q, j) => PZ[q] && PZ[q].sel && !P.im[j])) continue; const it = H.eq[s];
-    const fx = opt.gfx > 0 && it && (it.set || P.r === 5), fcol = it && it.set ? '80,255,215' : '255,90,50';
+    const fx = opt.gfx > 0 && it && (it.set || P.r === 5), fcol = '255,80,55';
     P.keys.forEach((q, j) => {
       const im = P.im[j], m = PZ[q] && PZ[q].sel; if (!im || !m) return; const o = m[2][row * 4 + ci]; if (!o) return;
       const sx = ci * m[0], sy = row * m[1], sw = Math.min(m[0], im.width - sx), sh = Math.min(m[1], im.height - sy); if (sw <= 0 || sh <= 0) return;
       const dx = x0 + o[0] * k, dy = y0 + o[1] * k; c.drawImage(im, sx, sy, sw, sh, dx, dy, sw * k, sh * k);
-      if (fx) pzFx(c, im, sx, sy, sw, sh, dx, dy, sw * k, sh * k, fcol, !it.set, PZORD.indexOf(s) * .37 + j * .2);
+      if (fx) pzFx(c, im, sx, sy, sw, sh, dx, dy, sw * k, sh * k, fcol, true, PZORD.indexOf(s) * .37 + j * .2);
     });
   }
 }
@@ -5921,7 +5923,7 @@ function drawInv() {
   if (!H.bag.length) h += '<p class="hint">Noch leer. Besiegte Gegner, Bosse und Schatztruhen lassen Beute fallen, grün markierte Teile sind besser als das, was du trägst.</p>';
   const junk = H.bag.filter(it => !isUpgrade(it) && it.set !== H.cls && !it.ms);
   h += '<div class="btns"><button class="btn" type="button" data-a="junk"' + (junk.length ? '' : ' disabled') + '>Schwächeres verkaufen · ' + junk.reduce((a, it) => a + sellValue(it), 0) + ' Gold</button><button class="btn" type="button" data-a="junks"' + (junk.length ? '' : ' disabled') + '>Schwächeres zerlegen · ' + junk.reduce((a, it) => a + salvN(it), 0) + ' Splitter</button></div>';
-  h += '<p class="hint"><b>Lv</b> auf dem Symbol ist die Stufe des Gegenstands, der grüne Pfeil heißt: besser als angelegt. Seltenheit, aufsteigend: ' + R.map(r => '<b style="color:' + r.c + '">' + r.n + '</b>').join(' · ') + '</p>';
+  h += '<p class="hint"><b>Lv</b> auf dem Symbol ist die Stufe des Gegenstands, der grüne Pfeil heißt: besser als angelegt. Seltenheit, aufsteigend: ' + R.slice(1).map(r => '<b style="color:' + r.c + '">' + r.n + '</b>').join(' · ') + '</p>';
   W.innerHTML = h + '</div>' + foot;
 }
 /* Set-Übersicht im Gegenstand: welche Teile gesammelt und angelegt sind, welche Boni wirken */
@@ -5932,7 +5934,7 @@ function setHtml(it) {
   let h = '<div class="setb"><b>Set ' + S.n + '</b><div class="setp">';
   for (const k of SETSL) { const e = H.eq[k] && H.eq[k].set === H.cls ? H.eq[k] : null, b = !e && own.find(i => i.slot === k); h += '<span class="' + (e ? 'on' : b ? 'got' : '') + '">' + SETP[k] + (e ? ' ' + ROM[e.st] + ' ✓' : b ? ' ' + ROM[b.st] + ' · Tasche' : ' · fehlt') + '</span>'; }
   h += '</div><div class="setbn' + (si.n >= 2 ? ' on' : '') + '"><em>2 Teile</em>' + S.b2(f) + '</div><div class="setbn' + (si.n >= 4 ? ' on' : '') + '"><em>4 Teile</em>' + S.b4(f) + '</div>';
-  return h + '<small>Set-Teile wachsen mit deiner Stufe mit und bleiben so lange stark. Höhere Set-Stufen (I bis IV) verstärken die Boni, es zählt die niedrigste angelegte Stufe.</small></div>';
+  return h + '<small>Set-Teile sind die rote Klasse und das Stärkste im Spiel. Sie fallen nur sehr selten von Bossen, Champions und Beutedieben; sicher schmiedet sie Hilde im Aschenlager (teuer, eine Stunde). Sie wachsen mit deiner Stufe mit und bleiben so lange stark. Höhere Set-Stufen (I bis IV) verstärken die Boni, es zählt die niedrigste angelegte Stufe.</small></div>';
 }
 function dngHtml() {
   let h = '';
@@ -5960,7 +5962,7 @@ function optHtml() {
   h += '<div class="opt col"><div class="rt"><b>Grafik</b><small>Ultra nutzt die volle Auflösung des Bildschirms. Ruckelt es, stellt das Spiel von selbst eine Stufe zurück.</small></div>' + seg('gfx', ['Schnell', 'Mittel', 'Scharf', 'Ultra'], [0, 1, 2, 3]) + '</div>';
   h += sw('shake', 'Bildschirmwackeln', 'Erschütterung bei schweren Treffern.') + sw('nums', 'Schadenszahlen', 'Zahlen über getroffenen Gegnern.') + sw('fps', 'Bildrate anzeigen', 'Zeigt oben links, wie flüssig das Spiel läuft.') + (H.cls === 'ritter' ? sw('h3d', 'Held in 3D (Test)', 'Der Krieger wird live in 3D gezeichnet: Rüstung und Waffen sitzen bei jeder Bewegung richtig. Aus: die bisherigen fertigen Bilder.') : '') + '</div>';
   h += '<span class="lbl">Steuerung</span><div class="rows">' + sw('auto', 'Automatisch angreifen', 'Der Held schlägt von selbst zu, sobald ein Gegner in Reichweite ist.') + sw('guide', 'Wegweiser', 'Goldene Pfeile zeigen den Weg zum nächsten unerforschten Raum. Aus: du erkundest die Dungeons auf eigene Faust.') + sw('left', 'Linkshänder', 'Tauscht die Seiten: Laufen rechts, Angriffe links.') + '</div>';
-  h += '<span class="lbl">Beute</span><div class="rows"><div class="opt col"><div class="rt"><b>Automatisch zerlegen</b><small>Schwache Beute wird beim Aufheben sofort zu Runensplittern. Verbesserungen und Set-Teile bleiben immer erhalten.</small></div>' + seg('salv', ['Aus', 'Gewöhnlich', '+ Ungewöhnlich', '+ Selten'], [0, 1, 2, 3]) + '</div></div>';
+  h += '<span class="lbl">Beute</span><div class="rows"><div class="opt col"><div class="rt"><b>Automatisch zerlegen</b><small>Schwache Beute wird beim Aufheben sofort zu Runensplittern. Verbesserungen und Set-Teile bleiben immer erhalten.</small></div>' + seg('salv', ['Aus', 'Ungewöhnlich', '+ Selten'], [0, 2, 3]) + '</div></div>';
   h += '<span class="lbl">Spielstand</span>' + bkHtml();
   h += confirmReset ? '<div class="btns"><button class="btn" type="button" data-a="reset2">Wirklich alles löschen</button><button class="btn go" type="button" data-a="reset0">Doch nicht</button></div>' : '<div class="btns"><button class="btn" type="button" data-a="reset">Neu anfangen</button></div>';
   return h + '<p class="hint">Stand ' + (window.BUILD || 'Vorschau') + ' · ' + CLS[H.cls].n + ' Stufe ' + H.lv + ' · ' + prog.max + ' von ' + LEVELS.length + ' Dungeons geschafft. Dein Fortschritt und deine Einstellungen werden nur auf diesem Gerät gespeichert.</p>';
@@ -6056,10 +6058,13 @@ function unpackHero(d) { H.dp = d.dp && typeof d.dp === 'object' ? d.dp : null; 
     if (Array.isArray(d.stash)) for (const it of d.stash) if (it && !H.bag.some(b => b.id === it.id)) H.bag.push(it);
     H.xp = Math.floor(clamp(H.xp / xpNeedOld(H.lv), 0, .999) * xpNeed(H.lv)); if (H.lv > 1) talNews = true;
   }
+  /* Seltenheiten neu: grau gibt es nicht mehr (wird grün), Rot gehört nur noch den Set-Teilen (alte rote Beute wird legendär, alte Set-Teile werden rot) */
+  { const fix = it => { if (!it) return; it.r = it.r | 0; if (it.set) { it.r = 5; while (it.aff.length < 2) { const k = pick(Object.keys(AFF).filter(k => !it.aff.some(a => a.k === k))); it.aff.push({ k, v: k === 'tempo' ? 12 : k === 'leech' ? 6 : 22 }); } } else if (!it.ms && it.r >= 5) it.r = 4; else if (it.r < 1) it.r = 1; };
+    H.bag.forEach(fix); for (const k in H.eq) fix(H.eq[k]); if (H.shop) H.shop.items.forEach(fix); }
   if (!(H.xp >= 0)) H.xp = 0; H.tp = Math.max(0, H.lv - 1 - talSpent()); H.critN = 0; H.stabN = 0; H.soulN = 0; H.rachT = 0; H.unbCd = 0; talSel = null; talAsk = false;
 }
 function setCls(c) { H.cls = c; HM = clsMeta(c); HAN = HM.an; HANS = Object.keys(HAN); SC = 48 / HM.ppm; UNLOCKS = CLS[c].un; H.cd = {}; H.defCd = 0; }
-function newHero(c) { setCls(c); unpackHero({}); const w = makeItem(1, 0, 0, 'waffe'); w.r = 0; w.type = CLS[c].w[0]; w.aff = []; w.name = BASE[w.type][0]; H.eq.waffe = w; }
+function newHero(c) { setCls(c); unpackHero({}); const w = makeItem(1, 1, 0, 'waffe'); w.r = 1; w.type = CLS[c].w[0]; w.aff = []; w.name = BASE[w.type][0]; H.eq.waffe = w; }
 /* Sicherung: zweiter Speicherplatz je Held. Er wird nur überschrieben, wenn der Held mindestens so weit ist wie die Sicherung –
    ein versehentlich zurückgesetzter Held (Fehler, ältere Fassung des Spiels, gelöschter Hauptspeicher) kann sie also nicht zerstören. */
 const KEYB = 'runenmark-helden-v1';
@@ -6112,7 +6117,7 @@ function load() {
   try {
     if (d && d.v === 1) {
       uid = d.uid || 1000; if (d.ow && OWZ[d.ow]) OWS.z = d.ow; if (d.ows) { OWS.wb = Object.assign({}, d.ows.wb); OWS.ws = Object.assign({}, d.ows.ws); OWS.bmNext = +d.ows.bm || 0; } prog = d.dv === 1 && d.prog && typeof d.prog.max === 'number' ? d.prog : { max: 0 };
-      if (d.opt) for (const k in opt) if (typeof d.opt[k] === typeof opt[k]) opt[k] = d.opt[k]; if (d.ov !== 2) opt.gfx = 3; if (!opt.gv) { opt.guide = true; opt.gv = 1; }
+      if (d.opt) for (const k in opt) if (typeof d.opt[k] === typeof opt[k]) opt[k] = d.opt[k]; if (d.ov !== 2) opt.gfx = 3; if (!opt.gv) { opt.guide = true; opt.gv = 1; } if (opt.salv === 1) opt.salv = 0;   /* „nur Gewöhnlich“ gibt es nicht mehr */
       /* Spielstände aus der Zeit vor den vier Helden kennen nur einen Helden: das ist der Ritter */
       chars = d.chars && typeof d.chars === 'object' ? d.chars : { ritter: { lv: d.lv, xp: d.xp, gold: d.gold, eq: d.eq, bag: d.bag, kills: d.kills } };
       ok = true;

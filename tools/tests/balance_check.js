@@ -57,7 +57,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   const lvl = res.rows.map(r => r.hlv - r.dlv);
   ok('Stufenanstieg: Held beim Betreten jedes Dungeons höchstens 3 Stufen über der Dungeon-Stufe', lvl.every(d => d <= 3), 'Abstand ' + Math.min(...lvl) + ' bis ' + Math.max(...lvl));
   console.log('Hinweis: Held nur mit Dungeon-Erfahrung liegt am Ende ' + -Math.min(...lvl) + ' Stufen unter der Dungeon-Stufe (Welt, Aufträge und Bosse geben zusätzlich Erfahrung)');
-  const G = res.stark; console.log('Mythisch +5 im zehnten Dungeon · Normal: ' + G[0].kill.toFixed(1) + ' Treffer je Gegner, Held hält ' + G[0].die.toFixed(1) + ' aus · Albtraum: ' + G[1].kill.toFixed(1) + ' / ' + G[1].die.toFixed(1));
+  const G = res.stark; console.log('Rote Ausrüstung +5 im zehnten Dungeon · Normal: ' + G[0].kill.toFixed(1) + ' Treffer je Gegner, Held hält ' + G[0].die.toFixed(1) + ' aus · Albtraum: ' + G[1].kill.toFixed(1) + ' / ' + G[1].die.toFixed(1));
   ok('Starke Ausrüstung: Albtraum braucht trotzdem mindestens 5,5 Treffer je Gegner', G[1].kill >= 5.5);
   ok('Starke Ausrüstung lohnt sich: auf Normal fallen Gegner schneller als beim Durchschnittshelden', G[0].kill < 3.5);
   ok('Schwierigkeit wirkt sofort auf lebende Gegner', !!res.sofort && res.sofort[0] >= 2 && res.sofort[1] > 1.5 && Math.abs(res.sofort[2] - 1) < .02, JSON.stringify(res.sofort));
