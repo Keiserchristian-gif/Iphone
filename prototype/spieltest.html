@@ -1024,7 +1024,7 @@ const H = { rageN: 0, rageT: 0, cryT: 0, trotzT: 0, formT: 0, formTick: 0, veilT
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [], fzones = [], beams = [], htraps = [];
 let quietHit = false, chars = {}, clsChosen = false;
 let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
-const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: true, left: false, salv: 1, qOpen: false, gv: 0 };
+const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: true, left: false, salv: 1, qOpen: false, gv: 0, h3d: true };
 const PMAX = [150, 280, 420, 520];
 let T = 0, hitStop = 0, shake = 0, paused = true, started = false, muted = false, spawnT = 0, saveT = 0;
 let boss = { alive: true, lv: 6, respawn: 0 };
@@ -5464,6 +5464,20 @@ function heroRim() {
   RIMW[0][0] = bx / l; RIMW[0][1] = by / l; RIMW[0][2] = bc; RIMW[0][3] = Math.min(.95, .55 * f + .25); RIMW[1][0] = -bx / l * .8; RIMW[1][1] = -by / l * .8; return RIMW;
 }
 const RIMW = [[0, 0, '#ffd9a0', .6], [0, 0, '#6f9cff', .26]];
+/* Held live in 3D (Test, nur Krieger): lädt erst, wenn er gebraucht wird; bis dahin und bei Fehlern die fertigen Bilder */
+let h3dLoad = null;
+function h3dOn() {
+  if (H.cls !== 'ritter' || opt.h3d === false || opt.gfx < 1) return false;
+  if (!h3dLoad) h3dLoad = import('./' + ver(AS + 'lib/hero3d.js')).then(m => m.default.init({ ver })).catch(e => { console.warn(e); });
+  return !!(window.H3D && H3D.ready && !H3D.err);
+}
+const PZ3 = { helm: 'helm', ruestung: 'sh', beine: 'leg', stiefel: 'boot' };
+function h3dDraw(c, x, y, k) {
+  const hs = heroAnim3(), eq = {}, w = H.eq.waffe, wpn = [null, null];
+  for (const s in PZ3) { const it = H.eq[s]; eq[PZ3[s]] = it ? [(it.r | 0) < 3 ? 's' : 'p', Math.max(0, Math.min(5, it.r | 0))] : null; }
+  if (w) { const n = wname(w), d = LAY.w[n]; if (d) { wpn[0] = { name: n, type: w.type, len: WLEN[w.type], grip: WGRIP[w.type], dims: d }; if (CLS[H.cls].dual) wpn[1] = wpn[0]; } }
+  return H3D.draw(c, { an: hs[0], u: hs[1], loop: hs[2], face: H.face, eq, wpn, sheath: (hs[0] === 'run' || hs[0] === 'idle') && H.sheath > .5, body: tierOf(H.eq.ruestung), ppm: HM.ppm || LAY.ppm, ay: HM.ay, max: opt.gfx >= 3 ? 900 : 640 }, x, y, k);
+}
 function drawHero() {
   const row = dirIdx(H.face);
   if (H.buff && !H.dead) glow(H.x, H.y - 6, 50 + Math.sin(T * 6) * 4, BUFF[H.buff.k][2], .5);
@@ -5485,7 +5499,8 @@ function drawHero() {
   if (H.msk && !H.dead) msAura();
   RIM = opt.gfx > 1 && !H.dead ? heroRim() : null;
   SHEATH = an === 'run' || an === 'idle' ? H.sheath || 0 : 0;
-  if (!heroDraw(ctx, an, col, row, H.x, H.y, SC * (H.formT > 0 ? 1.3 : 1))) circ(H.x, H.y - 18, 15, '#b9c2cf');
+  const hk = SC * (H.formT > 0 ? 1.3 : 1);
+  if (!(h3dOn() && h3dDraw(ctx, H.x, H.y, hk)) && !heroDraw(ctx, an, col, row, H.x, H.y, hk)) circ(H.x, H.y - 18, 15, '#b9c2cf');
   SHEATH = 0;
   RIM = null; ctx.globalAlpha = 1;
   if (H.dead) return;
@@ -5913,7 +5928,7 @@ function optHtml() {
   h += '<div class="opt col"><div class="rt"><b>Geräusche</b></div>' + seg('vol', ['Aus', 'Leise', 'Normal', 'Laut'], [0, .4, 1, 1.6]) + '</div>';
   h += '<div class="opt col"><div class="rt"><b>Musik</b></div>' + seg('mus', ['Aus', 'Leise', 'Normal'], [0, .5, 1]) + '</div>';
   h += '<div class="opt col"><div class="rt"><b>Grafik</b><small>Ultra nutzt die volle Auflösung des Bildschirms. Ruckelt es, stellt das Spiel von selbst eine Stufe zurück.</small></div>' + seg('gfx', ['Schnell', 'Mittel', 'Scharf', 'Ultra'], [0, 1, 2, 3]) + '</div>';
-  h += sw('shake', 'Bildschirmwackeln', 'Erschütterung bei schweren Treffern.') + sw('nums', 'Schadenszahlen', 'Zahlen über getroffenen Gegnern.') + sw('fps', 'Bildrate anzeigen', 'Zeigt oben links, wie flüssig das Spiel läuft.') + '</div>';
+  h += sw('shake', 'Bildschirmwackeln', 'Erschütterung bei schweren Treffern.') + sw('nums', 'Schadenszahlen', 'Zahlen über getroffenen Gegnern.') + sw('fps', 'Bildrate anzeigen', 'Zeigt oben links, wie flüssig das Spiel läuft.') + (H.cls === 'ritter' ? sw('h3d', 'Held in 3D (Test)', 'Der Krieger wird live in 3D gezeichnet: Rüstung und Waffen sitzen bei jeder Bewegung richtig. Aus: die bisherigen fertigen Bilder.') : '') + '</div>';
   h += '<span class="lbl">Steuerung</span><div class="rows">' + sw('auto', 'Automatisch angreifen', 'Der Held schlägt von selbst zu, sobald ein Gegner in Reichweite ist.') + sw('guide', 'Wegweiser', 'Goldene Pfeile zeigen den Weg zum nächsten unerforschten Raum. Aus: du erkundest die Dungeons auf eigene Faust.') + sw('left', 'Linkshänder', 'Tauscht die Seiten: Laufen rechts, Angriffe links.') + '</div>';
   h += '<span class="lbl">Beute</span><div class="rows"><div class="opt col"><div class="rt"><b>Automatisch zerlegen</b><small>Schwache Beute wird beim Aufheben sofort zu Runensplittern. Verbesserungen und Set-Teile bleiben immer erhalten.</small></div>' + seg('salv', ['Aus', 'Gewöhnlich', '+ Ungewöhnlich', '+ Selten'], [0, 1, 2, 3]) + '</div></div>';
   h += '<span class="lbl">Spielstand</span>' + bkHtml();
@@ -6308,7 +6323,10 @@ function tick(ts) {
   if ($('clsSel').hidden) { render(); hud(); } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { portalOpen, showCls, selPick, dngAim, needAim, craftNeed, PORTAL, wegAim, wegCur, WEG, wegCheck, wegAim, npcShow, owTravel, wantLook, get PZL() { return PZL; }, get DEEP() { return DEEP; }, dpStart, dpS, dpWin, dpFree, dpPanel, SGP, sgN, heartStart, get hf() { return LV && LV.hf; }, FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+window.__rm = { HAN, async h3dShot(c, an, u, face, x, y, k) { h3dOn(); for (let i = 0; i < 400 && !(window.H3D && H3D.ready); i++) await new Promise(r => setTimeout(r, 50)); if (!window.H3D || !H3D.ready) return false;
+    const sv = [H.face, H.moving, H.walk, H.atkAnim, H.atkName, H.atkDur]; H.face = face; H.moving = an === 'run' ? 1 : 0; H.walk = u / .12; H.atkAnim = /atk|slam|spin/.test(an) ? (1 - u) : 0; H.atkName = 'h_' + an; H.atkDur = 1;
+    let ok = false; for (let i = 0; i < 400 && !ok; i++) { ok = h3dDraw(c, x, y, k); if (!ok) await new Promise(r => setTimeout(r, 50)); }
+    [H.face, H.moving, H.walk, H.atkAnim, H.atkName, H.atkDur] = sv; return ok; }, portalOpen, showCls, selPick, dngAim, needAim, craftNeed, PORTAL, wegAim, wegCur, WEG, wegCheck, wegAim, npcShow, owTravel, wantLook, get PZL() { return PZL; }, get DEEP() { return DEEP; }, dpStart, dpS, dpWin, dpFree, dpPanel, SGP, sgN, heartStart, get hf() { return LV && LV.hf; }, FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->
