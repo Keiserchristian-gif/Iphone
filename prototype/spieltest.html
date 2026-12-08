@@ -276,7 +276,7 @@ button.mat:disabled { opacity: .4; }
 .msr .mi { flex: none; width: 26px; height: 26px; background: transparent center/contain no-repeat; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
 .msr span { display: grid; gap: 1px; min-width: 0; font-size: 12px; line-height: 1.3; }
 .msr b { color: var(--mc); font-size: 13px; } .msr em { font-style: normal; opacity: .6; font-size: 11px; } .msr small { opacity: .85; font-size: 11.5px; }
-.msbtn { flex: none; width: 100%; margin: 2px 0 8px; font-size: 13px; padding: 9px; }
+.btn.msbtn { flex: none; width: 100%; margin: 2px 0 8px; font-size: 13px; padding: 9px; }
 .mat i.mi { width: 22px; height: 22px; margin: -5px -2px -5px -4px; border-radius: 0; background: transparent center/contain no-repeat; box-shadow: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
 .owl .owd { position: relative; padding-right: 66px !important; }
 .owd .oic { position: absolute; right: 10px; top: 50%; width: 48px; height: 48px; margin-top: -24px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.8)); pointer-events: none; }
@@ -1030,7 +1030,7 @@ const PMAX = [150, 280, 420, 520];
 let T = 0, hitStop = 0, shake = 0, paused = true, started = false, muted = false, spawnT = 0, saveT = 0;
 let boss = { alive: true, lv: 6, respawn: 0 };
 let quest = { i: 0, p: 0 };
-const cam = { x: 0, y: 0 };
+const cam = { x: 0, y: 0 }; let viewHW = 0;
 const view = { w: 0, h: 0, s: 1, s0: 1, dpr: 1 };
 /* Kamera: nah am Helden (Held und Gegner groß im Bild). Sie schaut ein Stück zu den Gegnern hin und weicht im Kampf etwas zurück,
    damit man Schützen, Bosse und Flächenangriffe noch sieht. UK hält Balken und Schrift trotz Nähe gleich groß. */
@@ -3007,6 +3007,20 @@ function owPack(x, y, r, G0) {
 /* Bodenbilder der Gebiete als Muster */
 function owTex(Z) { for (const n of Z.gnd) if (!owPats[n]) { owPats[n] = { img: null }; loadImg(AS + n + '.jpg').then(img => { if (img) owPats[n].img = img; else delete owPats[n]; }); } }
 function owPat(n) { const o = owPats[n]; if (!o || !o.img) return null; if (!o.pat) o.pat = ctx.createPattern(o.img, 'repeat'); return o.pat; }
+/* Namensschilder von Lagerbewohnern und Wegschreinen: nach allen Figuren gezeichnet, damit kein Stand oder Stein sie verdeckt */
+function owLabels() {
+  const Z = LV.ow; if (!Z || !LV.npcs) return; ctx.textAlign = 'center';
+  for (const p of LV.npcs) {
+    if (Math.abs(p.x - cam.x) > viewHW + 200) continue;
+    let nm, st, hi, c1 = '#ffd88a', c2;
+    if (Z.camp) { [nm, st, hi] = npcLbl(p); c2 = hi ? '#9fe08a' : '#e8c98a'; }
+    else if (p.k === 'ws') { const on = OWS.ws[p.id]; nm = 'Wegschrein'; st = on ? p.n : 'nicht entzündet'; c1 = on ? '#9fe0ff' : '#e8c98a'; c2 = on ? '#cfeaff' : '#c9b48a'; }
+    else continue;
+    ctx.font = '800 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(nm, p.x + 1, p.y + 29); ctx.fillStyle = c1; ctx.fillText(nm, p.x, p.y + 28);
+    ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(st, p.x + 1, p.y + 42); ctx.fillStyle = c2; ctx.fillText(st, p.x, p.y + 41);
+  }
+  ctx.textAlign = 'start';
+}
 function owDraw(hw, hh) {
   const Z = LV.ow, C = LV.cave, x0 = cam.x - hw - 40, y0 = cam.y - hh - 40, w = hw * 2 + 80, h = hh * 2 + 80, on = owPat(Z.gnd[0]), off = owPat(Z.gnd[1]);
   /* außerhalb: Wasser, Fels, Schnee oder Trümmer, abgedunkelt */
@@ -3024,8 +3038,8 @@ function owDraw(hw, hh) {
   ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 110; ctx.stroke(edge); ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 40; ctx.stroke(edge);
   { const D = WBD[LV.owId]; if (D) glow(D.at[0], D.at[1], 300, '#a040ff', wbAlive() ? .13 + .05 * Math.sin(T * 2) : .04); }
   for (const p of LV.npcs) if (p.k === 'ws') { const on = OWS.ws[p.id]; glow(p.x, p.y - 50, on ? 170 : 90, on ? '#6ad0ff' : '#c08a50', on ? .24 + .07 * Math.sin(T * 2.4) : .09); if (on && frameDt > 0 && Math.random() < 6 * frameDt) parts.push({ x: p.x + rnd(-10, 10), y: p.y - 70, vx: rnd(-8, 8), vy: rnd(-70, -30), life: .9, max: .9, size: rnd(1.2, 2.4), col: '#9fe0ff', gl: 1 });
-    if (!Z.camp) { ctx.textAlign = 'center'; ctx.font = '800 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText('Wegschrein', p.x + 1, p.y + 29); ctx.fillStyle = on ? '#9fe0ff' : '#e8c98a'; ctx.fillText('Wegschrein', p.x, p.y + 28); ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = on ? '#cfeaff' : '#c9b48a'; ctx.fillText(on ? p.n : 'nicht entzündet', p.x, p.y + 41); ctx.textAlign = 'start'; } }
-  if (Z.camp) { glow(0, 20, 520, '#ff9a4c', .16); ctx.textAlign = 'center'; for (const g of LV.cg || []) glow(g[0], g[1], g[2], g[3], g[4] * (.8 + .2 * Math.sin(T * 2.2 + g[0] * .01))); for (const p of LV.npcs) { glow(p.x, p.y, 90, p.k === 'mira' ? '#5ae6ff' : '#ffd36a', .14 + .05 * Math.sin(T * 2)); const [nm, st, hi] = npcLbl(p); ctx.font = '800 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(nm, p.x + 1, p.y + 29); ctx.fillStyle = '#ffd88a'; ctx.fillText(nm, p.x, p.y + 28); ctx.font = '700 10px system-ui, sans-serif'; ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillText(st, p.x + 1, p.y + 42); ctx.fillStyle = hi ? '#9fe08a' : '#e8c98a'; ctx.fillText(st, p.x, p.y + 41); } ctx.textAlign = 'start'; }
+  }
+  if (Z.camp) { glow(0, 20, 520, '#ff9a4c', .16); ctx.textAlign = 'center'; for (const g of LV.cg || []) glow(g[0], g[1], g[2], g[3], g[4] * (.8 + .2 * Math.sin(T * 2.2 + g[0] * .01))); for (const p of LV.npcs) glow(p.x, p.y, 90, p.k === 'mira' ? '#5ae6ff' : '#ffd36a', .14 + .05 * Math.sin(T * 2)); ctx.textAlign = 'start'; }
   owNodeDraw();
   for (const p of LV.pages || []) { if (Math.abs(p.x - cam.x) > 700 || Math.abs(p.y - cam.y) > 900) continue; glow(p.x, p.y - 10, 110, '#ffe7a8', .2 + .08 * Math.sin(T * 2.6 + p.x)); if (frameDt > 0 && Math.random() < 3 * frameDt) parts.push({ x: p.x + rnd(-24, 24), y: p.y - rnd(0, 30), vx: rnd(-6, 6), vy: rnd(-40, -18), life: 1.2, max: 1.2, size: rnd(1.2, 2.2), col: '#ffe7a8', gl: 1 }); }
   { const G = H.grave && H.grave.z === LV.owId ? H.grave : null; if (G) glow(G.x, G.y - 20, 130, '#f2c94c', .2 + .07 * Math.sin(T * 2.2)); }
@@ -5282,7 +5296,7 @@ function axeTr(T, an, r, col, cols, tr) {
 function heroDraw(c, an, col, row, x, y, k) {
   if (R3ON && c === ctx) return true;
   { const set = lookB && HB[lookB]; let g = 0; while (set && !set.im[an] && g++ < 4) an = AFB[an] || 'idle'; }
-  const a = HAN[an], b = lookB && HB[lookB] && HB[lookB].pre === HM.pre && HB[lookB].im[an]; if (!b) return false;   // nach Klassenwechsel nie die Bilder der alten Klasse mit den Maßen der neuen zeichnen col = Math.min(col, a[0] - 1);
+  const a = HAN[an], b = lookB && HB[lookB] && HB[lookB].pre === HM.pre && HB[lookB].im[an]; if (!b) return false; col = Math.min(col, a[0] - 1);   // (pre-Prüfung: nach Klassenwechsel nie die Bilder der alten Klasse mit den Maßen der neuen zeichnen)
   const r = a[1] === 1 ? 0 : row, idx = r * a[0] + col, x0 = x - a[2] / 2 * k, y0 = y - (a[2] / 2 + HM.ay) * k, w = H.eq.waffe; let tr = HM.trk[an][idx];
   const TL = HM.trkl || (HM.pre === 'hb' && window.TRKL); let tl = CLS[H.cls].dual && TL && TL[an] && TL[an][idx];
   if (w && w.type === 'axe') { tr = axeTr(HM.trk[an], an, r, col, a[0], tr); if (tl) tl = axeTr(TL[an], an, r, col, a[0], tl); }
@@ -5431,7 +5445,7 @@ function drawProp(p) {
   if (R3ON) return;
   const d = PDEF[p.n], k = p.k || 1, w = d.w * k, s = SPR[p.n];
   let al = 1;
-  if (d.tall && s) { const h = s.h * w / s.w; if (H.y < p.y - 6 && H.y > p.y - h * .85 && Math.abs(H.x - p.x) < w * .38) al = .42; }
+  if (s && !d.flat) { const h = s.h * w / s.w; if (H.y < p.y - 6 && H.y > p.y - h * .9 && Math.abs(H.x - p.x) < w * (d.tall ? .38 : .45)) al = d.tall ? .42 : .5; }   // steht der Held dahinter, wird es durchsichtig
   ctx.globalAlpha = al; if (!spr(p.n, p.x, p.y, w, .5, d.py)) circ(p.x, p.y - 20, 24, '#666'); ctx.globalAlpha = 1;
   if (d.light) glow(p.x, p.y - (d.ly || 30) * k, (d.lr || 150) + Math.sin(T * 9 + p.x) * 10, d.lc || '#ff9a3c', d.la || .55);
   if (!paused && (p.n === 'd_brazier' || p.n === 'a_fire' || p.n === 's_brazier') && parts.length < 320 && Math.random() < .14) parts.push({ x: p.x + rnd(-12, 12) * k, y: p.y - (d.ly || 34) * k, vx: rnd(-14, 14), vy: rnd(-90, -40), life: .9, max: .9, size: rnd(1.5, 3.5), col: Math.random() < .5 ? '#ffb04a' : '#ff7a2c', a: .9 });
@@ -5506,6 +5520,8 @@ function drawHero() {
   const wcol = H.eq.waffe && wglow(H.eq.waffe), wr = H.eq.waffe ? Math.min(5, H.eq.waffe.r) : 0;
   if (wcol && !H.dead && wr > 1) glow(H.x, H.y - 6, 40 + wr * 9, wcol, .07 + .035 * wr);
   if (H.msk && !H.dead) msAura();
+  /* goldener Ring unter den Füßen: mit der weiten Kamera findet man den eigenen Helden auch im Gewühl sofort */
+  if (!H.dead && opt.ring !== false) { const k = SC / .6, a = ctx.globalAlpha; ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(255,214,120,.5)'; ctx.lineWidth = 2.5 * UK; ctx.beginPath(); ctx.ellipse(H.x, H.y + 2, 30 * k, 12 * k, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = a; }
   RIM = opt.gfx > 1 && !H.dead ? heroRim() : null;
   SHEATH = an === 'run' || an === 'idle' ? H.sheath || 0 : 0;
   const hk = SC * (H.formT > 0 ? 1.3 : 1);
@@ -5513,7 +5529,7 @@ function drawHero() {
   SHEATH = 0;
   RIM = null; ctx.globalAlpha = 1;
   if (H.dead) return;
-  { const f = H.hp / H.maxHp, low = f < .3 && Math.sin(T * 10) > 0; bar(H.x, H.y - 118 * SC / (48 / 80), 70, 8, f, H.lagHp === undefined ? f : H.lagHp, low ? ['#ff6a5a', '#b81d12'] : ['#5df07a', '#1e9a3c']); }   // eigener Lebensbalken: grün
+  { const f = H.hp / H.maxHp, low = f < .3 && Math.sin(T * 10) > 0; if (!(LV && LV.owId === 'lager' && f >= 1 && (H.lagHp === undefined || H.lagHp >= 1))) bar(H.x, H.y - 118 * SC / (48 / 80), 70, 8, f, H.lagHp === undefined ? f : H.lagHp, low ? ['#ff6a5a', '#b81d12'] : ['#5df07a', '#1e9a3c']); }   // eigener Lebensbalken: grün
   if (H.poisonT > 0) glow(H.x + Math.cos(H.face) * 26, H.y - 30, 18, '#8be04a', .7);
   if (H.eq.ring) { const a = T * 3.2; glow(H.x + Math.cos(a) * 22, H.y - 30 + Math.sin(a) * 8, 9 + H.eq.ring.r * 1.6, R[H.eq.ring.r].c, .9); }
   if (H.trotzT > 0) { ctx.strokeStyle = 'rgba(255,110,60,' + (.45 + .35 * Math.sin(T * 12)) + ')'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(H.x, H.y - 4, 40, 20, 0, 0, TAU); ctx.stroke(); }
@@ -5560,7 +5576,7 @@ function drawEnemy(e) {
   const top = y - (K.top || 84) * sc - 6;
   if ((e.hp < e.maxHp || e.aggro) && !boss) bar(e.x, top - 2, Math.max(46, e.r * 3), 6, e.hp / e.maxHp, e.lagHp === undefined ? 1 : e.lagHp, e.dread ? ['#c77dff', '#6a1fb0'] : e.elite ? ['#ffb23c', '#c26a10'] : ['#ff4a3a', '#a3120c']);   // Gegner: rot, Elite: orange, Verheerer: violett
   const label = e.label ? e.label : e.mini ? e.name : e.dread && e.aggro ? 'Verheerer' + (e.affix ? ' · ' + AFFIX[e.affix].n : '') : e.affix && e.aggro ? AFFIX[e.affix].n + (e.aff2 ? ', ' + AFFIX[e.aff2].n.toLowerCase() : '') + ' ' + K.n : !boss && e.aggro && e.lv > H.lv + 2 ? 'Stufe ' + e.lv : '';
-  if (label) { ctx.font = '800 ' + (10 * UK).toFixed(1) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3 * UK; ctx.strokeStyle = 'rgba(8,8,12,.85)'; ctx.strokeText(label, e.x, top - 7); ctx.fillStyle = e.mini || e.label ? '#f2c94c' : e.dread ? '#d9a3ff' : e.affix ? AFFIX[e.affix].c : '#ff6b6b'; ctx.fillText(label, e.x, top - 7); }
+  if (label) { ctx.font = '800 ' + (10 * UK).toFixed(1) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 3 * UK; ctx.strokeStyle = 'rgba(8,8,12,.85)'; const tw = ctx.measureText(label).width / 2 + 6, lx = viewHW > tw ? clamp(e.x, cam.x - viewHW + tw, cam.x + viewHW - tw) : e.x; ctx.strokeText(label, lx, top - 7); ctx.fillStyle = e.mini || e.label ? '#f2c94c' : e.dread ? '#d9a3ff' : e.affix ? AFFIX[e.affix].c : '#ff6b6b'; ctx.fillText(label, lx, top - 7); }
   if (e.st === 'dread') { const p = 1 - e.t / (e.tele ? e.tele.T : 1), yy = top - (label ? 22 : 8) - Math.sin(T * 12) * 3; ctx.font = '900 ' + Math.round((22 + 8 * p) * UK * 1.2) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 4 * UK; ctx.strokeStyle = 'rgba(20,0,30,.9)'; ctx.strokeText('!', e.x, yy); ctx.fillStyle = '#e2b8ff'; ctx.fillText('!', e.x, yy); }
 }
 function drawDread(e, tl, p) {
@@ -5599,6 +5615,7 @@ function render() {
   const sk = opt.shake ? shake * view.dpr : 0, sx = (Math.random() - .5) * sk, sy = (Math.random() - .5) * sk;
   ctx.setTransform(S, 0, 0, S * KY, W / 2 - cam.x * S + sx, Hh / 2 - cam.y * S * KY + sy);
   const hw = W / 2 / S + 20, hh = Hh / 2 / S / KY + 20, C = 160, gi = LV.def.b, gimg = GND[gi], ao = aoImgs();
+  viewHW = hw - 20;
   const vis = LV.rects.filter(R => R.x < cam.x + hw && R.x + R.w > cam.x - hw && R.y < cam.y + hh && R.y + R.h > cam.y - hh);
   const tiles = all => {
     const x0 = Math.floor((cam.x - hw) / C), x1 = Math.floor((cam.x + hw) / C), y0 = Math.floor((cam.y - hh) / C), y1 = Math.floor((cam.y + hh) / C);
@@ -5690,6 +5707,7 @@ function render() {
   list.sort((a, b) => a.y - b.y);
   const upr = KY !== 1 && !r3;
   for (const o of list) { if (upr) { ctx.save(); ctx.translate(0, o.y); ctx.scale(1, 1 / KY); ctx.translate(0, -o.y); } if (o === H) drawHero(); else if (o.fox) foxDraw(o); else if (o.heart) heartDraw(o); else if (o.n) drawProp(o); else drawEnemy(o); if (upr) ctx.restore(); }
+  if (LV.ow) owLabels();
   if (r3) {
     const hs = heroAnim3(), fo = [];
     for (const e of enemies) { if (e.heart) continue; const A = foeAnim(e), Kd = e.K, w = e.w || Kd.w; fo.push({ key: e, spr: base3(e.spr), an: A[0], u: A[1], loop: A[2], x: e.x, y: e.y, face: e.st === 'wind' || e.st === 'act' ? e.aim || e.face : e.face, sc: (Kd.sc || 1) * (e.elite ? 1.15 : 1) * e.vs, wtype: w ? w[1] : '', tint: SPRV[e.spr] ? SPRV[e.spr][1] : '', hov: Kd.fly ? 26 : 0 }); }
