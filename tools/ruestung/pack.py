@@ -34,7 +34,7 @@ def from_hsv(h, s, v):
     return out
 
 # Seltenheit: (Farbton, Sättigung Metall, Helligkeit Metall, Gold behalten)
-TIER = {0: None, 1: (125, .42, 1.0), 2: (212, .48, 1.05), 3: (278, .45, 1.0), 4: (43, .62, 1.18), 5: (356, .62, .52)}
+TIER = {0: None, 1: (125, .42, 1.0), 2: (212, .48, 1.05), 3: (278, .45, 1.0), 4: (43, .62, 1.18), 5: (356, .62, .52), 6: (172, .62, 1.12)}   # 6 = Set-Teil: leuchtendes Türkis
 def recolor_soft(img, r):
     th, ts, tv = TIER[r]; rgb = img[..., :3]; h, s, v = hsv(rgb); out = rgb.copy()
     gold = (h >= 28) & (h <= 62) & (s > .35) & (v > .42); rest = ~gold
@@ -57,7 +57,7 @@ def recolor(img, r):
     if r == 5:   # Mythisch: Gold wird glühendes Rot
         g2 = from_hsv(np.full_like(h, 8), np.full_like(s, .9), np.clip(v * 1.15 + .1, 0, 1)); out[gold] = g2[gold]
         l2 = from_hsv(np.full_like(h, 350), np.full_like(s, .5), v * .7); out[leather] = l2[leather]
-    elif r in (1, 2, 3):   # Leder bekommt einen Hauch der Farbe
+    elif r in (1, 2, 3, 6):   # Leder bekommt einen Hauch der Farbe
         l2 = from_hsv(np.full_like(h, th), np.full_like(s, .35), v); out[leather] = (out[leather] * .6 + l2[leather] * .4)
     return np.concatenate([out, img[..., 3:]], -1)
 
@@ -79,7 +79,7 @@ def finish(img):
 meta = {}; total = 0
 KEYS = []
 for p in PIECES:
-    for f, tiers in (('s', (0, 1, 2)), ('p', (3, 4, 5))):
+    for f, tiers in (('s', (0, 1, 2)), ('p', (3, 4, 5, 6))):
         KEYS += [(PRE + p + '_' + f, tiers)] if p == 'helm' else [(PRE + p + '_' + f + '_0', tiers), (PRE + p + '_' + f + '_1', tiers)]
 for key, tiers in KEYS:
         meta[key] = {}
@@ -99,6 +99,7 @@ for key, tiers in KEYS:
                 r, c = divmod(i, cols); ox, oy = offs[i]
                 sheet[r * h:(r + 1) * h, c * w:(c + 1) * w] = img[r * cell + oy:r * cell + oy + h, c * cell + ox:c * cell + ox + w]
             for t in tiers:
+                if os.environ.get('ONLY_T') and str(t) not in os.environ['ONLY_T'].split(','): continue
                 fn = f'{OUT}/pz_{key}{t}_{an}.webp'; finish(recolor(sheet, t)).save(fn, quality=84, method=5); total += os.path.getsize(fn)
             meta[key][an] = [int(w), int(h), [[int(a), int(b)] for a, b in offs]]
         print(key, 'ok', flush=True)

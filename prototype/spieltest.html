@@ -845,8 +845,8 @@ const WT = {
   dagger: { d: .74, cd: .22, sw: .1, arc: 2.1, range: 76, kb: 80, n: 'Dolche' },
   glaive: { d: .8, cd: .3, sw: .12, arc: 2.6, range: 84, kb: 140, n: 'Doppelgleven', tip: 'Eine Gleve in jeder Hand. Die Schneiden leuchten in der Farbe der Seltenheit.' }
 };
-const SLOTS = ['waffe', 'helm', 'ruestung', 'ring', 'beine', 'stiefel'];
-const SLOTN = { waffe: 'Waffe', ruestung: 'Rüstung', helm: 'Helm', ring: 'Ring', beine: 'Beine', stiefel: 'Stiefel' };
+const SLOTS = ['waffe', 'helm', 'schulter', 'ruestung', 'beine', 'stiefel', 'ring'];
+const SLOTN = { waffe: 'Waffe', ruestung: 'Rüstung', helm: 'Helm', ring: 'Ring', beine: 'Beine', stiefel: 'Stiefel', schulter: 'Schultern' };
 const BASE = {
   sword: ['Kurzschwert', 'Langschwert', 'Klinge', 'Runenklinge'],
   axe: ['Handaxt', 'Streitaxt', 'Kriegsaxt', 'Henkersaxt'],
@@ -862,12 +862,13 @@ const BASE = {
   helm: ['Lederkappe', 'Eisenhelm', 'Visierhelm', 'Kronhelm'],
   ring: ['Kupferring', 'Silberring', 'Siegelring', 'Runenring'],
   beine: ['Lederhose', 'Kettenbeinlinge', 'Schuppenbeinschutz', 'Plattenbeinschienen'],
-  stiefel: ['Lederstiefel', 'Eisenstiefel', 'Schienenstiefel', 'Runenstiefel']
+  stiefel: ['Lederstiefel', 'Eisenstiefel', 'Schienenstiefel', 'Runenstiefel'],
+  schulter: ['Lederschultern', 'Eisenschultern', 'Schuppenschultern', 'Plattenschultern']
 };
-/* Sets: je Klasse ein Set aus Helm, Rüstung, Beinen und Stiefeln. Zwei und vier angelegte Teile schalten Boni frei.
+/* Sets: je Klasse ein Set aus Helm, Rüstung, Schultern, Beinen und Stiefeln. Zwei und vier angelegte Teile schalten Boni frei.
    Sets gibt es in vier Stufen (nach Gegenstandsstufe), höhere Stufen verstärken die Boni. Gezählt wird die niedrigste angelegte Stufe. */
-const SETSL = ['helm', 'ruestung', 'beine', 'stiefel'], SETC = '#37e0c0', ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], SETF = [1, 1, 1.3, 1.6, 2];
-const SETP = { helm: 'Helm', ruestung: 'Harnisch', beine: 'Beinschutz', stiefel: 'Stiefel' };
+const SETSL = ['helm', 'ruestung', 'schulter', 'beine', 'stiefel'], SETC = '#37e0c0', ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], SETF = [1, 1, 1.3, 1.6, 2];
+const SETP = { helm: 'Helm', ruestung: 'Harnisch', schulter: 'Schulterstücke', beine: 'Beinschutz', stiefel: 'Stiefel' };
 const SETS = {
   ritter: { n: 'Sturmbrecher', b2: f => 'Fähigkeiten laden 20 % schneller, +' + Math.round(8 * f) + ' % Leben', b4: f => 'Raserei: unter halbem Leben ' + Math.round(20 * f) + ' % mehr Schaden, jeder Treffer heilt dich ein wenig',
     a2: (B, f) => { B.cdr *= .8; B.hp += .08 * f; }, a4: (B, f) => { B.rage = .2 * f; } },
@@ -1020,7 +1021,7 @@ const levelAt = () => LV ? ELV : 1, foeLv = d => d.lv;   // Gegner haben die Stu
 const KEY = 'runenmark-spieltest-v1';
 let uid = 1;
 const DASH_T = .3;
-const H = { rageN: 0, rageT: 0, cryT: 0, trotzT: 0, formT: 0, formTick: 0, veilT: 0, sb: { n: 0, t: 1, hp: 0, cdr: 1, rage: 0, psn: 1, psnHit: 0, crit: 0, critx: 0, back: 0, backHeal: 0, bar: 0, soul: 1, form: 0 }, cls: 'ritter', defCd: 0, hideT: 0, ambT: 0, poisonT: 0, barCd: 0, critNext: false, blocking: false, blockT0: -9, blockFx: 0, kvx: 0, kvy: 0, slowT: 0, hitT: 0, dots: [], pots: 3, potT: 0, deadT: 0, x: 0, y: 110, tal: {}, tp: 0, tas: 0, tdr: 0, rachT: 0, soulN: 0, soulT: 0, critN: 0, stabN: 0, unbCd: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
+const H = { rageN: 0, rageT: 0, cryT: 0, trotzT: 0, formT: 0, formTick: 0, veilT: 0, sb: { n: 0, t: 1, hp: 0, cdr: 1, rage: 0, psn: 1, psnHit: 0, crit: 0, critx: 0, back: 0, backHeal: 0, bar: 0, soul: 1, form: 0 }, cls: 'ritter', defCd: 0, hideT: 0, ambT: 0, poisonT: 0, barCd: 0, critNext: false, blocking: false, blockT0: -9, blockFx: 0, kvx: 0, kvy: 0, slowT: 0, hitT: 0, dots: [], pots: 3, potT: 0, deadT: 0, x: 0, y: 110, tal: {}, tp: 0, tas: 0, tdr: 0, rachT: 0, soulN: 0, soulT: 0, critN: 0, stabN: 0, unbCd: 0, cd: { wirbel: 0, sturm: 0, spalt: 0, zorn: 0 }, combo: 0, lastAtk: -9, atkName: 'h_atk', atkFin: false, luftCd: 0, act: null, leap: null, atkAnim: 0, atkDur: .3, face: Math.PI / 2, r: 16, dustT: 0, lv: 1, xp: 0, gold: 0, hp: 100, maxHp: 100, dmg: 5, crit: 5, speed: 235, leech: 0, luck: 0, power: 0, eq: { waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null, schulter: null }, bag: [], atkT: 0, swing: 0, swingDur: .2, swingDir: 1, swingHit: true, trailT: 0, dashT: 0, dashCd: 0, dvx: 0, dvy: 0, skillCd: 0, skillFx: 0, inv: 0, walk: 0, moving: 0, lastHurt: -9, hurtFx: 0, dead: false, kills: 0, zone: 0 };
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [], fzones = [], beams = [], htraps = [];
 let quietHit = false, chars = {}, clsChosen = false;
 let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
@@ -1033,7 +1034,7 @@ const cam = { x: 0, y: 0 };
 const view = { w: 0, h: 0, s: 1, s0: 1, dpr: 1 };
 /* Kamera: nah am Helden (Held und Gegner groß im Bild). Sie schaut ein Stück zu den Gegnern hin und weicht im Kampf etwas zurück,
    damit man Schützen, Bosse und Flächenangriffe noch sieht. UK hält Balken und Schrift trotz Nähe gleich groß. */
-const CAMZ = 1.45; let camZ = CAMZ, camOx = 0, camOy = 0, UK = 1 / CAMZ;
+const CAMZ = .8; let camZ = CAMZ, camOx = 0, camOy = 0, UK = 1 / CAMZ;
 /* flacherer Blickwinkel: der Boden wird senkrecht gestaucht, Figuren und Requisiten bleiben aufrecht; der Held steht tiefer im Bild, damit man nach vorn mehr sieht */
 const TILT = .8, CAMDY = .16; let KYc = TILT;
 function camStep(dt) {
@@ -1041,11 +1042,11 @@ function camStep(dt) {
   for (const e of enemies) { if (e.dead || !e.aggro) continue; const dx = e.x - H.x, dy = e.y - H.y, b = e.kind === 'boss'; if (b) boss = true; else if (dx * dx + dy * dy > 96100) continue; const w = b ? 4 : 1; tx += dx * w; ty += dy * w; n += w; mx = Math.max(mx, Math.abs(dx)); my = Math.max(my, Math.abs(dy)); }
   /* vor dem Endboss schon beim Betreten der Halle zurückweichen, damit man ihn ganz sieht */
   { const b = LV && LV.leader; if (b && !b.dead && !boss && b.kind === 'boss') { const dx = b.x - H.x, dy = b.y - H.y; if (dx * dx + dy * dy < 250000) { boss = true; tx += dx * 4; ty += dy * 4; n += 4; mx = Math.max(mx, Math.abs(dx)); my = Math.max(my, Math.abs(dy)); } } }
-  if (n) { tx = tx / n * .45; ty = ty / n * .45; z = clamp(Math.min(hw0 / (mx - Math.abs(tx) + 46), hh0 / (my - Math.abs(ty) + (boss ? 230 : 120))), boss ? .95 : 1.15, boss ? 1.15 : CAMZ); }
+  if (n) { tx = tx / n * .45; ty = ty / n * .45; z = clamp(Math.min(hw0 / (mx - Math.abs(tx) + 46), hh0 / (my - Math.abs(ty) + (boss ? 230 : 120))), boss ? .62 : .72, boss ? .75 : CAMZ); }
   else if (H.moving > .1) { tx = Math.cos(H.face) * 34; ty = Math.sin(H.face) * 46; }
-  /* im Lager und in der Oberwelt: steht der Held still, weicht die Kamera langsam zurück und zeigt mehr von der Umgebung */
-  let zr = 0; if (!n && LV && LV.ow) { H.idleT = H.moving > .1 || H.dead ? 0 : (H.idleT || 0) + dt; if (H.idleT > .6) { z = LV.ow.camp ? .66 : 1.06; zr = .75; } else z = LV.ow.camp ? .8 : CAMZ * .95; } else H.idleT = 0;
-  let cin = false; if (LV && LV.cine && LV.cine.t > 0) { LV.cine.t -= dt; tx = LV.cine.x - H.x; ty = LV.cine.y - H.y; z = 1.05; zr = 2.4; cin = true; }
+  /* Kamera überall so weit draußen wie im Lager (Wunsch: nicht so nah dran). Im Lager und in der Oberwelt: steht der Held still, weicht die Kamera langsam zurück und zeigt mehr von der Umgebung */
+  let zr = 0; if (!n && LV && LV.ow) { H.idleT = H.moving > .1 || H.dead ? 0 : (H.idleT || 0) + dt; if (H.idleT > .6) { z = LV.ow.camp ? .66 : .7; zr = .75; } else z = CAMZ; } else H.idleT = 0;
+  let cin = false; if (LV && LV.cine && LV.cine.t > 0) { LV.cine.t -= dt; tx = LV.cine.x - H.x; ty = LV.cine.y - H.y; z = .8; zr = 2.4; cin = true; }
   if (!cin) { tx = clamp(tx, -hw0 / z * .34, hw0 / z * .34); ty = clamp(ty, -hh0 / z * .26, hh0 / z * .26); }
   const k = 1 - Math.exp(-2.6 * dt); camOx += (tx - camOx) * k; camOy += (ty - camOy) * k; camZ += (z - camZ) * (1 - Math.exp(-(zr || (z < camZ ? 3.2 : 1.1)) * dt));
   view.s = view.s0 * camZ; UK = Math.pow(camZ, -.8);
@@ -1060,7 +1061,7 @@ function rollR(minR, bonus, cap) {
   return minR;
 }
 function makeItem(ilvl, minR, bonus, slot, cap) {
-  slot = slot || pick(['waffe', 'waffe', 'ruestung', 'helm', 'ring', 'beine', 'stiefel']);
+  slot = slot || pick(['waffe', 'waffe', 'ruestung', 'helm', 'ring', 'beine', 'stiefel', 'schulter']);
   const r = rollR(Math.min(minR || 0, cap === undefined ? 3 : cap), bonus || 0, cap === undefined ? 3 : cap), it = { id: uid++, slot, r, ilvl: Math.max(1, ilvl), plus: 0, aff: [] };
   if (slot === 'waffe') it.type = pick(CLS[H.cls].w);
   const keys = Object.keys(AFF), n = r >= 4 ? 2 : r >= 2 ? 1 : 0;
@@ -1113,10 +1114,11 @@ function itemStats(it) {
   if (!it) return s;
   const m = R[it.r].m * (1 + .1 * it.plus), L = ilv(it);
   if (it.slot === 'waffe') s.dmg = Math.round((6 + 3 * L) * m * WT[it.type].d);
-  if (it.slot === 'ruestung') s.hp = Math.round((24 + 9 * L) * m);
+  if (it.slot === 'ruestung') s.hp = Math.round((18 + 6 * L) * m);   // ein Teil des Lebens steckt jetzt in den Schultern
   if (it.slot === 'helm') { s.hp = Math.round((10 + 4 * L) * m); s.crit = Math.round((3 + .25 * L) * Math.sqrt(m)); }
   if (it.slot === 'beine') s.hp = Math.round((14 + 5 * L) * m);
   if (it.slot === 'stiefel') { s.hp = Math.round((8 + 3 * L) * m); s.tempo = Math.round(3 + 2 * m); }
+  if (it.slot === 'schulter') { s.hp = Math.round((7 + 3 * L) * m); s.pct = Math.round((2 + .2 * L) * Math.sqrt(m)); }
   if (it.slot === 'ring') s.pct = Math.round((4 + .6 * L) * m);
   for (const a of it.aff) s[a.k] += a.v;
   let rs = 0; for (const r of it.so || []) if (r && RN[rnK(r)]) { const D = RN[rnK(r)]; s[D.s] += D.v[rnT(r)]; rs += rnT(r); }
@@ -3923,10 +3925,10 @@ function owNodeDraw() {
 const RCP = {
   schmied: [
     { k: 'waffe', n: 'Waffe schmieden', d: 'Seltene Waffe deiner Klasse', cost: { erz: 6, leder: 3 }, g: 1, dur: 90, r: 2, slot: ['waffe'] },
-    { k: 'ruest', n: 'Rüstung schmieden', d: 'Seltener Helm, Harnisch, Beinschutz oder Stiefel', cost: { erz: 5, leder: 4 }, g: 1, dur: 90, r: 2, slot: ['helm', 'ruestung', 'beine', 'stiefel'] },
+    { k: 'ruest', n: 'Rüstung schmieden', d: 'Seltener Helm, Harnisch, Schulterstücke, Beinschutz oder Stiefel', cost: { erz: 5, leder: 4 }, g: 1, dur: 90, r: 2, slot: ['helm', 'ruestung', 'schulter', 'beine', 'stiefel'] },
     { k: 'ring', n: 'Runenring fassen', d: 'Epischer Ring', cost: { stein: 6, splitter: 8 }, g: 2, dur: 180, r: 3, slot: ['ring'] },
     { k: 'meister', n: 'Meisterwaffe', d: 'Epische Waffe deiner Klasse', cost: { erz: 12, leder: 6, splitter: 15 }, g: 3, dur: 300, r: 3, slot: ['waffe'] },
-    { k: 'glut', n: 'Glutgehärtetes Stück', d: 'Legendär, Platz zufällig', cost: { glut: 4, erz: 10, splitter: 30 }, g: 6, dur: 600, r: 4, slot: ['waffe', 'ruestung', 'helm', 'ring', 'beine', 'stiefel'] }
+    { k: 'glut', n: 'Glutgehärtetes Stück', d: 'Legendär, Platz zufällig', cost: { glut: 4, erz: 10, splitter: 30 }, g: 6, dur: 600, r: 4, slot: ['waffe', 'ruestung', 'helm', 'ring', 'beine', 'stiefel', 'schulter'] }
   ],
   haendler: [
     { k: 'macht', n: 'Elixier der Macht', d: '+35 % Schaden für 6 Minuten', cost: { kraut: 3 }, g: .5, dur: 45, buff: 'macht' },
@@ -4990,7 +4992,7 @@ const PDEF = {
 };
 const TORCH = { t_torch: [20, 8, 80], t_torchb: [30, 14, 74], t_banner: [44, 14, 0] };   // Breite, Abstand zum Boden, Höhe der Flamme
 const WALL = [];
-const IMGS = [...['sword', 'axe', 'staff', 'bow', 'lbow', 'rbow', 'xbow', 'hxbow', 'dagger', 'glaive', 'helm', 'ruestung', 'ring', 'beine', 'stiefel'].flatMap(k => [0, 1, 2].map(t => 'it_' + k + '_' + t)), 'n_pillar', 'n_stump', 'n_crate', 'n_statue', 'n_boulder', 'fx_boom', 'fx_frost', 'fx_arcane', 'fx_meteor', 'fx_poison', 'fx_light', 'fx_shock', 'fx_shadow', 'w_bow0', 'w_bow1', 'w_bow2', 'w_bow3', 'w_dagger0', 'w_dagger1', 'w_dagger2', 'w_dagger3', 'w_club', 'w_nstaff', 'w_cleaver', 'w_bow', 'w_xbow0', 'w_xbow1', 'w_xbow2', 'w_xbow3', 'w_hxbow0', 'w_hxbow1', 'w_hxbow2', 'w_hxbow3', 'w_glaive0', 'w_glaive1', 'w_glaive2', 'w_glaive3', 'w_glaive4', 'w_glaive5', 'trap0', 'trap1', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3', 'w_ms_gramfeuer', 'w_ms_sturmsehne', 'w_ms_sternenasche', 'w_ms_nachtzahn', 'w_ms_seelenmond', 'ms_gramfeuer', 'ms_sturmsehne', 'ms_sternenasche', 'ms_nachtzahn', 'ms_seelenmond', 'ms_krone', 'ms_frostherz', 'ms_wiederkehr', 'ms_schatten'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_glaive', 'i_bow', 'i_lbow', 'i_rbow', 'i_xbow', 'i_hxbow', 'i_dagger', 'i_ruestung', 'i_helm', 'i_ring', 'i_beine', 'i_stiefel', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure', 't_torch', 't_torchb', 't_banner']);
+const IMGS = [...['sword', 'axe', 'staff', 'bow', 'lbow', 'rbow', 'xbow', 'hxbow', 'dagger', 'glaive', 'helm', 'ruestung', 'ring', 'beine', 'stiefel', 'schulter'].flatMap(k => [0, 1, 2].map(t => 'it_' + k + '_' + t)), 'n_pillar', 'n_stump', 'n_crate', 'n_statue', 'n_boulder', 'fx_boom', 'fx_frost', 'fx_arcane', 'fx_meteor', 'fx_poison', 'fx_light', 'fx_shock', 'fx_shadow', 'w_bow0', 'w_bow1', 'w_bow2', 'w_bow3', 'w_dagger0', 'w_dagger1', 'w_dagger2', 'w_dagger3', 'w_club', 'w_nstaff', 'w_cleaver', 'w_bow', 'w_xbow0', 'w_xbow1', 'w_xbow2', 'w_xbow3', 'w_hxbow0', 'w_hxbow1', 'w_hxbow2', 'w_hxbow3', 'w_glaive0', 'w_glaive1', 'w_glaive2', 'w_glaive3', 'w_glaive4', 'w_glaive5', 'trap0', 'trap1', 'w_sword0', 'w_sword1', 'w_sword2', 'w_sword3', 'w_axe0', 'w_axe1', 'w_axe2', 'w_axe3', 'w_staff0', 'w_staff1', 'w_staff2', 'w_staff3', 'w_ms_gramfeuer', 'w_ms_sturmsehne', 'w_ms_sternenasche', 'w_ms_nachtzahn', 'w_ms_seelenmond', 'ms_gramfeuer', 'ms_sturmsehne', 'ms_sternenasche', 'ms_nachtzahn', 'ms_seelenmond', 'ms_krone', 'ms_frostherz', 'ms_wiederkehr', 'ms_schatten'].concat(Object.keys(PDEF), ['i_sword', 'i_axe', 'i_staff', 'i_glaive', 'i_bow', 'i_lbow', 'i_rbow', 'i_xbow', 'i_hxbow', 'i_dagger', 'i_ruestung', 'i_helm', 'i_ring', 'i_beine', 'i_stiefel', 'arena', 'fx_slash', 'fx_ring', 'fx_hit', 'fx_bolt', 'fx_crack', 'fx_fissure', 't_torch', 't_torchb', 't_banner']);
 IMGS.push('w_sword_r0', 'w_sword_r1', 'w_sword_r2', 'w_sword_r3', 'w_sword_r4', 'w_sword_r5');
 let assetsReady = false, dirtDecal = null;
 /* lädt ein Bild; schlägt das fehl (Funkloch, Speicherwechsel), wird es noch dreimal versucht */
@@ -5009,7 +5011,7 @@ let HM = clsMeta('ritter'), HAN = HM.an, HANS = Object.keys(HAN);
 const AFB = { atk2: 'atk', slam: 'atk', cast: 'atk', spin: 'atk', leap: 'run', roll: 'run', block: 'idle', hit: 'idle', die: 'idle', atk: 'idle', run: 'idle' };
 const HB = {};
 let lookB = null, HHS = null, figKNow = 0;
-const tierOf = it => it ? '' + it.r : 'n';
+const tierOf = it => it ? (it.set ? '6' : '' + it.r) : 'n';
 const WLEN = { glaive: 1.05, sword: 1.2, axe: .98, staff: 1.55, bow: 1.25, lbow: 1.6, rbow: 1.02, xbow: .62, hxbow: .72, dagger: .55 }, WGRIP = { glaive: .5, sword: .1, axe: .09, staff: .36, bow: .5, lbow: .5, rbow: .5, xbow: .5, hxbow: .5, dagger: .2 };
 Object.assign(LAY.w, { w_sword_r0: [600, 195, 0.503], w_sword_r1: [600, 206, 0.5], w_sword_r2: [600, 204, 0.502], w_sword_r3: [600, 256, 0.504], w_sword_r4: [600, 257, 0.514], w_sword_r5: [600, 237, 0.508], w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52], w_glaive0: [300, 227, .5], w_glaive1: [300, 227, .5], w_glaive2: [300, 227, .5], w_glaive3: [300, 227, .5], w_glaive4: [300, 227, .5], w_glaive5: [600, 256, 0.764], w_ms_gramfeuer: [400, 62, .477], w_ms_sturmsehne: [400, 36, .453], w_ms_sternenasche: [400, 57, .536], w_ms_nachtzahn: [400, 106, .451], w_ms_seelenmond: [400, 35, .488] });
 const wname = it => it.ms && LAY.w['w_ms_' + it.ms] ? 'w_ms_' + it.ms : it.type === 'sword' && LAY.w['w_sword_r0'] ? 'w_sword_r' + Math.min(5, it.r) : it.type === 'glaive' ? 'w_glaive' + Math.min(5, it.r) : 'w_' + (it.type === 'lbow' || it.type === 'rbow' ? 'bow' : it.type) + Math.min(3, (it.ilvl / 6) | 0);
@@ -5042,7 +5044,9 @@ function wantHelm() {
 /* Sichtbare Rüstungsteile aller Klassen (Bilder aus Higgsfield-3D-Modellen, passgenau zu den Körperbögen gerechnet):
    Helm, Schulterstücke (gehören zur Rüstung), Beinschienen und Stiefel. Gewöhnlich bis Selten tragen die einfache Form,
    Episch bis Mythisch die Prunkform, jeweils in der Farbe ihrer Seltenheit. Geladen wird nur, was angelegt ist. */
-const PZSLOT = { beine: 'leg', stiefel: 'boot', ruestung: 'sh', helm: 'helm' }, PZORD = ['beine', 'stiefel', 'ruestung', 'helm'];
+const PZSLOT = { beine: 'leg', stiefel: 'boot', schulter: 'sh', helm: 'helm' }, PZORD = ['beine', 'stiefel', 'schulter', 'helm'];
+/* Set-Teile tragen ihre eigene Farbe (Türkis, Stufe 6 der Bilder), sonst die Seltenheit */
+const pzR = it => it.set ? 6 : Math.max(0, Math.min(5, it.r | 0));
 /* jede Klasse hat ihre eigenen Teile: Krieger Stahl, Waldläufer Holz und Laub, Magier Stoff und Gold, Schurke schwarzes Leder und Klingen, Dämonenjäger Eisen und Hörner */
 const PZPRE = { ritter: '', jaeger: 'j_', magier: 'm_', schurke: 'r_', daemon: 'd_' };
 let PZL = {};
@@ -5058,7 +5062,7 @@ function wantPieces() {
   const k = figK(), out = {}, ps = [];
   for (const s of PZORD) {
     const it = H.eq[s]; if (!it) continue;
-    const r = Math.max(0, Math.min(5, it.r | 0)), f = r < 3 ? 's' : 'p', p = pre + PZSLOT[s], keys = PZSLOT[s] === 'helm' ? [p + '_' + f] : [p + '_' + f + '_0', p + '_' + f + '_1'], key = keys.join() + r + '|' + k;
+    const r = pzR(it), f = r < 3 ? 's' : 'p', p = pre + PZSLOT[s], keys = PZSLOT[s] === 'helm' ? [p + '_' + f] : [p + '_' + f + '_0', p + '_' + f + '_1'], key = keys.join() + r + '|' + k;
     if (PZL[s] && PZL[s].key === key) { out[s] = PZL[s]; continue; }
     const set = out[s] = { key, keys, r, im: {}, old: PZL[s] && PZL[s].keys.join() === keys.join() ? PZL[s].im : null };   // alte Bilder nur zeigen, solange dieselbe Form geladen wird
     ps.push(Promise.all(HANS.flatMap(a => keys.map((q, j) => PZ[q] && PZ[q][a] ? loadImg(AS + 'pz_' + q + r + '_' + a + '.webp').then(img => fit(img, k)).then(im => { (set.im[a] = set.im[a] || [])[j] = im; }) : null))).then(() => { set.old = null; }));
@@ -5095,10 +5099,10 @@ let SELPZ = { key: '', P: {} };
 function wantSelPz() {
   const pre = PZPRE[H.cls]; if (!window.PZ || pre === undefined) return;
   if (!PZ[pre + 'sh_s_0'] || !PZ[pre + 'sh_s_0'].sel) { if (pre) pzMeta(H.cls); return; }
-  const key = H.cls + PZORD.map(s => H.eq[s] ? H.eq[s].r | 0 : '-').join(''); if (SELPZ.key === key) return;
+  const key = H.cls + PZORD.map(s => H.eq[s] ? pzR(H.eq[s]) : '-').join(''); if (SELPZ.key === key) return;
   const P = {}; SELPZ = { key, P };
   for (const s of PZORD) {
-    const it = H.eq[s]; if (!it) continue; const r = Math.max(0, Math.min(5, it.r | 0)), f = r < 3 ? 's' : 'p', p = pre + PZSLOT[s], keys = PZSLOT[s] === 'helm' ? [p + '_' + f] : [p + '_' + f + '_0', p + '_' + f + '_1'], set = P[s] = { keys, r, im: [] };
+    const it = H.eq[s]; if (!it) continue; const r = pzR(it), f = r < 3 ? 's' : 'p', p = pre + PZSLOT[s], keys = PZSLOT[s] === 'helm' ? [p + '_' + f] : [p + '_' + f + '_0', p + '_' + f + '_1'], set = P[s] = { keys, r, im: [] };
     keys.forEach((q, j) => { if (PZ[q] && PZ[q].sel) loadImg(AS + 'pz_' + q + r + '_sel.webp').then(img => { if (img && SELPZ.P === P) { img.k = 1; set.im[j] = img; } }); });
   }
 }
@@ -5471,10 +5475,10 @@ function h3dOn() {
   if (!h3dLoad) h3dLoad = import('./' + ver(AS + 'lib/hero3d.js')).then(m => m.default.init({ ver })).catch(e => { console.warn(e); });
   return !!(window.H3D && H3D.ready && !H3D.err);
 }
-const PZ3 = { helm: 'helm', ruestung: 'sh', beine: 'leg', stiefel: 'boot' };
+const PZ3 = { helm: 'helm', schulter: 'sh', beine: 'leg', stiefel: 'boot' };
 function h3dDraw(c, x, y, k) {
   const hs = heroAnim3(), eq = {}, w = H.eq.waffe, wpn = [null, null];
-  for (const s in PZ3) { const it = H.eq[s]; eq[PZ3[s]] = it ? [(it.r | 0) < 3 ? 's' : 'p', Math.max(0, Math.min(5, it.r | 0))] : null; }
+  for (const s in PZ3) { const it = H.eq[s]; eq[PZ3[s]] = it ? [pzR(it) < 3 ? 's' : 'p', pzR(it)] : null; }
   if (w) { const n = wname(w), d = LAY.w[n]; if (d) { wpn[0] = { name: n, type: w.type, len: WLEN[w.type], grip: WGRIP[w.type], dims: d }; if (CLS[H.cls].dual) wpn[1] = wpn[0]; } }
   return H3D.draw(c, { an: hs[0], u: hs[1], loop: hs[2], face: H.face, eq, wpn, sheath: (hs[0] === 'run' || hs[0] === 'idle') && H.sheath > .5, body: tierOf(H.eq.ruestung), ppm: HM.ppm || LAY.ppm, ay: HM.ay, max: opt.gfx >= 3 ? 900 : 640 }, x, y, k);
 }
@@ -5872,7 +5876,7 @@ function drawInv() {
   h += '<span class="lbl">Angelegt</span><div class="dollrow"><canvas id="doll" width="300" height="300"></canvas><div class="grid">';
   for (const k of SLOTS) { const it = H.eq[k]; h += it ? '<button type="button" class="slot' + (sel === it ? ' sel' : '') + '" style="--rc:' + rcol(it) + '" data-id="' + it.id + '">' + icon(it) + (it.plus ? '<span class="pl">+' + it.plus + '</span>' : '') + soDots(it) + '</button>' : '<div class="slot empty"><span class="sn">' + SLOTN[k] + '</span></div>'; }
   h += '</div></div>';
-  { const si = setInfo(); if (si.n) h += '<div class="setline" data-id="' + SETSL.map(k => H.eq[k]).find(i => i && i.set === H.cls).id + '"><b>' + SETS[H.cls].n + ' ' + ROM[si.t] + '</b> ' + si.n + ' / 4 angelegt' + (si.n >= 4 ? ' · beide Boni aktiv' : si.n >= 2 ? ' · Bonus für 2 Teile aktiv' : ' · ab 2 Teilen gibt es einen Bonus') + '</div>'; }
+  { const si = setInfo(); if (si.n) h += '<div class="setline" data-id="' + SETSL.map(k => H.eq[k]).find(i => i && i.set === H.cls).id + '"><b>' + SETS[H.cls].n + ' ' + ROM[si.t] + '</b> ' + si.n + ' / 5 angelegt' + (si.n >= 4 ? ' · beide Boni aktiv' : si.n >= 2 ? ' · Bonus für 2 Teile aktiv' : ' · ab 2 Teilen gibt es einen Bonus') + '</div>'; }
   if (sel) {
     const s = itemStats(sel), eqd = H.eq[sel.slot] === sel, cur = itemStats(H.eq[sel.slot]), d = s.score - cur.score, li = [];
     if (s.dmg) li.push('Schaden ' + s.dmg + ' · ' + WT[sel.type].n); if (sel.type && WT[sel.type].tip) li.push(WT[sel.type].tip); if (s.hp) li.push('+' + s.hp + ' Leben'); if (s.crit) li.push('+' + s.crit + ' % Krit'); if (s.pct) li.push('+' + s.pct + ' % Schaden'); if (s.tempo && sel.slot === 'stiefel') li.push('+' + (s.tempo - sel.aff.reduce((a, q) => a + (q.k === 'tempo' ? q.v : 0), 0)) + ' % Tempo');
@@ -6020,7 +6024,7 @@ $('inv').addEventListener('click', ev => {
 /* ---------- Speichern ---------- */
 /* tv: 2 = Stand mit Talentbäumen, großer Tasche und dreifacher Erfahrung je Stufe */
 const packHero = () => ({ dp: H.dp || null, hcd: H.hcd || 0, fox: H.fox || null, tales: H.tales || {}, rest: H.rest || 0, restCd: H.restCd || 0, lore: H.lore || {}, heard: H.heard || {}, st: H.st || {}, titles: H.titles || {}, title: H.title || null, grave: H.grave || null, rwSeen: H.rwSeen || {}, runes: H.runes || {}, lv: H.lv, xp: H.xp, gold: H.gold, eq: H.eq, bag: H.bag, kills: H.kills, tal: H.tal, tp: H.tp, tv: 2, mats: H.mats || {}, cq: H.cq || {}, shop: H.shop || null, aq: H.aq || null, goal: H.goal || null, camp: H.camp || 0, nmTop: H.nmTop || 0, chr: H.chr || 0, chp: H.chp || 0, wgd: H.wgd || {}, wgf: H.wgf || {}, wgp: H.wgp || 0, tips: H.tips || {} });
-function unpackHero(d) { H.dp = d.dp && typeof d.dp === 'object' ? d.dp : null; H.hcd = +d.hcd || 0; H.fox = d.fox && d.fox.on ? d.fox : null; H.tales = d.tales || {}; H.rest = +d.rest || 0; H.restCd = +d.restCd || 0; H.restEnd = H.rest && H.rest < Date.now() ? 1 : 0; H.lore = d.lore && typeof d.lore === 'object' ? d.lore : {}; H.heard = d.heard || {}; H.st = d.st && typeof d.st === 'object' ? d.st : {}; H.titles = d.titles || {}; H.title = d.title || null; H.grave = d.grave && d.grave.z && OWZ[d.grave.z] ? d.grave : null; H.rwSeen = d.rwSeen || {}; H.runes = d.runes || {}; H.nmTop = d.nmTop || 0; H.chr = d.chr || 0; H.chp = d.chp || 0; H.wgd = d.wgd && typeof d.wgd === 'object' ? d.wgd : {}; H.wgf = d.wgf && typeof d.wgf === 'object' ? d.wgf : {}; H.wgp = +d.wgp || 0; H.tips = d.tips && typeof d.tips === 'object' ? d.tips : {}; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null }, d.eq); if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
+function unpackHero(d) { H.dp = d.dp && typeof d.dp === 'object' ? d.dp : null; H.hcd = +d.hcd || 0; H.fox = d.fox && d.fox.on ? d.fox : null; H.tales = d.tales || {}; H.rest = +d.rest || 0; H.restCd = +d.restCd || 0; H.restEnd = H.rest && H.rest < Date.now() ? 1 : 0; H.lore = d.lore && typeof d.lore === 'object' ? d.lore : {}; H.heard = d.heard || {}; H.st = d.st && typeof d.st === 'object' ? d.st : {}; H.titles = d.titles || {}; H.title = d.title || null; H.grave = d.grave && d.grave.z && OWZ[d.grave.z] ? d.grave : null; H.rwSeen = d.rwSeen || {}; H.runes = d.runes || {}; H.nmTop = d.nmTop || 0; H.chr = d.chr || 0; H.chp = d.chp || 0; H.wgd = d.wgd && typeof d.wgd === 'object' ? d.wgd : {}; H.wgf = d.wgf && typeof d.wgf === 'object' ? d.wgf : {}; H.wgp = +d.wgp || 0; H.tips = d.tips && typeof d.tips === 'object' ? d.tips : {}; H.lv = d.lv || 1; H.xp = d.xp || 0; H.gold = d.gold || 0; H.eq = Object.assign({ waffe: null, ruestung: null, helm: null, ring: null, beine: null, stiefel: null, schulter: null }, d.eq); if (H.lv > 1 && d.eq && !('schulter' in d.eq)) { const ru = d.eq.ruestung, it = makeItem(Math.max(1, ru ? ru.ilvl : H.lv - 2), 0, 0, 'schulter', 3); it.r = ru ? Math.min(5, ru.r | 0) : 1; it.name = BASE.schulter[Math.min(3, (it.ilvl / 6) | 0)] + (it.aff[0] ? ' ' + AFF[it.aff[0].k].n : ''); H.eq.schulter = it; } if (H.lv > 1 && d.eq && !('beine' in d.eq)) for (const k of ['beine', 'stiefel']) { const it = makeItem(Math.max(1, H.lv - 2), 1, 0, k, 1); it.r = 1; H.eq[k] = it; } H.bag = Array.isArray(d.bag) ? d.bag.filter(Boolean) : []; H.kills = d.kills || 0; H.tal = {}; H.cq = d.cq && typeof d.cq === 'object' ? d.cq : {}; H.shop = d.shop && Array.isArray(d.shop.items) ? d.shop : null; H.aq = d.aq && Array.isArray(d.aq.l) && d.aq.l.length === 3 ? d.aq : null; H.goal = d.goal && MSD[d.goal] ? d.goal : null; H.camp = Math.max(0, Math.min(4, d.camp | 0)); H.mats = {}; if (d.mats && typeof d.mats === 'object') for (const k in MATS) if (d.mats[k] > 0) H.mats[k] = Math.floor(d.mats[k]);
   if (d.tv === 2) { if (d.tal && typeof d.tal === 'object') for (const tr of TREES[H.cls]) for (const row of tr.rows) for (const t of row) { const r = Math.floor(+d.tal[t.k] || 0); if (r > 0) H.tal[t.k] = Math.min(t.m, r); } }
   else {   /* älterer Stand: die sichere Tasche wandert in die Tasche (nichts geht verloren), alle Talentpunkte kommen zurück, Erfahrung der laufenden Stufe wird anteilig umgerechnet */
     if (Array.isArray(d.stash)) for (const it of d.stash) if (it && !H.bag.some(b => b.id === it.id)) H.bag.push(it);
@@ -6118,7 +6122,7 @@ function selPick(c) {
   if (c !== H.cls) { if (clsChosen || H.lv > 1 || H.xp > 0 || H.bag.length) chars[H.cls] = packHero(); if (chars[c]) { setCls(c); unpackHero(chars[c]); } else newHero(c); recalc(); H.hp = H.maxHp; applyClsUI(); wantLook(); selA = Math.PI / 2; }
   const C = CLS[c]; $('selIc').src = 'assets/i_' + C.ic.atk + '.webp'; $('selN').textContent = C.n; $('selSub').innerHTML = 'Stufe ' + H.lv + ' · Kraft <em>' + H.power + '</em>'; $('selD').innerHTML = '<b>' + C.role + '</b> · ' + C.d;
   const tile = sl => { const it = H.eq[sl]; return it ? '<button type="button" class="seleq" data-s="' + sl + '" style="--rc:' + rcol(it) + '"><img src="' + itSrc(it) + '" alt=""><small>' + ilv(it) + '</small></button>' : '<button type="button" class="seleq leer" data-s="' + sl + '">' + SLOTN[sl] + '</button>'; };
-  $('selL').innerHTML = ['waffe', 'helm', 'ruestung'].map(tile).join(''); $('selR').innerHTML = ['ring', 'beine', 'stiefel'].map(tile).join(''); selEq = null; $('selInfo').hidden = true; $('selHint').hidden = false;
+  $('selL').innerHTML = ['waffe', 'helm', 'schulter', 'ruestung'].map(tile).join(''); $('selR').innerHTML = ['ring', 'beine', 'stiefel'].map(tile).join(''); selEq = null; $('selInfo').hidden = true; $('selHint').hidden = false;
   for (const b of $('clslist').children) { b.classList.toggle('on', b.dataset.c === c); if (b.dataset.c === c && (H.lv > 1 || chars[c])) b.lastChild.textContent = 'Stufe ' + H.lv; }
 }
 function showCls() {

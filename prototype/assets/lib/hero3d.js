@@ -11,9 +11,9 @@ const loader = new GLTFLoader(), V = () => new THREE.Vector3();
 const WIN = { atk: [.5, .96], atk2: [.9, 1.5], slam: [.95, 1.7], spin: [.36, 1.22], cast: [1.2, 2.4], roll: [.3, 1.45], leap: [1.62, 2.66], hit: [.15, .8], s_die: [1.3, 2.6], block: [.3, 1.55] };
 /* Farbe je Seltenheit wie bei den gemalten Teilen: [Farbton, Sättigung, Helligkeit] */
 /* Körperfarbe je Seltenheit der Brustrüstung wie bei den fertigen Bildern: [Farbton, Sättigung×, Helligkeit×, Stahl r, g, b] */
-const BODY = { n: [38, .35, 1.15, .62, .48, .36], 0: [0, .06, .85, .70, .70, .73], 1: [125, .9, .95, 1, 1, 1], 2: [215, .95, 1.05, 1.04, 1.1, 1.22], 3: [275, .9, 1, .8, .72, .98], 4: [42, 1, 1.3, 1.32, 1.04, .52], 5: [0, 1.05, 1.05, .4, .34, .38] };
+const BODY = { n: [38, .35, 1.15, .62, .48, .36], 0: [0, .06, .85, .70, .70, .73], 1: [125, .9, .95, 1, 1, 1], 2: [215, .95, 1.05, 1.04, 1.1, 1.22], 3: [275, .9, 1, .8, .72, .98], 4: [42, 1, 1.3, 1.32, 1.04, .52], 5: [0, 1.05, 1.05, .4, .34, .38], 6: [172, 1.0, 1.1, .84, 1.02, 1.05] };
 const HSV = 'vec3 r2h(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}\nvec3 h2r(vec3 c){vec4 K=vec4(1.,2./3.,1./3.,3.);vec3 p=abs(fract(c.xxx+K.xyz)*6.-K.www);return c.z*mix(K.xxx,clamp(p-K.xxx,0.,1.),c.y);}\n';
-const TIER = { 1: [125, .42, 1.0], 2: [212, .48, 1.05], 3: [278, .45, 1.0], 4: [43, .62, 1.18], 5: [356, .62, .52] };
+const TIER = { 1: [125, .42, 1.0], 2: [212, .48, 1.05], 3: [278, .45, 1.0], 4: [43, .62, 1.18], 5: [356, .62, .52], 6: [172, .62, 1.12] };
 const F = 4.0, EL = 50 * Math.PI / 180, TY = .9;   // Bildausschnitt in Metern, Kamerawinkel, Blickhöhe (Hüfte)
 let G = null, renderer, scene, cam, K, root, mixer, B = {}, rest = null, clips = {}, specs = null, bodyMeshes = [];
 const acts = {}; let cur = null, prev = null, fade = 1;
