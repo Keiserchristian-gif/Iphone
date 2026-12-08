@@ -1155,7 +1155,10 @@ function recalc() {
 }
 const wtype = () => H.eq.waffe ? H.eq.waffe.type : CLS[H.cls].w[0];
 /* Erfahrung je Stufe: dreimal so viel wie früher (xpNeedOld), damit eine Stufe etwa dreimal so lange dauert */
-const XPK = 30, XPE = 1.72, XPM = 3, xpNeedOld = lv => Math.round(XPK * Math.pow(lv, XPE) + 20), xpNeed = lv => XPM * xpNeedOld(lv);
+const XPK = 30, XPE = 1.72, XPM = 3, xpNeedOld = lv => Math.round(XPK * Math.pow(lv, XPE) + 20);
+/* bis Stufe 9 schneller (Stufe 1 so schnell wie früher, dann sanft langsamer), weil die ersten Dungeons schneller steigen als der Held;
+   ab Stufe 9 wie gewünscht dreimal langsamer */
+const XPML = lv => lv >= 9 ? XPM : 1 + .12 * (lv - 1), xpNeed = lv => Math.round(XPML(lv) * xpNeedOld(lv));
 function isUpgrade(it) {
   const c = H.eq[it.slot], a = itemStats(it).score, b = itemStats(c).score, sA = it.set === H.cls, sC = !!c && c.set === H.cls;
   if (sA && !sC) return a >= b * .8;
@@ -1502,7 +1505,7 @@ function questEvent(k, n) {
   const q = curQuest(); if (q.k !== k) return;
   if (k === 'level') quest.p = Math.max(quest.p, n); else if (k === 'zone') quest.p = n >= q.n ? q.n : 0; else quest.p += n;
   if (quest.p >= q.n) {
-    H.gold += q.gold; gainXp(Math.round(xpNeed(H.lv) * .2 / XPM));
+    H.gold += q.gold; gainXp(Math.round(xpNeedOld(H.lv) * .2));
     dropItem(H.x, H.y, makeItem(H.lv + 1, q.minR, .4)); for (let i = 0; i < 6; i++) dropGold(H.x, H.y, 0);
     toast('Quest geschafft · +' + q.gold + ' Gold', 3200, '#f2b632', true); sfx.level();
     quest.i++; quest.p = 0; quest.lvGoal = 0;
@@ -3812,7 +3815,7 @@ function dpEnter(keep) {
 }
 function dpWin() {
   const D = dpS(), n = DEEP.n, e = LV.leader, t = Math.max(1, Math.round(LV.t)), fast = t <= DPT;
-  const gold = Math.round((60 + ELV * 30) * (1 + .12 * n)); H.gold += gold; DEEP.gold += gold; gainXp(Math.round(xpNeed(H.lv) * .12 / XPM));
+  const gold = Math.round((60 + ELV * 30) * (1 + .12 * n)); H.gold += gold; DEEP.gold += gold; gainXp(Math.round(xpNeedOld(H.lv) * .12));
   for (let k = 0; k < 8; k++) dropGold(e.x, e.y, Math.round(3 + ELV * 2));
   for (const o of enemies) if (!o.dead && o.room === e.room) { o.dead = true; burst(o.x, o.y, 12, '#d8d2c4', undefined, 0, 260); }
   const r = n >= 15 ? 5 : n >= 6 ? 4 : 3, it = makeItem(ELV + 2, r, 0, null, 5); it.r = Math.max(it.r, r); dropItem(e.x, e.y, it);
@@ -4703,7 +4706,7 @@ function descend() {
 function finishLevel() {
   if (LV.deep && DEEP) return dpWin();
   qEv('dng', 1); (H.st = H.st || {}).dng = (H.st.dng || 0) + 1;
-  const def = LV.def, e = LV.leader, t = Math.max(1, Math.round(LV.t)); LV.gold = Math.round((40 + ELV * 25) * (1 + .5 * NMR)); H.gold += LV.gold; gainXp(Math.round(xpNeed(H.lv) * .15 / XPM));
+  const def = LV.def, e = LV.leader, t = Math.max(1, Math.round(LV.t)); LV.gold = Math.round((40 + ELV * 25) * (1 + .5 * NMR)); H.gold += LV.gold; gainXp(Math.round(xpNeedOld(H.lv) * .15));
   for (let k = 0; k < 8; k++) dropGold(e.x, e.y, Math.round(3 + ELV * 2));
   if (LV.first) dropItem(e.x, e.y, makeItem(ELV + 2, Math.min(3, 2 + (LV.i >> 2)), .3));
   for (const o of enemies) if (!o.dead && o.room === e.room) { o.dead = true; burst(o.x, o.y, 12, '#d8d2c4', undefined, 0, 260); }

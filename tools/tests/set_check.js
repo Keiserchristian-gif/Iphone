@@ -26,7 +26,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEHL ') + m); if
     out.uniq = new Set(pieces).size; out.names = pieces;
     for (const it of H.bag.slice()) if (it.set) r.equip(it);
     out.si = r.setInfo(); out.sb = H.sb; out.base = base; out.hp = H.maxHp;
-    out.st = H.eq.helm.st; out.junkKeepsSet = (() => { const x = r.makeSetItem(5); H.bag.push(x); return r.isUpgrade(x); })();
+    out.st = (H.eq[pieces[0]] || {}).st; out.junkKeepsSet = (() => { const x = r.makeSetItem(5); H.bag.push(x); return r.isUpgrade(x); })();
     return out;
   });
   ok(r1.uniq === 4, 'Vier Set-Teile füllen erst die fehlenden Plätze · ' + r1.names.join(','));

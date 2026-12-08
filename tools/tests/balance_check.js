@@ -27,7 +27,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
       const hit = H.dmg * (1 + H.crit / 100) / wf, row = { i: i + 1, dlv: r.LV.def.lv, hlv: H.lv, d: [] };
       for (const d of [0, 1, 2]) { r.opt.diff = d; r.enterLevel(i); const es = mobs(); r.enterLevel(i, 2); const bo = r.enemies.find(e => e.kind === 'boss'); row.d.push({ hp: avg(es, e => e.maxHp), kill: avg(es, e => e.maxHp / e.K.hp) / hit, die: H.maxHp / avg(es, e => e.dmg / e.K.dmg), roh: avg(es, e => e.maxHp) / hit, boss: bo ? bo.maxHp / hit : 0 }); }
       r.opt.diff = 0; r.enterLevel(i); row.elv = Math.round(avg(mobs(), e => e.lv)); last = row.elv; rows.push(row);
-      for (let fl = 0; fl < 3; fl++) { r.enterLevel(i, fl); for (const e of r.enemies) r.gainXp(r.xpFor(e)); } r.gainXp(Math.round(r.xpNeed(H.lv) * .15));   // alle drei Ebenen besiegt, Dungeon abgeschlossen
+      for (let fl = 0; fl < 3; fl++) { r.enterLevel(i, fl); for (const e of r.enemies) r.gainXp(r.xpFor(e)); } r.gainXp(Math.round(r.xpNeedOld(H.lv) * .15));   // alle drei Ebenen besiegt, Dungeon abgeschlossen
     }
     // stark ausgerüsteter Held (mythisch, je +5) im zehnten Dungeon: Albtraum muss trotzdem fordern
     r.opt.diff = 0; r.enterLevel(9); for (const slot of r.SLOTS) { const it = r.makeItem(r.ELV + 3, 0, 0, slot); it.r = 5; it.plus = 5; it.aff = []; if (slot === 'waffe') it.type = r.CLS[cls].w[0]; H.bag.push(it); r.equip(it); } H.bag.length = 0;
