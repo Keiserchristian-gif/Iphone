@@ -147,6 +147,8 @@ button { font: inherit; color: inherit; }
 button.mat { border: 1px solid rgba(255, 255, 255, .1); font: inherit; font-size: 12px; font-weight: 700; padding: 7px 10px; }
 button.mat:disabled { opacity: .4; }
 .owd .mats { margin-top: 4px; }
+.owd small b.upn { color: #7dff8f; font-weight: 800; }
+.hint.uph { margin: 8px 0 2px; }
 .owd b em { font-style: normal; color: #a89c84; font-weight: 600; font-size: 12px; margin-left: 6px; }
 .job { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: rgba(242, 201, 76, .08); border: 1px solid rgba(242, 201, 76, .3); text-align: left; }
 .jbar { height: 8px; border-radius: 4px; background: rgba(0, 0, 0, .5); overflow: hidden; }
@@ -596,6 +598,10 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #wmCard .chip { flex: none; }
 .wmInfo { display: flex; flex-direction: column; gap: 9px; }
 #pad { transform: scale(var(--ps, 1)); transform-origin: 100% 100%; }
+/* Einhand: Menü und Tasche unten neben den Angriffen, im Daumenbereich */
+#hudin > #btns { position: absolute; bottom: 10px; right: calc(238px * var(--ps, 1)); flex-direction: row; gap: 10px; }
+#hudin > #btns #bag, #hudin > #btns #pause { width: 44px; height: 44px; border-radius: 50%; opacity: .92; }
+#app.left #hudin > #btns { right: auto; left: calc(238px * var(--ps, 1)); }
 #app.left #pad { transform: scale(var(--ps, 1)) translateX(228px) scaleX(-1); transform-origin: 0 100%; }
 /* ---------- Querformat (Telefon quer gehalten) ---------- */
 .mbody { display: flex; flex-direction: column; gap: 14px; }
@@ -849,10 +855,10 @@ const ease = t => 1 - Math.pow(1 - t, 3);
 /* ---------- Daten ---------- */
 const R = [
   { n: 'Gewöhnlich', c: '#aab1bd', m: 1, w: 0 },   // grau gibt es nicht mehr (Wunsch), Platz bleibt für alte Spielstände
-  { n: 'Ungewöhnlich', c: '#4ccb5a', m: 1.25, w: 25 },
-  { n: 'Selten', c: '#3d9bff', m: 1.6, w: 10 },
-  { n: 'Episch', c: '#b06cf5', m: 2.1, w: 3.5 },
-  { n: 'Legendär', c: '#f2b632', m: 2.8, w: 1.2 },
+  { n: 'Ungewöhnlich', c: '#4ccb5a', m: 1.25, w: 22 },
+  { n: 'Selten', c: '#3d9bff', m: 1.6, w: 13 },
+  { n: 'Episch', c: '#b06cf5', m: 2.1, w: 5.5 },
+  { n: 'Legendär', c: '#f2b632', m: 2.8, w: 1.7 },
   { n: 'Set', c: '#f0453f', m: 3.8, w: 0 }   // Rot ist jetzt die Klasse der Set-Teile; zufällig fällt nichts Rotes mehr
 ];
 const WT = {
@@ -1048,7 +1054,7 @@ const H = { rageN: 0, rageT: 0, cryT: 0, trotzT: 0, formT: 0, formTick: 0, veilT
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [], fzones = [], beams = [], htraps = [];
 let quietHit = false, chars = {}, clsChosen = false;
 let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
-const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: true, left: false, salv: 0, qOpen: false, gv: 0, h3d: false, h3v: 0 };
+const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: true, left: false, one: true, salv: 0, qOpen: false, gv: 0, h3d: false, h3v: 0 };
 const PMAX = [150, 280, 420, 520];
 let T = 0, hitStop = 0, shake = 0, paused = true, started = false, muted = false, spawnT = 0, saveT = 0;
 let boss = { alive: true, lv: 6, respawn: 0 };
@@ -1075,11 +1081,11 @@ function camStep(dt) {
   const k = 1 - Math.exp(-2.6 * dt); camOx += (tx - camOx) * k; camOy += (ty - camOy) * k; camZ += (z - camZ) * (1 - Math.exp(-(zr || (z < camZ ? 3.2 : 1.1)) * dt));
   view.s = view.s0 * camZ; UK = Math.pow(camZ, -.8);
 }
-const inp = { mx: 0, my: 0, atk: false, joy: null, atkPtr: null, keys: {}, btnAtk: false };
+const inp = { mx: 0, my: 0, tapT: 0, atk: false, joy: null, atkPtr: null, keys: {}, btnAtk: false };
 
 /* ---------- Gegenstände ---------- */
 function rollR(minR, bonus, cap) {
-  const lo = Math.max(1, minR), hi = Math.min(4, cap), w = R.map((r, i) => i < lo || i > hi ? 0 : r.w * Math.pow(1 + bonus + H.luck / 100, i));
+  const hi = Math.min(4, cap), lo = Math.min(hi, Math.max(1, minR, H.lv >= 6 ? 2 : 1)), w = R.map((r, i) => i < lo || i > hi ? 0 : r.w * Math.pow(1 + bonus + H.luck / 100, i));
   let t = Math.random() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < w.length; i++) { t -= w[i]; if (t <= 0 && w[i]) return i; }
   return Math.max(lo, Math.min(hi, minR));
@@ -1136,7 +1142,7 @@ function runesBack(it) { if (!it || !it.so) return; H.runes = H.runes || {}; for
 function itemStats(it) {
   const s = { dmg: 0, hp: 0, crit: 0, pct: 0, tempo: 0, leech: 0, luck: 0, licht: 0, hpp: 0, score: 0 };
   if (!it) return s;
-  const m = (it.set ? SETM : it.ms && it.slot === 'waffe' ? FWM * (1 + .1 * (it.msl || 0)) : R[it.r].m) * (1 + .1 * it.plus), L = ilv(it);   // Set-Teile sind immer die stärksten (vor Legendär und Meisterstück)
+  const m = (it.set ? SETM : it.ms && it.slot === 'waffe' ? FWM * (1 + .1 * (it.msl || 0)) : R[it.r].m) * plusM(it.plus), L = ilv(it);   // Set-Teile sind immer die stärksten (vor Legendär und Meisterstück)
   if (it.slot === 'waffe') s.dmg = Math.round((6 + 3 * L) * m * WT[it.type].d);
   if (it.slot === 'ruestung') s.hp = Math.round((18 + 6 * L) * m);   // ein Teil des Lebens steckt jetzt in den Schultern
   if (it.slot === 'helm') { s.hp = Math.round((10 + 4 * L) * m); s.crit = Math.round((3 + .25 * L) * Math.sqrt(m)); }
@@ -1479,7 +1485,7 @@ function dropItem(x, y, it) { const a = rnd(0, TAU), v = rnd(60, 150); loot.push
 function dropGold(x, y, amt) { const a = rnd(0, TAU), v = rnd(60, 170); loot.push({ t: 'gold', amt, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, z: 0, vz: rnd(180, 280), age: 0 }); }
 function dropOrb(x, y) { loot.push({ t: 'orb', x, y, vx: rnd(-60, 60), vy: rnd(-60, 60), z: 0, vz: 200, age: 0 }); }
 function takeItem(it) {
-  if (opt.salv && it.r < opt.salv && !it.set && !it.ms && !isUpgrade(it)) { const n = salvN(it); addMat('splitter', n, true); num(H.x, H.y - 74, '+' + n + ' Splitter', '#b48cff', 13); sfx.coin(); qEv('salv', 1); hudDirty = true; return; }
+  if (opt.salv && it.r < opt.salv && !it.set && !it.ms && !isUpgrade(it)) { const n = salvN(it), st = salvSt(it); addMat('splitter', n, true); if (st) addMat('stahl', st, true); num(H.x, H.y - 74, '+' + n + ' Splitter', '#b48cff', 13); sfx.coin(); qEv('salv', 1); hudDirty = true; return; }
   H.bag.push(it); sfx.pickup(it.r);
   tipOnce('loot', 'Beute!', 'Gegenstände landen in deiner Tasche oben rechts. Ein grüner Pfeil ▲ heißt: besser als das, was du trägst.');
   if (H.bag.length >= BAG - 5) tipOnce('bag', 'Tasche fast voll', 'Zerlege alte Sachen in der Tasche („Zerlegen“ oder „Alles Alte zerlegen“). Daraus werden Splitter für Hilde und den Lagerausbau.');
@@ -1487,6 +1493,7 @@ function takeItem(it) {
   if (it.set) { shake = Math.max(shake, 10); banner('Set-Teil!', it.name); burst(H.x, H.y, 40, SETC, undefined, 0, 420); }
   else if (it.r >= 4) { shake = Math.max(shake, 10); banner(R[it.r].n + '!', it.name); burst(H.x, H.y, 40, R[it.r].c, undefined, 0, 420); }
   if (isUpgrade(it)) {
+    if (!it.set && it.r < 4) { const dd = itemStats(it).score - itemStats(H.eq[it.slot]).score; banner('Verbesserung!', it.name + ' · Kraft +' + dd); burst(H.x, H.y, 30, rcol(it), undefined, 0, 380); shake = Math.max(shake, 5); }
     const el = toast('<i class="gem"></i><span class="tn">' + it.name + '<small>' + rname(it) + ' · Stufe ' + ilv(it) + ' · besser als angelegt</small>' + cmpHtml(it) + '</span><button type="button">Anlegen</button>', 11000, rcol(it));
     el.querySelector('button').addEventListener('click', () => { equip(it); el.remove(); });
   } else if (it.r >= 2) toast('<i class="gem"></i><span class="tn">' + it.name + '<small>' + rname(it) + ' · Stufe ' + ilv(it) + '</small></span>', 2600, rcol(it));
@@ -1498,7 +1505,11 @@ function takeItem(it) {
 }
 const BAG = 40;   // Plätze in der Tasche
 const sellValue = it => Math.max(1, Math.round(itemStats(it).score * .6));
-const upCost = it => Math.round(itemStats(it).score * 1.4 * (it.plus + 1));
+/* Verbessern nur bei Hilde im Lager: jede Stufe +15 % auf alle Werte, höchstens +5. Braucht Aschestahl (Elite, Champions, Bosse, Truhen, Zerlegen) */
+const plusM = p => 1 + .15 * (p || 0), UPMAX = 5;
+const upNeed = it => { const n = it.plus || 0; return { stahl: [2, 3, 5, 7, 10][n] || 12, splitter: [10, 20, 35, 50, 70][n] || 90, gold: Math.round(itemStats(it).score * .8 * (n + 1)) }; };
+const upOk = it => { if (!it || (it.plus || 0) >= UPMAX) return false; const c = upNeed(it); return H.gold >= c.gold && ((H.mats || {}).stahl || 0) >= c.stahl && ((H.mats || {}).splitter || 0) >= c.splitter; };
+const salvSt = it => it.set ? 3 : it.ms ? 2 : it.r >= 4 ? 2 : it.r === 3 ? 1 : it.r === 2 && Math.random() < .25 ? 1 : 0;
 function equip(it) {
   const i = H.bag.indexOf(it); if (i < 0) return;
   const up = isUpgrade(it), before = H.power;
@@ -1711,14 +1722,14 @@ function kill(e) {
   if (!e.minion) { const coins = isBoss ? 14 : e.elite ? 5 : (Math.random() < .6 ? 1 : 0) + (Math.random() < .25 ? 1 : 0); for (let i = 0; i < coins; i++) dropGold(e.x, e.y, val); }
   if (isBoss) {
     /* nur Endbosse können Legendäres fallen lassen; Rotes gibt es nur als Set-Teil */
-    dropItem(e.x, e.y, bossItem(e.lv + 2, tier + 2 * NMR)); if (Math.random() < .35) dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .5)); if (Math.random() < .04) dropItem(e.x, e.y, makeSetItem(e.lv + 2));   // Set-Teile sehr selten (Wunsch); sicherer Weg: Hilde schmiedet sie teuer
+    dropItem(e.x, e.y, bossItem(e.lv + 2, tier + 2 * NMR)); if (Math.random() < .12) dropItem(e.x, e.y, makeItem(e.lv + 1, 3, .5)); if (Math.random() < .04) dropItem(e.x, e.y, makeSetItem(e.lv + 2)); addMat('stahl', 2 + (Math.random() < .5 ? 1 : 0) + (NMR >= 3 ? 1 : 0));   // Set-Teile sehr selten (Wunsch); sicherer Weg: Hilde schmiedet sie teuer
     $('bossbar').hidden = true; shake = 18; LV.lock = null; sfx.bossdie();
     burst(e.x, e.y, 80, '#e8e0c8', undefined, 0, 520); ring(e.x, e.y, '#f2b632', 260, .9); fxAdd({ n: 'fx_boom', x: e.x, y: e.y - 30, w: 430, max: .7, a: .9, rot: rnd(0, TAU), s0: .3, s1: 1.1, pw: 1.3 }); fxAdd({ n: 'fx_light', x: e.x, y: e.y + 10, w: 260, max: 1.4, py: .97, s0: .9, s1: 1.2 });
   } else if (!e.minion) {
-    if (K.ai === 'flee') { if (Math.random() < .03) dropItem(e.x, e.y, makeSetItem(e.lv + 2)); dropItem(e.x, e.y, luckyItem(e.lv + 2, 2, .08)); if (Math.random() < .5) dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .6)); for (let i = 0; i < 14; i++) dropGold(e.x, e.y, val * 2); banner('Beutedieb gefasst', 'Fette Beute'); ring(e.x, e.y, '#f2c94c', 220, .8); shake = Math.max(shake, 12); }
-    else if (e.mini) { if (Math.random() < .012) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); if (Math.random() < .6) dropItem(e.x, e.y, luckyItem(e.lv + 1, 2, .03)); for (let i = 0; i < 6; i++) dropGold(e.x, e.y, val * 2); banner(e.name, 'besiegt'); shake = Math.max(shake, 14); ring(e.x, e.y, '#f2b632', 200, .7); }
-    else if (e.elite) { if (Math.random() < .25) dropItem(e.x, e.y, makeItem(e.lv + 1, 1, .5)); if (Math.random() < .0015) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); }
-    else if (Math.random() < (.045 + H.luck / 1000) * (1 + .2 * NMR)) dropItem(e.x, e.y, luckyItem(e.lv + (Math.random() < .3 ? 1 : 0), 1, .003, Math.min(.5, .1 + tier * .05)));
+    if (K.ai === 'flee') { if (Math.random() < .03) dropItem(e.x, e.y, makeSetItem(e.lv + 2)); dropItem(e.x, e.y, luckyItem(e.lv + 2, 3, .1)); addMat('stahl', 2); for (let i = 0; i < 14; i++) dropGold(e.x, e.y, val * 2); banner('Beutedieb gefasst', 'Fette Beute'); ring(e.x, e.y, '#f2c94c', 220, .8); shake = Math.max(shake, 12); }
+    else if (e.mini) { if (Math.random() < .012) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); if (Math.random() < .35) dropItem(e.x, e.y, luckyItem(e.lv + 1, 3, .05)); addMat('stahl', 1 + (Math.random() < .35 ? 1 : 0)); for (let i = 0; i < 6; i++) dropGold(e.x, e.y, val * 2); banner(e.name, 'besiegt'); shake = Math.max(shake, 14); ring(e.x, e.y, '#f2b632', 200, .7); }
+    else if (e.elite) { if (Math.random() < .1) dropItem(e.x, e.y, makeItem(e.lv + 1, 2, .7)); if (Math.random() < .3) addMat('stahl', 1); if (Math.random() < .0015) dropItem(e.x, e.y, makeSetItem(e.lv + 1)); }
+    else if (Math.random() < (.014 + H.luck / 2500) * (1 + .2 * NMR)) dropItem(e.x, e.y, luckyItem(e.lv + (Math.random() < .3 ? 1 : 0), 1, .006, Math.min(.7, .25 + tier * .05)));
     if (Math.random() < (e.elite ? .5 : .07)) dropOrb(e.x, e.y);
     if (e.elite && LV && H.pots < potCap() && Math.random() < .35) { H.pots++; num(e.x, e.y - 50, '+1 Heiltrank', '#ff8a8a', 15); hudDirty = true; }
   }
@@ -2798,11 +2809,11 @@ function exploreText() {
 }
 function openChest(c) {
   c.open = true; c.p.n = 'd_chest_open'; const L = ELV, x = c.x, y = c.y + 34; let gold = 9, msg = 'Schatztruhe geöffnet';
-  if (c.curse) { dropItem(x, y, luckyItem(L + 3, 2, .07)); dropItem(x, y, makeItem(L + 2, 2, .6)); gold = 16; msg = 'Der Fluch ist gebrochen'; }
-  else if (c.vault) { dropItem(x, y, luckyItem(L + 3, 2, .06)); gold = 14; msg = 'Tresortruhe geplündert'; }
-  else if (c.secret) { dropItem(x, y, luckyItem(L + 3, 2, .09)); dropItem(x, y, makeItem(L + 2, 1, .6)); gold = 16; msg = 'Geheimkammer geplündert'; }
-  else if (c.arena) { dropItem(x, y, luckyItem(L + 3, 2, .05)); dropItem(x, y, makeItem(L + 2, 1, .6)); gold = 14; msg = 'Arena bezwungen'; }
-  else dropItem(x, y, luckyItem(L + 2, Math.min(3, 1 + (LV.i >> 1)), .02, .7));
+  if (c.curse) { dropItem(x, y, luckyItem(L + 3, 3, .1)); addMat('stahl', 2); gold = 16; msg = 'Der Fluch ist gebrochen'; }
+  else if (c.vault) { dropItem(x, y, luckyItem(L + 3, 3, .08)); addMat('stahl', 1); gold = 14; msg = 'Tresortruhe geplündert'; }
+  else if (c.secret) { dropItem(x, y, luckyItem(L + 3, 3, .12)); addMat('stahl', 2); gold = 16; msg = 'Geheimkammer geplündert'; }
+  else if (c.arena) { dropItem(x, y, luckyItem(L + 3, 3, .08)); addMat('stahl', 2); gold = 14; msg = 'Arena bezwungen'; }
+  else { if (Math.random() < .4) dropItem(x, y, luckyItem(L + 2, Math.min(3, 2 + (LV.i >> 2)), .03, .7)); else { gold = 13; if (Math.random() < .5) addMat('stahl', 1); } }
   for (let k = 0; k < gold; k++) dropGold(x, y, Math.round(4 + L * 2.5)); dropOrb(c.x, c.y + 44);
   fxAdd({ n: 'fx_light', x: c.x, y: c.y, w: 130, max: .9, py: .97, s0: .9, s1: 1.1 });
   ring(c.x, c.y - 20, '#f2c94c', 120, .6); burst(c.x, c.y - 20, 30, '#f2c94c', -Math.PI / 2, 1.2, 380); sfx.chest(); toast(msg, 2400, '#f2b632', true); shake = Math.max(shake, 6); hudDirty = true;
@@ -2828,7 +2839,7 @@ function breakProp(p) {
   const q = Math.random(), L = ELV, val = Math.round(2 + L * 1.5);
   if (q < .5) for (let k = 0; k < 1 + ((Math.random() * 3) | 0); k++) dropGold(p.x, p.y, val);
   else if (q < .58) dropOrb(p.x, p.y);
-  else if (q < .595) dropItem(p.x, p.y, luckyItem(L, 1, .01, .2));
+  else if (q < .583) dropItem(p.x, p.y, luckyItem(L, 2, .02, .4));
   else if (q < .66 && H.pots < potCap()) { H.pots++; num(p.x, p.y - 40, '+1 Heiltrank', '#ff8a8a', 15); hudDirty = true; }
 }
 function breakNear(x, y, r) { if (!LV) return; for (const p of LV.props.slice()) if (p.brk && Math.hypot(p.x - x, p.y - 14 - y) < r + 26) breakProp(p); }
@@ -3211,7 +3222,7 @@ function owRespawn() { const p = LV.ow.spawn; H.x = p[0]; H.y = p[1]; for (const
 /* ---------- Rohstoffe: Sammelstellen in den Gebieten, Leder von Gegnern, Splitter aus zerlegter Ausrüstung ---------- */
 const itTier = it => it.r >= 4 ? 2 : it.r >= 2 ? 1 : 0, itIc = it => it.ms && MSD[it.ms] ? 'ms_' + it.ms : 'it_' + (it.type || it.slot) + '_' + itTier(it), itSrc = it => ver('assets/' + itIc(it) + '.webp');
 const matI = m => '<i class="mi" data-m="' + m + '" style="background-image:url(' + ver('assets/m_' + m + '.webp') + ')"></i>';
-const MATS = { kraut: ['Moorkraut', '#7dd36a'], erz: ['Eisenerz', '#9fc4e0'], stein: ['Runenstein', '#e08a6a'], glut: ['Glutstein', '#ff8a3c'], leder: ['Leder', '#c8a070'], splitter: ['Runensplitter', '#b48cff'], tr_moor: ['Hexenauge', '#a6ff4a'], tr_frost: ['Frostriesenherz', '#8fd8ff'], tr_ruin: ['Hütersiegel', '#ffcf5a'], tr_glut: ['Schlackenherz', '#ff5a2a'] };
+const MATS = { kraut: ['Moorkraut', '#7dd36a'], erz: ['Eisenerz', '#9fc4e0'], stein: ['Runenstein', '#e08a6a'], glut: ['Glutstein', '#ff8a3c'], leder: ['Leder', '#c8a070'], splitter: ['Runensplitter', '#b48cff'], stahl: ['Aschestahl', '#ff7a4a'], tr_moor: ['Hexenauge', '#a6ff4a'], tr_frost: ['Frostriesenherz', '#8fd8ff'], tr_ruin: ['Hütersiegel', '#ffcf5a'], tr_glut: ['Schlackenherz', '#ff5a2a'] };
 const OWND2 = { ruin: { m: 'erz', spr: 'o_ore', k: .85, n: 5, pre: 'e' } };
 const OWND = { moor: { m: 'kraut', spr: 'o_herb', k: 1, n: 10 }, frost: { m: 'erz', spr: 'o_ore', k: .9, n: 9 }, ruin: { m: 'stein', spr: 'k_rune', k: .85, n: 8 }, lager: { m: 'glut', spr: 'o_ember', k: .85, n: 4, near: [1320, 1300] }, glut: { m: 'glut', spr: 'o_ember', k: .95, n: 9 } };
 OWS.used = {};
@@ -3846,7 +3857,7 @@ function dpWin() {
   for (let k = 0; k < 8; k++) dropGold(e.x, e.y, Math.round(3 + ELV * 2));
   for (const o of enemies) if (!o.dead && o.room === e.room) { o.dead = true; burst(o.x, o.y, 12, '#d8d2c4', undefined, 0, 260); }
   const r = n >= 6 ? 4 : 3, it = makeItem(ELV + 2, r, 0, null, 4); it.r = Math.max(it.r, r); dropItem(e.x, e.y, it);
-  if (fast) dropItem(e.x, e.y, makeItem(ELV + 2, Math.min(5, r), .2));
+  if (fast) addMat('stahl', 2); else addMat('stahl', 1);
   if (n % 5 === 0) dropItem(e.x, e.y, bossItem(ELV + 2, LV.i + 2 * NMR));
   addMat('splitter', 4 + 2 * n, true); if (n >= 3) addMat(pick(['tr_moor', 'tr_frost', 'tr_ruin']), n >= 10 ? 2 : 1);
   let p = 0; if (n > D.best) { p += n % 5 === 0 ? 3 : 1; D.best = n; DEEP.rec = true; } D.cl++; if (D.cl % 10 === 0) p++;
@@ -3930,6 +3941,7 @@ function matSrc(k) {
     stein: ['Runensteine ' + zi('ruin') + '. Hingehen und kurz stehen bleiben.' + nach, 'Blutmond-Prozession und Weltboss ' + WBD.ruin.n + ' ' + zi('ruin'), varn],
     glut: ['Glutnester im Aschenlager, unten rechts am Durchgang, und ' + zi('glut') + '.' + nach, 'Jeder Weltboss lässt 1 bis 2 fallen'],
     leder: ['Gegner in der offenen Welt, Elitegegner öfter', varn],
+    stahl: ['Elitegegner, Champions, Beutediebe und Bosse', 'Besondere Truhen und die Aschentiefe', 'Blaue und bessere Gegenstände zerlegen', 'Bei Varn kaufen, teuer'],
     splitter: ['Gegenstände in der Tasche zerlegen', 'Dungeon-Bosse, Weltbosse und die Blutmond-Prozession', 'Belohnung für Aufträge und die Lagerchronik']
   }[k] || [];
 }
@@ -3985,9 +3997,9 @@ const RCP = {
     { k: 'gier', n: 'Elixier der Gier', d: '+50 % Beuteglück für 6 Minuten', cost: { kraut: 4, glut: 1 }, g: .5, dur: 60, buff: 'gier' }
   ]
 };
-const NPCN = { schmied: 'Schmiedin Hilde', haendler: 'Händler Varn', mira: 'Runenweberin Mira', tafel: 'Lagerausbau' }, BUYM = ['leder', 'erz', 'kraut', 'stein'];
+const NPCN = { schmied: 'Schmiedin Hilde', haendler: 'Händler Varn', mira: 'Runenweberin Mira', tafel: 'Lagerausbau' }, BUYM = ['leder', 'erz', 'kraut', 'stein', 'glut', 'splitter', 'stahl'];
 let owNpcK = null;
-const rcpGold = c => Math.round(c.g * (20 + H.lv * 8)), matPrice = () => Math.round(6 + H.lv * 1.5);
+const rcpGold = c => Math.round(c.g * (20 + H.lv * 8)), matPrice = () => Math.round(12 + H.lv * 3), MATPF = { leder: 1, erz: 1, kraut: 1, stein: 1.3, glut: 3, splitter: .6, stahl: 6 }, mPr = k => Math.round(matPrice() * (MATPF[k] || 1));
 const rcpImg = c => '<img class="oic" alt="" src="' + (c.buff ? 'assets/i_pot.webp' : itSrc({ r: Math.min(4, c.r), slot: c.slot.length > 1 && c.k !== 'glut' ? 'ruestung' : c.slot[0], type: c.slot[0] === 'waffe' ? CLS[H.cls].w[0] : '' })) + '">';
 const canPay = c => H.gold >= rcpGold(c) && Object.keys(c.cost).every(k => ((H.mats || {})[k] || 0) >= c.cost[k]);
 const mmssL = s => { s = Math.max(0, Math.ceil(s)); return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' min' : s + ' s'; };
@@ -4005,7 +4017,7 @@ function npcHtml(k) {
   const q = (H.cq || {})[k], now = Date.now(); let h = '<h1>' + NPCN[k] + '</h1>';
   const aqh = aqHtml();
   h += '<p class="npq">' + npcLine(k) + '</p>';
-  if (k === 'schmied') h += '<div class="owl">' + (q ? jobHtml(k, q, now) : '') + fwHtml() + '<span class="lbl">Weitere Arbeit</span>';
+  if (k === 'schmied') h += '<div class="owl">' + (q ? jobHtml(k, q, now) : '') + upHtml() + fwHtml() + '<span class="lbl">Weitere Arbeit</span>';
   else { h += '<div class="owl">' + msHtml(k) + aqh + '<span class="lbl">Elixiere</span>'; if (q) h += jobHtml(k, q, now); }
 
   for (const c of RCP[k]) {
@@ -4017,9 +4029,26 @@ function npcHtml(k) {
   if (k === 'haendler') {
     shopRoll(); h += '<span class="lbl">Ware · neu in ' + mmssL((H.shop.t - now) / 1000) + '</span>';
     H.shop.items.forEach((it, i) => { if (!it) return; const pr = sellValue(it) * 5; h += '<button class="btn owd" type="button" data-a="buy" data-i="' + i + '"' + (H.gold >= pr ? '' : ' disabled') + ' style="--rc:' + rcol(it) + '"><img class="oic" alt="" src="' + itSrc(it) + '"><b style="color:' + rcol(it) + '">' + it.name + '</b><small>' + rname(it) + ' · Stufe ' + ilv(it) + ' · Kraft ' + itemStats(it).score + ' · ' + pr + ' Gold</small></button>'; });
-    h += '<span class="lbl">Rohstoffe · ' + matPrice() + ' Gold das Stück</span><div class="mats">' + BUYM.map(m => '<button class="mat mb" type="button" data-a="bm" data-k="' + m + '" style="--mc:' + MATS[m][1] + '"' + (H.gold >= matPrice() ? '' : ' disabled') + '>' + matI(m) + '+1 ' + MATS[m][0] + '</button>').join('') + '</div>';
+    h += '<span class="lbl">Rohstoffe einzeln · teuer, Sammeln lohnt sich mehr</span><div class="mats">' + BUYM.map(m => '<button class="mat mb" type="button" data-a="bm" data-k="' + m + '" style="--mc:' + MATS[m][1] + '"' + (H.gold >= mPr(m) ? '' : ' disabled') + '>' + matI(m) + '+1 ' + MATS[m][0] + ' · ' + mPr(m) + ' Gold</button>').join('') + '</div>';
   }
   return h + npcFoot();
+}
+/* Hilde verbessert angelegte Ausrüstung: sofort, sichtbar, aber teuer */
+function upHtml() {
+  const m = H.mats || {}; let h = '<span class="lbl">Ausrüstung verbessern · +15 % je Stufe, bis +' + UPMAX + '</span>';
+  for (const k of SLOTS) { const it = H.eq[k]; if (!it) continue;
+    const p = it.plus || 0, full = p >= UPMAX, a = itemStats(it), b = full ? a : itemStats(Object.assign({}, it, { plus: p + 1 })), c = upNeed(it), ok = upOk(it);
+    const main = a.dmg ? ['Schaden', a.dmg, b.dmg] : a.hp ? ['Leben', a.hp, b.hp] : ['Schaden %', a.pct, b.pct];
+    const cs = full ? '' : '<span class="mats">' + ['stahl', 'splitter'].map(q => '<span class="mat' + ((m[q] || 0) >= c[q] ? '' : ' no') + '" style="--mc:' + MATS[q][1] + '">' + matI(q) + c[q] + ' ' + MATS[q][0] + hasT(m[q] || 0) + '</span>').join('') + '<span class="mat' + (H.gold >= c.gold ? '' : ' no') + '" style="--mc:#f2c94c"><i></i>' + c.gold + ' Gold</span></span>';
+    h += '<button class="btn owd rcp" type="button" data-a="upg" data-k="' + k + '"' + (ok ? '' : ' disabled') + ' style="--rc:' + rcol(it) + '"><img class="oic" alt="" src="' + itSrc(it) + '"><b style="color:' + rcol(it) + '">' + it.name + (p ? ' +' + p : '') + ' <em>' + SLOTN[k] + '</em></b><small>' + (full ? 'Voll verbessert · Kraft ' + a.score : main[0] + ' ' + main[1] + ' → <b class="upn">' + main[2] + '</b> · Kraft ' + a.score + ' → <b class="upn">' + b.score + '</b> · Stufe +' + (p + 1)) + '</small>' + cs + '</button>'; }
+  return h;
+}
+function upDo(k) {
+  const it = H.eq[k]; if (!upOk(it)) return; const c = upNeed(it), s0 = itemStats(it).score; H.gold -= c.gold; H.mats.stahl -= c.stahl; H.mats.splitter -= c.splitter;
+  it.plus = (it.plus || 0) + 1; it.pv = 1; recalc(); const s1 = itemStats(it).score, col = rcol(it);
+  banner(it.plus >= UPMAX ? 'Meisterhaft!' : 'Verbessert auf +' + it.plus, it.name + ' · Kraft ' + s0 + ' → ' + s1);
+  burst(H.x, H.y - 30, 46, col, undefined, 0, 420); burst(H.x, H.y - 30, 26, '#ffb070', -Math.PI / 2, 1.1, 380); ring(H.x, H.y, col, 170, .7); fxAdd({ n: 'fx_light', x: H.x, y: H.y + 10, w: 230, max: 1.1, py: .97, s0: .9, s1: 1.2, tint: col, follow: 2 }); shake = Math.max(shake, 6); sfx.chest(); sfx.equip();
+  toast('Hilde hat <b>' + it.name + '</b> auf <b>+' + it.plus + '</b> gebracht · Kraft +' + (s1 - s0), 3200, col, true);
 }
 const npcFoot = () => '</div><small class="gold">' + H.gold + ' Gold</small><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">Gehen</button>';
 const jobC = (k, q) => q.k.startsWith('ms:') ? { n: (MSD[q.k.slice(3)].slot === 'waffe' ? 'Schmiedewaffe: ' : 'Meisterstück: ') + MSD[q.k.slice(3)].n, ms: q.k.slice(3) } : RCP[k].find(c => c.k === q.k);
@@ -4028,6 +4057,7 @@ function npcAct(a, b) {
   const k = owNpcK; if (!k) return; H.cq = H.cq || {};
   if (a === 'aq') aqClaim(+b.dataset.i);
   if (a === 'aqb') aqBonus();
+  if (a === 'upg') upDo(b.dataset.k);
   if (a === 'mk') { const c = RCP[k].find(c => c.k === b.dataset.k); if (!c || c.old || H.cq[k] || !canPay(c)) return; H.gold -= rcpGold(c); for (const m in c.cost) H.mats[m] -= c.cost[m]; const du = Math.round(c.dur * campDur()); H.cq[k] = { k: c.k, end: Date.now() + du * 1000, dur: du }; wgSet('craft'); sfx.equip(); }
   if (a === 'fast') { const q = H.cq[k]; if (!q) return; const n = Math.ceil((q.end - Date.now()) / 20000); if ((H.mats.splitter || 0) < n) return; H.mats.splitter -= n; q.end = Date.now(); sfx.coin(); }
   if (a === 'msgoal') { const g = b.dataset.k; H.goal = H.goal === g ? null : g; if (H.goal) toast('Sparziel: <b>' + MSD[g].n + '</b> · Fortschritt steht oben links', 2600, MSD[g].c, true); }
@@ -4050,7 +4080,7 @@ function npcAct(a, b) {
   if (a === 'fwfuse') fwFuse(b.dataset.k);
   if (a === 'trx') { const f = b.dataset.f, t = b.dataset.t; if (!MATS[f] || !MATS[t] || ((H.mats || {})[f] || 0) < 2) return; H.mats[f] -= 2; addMat(t, 1, true); sfx.coin(); toast('Getauscht: 2 ' + MATS[f][0] + ' gegen 1 ' + MATS[t][0], 2000, MATS[t][1], true); }
   if (a === 'buy') { const it = H.shop.items[+b.dataset.i], pr = it && sellValue(it) * 5; if (!it || H.gold < pr) return; H.gold -= pr; H.bag.push(it); H.shop.items[+b.dataset.i] = null; sfx.coin(); toast('Gekauft: <b>' + it.name + '</b>', 2200, rcol(it)); }
-  if (a === 'bm') { const pr = matPrice(); if (H.gold < pr) return; H.gold -= pr; addMat(b.dataset.k, 1, true); sfx.coin(); }
+  if (a === 'bm') { if (!BUYM.includes(b.dataset.k)) return; const pr = mPr(b.dataset.k); if (H.gold < pr) return; H.gold -= pr; addMat(b.dataset.k, 1, true); sfx.coin(); }
   hudDirty = true; save(); npcShow(k);
 }
 /* läuft jede Sekunde: fertige Arbeiten melden, offene Tafel auffrischen */
@@ -4083,7 +4113,7 @@ function owEvent(dt) {
   E.t -= dt; const alive = E.list.filter(e => !e.dead), sec = Math.ceil(E.t) + alive.length * 1000; if (sec !== E.s) { E.s = sec; hudDirty = true; }
   if (!alive.length) {
     E.on = false; OWS.bmNext = Date.now() + 600000; const L = E.lead || E.list[0], x = L.x, y = L.y;
-    for (let i = 0; i < 2; i++) dropItem(x + rnd(-30, 30), y + rnd(-20, 20), makeItem(ELV + 2, 3, 0, undefined, Math.random() < .3 ? 4 : 3));
+    dropItem(x + rnd(-30, 30), y + rnd(-20, 20), makeItem(ELV + 2, 3, 0, undefined, Math.random() < .3 ? 4 : 3)); addMat('stahl', 2);
     for (let i = 0; i < 8; i++) dropGold(x + rnd(-50, 50), y + rnd(-40, 40), Math.round(10 + ELV * 3));
     addMat('splitter', 8 + ((Math.random() * 6) | 0)); addMat('stein', 3); qEv('bm', 1); (H.st = H.st || {}).bm = (H.st.bm || 0) + 1;
     banner('Prozession zerschlagen', 'Der Blutmond verblasst'); ring(x, y, '#ff5a5a', 300, .9); hudDirty = true; save(); return;
@@ -4148,7 +4178,7 @@ function owWB(dt) {
 }
 function wbWin(b, D) {
   OWS.wb[LV.owId] = Date.now() + 720000; (H.st = H.st || {}).wb = (H.st.wb || 0) + 1; H.st.wbz = H.st.wbz || {}; H.st.wbz[LV.owId] = 1;
-  dropItem(b.x, b.y, makeItem(b.lv + 2, 4, 0, undefined, Math.random() < .25 ? 5 : 4));
+  dropItem(b.x, b.y, makeItem(b.lv + 2, 4, 0, undefined, Math.random() < .25 ? 5 : 4)); addMat('stahl', 3);
   addMat('splitter', 10 + ((Math.random() * 6) | 0)); const nd = OWND[LV.owId]; if (nd) addMat(nd.m, 4 + ((Math.random() * 3) | 0)); addMat('glut', 1 + (Math.random() < .5 ? 1 : 0));
   { const tk = 'tr_' + LV.owId; if (MATS[tk]) { const n = Math.random() < .25 ? 2 : 1; addMat(tk, n, true); toast('<i class="gem"></i><span class="tn">+' + n + ' ' + MATS[tk][0] + '<small>Trophäe für Meisterstücke bei Hilde und Varn im Aschenlager</small></span>', 4600, MATS[tk][1]); } }
   banner('Weltboss bezwungen', D.n + ' · kehrt in 12 Minuten zurück'); qEv('wb', 1); save();
@@ -4479,7 +4509,7 @@ function needAim(q) {
   if (m === 'leder') { if (!LV.ow.camp) { const f = foeAim(); if (f) return f; } }
   else { let b = null, bd = 1e9; for (const N of LV.nodes || []) { if (N.m !== m || N.left <= 0) continue; const d = Math.hypot(N.x - H.x, N.y - H.y); if (d < bd) { bd = d; b = N; } } if (b) return { x: b.x, y: b.y }; }
   const zs = (MATZ[m] || []).filter(z => z !== LV.owId && zoneOpen(z)); if (zs.length) return zoneAim(zs[0]);
-  if (BUYM.includes(m) && H.gold >= matPrice()) return zoneAim('lager', CPOS.varn[0], CPOS.varn[1]);
+  if (BUYM.includes(m) && H.gold >= mPr(m)) return zoneAim('lager', CPOS.varn[0], CPOS.varn[1]);
   return dngAim();
 }
 const wegPT = s => s.n && s.p ? ' · ' + (s.pct ? s.p() + ' %' : Math.min(s.p(), s.n) + '/' + s.n) : '';
@@ -4831,7 +4861,7 @@ function worldTick(dt) {
   /* Gruft: Sarkophage bergen Grabbeigaben oder Wächter */
   if (th.feat === 'sumpf') for (const o of LV.props) if (o.sarc && Math.abs(H.x - o.x) < 80 && Math.abs(H.y - o.y) < 70 && !H.dead) {
     o.sarc = 0; o.n = 'g_sarc_open'; sfx.heavy(); shake = Math.max(shake, 5); burst(o.x, o.y - 20, 18, '#8a9a80', -Math.PI / 2, 1.2, 280); const R = roomAt(o.x, o.y);
-    if (Math.random() < .55) { for (let k = 0; k < 5; k++) dropGold(o.x, o.y + 30, Math.round(4 + ELV * 2.5)); if (Math.random() < .45) dropItem(o.x, o.y + 30, luckyItem(ELV + 1, 1, .02)); toast('Der Sarkophag birgt Grabbeigaben', 2200, '#f2c94c', true); }
+    if (Math.random() < .55) { for (let k = 0; k < 5; k++) dropGold(o.x, o.y + 30, Math.round(4 + ELV * 2.5)); if (Math.random() < .2) dropItem(o.x, o.y + 30, luckyItem(ELV + 1, 2, .04)); toast('Der Sarkophag birgt Grabbeigaben', 2200, '#f2c94c', true); }
     else { for (let k = 0; k < 2 + (Math.random() < .5 ? 1 : 0); k++) riseFoe(pick(pool), o.x + rnd(-60, 60), o.y + rnd(30, 70), R, false); toast('Die Grabwächter erwachen', 2200, '#ff7043', true); }
   }
   /* Totenhain: Gräber brechen auf, Irrlichter führen zu Schätzen oder in einen Hinterhalt */
@@ -4843,7 +4873,7 @@ function worldTick(dt) {
       const hd = Math.hypot(H.x - w.x, H.y - w.y); if (hd < 460 && !w.seen) { w.seen = true; toast('Ein Irrlicht · folge ihm', 2400, '#9fe8ff', true); }
       if (hd > 150 || H.dead) continue;
       if (++w.hop >= 4) { w.done = true; ring(w.x, w.y, '#9fe8ff', 160, .6); burst(w.x, w.y - 40, 30, '#bff4ff', undefined, 0, 360); const R = roomAt(w.x, w.y);
-        if (Math.random() < .6) { dropItem(w.x, w.y, luckyItem(ELV + 2, 2, .05)); for (let k = 0; k < 6; k++) dropGold(w.x, w.y, Math.round(4 + ELV * 2.5)); banner('Das Irrlicht erlischt', 'und lässt einen Schatz zurück'); sfx.chest(); }
+        if (Math.random() < .6) { if (Math.random() < .5) dropItem(w.x, w.y, luckyItem(ELV + 2, 3, .06)); else addMat('stahl', 1); for (let k = 0; k < 6; k++) dropGold(w.x, w.y, Math.round(4 + ELV * 2.5)); banner('Das Irrlicht erlischt', 'und lässt einen Schatz zurück'); sfx.chest(); }
         else { for (let k = 0; k < 4; k++) { const an = k / 4 * TAU; riseFoe(pick(pool), w.x + Math.cos(an) * 120, w.y + Math.sin(an) * 90, R, k === 0); } banner('Ein Hinterhalt', 'Das Irrlicht hat dich in eine Falle gelockt'); sfx.bossroar(); }
         continue; }
       const R = roomAt(w.x, w.y), nb = R && R.adj && R.adj.length ? pick(R.adj).R : R; if (nb) { w.tx = nb.cx + rnd(-.25, .25) * nb.w; w.ty = nb.cy + rnd(-.2, .2) * nb.h; if (!inWalk(w.tx, w.ty)) { w.tx = nb.cx; w.ty = nb.cy; } }
@@ -5048,7 +5078,17 @@ function update(dt) {
   let mx = inp.mx, my = inp.my; const k = inp.keys;
   if (H.dead) mx = my = 0;
   if (!H.dead) { if (k.KeyA || k.ArrowLeft) mx -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyW || k.ArrowUp) my -= 1; if (k.KeyS || k.ArrowDown) my += 1; }
-  const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+  let ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+  /* Einhand: Daumen los = der Held geht von selbst zum nächsten Gegner in der Nähe */
+  if (H.eng && H.engMv) { H.engSt = Math.hypot(H.x - H.engX, H.y - H.engY) < 1.2 ? (H.engSt || 0) + dt : 0; if (H.engSt > .5) { H.engBan = H.eng; H.engBanT = T + 2.5; H.engSt = 0; } }
+  H.eng = null; H.engMv = false;
+  if (opt.one && ml < .05 && !H.dead && !busy() && !H.blocking && LV && !inp.joy && enemies.length) {
+    const W = WT[wtype()], ranged = W.arc === 0, reach = ranged ? W.range * .85 : W.range * .8; let tg = null, bd = ranged ? W.range + 40 : 300;
+    for (const e of enemies) { if (e.dead || (e === H.engBan && T < H.engBanT)) continue; const d = Math.hypot(e.x - H.x, e.y - H.y) - e.r; if (d < bd) { bd = d; tg = e; } }
+    if (tg && (tg.aggro || inp.tapT > 0 || Math.hypot(tg.x - H.x, tg.y - H.y) < 220)) { const dx = tg.x - H.x, dy = tg.y - H.y, d = Math.hypot(dx, dy) - tg.r;
+      H.eng = tg; H.engX = H.x; H.engY = H.y; if (d > reach) { H.engMv = true; const f = Math.min(1, (d - reach) / 40 + .35); mx = dx / (d + tg.r) * f; my = dy / (d + tg.r) * f; ml = f; } }
+  }
+  if (inp.tapT > 0) inp.tapT -= dt;
   H.moving = Math.min(1, ml); H.stk = ml > .3 ? Math.atan2(my, mx) : null; H.stillT = ml > .1 ? 0 : (H.stillT || 0) + dt;
   if (H.msk && H.msk.sturmauge && !H.dead && running) msTick();
   { const wantB = !!CLS[H.cls].block && (inp.block || k.KeyC) && !H.dead && !H.leap && !H.act && H.dashT <= 0; if (wantB && !H.blocking) H.blockT0 = T; H.blocking = wantB; H.blockFx = Math.max(0, H.blockFx - dt);
@@ -5090,7 +5130,7 @@ function update(dt) {
     if (fight) H.fightT = 3; else H.fightT = (H.fightT || 0) - dt; const goal = H.fightT > 0 ? 0 : 1; H.sheath = H.sheath === undefined ? 1 : H.sheath + clamp(goal - H.sheath, -dt / .12, dt / .4);
     const sb = $('sheath'), on = !!H.keepOut; if (sb.on !== on) { sb.on = on; sb.classList.toggle('on', on); } }
   H.atkT -= dt; H.atkAnim -= dt; H.dashCd -= dt; H.skillCd -= dt; H.inv -= dt; H.trailT -= dt; H.skillFx -= dt; H.hurtFx = Math.max(0, H.hurtFx - dt * 2.5);
-  if (inp.atk || inp.btnAtk || k.Space || k.KeyJ || (opt.auto && !H.dead && nearest(wtype() === 'staff' ? 380 : WT[wtype()].range * .9))) tryAttack();
+  if (inp.atk || inp.btnAtk || inp.tapT > 0 || k.Space || k.KeyJ || ((opt.auto || opt.one) && !H.dead && nearest(wtype() === 'staff' ? 380 : WT[wtype()].range * .9))) tryAttack();
   if (!H.swingHit && H.swing <= 0 && H.atkAnim <= H.atkDur * .45) { H.swingHit = true; meleeHit(); }
   if (H.swing > 0) { H.swing -= dt; if (!H.swingHit && H.atkAnim <= H.atkDur * .45) { H.swingHit = true; meleeHit(); } if (H.swing <= 0) H.trailT = .12; }
   if (T - H.lastHurt > 6 && H.hp < H.maxHp && !H.dead) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * ((LV && LV.ow ? LV.ow.camp && hd < 600 : hd < CAMP_R) ? .2 : .015) * dt); hudDirty = true; }
@@ -6057,7 +6097,7 @@ function soHtml(it) {
 function openMenu(tab) { if (!started || H.dead || !$('result').hidden || !$('intro').hidden || !$('owp').hidden) return; paused = true; sel = null; confirmReset = false; invTab = tab; sfx.open(); $('levels').hidden = true; $('inv').hidden = false; $('inv').scrollTop = 0; drawInv(); }
 function openInv() { openMenu(H.tp > 0 && !H.bag.some(isUpgrade) ? 'held' : 'eq'); }
 function closeInv() { $('inv').hidden = true; hudDirty = true; inp.joy = null; inp.mx = inp.my = 0; inp.atk = false; save(); if (running) paused = false; else enterWorld(OWS.z); }
-function applyOpt() { $('app').classList.toggle('left', !!opt.left); $('fps').hidden = !opt.fps; resize(); loopsRefresh(); if (figKNow && figKNow !== figK()) reloadFigs(); }
+function applyOpt() { $('app').classList.toggle('left', !!opt.left); { const b = $('btns'); if (opt.one && b.parentNode !== $('hudin')) $('hudin').appendChild(b); else if (!opt.one && b.parentNode === $('hudin')) $('trrow').insertBefore(b, $('mini')); } $('fps').hidden = !opt.fps; resize(); loopsRefresh(); if (figKNow && figKNow !== figK()) reloadFigs(); }
 function drawInv() {
   const W = $('invin'), ups = H.bag.filter(isUpgrade).length, tb = (k, n, badge) => '<button class="tab' + (invTab === k ? ' on' : '') + '" type="button" data-a="tab" data-k="' + k + '">' + n + (badge ? '<i>' + badge + '</i>' : '') + '</button>';
   const C0 = CLS[H.cls], foot = '<div class="mfoot"><button class="big wide" type="button" data-a="close">' + (running ? 'Weiterspielen' : 'Zur Dungeon-Auswahl') + '</button></div>';
@@ -6080,8 +6120,8 @@ function drawInv() {
     if (sel.set) h += setHtml(sel);
     if (sel.ms && MSD[sel.ms]) h += '<div class="msab" style="--mc:' + MSD[sel.ms].c + '"><b>Fähigkeit des Meisterstücks' + ((sel.msl || 0) ? ' · veredelt ' + '★'.repeat(sel.msl) : '') + '</b>' + msDesc(sel.ms, sel.msl) + '<small>' + ((sel.msl || 0) < 5 ? 'Wächst mit deiner Stufe mit. Veredeln bei Hilde (★1 bis ★3) und Mira (★4 und ★5) macht es stärker.' : 'Voll veredelt. Wächst mit deiner Stufe mit.') + '</small></div>';
     h += soHtml(sel);
-    if (eqd) { const c = upCost(sel); h += '<div class="btns"><button class="btn go" type="button" data-a="up"' + (H.gold < c ? ' disabled' : '') + '>Verbessern · ' + c + ' Gold</button></div>'; }
-    else h += '<div class="cmp ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : '') + '">' + (d > 0 ? '▲ +' + d : d < 0 ? '▼ ' + d : '±0') + ' Kraft gegenüber angelegt</div>' + cmpHtml(sel) + '<div class="btns"><button class="btn go" type="button" data-a="eq">Anlegen</button><button class="btn" type="button" data-a="sell">Verkaufen · ' + sellValue(sel) + ' Gold</button><button class="btn" type="button" data-a="salv">Zerlegen · ' + salvN(sel) + ' Splitter</button></div>';
+    if (eqd) h += '<p class="hint uph">' + ((sel.plus || 0) >= UPMAX ? 'Voll verbessert (+' + UPMAX + ').' : 'Verbessern: bei <b>Schmiedin Hilde im Lager</b> mit Aschestahl, Splittern und Gold. Jede Stufe gibt +15 % auf alle Werte, bis +' + UPMAX + '.') + '</p>';
+    else h += '<div class="cmp ' + (d > 0 ? 'pos' : d < 0 ? 'neg' : '') + '">' + (d > 0 ? '▲ +' + d : d < 0 ? '▼ ' + d : '±0') + ' Kraft gegenüber angelegt</div>' + cmpHtml(sel) + '<div class="btns"><button class="btn go" type="button" data-a="eq">Anlegen</button><button class="btn" type="button" data-a="sell">Verkaufen · ' + sellValue(sel) + ' Gold</button><button class="btn" type="button" data-a="salv">Zerlegen · ' + salvN(sel) + ' Splitter' + (sel.set || sel.ms || sel.r >= 3 ? ' + Aschestahl' : '') + '</button></div>';
     h += '</div>';
   }
   h += '<span class="lbl">Tasche · ' + H.bag.length + ' / ' + BAG + '</span>';
@@ -6128,7 +6168,7 @@ function optHtml() {
   h += '<div class="opt col"><div class="rt"><b>Musik</b></div>' + seg('mus', ['Aus', 'Leise', 'Normal'], [0, .5, 1]) + '</div>';
   h += '<div class="opt col"><div class="rt"><b>Grafik</b><small>Ultra nutzt die volle Auflösung des Bildschirms. Ruckelt es, stellt das Spiel von selbst eine Stufe zurück.</small></div>' + seg('gfx', ['Schnell', 'Mittel', 'Scharf', 'Ultra'], [0, 1, 2, 3]) + '</div>';
   h += sw('shake', 'Bildschirmwackeln', 'Erschütterung bei schweren Treffern.') + sw('nums', 'Schadenszahlen', 'Zahlen über getroffenen Gegnern.') + sw('fps', 'Bildrate anzeigen', 'Zeigt oben links, wie flüssig das Spiel läuft.') + (H.cls === 'ritter' ? sw('h3d', 'Held in 3D (Test)', 'Der Krieger wird live in 3D gezeichnet: Rüstung und Waffen sitzen bei jeder Bewegung richtig. Braucht viel Leistung und kann auf dem iPhone stark ruckeln. Aus: die fertigen Bilder (empfohlen).') : '') + '</div>';
-  h += '<span class="lbl">Steuerung</span><div class="rows">' + sw('auto', 'Automatisch angreifen', 'Der Held schlägt von selbst zu, sobald ein Gegner in Reichweite ist.') + sw('guide', 'Wegweiser', 'Goldene Pfeile zeigen den Weg zum nächsten unerforschten Raum. Aus: du erkundest die Dungeons auf eigene Faust.') + sw('left', 'Linkshänder', 'Tauscht die Seiten: Laufen rechts, Angriffe links.') + '</div>';
+  h += '<span class="lbl">Steuerung</span><div class="rows">' + sw('one', 'Einhand-Steuerung', 'Für den Daumen: Lege den Daumen irgendwo hin und schiebe, um zu laufen. Lässt du los, geht der Held selbst zum nächsten Gegner und greift an. Kurz tippen schlägt zu. Menü und Tasche liegen unten.') + sw('auto', 'Automatisch angreifen', 'Der Held schlägt von selbst zu, sobald ein Gegner in Reichweite ist. In der Einhand-Steuerung immer an.') + sw('guide', 'Wegweiser', 'Goldene Pfeile zeigen den Weg zum nächsten unerforschten Raum. Aus: du erkundest die Dungeons auf eigene Faust.') + sw('left', 'Linkshänder', 'Tauscht die Seiten: Laufen rechts, Angriffe links.') + '</div>';
   h += '<span class="lbl">Beute</span><div class="rows"><div class="opt col"><div class="rt"><b>Automatisch zerlegen</b><small>Schwache Beute wird beim Aufheben sofort zu Runensplittern. Verbesserungen und Set-Teile bleiben immer erhalten.</small></div>' + seg('salv', ['Aus', 'Ungewöhnlich', '+ Selten'], [0, 2, 3]) + '</div></div>';
   h += '<span class="lbl">Spielstand</span>' + bkHtml();
   h += confirmReset ? '<div class="btns"><button class="btn" type="button" data-a="reset2">Wirklich alles löschen</button><button class="btn go" type="button" data-a="reset0">Doch nicht</button></div>' : '<div class="btns"><button class="btn" type="button" data-a="perf">Leistung messen (40 s)</button><button class="btn" type="button" data-a="reset">Neu anfangen</button></div>';
@@ -6191,14 +6231,13 @@ $('inv').addEventListener('click', ev => {
   if (a === 'set') { if (b.dataset.k === 'diff') setDiff(+b.dataset.v); else opt[b.dataset.k] = +b.dataset.v; applyOpt(); if (b.dataset.k === 'vol') sfx.equip(); }
   if (a === 'tog') { opt[b.dataset.k] = !opt[b.dataset.k]; applyOpt(); }
   if (a === 'eq' && sel) { const it = sel; equip(it); sel = it; }
-  if (a === 'salv' && sel) { const i = H.bag.indexOf(sel); if (i >= 0) { addMat('splitter', salvN(sel)); runesBack(sel); H.bag.splice(i, 1); sel = null; sfx.coin(); qEv('salv', 1); } }
-  if (a === 'junks') { let n = 0, c = 0; H.bag = H.bag.filter(it => { if (isUpgrade(it) || it.set === H.cls || it.ms) return true; n += salvN(it); c++; runesBack(it); return false; }); if (n) { addMat('splitter', n); qEv('salv', c); sfx.coin(); } sel = null; }
+  if (a === 'salv' && sel) { const i = H.bag.indexOf(sel); if (i >= 0) { addMat('splitter', salvN(sel)); { const st = salvSt(sel); if (st) addMat('stahl', st); } runesBack(sel); H.bag.splice(i, 1); sel = null; sfx.coin(); qEv('salv', 1); } }
+  if (a === 'junks') { let n = 0, c = 0, st = 0; H.bag = H.bag.filter(it => { if (isUpgrade(it) || it.set === H.cls || it.ms) return true; n += salvN(it); st += salvSt(it); c++; runesBack(it); return false; }); if (st) addMat('stahl', st); if (n) { addMat('splitter', n); qEv('salv', c); sfx.coin(); } sel = null; }
   if (a === 'sell' && sel) { const i = H.bag.indexOf(sel); if (i >= 0) { H.gold += sellValue(sel); runesBack(sel); H.bag.splice(i, 1); sel = null; sfx.coin(); } }
   if (a === 'sok' && sel) { const i = +b.dataset.i; soSel = soSel && soSel.id === sel.id && soSel.i === i ? null : { id: sel.id, i }; }
   if (a === 'sodrill' && sel) { const c = soCost(sel); sel.so = sel.so || []; if (sel.so.length < soMax(sel) && (H.mats.splitter || 0) >= c) { H.mats.splitter -= c; sel.so.push(null); soSel = { id: sel.id, i: sel.so.length - 1 }; sfx.drill(); toast('Sockel gebohrt: <b>' + sel.name + '</b>', 2000, '#b48cff', true); } }
   if (a === 'soput' && sel && soSel && soSel.id === sel.id) { const r = b.dataset.r, i = soSel.i; if ((H.runes[r] || 0) > 0 && i < sel.so.length) { if (sel.so[i]) H.runes[sel.so[i]] = (H.runes[sel.so[i]] || 0) + 1; H.runes[r]--; sel.so[i] = r; soSel = null; recalc(); const w = rwOf(sel); if (w) { sfx.runeup(); H.rwSeen = H.rwSeen || {}; const nw = !H.rwSeen[w.k]; H.rwSeen[w.k] = 1; toast('<i class="gem"></i><span class="tn">Runenwort ' + (nw ? 'entdeckt' : 'erweckt') + ': ' + w.n + '<small>' + w.d(rwFo(sel)) + '</small></span>', 4600, w.c); } else { sfx.rune(); toast(rnName(r) + ' eingesetzt · ' + rnTxt(r), 2200, RN[rnK(r)].c, true); } } }
   if (a === 'soout' && sel && soSel && soSel.id === sel.id) { const i = soSel.i, r = sel.so[i]; if (r && (H.mats.splitter || 0) >= 5) { H.mats.splitter -= 5; H.runes[r] = (H.runes[r] || 0) + 1; sel.so[i] = null; recalc(); sfx.drill(); } }
-  if (a === 'up' && sel) { const c = upCost(sel); if (H.gold >= c) { H.gold -= c; sel.plus++; recalc(); sfx.equip(); } }
   if (a === 'junk') { let g = 0; H.bag = H.bag.filter(it => { if (isUpgrade(it) || it.set === H.cls || it.ms) return true; g += sellValue(it); runesBack(it); return false; }); H.gold += g; sel = null; if (g) sfx.coin(); }
   if (a === 'reset') confirmReset = true;
   if (a === 'reset0') confirmReset = false;
@@ -6227,7 +6266,7 @@ function unpackHero(d) { H.dp = d.dp && typeof d.dp === 'object' ? d.dp : null; 
     H.xp = Math.floor(clamp(H.xp / xpNeedOld(H.lv), 0, .999) * xpNeed(H.lv)); if (H.lv > 1) talNews = true;
   }
   /* Seltenheiten neu: grau gibt es nicht mehr (wird grün), Rot gehört nur noch den Set-Teilen (alte rote Beute wird legendär, alte Set-Teile werden rot) */
-  { const fix = it => { if (!it || typeof it !== 'object') return; if (!Array.isArray(it.aff)) it.aff = []; it.r = it.r | 0; if (it.set) { it.r = 5; while (it.aff.length < 2) { const k = pick(Object.keys(AFF).filter(k => !it.aff.some(a => a.k === k))); it.aff.push({ k, v: k === 'tempo' ? 12 : k === 'leech' ? 6 : 22 }); } } else if (!it.ms && it.r >= 5) it.r = 4; else if (it.r < 1) it.r = 1; };
+  { const fix = it => { if (!it || typeof it !== 'object') return; if (!Array.isArray(it.aff)) it.aff = []; if (!it.pv) { it.plus = Math.round((+it.plus || 0) * 2 / 3); it.pv = 1; } it.r = it.r | 0; if (it.set) { it.r = 5; while (it.aff.length < 2) { const k = pick(Object.keys(AFF).filter(k => !it.aff.some(a => a.k === k))); it.aff.push({ k, v: k === 'tempo' ? 12 : k === 'leech' ? 6 : 22 }); } } else if (!it.ms && it.r >= 5) it.r = 4; else if (it.r < 1) it.r = 1; };
     H.bag = H.bag.filter(it => it && typeof it === 'object' && it.slot); for (const k in H.eq) if (H.eq[k] && !H.eq[k].slot) H.eq[k] = null;
     for (const it of [...H.bag, ...Object.values(H.eq), ...(H.shop ? H.shop.items : [])]) try { fix(it); } catch (e) { console.warn('fix', e); } }
   if (!(H.xp >= 0)) H.xp = 0; H.tp = Math.max(0, H.lv - 1 - talSpent()); H.critN = 0; H.stabN = 0; H.soulN = 0; H.rachT = 0; H.unbCd = 0; talSel = null; talAsk = false;
@@ -6453,16 +6492,16 @@ window.addEventListener('resize', () => { const t = $('turn'); if (t && getCompu
 cv.addEventListener('pointerdown', ev => {
   ev.preventDefault(); initAudio(); const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
   try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
-  if ((x < view.w * .5) !== !!opt.left && !inp.joy) inp.joy = { id: ev.pointerId, ox: x, oy: y };
+  if ((opt.one || (x < view.w * .5) !== !!opt.left) && !inp.joy) inp.joy = { id: ev.pointerId, ox: x, oy: y, t0: performance.now(), mv: 0 };
   else if (inp.atkPtr === null) { inp.atkPtr = ev.pointerId; inp.atk = true; }
 });
 cv.addEventListener('pointermove', ev => {
   if (!inp.joy || ev.pointerId !== inp.joy.id) return; const r = cv.getBoundingClientRect();
-  let dx = ev.clientX - r.left - inp.joy.ox, dy = ev.clientY - r.top - inp.joy.oy; const l = Math.hypot(dx, dy);
+  let dx = ev.clientX - r.left - inp.joy.ox, dy = ev.clientY - r.top - inp.joy.oy; const l = Math.hypot(dx, dy); inp.joy.mv = Math.max(inp.joy.mv || 0, l);
   if (l > 52) { dx *= 52 / l; dy *= 52 / l; } const n = Math.hypot(dx, dy) / 52;
   if (n < .14) { inp.mx = inp.my = 0; } else { inp.mx = dx / 52; inp.my = dy / 52; }
 });
-const up = ev => { if (inp.joy && ev.pointerId === inp.joy.id) { inp.joy = null; inp.mx = inp.my = 0; } if (ev.pointerId === inp.atkPtr) { inp.atkPtr = null; inp.atk = false; } };
+const up = ev => { if (inp.joy && ev.pointerId === inp.joy.id) { const j = inp.joy; if (opt.one && (j.mv || 0) < 12 && performance.now() - j.t0 < 280) inp.tapT = .45; inp.joy = null; inp.mx = inp.my = 0; } if (ev.pointerId === inp.atkPtr) { inp.atkPtr = null; inp.atk = false; } };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 function hold(el, down, upf) {
   el.addEventListener('pointerdown', ev => { ev.preventDefault(); initAudio(); el.classList.add('on'); try { el.setPointerCapture(ev.pointerId); } catch (e) {} down(); });
@@ -6545,7 +6584,7 @@ function tick(ts) {
   const frozen = paused && !$('owp').hidden && frozenOk; if ($('clsSel').hidden) { if (!frozen) { const t0 = performance.now(); render(); const t1 = performance.now(); if (!PO.hud) hud(); frozenOk = paused && !$('owp').hidden; if (perfRun && raw > 0 && raw < 1) { const R = perfRun; R.t += raw; if (R.t > .6) { R.n++; R.f = (R.f || 0) + raw; R.ms += t1 - t0; R.ms2 += performance.now() - t1 + tu; } if (R.t > 3) { R.out.push([PERF_STEPS[R.i][0], R.n / (R.f || 1), R.ms / Math.max(1, R.n), R.ms2 / Math.max(1, R.n)]); R.f = 0; perfNext(); } } } } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { HAN, opt, PO, propAt, caveD, async h3dShot(c, an, u, face, x, y, k) { h3dOn(); for (let i = 0; i < 400 && !(window.H3D && H3D.ready); i++) await new Promise(r => setTimeout(r, 50)); if (!window.H3D || !H3D.ready) return false;
+window.__rm = { get enemies() { return enemies; }, get LV() { return LV; }, HAN, opt, PO, propAt, caveD, async h3dShot(c, an, u, face, x, y, k) { h3dOn(); for (let i = 0; i < 400 && !(window.H3D && H3D.ready); i++) await new Promise(r => setTimeout(r, 50)); if (!window.H3D || !H3D.ready) return false;
     const sv = [H.face, H.moving, H.walk, H.atkAnim, H.atkName, H.atkDur]; H.face = face; H.moving = an === 'run' ? 1 : 0; H.walk = u / .12; H.atkAnim = /atk|slam|spin/.test(an) ? (1 - u) : 0; H.atkName = 'h_' + an; H.atkDur = 1;
     let ok = false; for (let i = 0; i < 400 && !ok; i++) { ok = h3dDraw(c, x, y, k); if (!ok) await new Promise(r => setTimeout(r, 50)); }
     [H.face, H.moving, H.walk, H.atkAnim, H.atkName, H.atkDur] = sv; return ok; }, get dbgH() { return H; }, get dbgLV() { return LV; }, perfStart, portalOpen, showCls, selPick, dngAim, needAim, craftNeed, PORTAL, wegAim, wegCur, WEG, wegCheck, wegAim, npcShow, owTravel, wantLook, get PZL() { return PZL; }, get DEEP() { return DEEP; }, dpStart, dpS, dpWin, dpFree, dpPanel, SGP, sgN, heartStart, get hf() { return LV && LV.hf; }, FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
