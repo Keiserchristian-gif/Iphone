@@ -2163,7 +2163,7 @@ function defRauch() {
   if (LV) for (const G of LV.allGroups) G.pull = false; num(H.x, H.y - 46, 'Verschwunden', '#b8a8d8', 14); sfx.dash();
 }
 /* Dämonenjäger */
-const GLC = ['#c8d0dc', '#4ccb5a', '#3d9bff', '#b06cf5', '#f0453f', '#7dff2e'];   // die höchste Stufe brennt giftgrün
+const GLC = ['#c8d0dc', '#4ccb5a', '#3d9bff', '#b06cf5', '#f2b632', '#f0453f'];   // alle Gleven als Halbmond (Wunsch), Farbe nach Seltenheit, Set-Gleven rot
 const glvCol = () => GLC[H.eq.waffe && H.eq.waffe.type === 'glaive' ? Math.min(5, H.eq.waffe.r) : 0];
 const wglow = w => w.ms && MSD[w.ms] ? MSD[w.ms].c : w.type === 'glaive' ? (w.r > 0 ? GLC[Math.min(5, w.r)] : null) : w.r > 0 ? R[w.r].c : null;
 function skGleve() {
@@ -5049,7 +5049,7 @@ const HB = {};
 let lookB = null, HHS = null, figKNow = 0;
 const tierOf = it => it ? '' + Math.max(1, Math.min(5, it.r | 0)) : 'n';   // Set-Teile tragen die rote Prunkform
 const WLEN = { glaive: 1.05, sword: 1.2, axe: .98, staff: 1.55, bow: 1.25, lbow: 1.6, rbow: 1.02, xbow: .62, hxbow: .72, dagger: .55 }, WGRIP = { glaive: .5, sword: .1, axe: .09, staff: .36, bow: .5, lbow: .5, rbow: .5, xbow: .5, hxbow: .5, dagger: .2 };
-Object.assign(LAY.w, { w_sword_r0: [600, 195, 0.503], w_sword_r1: [600, 206, 0.5], w_sword_r2: [600, 204, 0.502], w_sword_r3: [600, 256, 0.504], w_sword_r4: [600, 257, 0.514], w_sword_r5: [600, 237, 0.508], w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52], w_glaive0: [300, 227, .5], w_glaive1: [300, 227, .5], w_glaive2: [300, 227, .5], w_glaive3: [300, 227, .5], w_glaive4: [300, 227, .5], w_glaive5: [600, 256, 0.764], w_ms_gramfeuer: [400, 62, .477], w_ms_sturmsehne: [400, 36, .453], w_ms_sternenasche: [400, 57, .536], w_ms_nachtzahn: [400, 106, .451], w_ms_seelenmond: [400, 35, .488] });
+Object.assign(LAY.w, { w_sword_r0: [600, 195, 0.503], w_sword_r1: [600, 206, 0.5], w_sword_r2: [600, 204, 0.502], w_sword_r3: [600, 256, 0.504], w_sword_r4: [600, 257, 0.514], w_sword_r5: [600, 237, 0.508], w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52], w_glaive0: [600, 256, 0.764], w_glaive1: [600, 256, 0.764], w_glaive2: [600, 256, 0.764], w_glaive3: [600, 256, 0.764], w_glaive4: [600, 256, 0.764], w_glaive5: [600, 256, 0.764], w_ms_gramfeuer: [400, 62, .477], w_ms_sturmsehne: [400, 36, .453], w_ms_sternenasche: [400, 57, .536], w_ms_nachtzahn: [400, 106, .451], w_ms_seelenmond: [400, 35, .488] });
 const wname = it => it.ms && LAY.w['w_ms_' + it.ms] ? 'w_ms_' + it.ms : it.type === 'sword' && LAY.w['w_sword_r0'] ? 'w_sword_r' + Math.min(5, it.r) : it.type === 'glaive' ? 'w_glaive' + Math.min(5, it.r) : 'w_' + (it.type === 'lbow' || it.type === 'rbow' ? 'bow' : it.type) + Math.min(3, (it.ilvl / 6) | 0);
 /* Unterhalb von „Ultra“ reichen kleinere Figuren: sie werden beim Laden verkleinert und brauchen dann weniger als die Hälfte des Speichers. */
 const figK = () => opt.gfx >= 3 ? .6 : opt.gfx === 2 ? .5 : .4;   // gemessen: die Figuren erscheinen höchstens mit einem Drittel ihrer Bildgröße; volle Bögen belegten über 400 MB und brachten das iPhone nach Sekunden ins Stocken   // die nahe Kamera zeigt die Figuren doppelt so groß: „Hoch“ lädt sie deshalb etwas feiner als früher
