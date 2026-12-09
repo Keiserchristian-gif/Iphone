@@ -6367,7 +6367,7 @@ applyOpt(); cam.x = H.x; cam.y = H.y;
 loadAssets().then(() => { const b = $('start'); b.disabled = false; b.textContent = 'Losspielen'; });
 let last = 0, fpsA = 60, fpsT = 0, lowT = 0, audT = 0;
 /* Leistungstest (Optionen): schaltet nacheinander einzelne Teile der Grafik ab und misst jeweils die Bildrate auf dem Gerät */
-const PO = {}; let perfRun = null;
+const PO = {}; let perfRun = null, pcLast = null, pcT = 0;
 const PERF_STEPS = [['Normal', []], ['ohne Lichtschein', ['licht']], ['ohne Lichtkarte/Dunkel', ['karte']], ['ohne Boden', ['boden']], ['ohne Figuren und Dinge', ['figuren']], ['ohne Held', ['held']], ['ohne Rüstungsteile', ['teile']], ['ohne Kantenlicht', ['rand']], ['ohne Schatten', ['schatten']], ['ohne Funken/Partikel', ['partikel']], ['ohne Anzeigen', ['hud']], ['ohne Menü-Animationen', ['anim']], ['alles aus', ['licht', 'karte', 'boden', 'figuren', 'held', 'teile', 'rand', 'schatten', 'partikel', 'hud', 'anim']], ['Normal', []]];
 function perfStart() { if (perfRun) return; perfRun = { i: -1, out: [] }; perfNext(); }
 function perfNext() {
@@ -6386,8 +6386,9 @@ function tick(ts) {
   const raw = (ts - last) / 1000 || 0, real = Math.min(.05, raw); last = ts; frameDt = paused ? 0 : real;
   if (raw > 0 && raw < 1) fpsA += (1 / raw - fpsA) * .06; fpsT += real; if (opt.fps && fpsT > .5) { fpsT = 0; $('fps').textContent = Math.round(fpsA) + ' Bilder/s' + (window.R3D && R3D.on && R3D.info ? ' · 3D ' + R3D.info : ''); }
   audT += real; if (audT > .4) { audT = 0; sceneAudio(); }
+  pcT += real; if (pcT > 1) { pcT = 0; const w = (paused || !running) && !perfRun; if (w !== pcLast && window.rmPrecache) { pcLast = w; rmPrecache(w); } }   // Nachladen für ohne Netz nur in Menüs
   if (opt.h3d && H.cls === 'ritter' && running && !paused && fpsA < 30 && window.H3D && H3D.ready) { h3dLowT += real; if (h3dLowT > 4) { h3dLowT = 0; opt.h3d = false; save(); toast('Held in 3D ausgeschaltet, damit es flüssig läuft (Optionen)', 4000, '#f2b632', true); } } else h3dLowT = 0;
-  if (opt.gfx > 1 && !perfRun && running && !paused && fpsA < 36) { lowT += real; if (lowT > 5) { lowT = 0; opt.gfx--; applyOpt(); save(); toast('Grafik eine Stufe zurückgestellt, damit es flüssig läuft', 4000, '#f2b632', true); } } else lowT = 0;
+  if (opt.gfx > 1 && !perfRun && performance.now() > 25000 && running && !paused && fpsA < 36) { lowT += real; if (lowT > 5) { lowT = 0; opt.gfx--; applyOpt(); save(); toast('Grafik eine Stufe zurückgestellt, damit es flüssig läuft', 4000, '#f2b632', true); } } else lowT = 0;
   if (!view.w) resize();
   if (!paused) { if (hitStop > 0) hitStop -= real; else update(real * (slowT > 0 ? .3 : 1)); slowT -= real; }
   const frozen = paused && !$('owp').hidden && frozenOk; if ($('clsSel').hidden) { if (!frozen) { const t0 = performance.now(); render(); const t1 = performance.now(); if (!PO.hud) hud(); frozenOk = paused && !$('owp').hidden; if (perfRun && raw > 0 && raw < 1) { const R = perfRun; R.t += raw; if (R.t > .6) { R.n++; R.f = (R.f || 0) + raw; R.ms += t1 - t0; R.ms2 += performance.now() - t1; } if (R.t > 3) { R.out.push([PERF_STEPS[R.i][0], R.n / (R.f || 1), R.ms / Math.max(1, R.n), R.ms2 / Math.max(1, R.n)]); R.f = 0; perfNext(); } } } } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);

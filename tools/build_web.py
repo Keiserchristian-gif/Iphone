@@ -67,7 +67,7 @@ body .sheet, body .overlay { padding-top: max(16px, env(safe-area-inset-top, 0px
 (function () {
   var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   if (!standalone) { var c = document.querySelector('#intro .card'); if (c) { var p = document.createElement('p'); p.id = 'a2hs'; p.textContent = 'Als App: unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“.'; c.appendChild(p); } }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); return navigator.serviceWorker.ready; }).then(function (r) { setTimeout(function () { if (r.active) r.active.postMessage('precache'); }, 9000); }).catch(function () {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); return navigator.serviceWorker.ready; }).then(function (r) { window.rmPrecache = function (on) { if (r.active) r.active.postMessage(on ? 'precache' : 'pcstop'); }; }).catch(function () {});
 })();
 </script>
 <!-- Stand %s -->
@@ -105,17 +105,18 @@ async function sync() {
 let first = false;   // erste Installation: dann darf der Worker die offene Seite sofort übernehmen, es gibt keinen Vorgänger
 self.addEventListener('install', e => { first = !self.registration.active; e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest']).catch(() => {}))); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== ASSETS).map(k => caches.delete(k)))).then(() => sync().catch(() => {})).then(() => first ? self.clients.claim() : 0)); });
-/* nach dem Start lädt das Spiel im Hintergrund die übrigen Bilder und Töne, damit es auch ohne Netz läuft */
-/* nur einmal je Stand (danach merkt sich der Speicher „fertig“) und mit kleinen Pausen, damit das Spiel auf dem iPhone flüssig bleibt */
+/* das Spiel lädt die übrigen Bilder und Töne nach, damit es auch ohne Netz läuft – aber nur, solange ein Menü offen ist
+   (beim Spielen ließ das Nachladen die Bildrate auf dem iPhone einbrechen); „pcstop“ hält sofort an, später geht es weiter */
 const nap = ms => new Promise(r => setTimeout(r, ms));
-let busy = false;
+let busy = false, halt = false;
 self.addEventListener('message', e => {
-  if (e.data !== 'precache' || busy) return; busy = true;
+  if (e.data === 'pcstop') { halt = true; return; }
+  if (e.data !== 'precache') return; halt = false; if (busy) return; busy = true;
   e.waitUntil((async () => {
     const c = await caches.open(ASSETS), done = await c.match('precache-done').then(r => r ? r.text() : '').catch(() => '');
     if (done === CACHE) return;
     const { now } = await sync(); let n = 0;
-    for (const f of now.pre) { if (await c.match(f)) continue; try { const r = await fetch(f); if (r.ok) await c.put(f, r); } catch (x) { return; } if (++n %% 4 === 0) await nap(250); }
+    for (const f of now.pre) { if (halt) return; if (await c.match(f)) continue; try { const r = await fetch(f); if (r.ok) await c.put(f, r); } catch (x) { return; } if (++n %% 4 === 0) await nap(250); }
     await c.put('precache-done', new Response(CACHE));
   })().catch(() => {}).then(() => { busy = false; }));
 });
