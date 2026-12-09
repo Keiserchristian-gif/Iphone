@@ -1,0 +1,66 @@
+[
+  {
+    "step": "face_A/face_B (soul_2, count 2)",
+    "params": {
+      "model": "soul_2",
+      "aspect_ratio": "3:4",
+      "quality": "2k",
+      "count": 2,
+      "prompt": "Photorealistic casting headshot of an original fictional German man, 31 years old, named Tobias. Oval face, straight nose, slightly tired hazel eyes with faint under-eye shadows, neatly trimmed short dark-blond beard (3-4 mm), short dark-blond hair with a careful side part styled with a bit too much product. Thin round gold metal-frame glasses. Wearing a navy blue half-zip knit pullover over a white crew-neck t-shirt, a silver smartwatch. Average slim build. Expression: calm, earnest self-confidence, very slight closed-mouth smile, looking straight into the lens. Neutral light grey backdrop, soft directional window light from camera left, gentle fill, realistic skin texture with pores, no retouching, no glossy skin, muted natural colors, deep blacks, subtle 35mm film grain, 85mm lens, shallow depth of field. Documentary editorial portrait, not a stock photo."
+    },
+    "context": "Create the fictional main character reference for a satirical short film."
+  },
+  {
+    "step": "character_sheet",
+    "params": {
+      "model": "gpt_image_2_6",
+      "aspect_ratio": "16:9",
+      "resolution": "2k",
+      "quality": "high",
+      "medias": [
+        {
+          "role": "image_references",
+          "value": "93f38a99-9f60-4632-b8c9-89d6d27f1770"
+        }
+      ],
+      "prompt": "Photorealistic character reference sheet of the exact same man from the attached reference image: identical face, identical styled dark-blond hair with side part, identical short dark-blond beard, identical thin round gold metal glasses, identical navy half-zip pullover over white t-shirt, silver smartwatch on left wrist, dark grey chinos, white minimal sneakers. Four panels side by side on a seamless neutral light grey studio background, same soft directional light in every panel: (1) full body standing front view, arms relaxed; (2) full body three-quarter view facing left; (3) full body side profile facing right; (4) close-up head-and-shoulders three-quarter view. Neutral calm confident expression. Realistic skin texture, muted natural colors, subtle film grain, no text, no labels, no logos."
+    },
+    "context": "Multi-angle character reference for consistent keyframes."
+  },
+  {
+    "step": "S07 logo removal edit",
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "9:16",
+      "medias": [
+        {
+          "role": "image_references",
+          "value": "f8eddc87-9ab5-4f9a-a766-728fa6471a44"
+        }
+      ],
+      "prompt": "Edit the attached image: keep everything exactly identical (composition, man, lighting, room, clock, colors, grain), but remove the logo from the back of the laptop lid so the lid is a plain unbranded silver surface. Nothing else changes."
+    },
+    "context": "Remove a brand logo from the night keyframe."
+  },
+  {
+    "step": "S10 rebuild",
+    "params": {
+      "model": "nano_banana_pro",
+      "resolution": "2k",
+      "aspect_ratio": "9:16",
+      "medias": [
+        {
+          "role": "image_references",
+          "value": "7efa9d35-4381-4088-b401-1995de18cd3e"
+        },
+        {
+          "role": "image_references",
+          "value": "93f38a99-9f60-4632-b8c9-89d6d27f1770"
+        }
+      ],
+      "prompt": "Use the first attached image as the exact base: identical perfectly symmetrical frontal wide composition, identical kitchen, window, clock, basil plant, radiator, table, identical man (same face as the second image, glasses, navy half-zip, smartwatch). Changes only: it is now a bright Monday morning; the laptop and coffee mug are gone; a large LED ring light on a black tripod stands in the left foreground, slightly out of focus and partially cut by the left frame edge, its glowing white ring clearly visible; a plain black generic smartphone without visible cameras or logos is mounted in the center of the ring light, facing him. He sits perfectly upright and centered, both hands resting on the table, and puts on a polished, rehearsed professional smile toward the phone. Lighting: bright clean flat ring-light front light, slightly overexposed, cool white, influencer aesthetic, still muted colors, subtle film grain, realistic skin. No text, no logos."
+    },
+    "context": "Rebuild the Monday-finale keyframe to mirror the earlier founder shot."
+  }
+]

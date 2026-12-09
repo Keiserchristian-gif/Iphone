@@ -1,0 +1,84 @@
+1
+00:00:00,300 --> 00:00:02,080
+Montag, 9 Uhr.
+
+2
+00:00:02,080 --> 00:00:04,250
+Tobias öffnet zum
+ersten Mal Claude.
+
+3
+00:00:04,350 --> 00:00:05,990
+Mittwoch, 9 Uhr.
+
+4
+00:00:05,990 --> 00:00:08,100
+Tobias gründet eine
+Softwareagentur.
+
+5
+00:00:08,350 --> 00:00:09,630
+Brenner Digital.
+
+6
+00:00:09,630 --> 00:00:11,350
+Ein Mitarbeiter.
+Ein Abo.
+
+7
+00:00:11,450 --> 00:00:14,300
+Er beschreibt. Claude schreibt.
+Er drückt Enter.
+
+8
+00:00:14,500 --> 00:00:17,400
+Dem ersten Kunden verspricht
+er einen Onlineshop.
+
+9
+00:00:17,400 --> 00:00:19,500
+Skalierbar. Sicher.
+Bis Freitag.
+
+10
+00:00:19,600 --> 00:00:21,060
+Mit Microservices.
+
+11
+00:00:21,060 --> 00:00:22,760
+Was das ist, weiß er nicht.
+
+12
+00:00:22,760 --> 00:00:24,400
+Aber es klingt nach Tagessatz.
+
+13
+00:00:24,950 --> 00:00:27,670
+Freitag, 23:41 Uhr.
+
+14
+00:00:27,670 --> 00:00:28,700
+Der Shop ist online.
+
+15
+00:00:28,850 --> 00:00:30,050
+Er funktioniert sogar.
+
+16
+00:00:30,700 --> 00:00:32,260
+Bis jemand etwas kauft.
+
+17
+00:00:35,000 --> 00:00:35,900
+Montag.
+
+18
+00:00:35,900 --> 00:00:37,800
+Tobias hat ein neues
+Geschäftsmodell.
+
+19
+00:00:37,950 --> 00:00:41,970
+Er zeigt anderen, wie man in
+48 Stunden eine Agentur gründet.
+

@@ -1,0 +1,63 @@
+[
+  {
+    "step": "voice casting A (Brooks)",
+    "params": {
+      "model": "elevenlabs_v4",
+      "prompt": "German documentary narration test",
+      "stability": 0.75,
+      "similarity_boost": 0.8,
+      "dialogue": [
+        {
+          "voice_type": "preset",
+          "voice_id": "c2acff45-84b2-4974-892d-89fa2d4e5598",
+          "text": "Montag, neun Uhr. Tobias öffnet zum ersten Mal Claude. Mittwoch, neun Uhr. Tobias gründet eine Softwareagentur. Brenner Digital. ... Ein Mitarbeiter. Ein Abo. Sein Workflow ist schlank. Er beschreibt. Claude schreibt. Er drückt Enter. Dem ersten Kunden verspricht er einen Onlineshop. Skalierbar. Sicher. Bis Freitag. Mit Microservices. ... Er weiß nicht genau, was das ist. Aber es klingt nach Tagessatz. Freitag, dreiundzwanzig Uhr einundvierzig. Der Shop ist online. Er funktioniert sogar. ... Bis jemand etwas kauft. Montag. Tobias hat ein neues Geschäftsmodell. Er zeigt anderen, wie man in achtundvierzig Stunden eine Agentur gründet."
+        }
+      ]
+    },
+    "context": "Voice casting take A for German narrator."
+  },
+  {
+    "step": "voice casting B (Alistair)",
+    "params": {
+      "model": "elevenlabs_v4",
+      "prompt": "German documentary narration test",
+      "stability": 0.75,
+      "similarity_boost": 0.8,
+      "dialogue": [
+        {
+          "voice_type": "preset",
+          "voice_id": "d9d5c263-f84e-4752-97b5-3750fcc6fd2f",
+          "text": "Montag, neun Uhr. Tobias öffnet zum ersten Mal Claude. Mittwoch, neun Uhr. Tobias gründet eine Softwareagentur. Brenner Digital. ... Ein Mitarbeiter. Ein Abo. Sein Workflow ist schlank. Er beschreibt. Claude schreibt. Er drückt Enter. Dem ersten Kunden verspricht er einen Onlineshop. Skalierbar. Sicher. Bis Freitag. Mit Microservices. ... Er weiß nicht genau, was das ist. Aber es klingt nach Tagessatz. Freitag, dreiundzwanzig Uhr einundvierzig. Der Shop ist online. Er funktioniert sogar. ... Bis jemand etwas kauft. Montag. Tobias hat ein neues Geschäftsmodell. Er zeigt anderen, wie man in achtundvierzig Stunden eine Agentur gründet."
+        }
+      ]
+    },
+    "context": "Voice casting take B for German narrator."
+  },
+  {
+    "step": "final narration (Brooks)",
+    "params": {
+      "model": "elevenlabs_v4",
+      "prompt": "German documentary narration final",
+      "stability": 0.8,
+      "similarity_boost": 0.8,
+      "dialogue": [
+        {
+          "voice_type": "preset",
+          "voice_id": "c2acff45-84b2-4974-892d-89fa2d4e5598",
+          "text": "Montag, neun Uhr. Tobias öffnet zum ersten Mal Claude. Mittwoch, neun Uhr. Tobias gründet eine Softwareagentur. Brenner Digital. Ein Mitarbeiter. Ein Abo. Er beschreibt. Claude schreibt. Er drückt Enter. Dem ersten Kunden verspricht er einen Onlineshop. Skalierbar. Sicher. Bis Freitag. Mit Microservices. Was das ist, weiß er nicht. Aber es klingt nach Tagessatz. Freitag, dreiundzwanzig Uhr einundvierzig. Der Shop ist online. Er funktioniert sogar. Bis jemand etwas kauft. Montag. Tobias hat ein neues Geschäftsmodell. Er zeigt anderen, wie man in achtundvierzig Stunden eine Agentur gründet."
+        }
+      ]
+    },
+    "context": "Final German narrator take."
+  },
+  {
+    "step": "music score",
+    "params": {
+      "model": "elevenlabs_music_v2_5",
+      "duration": 46,
+      "force_instrumental": true,
+      "prompt": "Minimalist instrumental score for a dry, deadpan satirical mockumentary. Solo felt piano playing a simple, slightly melancholic and subtly absurd motif at 72 BPM, sparse single low cello notes, very restrained soft pizzicato, understated corporate-documentary feeling, lots of space and silence between notes, no drums, no vocals, no build-up drops, intimate close-miked piano, warm and slightly sad, ends on a single sustained piano note."
+    },
+    "context": "Underscore music for the reel."
+  }
+]

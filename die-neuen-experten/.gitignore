@@ -1,0 +1,7 @@
+# render intermediates
+**/06_post/work/
+**/06_post/stems/
+**/__pycache__/
+**/06_post/vo_lines/*_raw.wav
+# licensed Epidemic Sound source files: used in the reel, not redistributed (public repo)
+**/05_audio/sfx/

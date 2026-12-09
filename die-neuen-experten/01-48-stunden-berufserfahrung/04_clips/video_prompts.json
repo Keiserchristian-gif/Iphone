@@ -1,0 +1,167 @@
+{
+  "S01": {
+    "higgsfield_job_id": "94dba511-ac59-4ec0-8857-150b2628e284",
+    "model": "kling4_0",
+    "mode": "image-to-video",
+    "resolution": "1080p",
+    "aspect_ratio": "9:16",
+    "duration": 5,
+    "medias": [
+      {
+        "role": "start_image",
+        "value": "0be76003-d4b4-45f2-9782-aabfb098228d"
+      }
+    ],
+    "prompt": "Very slow, steady dolly push-in toward the man's face. He stays almost completely still, staring at the laptop screen with solemn concentration; his eyes make one tiny focusing movement and he blinks once slowly around second 2. The white reflection of the empty chat window stays visible in both glass lenses, the screen light flickers very subtly. Dark morning kitchen stays static. Start: framed as in the image. End: slightly tighter on his eyes. Natural realistic micro-movements only, no face change, no morphing, no extra objects, cinematic, film grain."
+  },
+  "S02": {
+    "higgsfield_job_id": "40f20296-32b7-4a16-b1a9-1e61aacd1626",
+    "model": "kling4_0",
+    "mode": "image-to-video",
+    "resolution": "1080p",
+    "aspect_ratio": "9:16",
+    "duration": 4,
+    "medias": [
+      {
+        "role": "start_image",
+        "value": "7efa9d35-4381-4088-b401-1995de18cd3e"
+      }
+    ],
+    "prompt": "Locked-off static camera, perfectly symmetrical frame, absolutely no camera movement. The man sits upright with folded hands like an official founder portrait; he slowly raises his chin a little, takes one calm breath and gives one tiny self-satisfied nod, then holds still and looks straight into the lens. The curtain behind him moves very slightly. Start and end in the same composition. Deadpan, natural, realistic, no face change, no morphing, film grain."
+  },
+  "S03": {
+    "higgsfield_job_id": "333788fc-190d-48da-b821-8a87b4a479fc",
+    "model": "kling4_0",
+    "mode": "image-to-video",
+    "resolution": "1080p",
+    "aspect_ratio": "9:16",
+    "duration": 4,
+    "medias": [
+      {
+        "role": "start_image",
+        "value": "ba5e48bf-c05b-4f90-98f3-8dd80f6bd60c"
+      }
+    ],
+    "prompt": "Static camera. The man smooths the printed 'BRENNER DIGITAL' paper sign flat on the door with his right hand in one slow careful stroke, then takes his hand away, steps half a step back and looks at the sign with deep seriousness, giving one small approving nod. The sign stays unchanged, sharp and readable, the text does not change. Quiet stairwell, cool light. Natural realistic motion, no face change, no morphing, film grain."
+  },
+  "S04": {
+    "higgsfield_job_id": "8edbff97-8507-445b-9766-a12ca2f0f217",
+    "model": "kling4_0",
+    "mode": "image-to-video",
+    "resolution": "1080p",
+    "aspect_ratio": "9:16",
+    "duration": 4,
+    "medias": [
+      {
+        "role": "start_image",
+        "value": "6354a70d-076f-4759-8578-6efa6d682825"
+      }
+    ],
+    "prompt": "Slow lateral camera slide to the right over the laptop. His hands type a few quick strokes on the keyboard, then both hands lift theatrically above the keys like a concert pianist before the final chord, pause for a beat, and his right index finger comes down decisively on the Enter key at around second 3. The screen stays softly out of focus. Coffee mug static. Realistic hands with five fingers, natural motion, no morphing, film grain."
+  },
+  "S05": {
+    "higgsfield_job_id": "42a8b237-c498-4ee4-850e-c14f7e656352",
+    "model": "kling4_0",
+    "mode": "image-to-video",
+    "resolution": "1080p",
+    "aspect_ratio": "9:16",
+    "duration": 5,
+    "medias": [
+      {
+        "role": "start_image",
+        "value": "4a92cbbb-f31d-401e-b7f7-8cc7ac07bdec"
+      }
+    ],
+    "prompt": "Almost static camera with a very subtle handheld drift. The man in the headset listens on a video call, nods twice reassuringly with a confident small smile, says a short word without exaggerated mouth movement, then gives a firm thumbs-up toward the camera and holds it. Relaxed, completely certain body language. Kitchen background static. Natural realistic motion, no face change, no morphing, film grain."
+  },
+  "S06": {
+    "higgsfield_job_id": "f7b80fbf-0cf1-4b02-b7e4-3e9f71d59a1c",
+    "model": "kling4_0",
+    "mode": "image-to-video",
+    "resolution": "1080p",
+    "aspect_ratio": "9:16",
+    "duration": 5,
+    "medias": [
+      {
+        "role": "start_image",
+        "value": "3ffce698-9b2c-4c88-949e-14376898032e"
+      }
+    ],
+    "prompt": "Slow steady dolly push-in toward the man. He taps the marker twice on the box in the middle of the whiteboard diagram, then slowly turns his head to look straight into the camera with complete seriousness and holds the look. The whiteboard drawing stays exactly unchanged, no new lines appear. Natural realistic motion, no face change, no morphing, film grain."
+  },
+  "S07": {
+    "higgsfield_job_id": "b5b36661-0b81-4d12-97c5-0036de9a693c",
+    "model": "kling4_0",
+    "mode": "image-to-video",
+    "resolution": "1080p",
+    "aspect_ratio": "9:16",
+    "duration": 5,
+    "medias": [
+      {
+        "role": "start_image",
+        "value": "0a33e2ed-c679-4c55-8696-f8b8e603d59f"
+      }
+    ],
+    "prompt": "Locked-off static camera, perfectly symmetrical, no camera movement at all. Night. The man sits motionless in front of the laptop, only the cold screen light flickers slightly on his face and a faint red glow pulses once from the screen. The second hand of the wall clock ticks forward. He does not move except one slow breath. Long uncomfortable stillness. Deep blacks, realistic, no morphing, no face change, film grain."
+  },
+  "S08": {
+    "higgsfield_job_id": "2e5a4929-c3bf-4ae9-af9b-9ae1399dd7f4",
+    "model": "kling4_0",
+    "mode": "image-to-video",
+    "resolution": "1080p",
+    "aspect_ratio": "9:16",
+    "duration": 5,
+    "medias": [
+      {
+        "role": "start_image",
+        "value": "0e61da74-d8b5-4341-b5e7-fe9803287a69"
+      }
+    ],
+    "prompt": "Very slow push-in on his face in the dark. He is frozen, staring at the screen; the small red error reflections in his glasses pulse gently. Long uncomfortable stillness, then he blinks once slowly at around second 3 and his lips part very slightly. Nothing else moves. Cold blue screen light, deep blacks. Natural realistic micro-expressions, no face change, no morphing, film grain."
+  },
+  "S09": {
+    "higgsfield_job_id": "aa1dd112-d961-42ba-9610-ecefa1bc2412",
+    "model": "kling4_0",
+    "mode": "image-to-video",
+    "resolution": "1080p",
+    "aspect_ratio": "9:16",
+    "duration": 3,
+    "medias": [
+      {
+        "role": "start_image",
+        "value": "5ca90937-73cf-47b3-8327-44b37684c12f"
+      }
+    ],
+    "prompt": "Static camera. At night he slowly and hesitantly types with only his two index fingers, pressing one key at a time, pausing between keystrokes. The laptop screen with the red banner stays blurred. Head and shoulders barely move. Cold screen light only. Natural realistic motion, no morphing, film grain."
+  },
+  "S10": {
+    "higgsfield_job_id": "83d8e9c7-5047-418c-92ec-08bde1b938dc",
+    "model": "kling4_0",
+    "mode": "image-to-video",
+    "resolution": "1080p",
+    "aspect_ratio": "9:16",
+    "duration": 4,
+    "medias": [
+      {
+        "role": "start_image",
+        "value": "4645458e-e4fb-4649-9d2e-30ddee22eb33"
+      }
+    ],
+    "prompt": "Locked-off static camera, perfectly symmetrical, no camera movement. Bright morning. The ring light glows steadily. The man sits upright, straightens his shoulders, lightly adjusts the collar of his pullover with one hand, then puts both hands back on the table and switches on a broad, rehearsed professional smile toward the phone in the ring light, holding it a little too long. Realistic natural motion, no face change, no morphing, film grain."
+  },
+  "S11": {
+    "higgsfield_job_id": "05c8871b-aef7-496d-aa81-2ecf0dc0409c",
+    "model": "kling4_0",
+    "mode": "image-to-video",
+    "resolution": "1080p",
+    "aspect_ratio": "9:16",
+    "duration": 5,
+    "medias": [
+      {
+        "role": "start_image",
+        "value": "e4d6c253-5dab-4bd1-bfbd-ae94ff4e9fb1"
+      }
+    ],
+    "prompt": "Gentle slow push-in. He talks to the camera like a confident online business coach: open explanatory hand gesture, then he counts a point on his fingers, raises his eyebrows and gives a polished salesman smile. The ring light reflections stay in his glasses. Bright, flat light. Moderate natural mouth movement, realistic, no face change, no morphing, film grain."
+  }
+}
