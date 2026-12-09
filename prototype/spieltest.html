@@ -732,6 +732,10 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #selGo { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(22px, env(safe-area-inset-bottom, 0px)); width: min(78%, 320px); height: 56px; border-radius: 10px; border: 2px solid #ecd093; background: linear-gradient(#d2382c, #8a1611 70%, #6d0f0c); color: #ffeccb; font-family: var(--display); font-weight: 900; font-size: 25px; letter-spacing: .05em; text-shadow: 0 2px 4px rgba(0, 0, 0, .7); box-shadow: 0 6px 24px rgba(210, 50, 36, .5), inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -3px 8px rgba(0, 0, 0, .35); touch-action: manipulation; cursor: pointer; }
 #selGo:active { transform: translateX(-50%) scale(.97); }
 @media (max-height: 700px) { .selcol { top: 17%; gap: 8px; } .seleq { width: 54px; height: 54px; } .seleq img { width: 40px; height: 40px; } #selD { -webkit-line-clamp: 1; } }
+#perfRes { position: fixed; left: 12px; right: 12px; top: 60px; z-index: 99; background: rgba(12,14,20,.96); border: 1px solid #f2b632; border-radius: 14px; padding: 12px 14px; color: #e8e2d4; font: 600 13px/1.35 system-ui, sans-serif; }
+#perfRes b { display: block; font-size: 16px; color: #f2b632; } #perfRes small { display: block; opacity: .7; margin-bottom: 6px; }
+#perfRes div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid rgba(255,255,255,.08); } #perfRes button { margin-top: 10px; width: 100%; }
+.pfnoanim *, .pfnoanim *::before, .pfnoanim *::after { animation: none !important; transition: none !important; }
 </style>
 
 <div id="app">
@@ -5116,7 +5120,7 @@ function pzFx(c, im, sx, sy, sw, sh, dx, dy, dw, dh, col, myth, ph) {
   const a0 = c.globalAlpha; c.globalCompositeOperation = myth ? 'lighter' : 'source-over'; c.globalAlpha = a0 * (myth ? .85 : .6);
   c.drawImage(A, 0, 0, sw, sh, dx, dy, dw, dh); c.globalAlpha = a0; c.globalCompositeOperation = 'source-over';
 }
-function pieceDraw(c, an, col, r, idx, x0, y0, k) {
+function pieceDraw(c, an, col, r, idx, x0, y0, k) { if (PO.teile) return;
   for (const s of PZORD) {
     const P = PZL[s]; if (!P) continue; const ims = P.im[an] || (P.old && P.old[an]); if (!ims) continue; const it = H.eq[s];
     const fx = opt.gfx > 0 && c.globalAlpha > .9 && it && (it.set || P.r === 5), fcol = '255,80,55';
@@ -5325,7 +5329,7 @@ function heroDraw(c, an, col, row, x, y, k) {
   const hi = HM.helm && HHS && (HHS.im[an] || (HHS.old && HHS.old[an]));
   if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], q = hi.k || 1; cell(c, hi, col * hc * q, r * hc * q, hc * q, x0 + o[0] * k, y0 + o[1] * k, hc * k); }
   pieceDraw(c, an, col, r, idx, x0, y0, k);
-  if (RIM && c.globalAlpha > .9) {
+  if (RIM && !PO.rand && c.globalAlpha > .9) {
     const bo = HM.off[an][idx], bq = b.k || 1, bc = a[3], s = Math.round(bc * bq);
     rimLight(c, A => { cell(A, b, col * bc * bq, r * bc * bq, bc * bq, 0, 0, s); if (hi) { const hc = LAY.hc, o = LAY.off['hh_' + an][idx], q = hi.k || 1; cell(A, hi, col * hc * q, r * hc * q, hc * q, (o[0] - bo[0]) * bq, (o[1] - bo[1]) * bq, hc * bq); } }, s, x0 + bo[0] * k, y0 + bo[1] * k, bc * k);
   }
@@ -5402,7 +5406,7 @@ function ell(x, y, rx, ry, col, rot) { ctx.fillStyle = col; ctx.beginPath(); ctx
 function circ(x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
 const glowSpr = {};
 function glowImg(col) { let c = glowSpr[col]; if (!c) { c = glowSpr[col] = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'), g = x.createRadialGradient(48, 48, 0, 48, 48, 48); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 96, 96); } return c; }
-function glow(x, y, r, col, a) { ctx.globalAlpha = a; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glowImg(col), x - r, y - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+function glow(x, y, r, col, a) { if (PO.licht) return; ctx.globalAlpha = a; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glowImg(col), x - r, y - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
 let shImg = null, vig = null;
 let castI = null;
 function castImg() {
@@ -5410,7 +5414,7 @@ function castImg() {
     c.globalCompositeOperation = 'destination-in'; g = c.createLinearGradient(0, 0, 0, 40); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.3, 'rgba(0,0,0,1)'); g.addColorStop(.7, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 40); }
   return castI;
 }
-function castShadow(LT, x, y, r, tall, one) {
+function castShadow(LT, x, y, r, tall, one) { if (PO.schatten) return;
   /* nur die zwei nächsten Lichter zählen: sonst heben sich die Schatten gegenseitig auf */
   let a0 = null, d0 = 1e9, a1 = null, d1 = 1e9;
   for (const l of LT) { const d = Math.hypot(x - l[0], y - l[1]); if (d > 440 || d < 10) continue; if (d < d0) { a1 = a0; d1 = d0; a0 = l; d0 = d; } else if (d < d1) { a1 = l; d1 = d; } }
@@ -5645,7 +5649,7 @@ function render() {
   if (!r3) {
   /* draußen: abgedunkelter Wald rund um den Hof; drinnen: nur die Räume selbst */
   if (th.out) { tiles(true); ctx.fillStyle = 'rgba(4,9,3,.78)'; ctx.fillRect(cam.x - hw, cam.y - hh, hw * 2, hh * 2); }
-  if (LV.ow) owDraw(hw, hh); else if (LV.pm) pmDraw(hw, hh); else if (LV.cave) caveDraw(hw, hh, tiles); else {
+  if (LV.ow) { if (!PO.boden) owDraw(hw, hh); } else if (LV.pm) pmDraw(hw, hh); else if (LV.cave) caveDraw(hw, hh, tiles); else {
   ctx.save(); ctx.beginPath(); for (const R of vis) ctx.rect(R.x, R.y, R.w, R.h); ctx.clip(); tiles(false);
   { const er = LV.rooms[0]; glow(er.cx, er.y + er.h, 150, '#ffe2b0', .4); }
   if (!th.out && !LV.leader.stair && Math.abs(cam.x - BOSS.x) < hw + 300 && Math.abs(cam.y - BOSS.y) < hh + 300) { ctx.globalAlpha = .85; spr('arena', BOSS.x, BOSS.y + 10, 600, .5, .5); ctx.globalAlpha = 1; if (!LV.leader.dead) glow(BOSS.x, BOSS.y + 10, 190, '#ff5a2c', .2 + .08 * Math.sin(T * 3)); }
@@ -5723,7 +5727,7 @@ function render() {
   if (foxVis()) list.push(FOX);
   list.sort((a, b) => a.y - b.y);
   const upr = KY !== 1 && !r3;
-  for (const o of list) { if (upr) { ctx.save(); ctx.translate(0, o.y); ctx.scale(1, 1 / KY); ctx.translate(0, -o.y); } if (o === H) drawHero(); else if (o.fox) foxDraw(o); else if (o.heart) heartDraw(o); else if (o.n) drawProp(o); else drawEnemy(o); if (upr) ctx.restore(); }
+  for (const o of list) { if (o === H ? PO.held : PO.figuren) continue; if (upr) { ctx.save(); ctx.translate(0, o.y); ctx.scale(1, 1 / KY); ctx.translate(0, -o.y); } if (o === H) drawHero(); else if (o.fox) foxDraw(o); else if (o.heart) heartDraw(o); else if (o.n) drawProp(o); else drawEnemy(o); if (upr) ctx.restore(); }
   if (LV.ow) owLabels();
   if (r3) {
     const hs = heroAnim3(), fo = [];
@@ -5733,13 +5737,13 @@ function render() {
   }
   for (const s of shots) { if (s.arrow) { const a = Math.atan2(s.vy, s.vx), al = s.bolt ? 17 : 26; ctx.strokeStyle = '#3a2a18'; ctx.lineWidth = s.bolt ? 3 + s.bolt * 1.5 : 3; ctx.beginPath(); ctx.moveTo(s.x - Math.cos(a) * al, s.y - 24 - Math.sin(a) * al); ctx.lineTo(s.x, s.y - 24); ctx.stroke(); ctx.strokeStyle = s.col; ctx.lineWidth = 1.5; ctx.stroke(); circ(s.x, s.y - 24, 2.5, '#d8dde6'); continue; } glow(s.x, s.y - 20, s.r * 3.2, s.col, .8); circ(s.x, s.y - 20, s.r * .8, s.col); circ(s.x, s.y - 20, s.r * .4, '#ffffff'); }
   if (beams.length) drawBeams();
-  for (const p of parts) {
+  for (const p of PO.partikel ? [] : parts) {
     const t = p.life / p.max;
     if (p.gl) { const q = p.size * (.6 + t); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, t * 1.6); ctx.drawImage(glowImg(p.col), p.x - q * 2.6, p.y - q * 2.6, q * 5.2, q * 5.2); ctx.globalAlpha = Math.min(1, t * 2); ctx.fillStyle = '#fff6e0'; ctx.fillRect(p.x - q * .22, p.y - q * .22, q * .44, q * .44); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
     else if (p.ring) { ctx.strokeStyle = p.col; ctx.globalAlpha = t; ctx.lineWidth = (6 * t + 1) * UK; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1 - t * t), 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
     else { ctx.globalAlpha = clamp(t * 1.5, 0, 1) * (p.a || 1); ctx.fillStyle = p.col; if (p.soft) { ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.6 - t * .6), 0, TAU); ctx.fill(); } else { const q = p.size * UK * 1.15; ctx.fillRect(p.x - q / 2, p.y - q / 2, q, q); } ctx.globalAlpha = 1; }
   }
-  for (const f of fx) {
+  for (const f of PO.partikel ? [] : fx) {
     if (f.d > 0) continue; const sp = SPR[f.n]; if (!sp) continue;
     const p = 1 - f.life / f.max, k = lerp(f.s0, f.s1, ease(p)), w = f.w * k, h = w * sp.h / sp.w, al = f.a * (p < .12 ? p / .12 : Math.pow(1 - (p - .12) / .88, f.pw || 1));
     ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot + f.spin * (f.max - f.life)); if (f.fy < 0) ctx.scale(1, -1); ctx.globalAlpha = al; if (f.add) ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(sp.img, -w * f.px, -h * f.py, w, h);
@@ -5757,7 +5761,7 @@ function render() {
   const fr = LV.ow && LV.owId === 'ruin' && heartDone(); darkNow += (th.dark + (LV.ow ? DAY.d : 0) - (fr ? .1 : 0) - darkNow) * .05; warmNow += (Math.max(0, th.warm + (LV.ow ? DAY.w : 0) + (fr ? .05 : 0)) - warmNow) * .05;
   const hx = view.w / 2 + (H.x - cam.x) * view.s, hy = view.h / 2 + (H.y - cam.y) * view.s * KY, big = Math.max(view.w, view.h);
   if (warmNow > .01) glow(0, 0, big * 1.25, '#ffb060', warmNow);
-  const lmOn = !th.out && opt.gfx > 0 && !r3;
+  const lmOn = !PO.karte && !th.out && opt.gfx > 0 && !r3;
   if (lmOn) {
     /* Lichtkarte in kleiner Auflösung: dunkler Grund, jede Lichtquelle hell hineingemalt, dann über das Bild multipliziert.
        So liegt alles außerhalb von Fackeln, Feuern, Zaubern und dem Schein des Helden wirklich im Dunkeln. */
@@ -5801,14 +5805,14 @@ function render() {
     for (const o of LV.props) { const d = PDEF[o.n]; if (!d.light || Math.abs(o.x - cam.x) > hw + 200 || Math.abs(o.y - cam.y) > hh + 200) continue; glow(o.x, o.y - 24, 190 + Math.sin(T * 8 + o.y) * 12, d.lc || '#ff9a3c', .24); }
     ctx.setTransform(D, 0, 0, D, 0, 0);
   }
-  if (running) drawMotes();
+  if (running && !PO.partikel) drawMotes();
   if (flashA > .005) { ctx.fillStyle = 'rgba(255,248,230,' + flashA + ')'; ctx.fillRect(0, 0, view.w, view.h); }
   if (H.hurtFx > 0 || H.hp < H.maxHp * .3) { const a = Math.max(H.hurtFx * .5, H.hp < H.maxHp * .3 && !H.dead ? .2 + .1 * Math.sin(T * 6) : 0); const g = ctx.createRadialGradient(view.w / 2, view.h / 2, Math.min(view.w, view.h) * .35, view.w / 2, view.h / 2, big * .7); g.addColorStop(0, 'rgba(180,10,10,0)'); g.addColorStop(1, 'rgba(180,10,10,' + a + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, view.w, view.h); }
   /* Angreifer außerhalb des Bildes: roter Zeiger am Rand (die nahe Kamera zeigt nicht mehr alles) */
   { let n = 0; const mx = view.w / 2 - 16, my = view.h / 2 - 16; for (const e of enemies) { if (e.dead || !e.aggro || n > 7) continue; const dx = (e.x - cam.x) * view.s, dy = (e.y - cam.y) * view.s * KY; if (Math.abs(dx) < mx + 10 && Math.abs(dy) < my + 10) continue; if (dx * dx + dy * dy > 640000 * view.s * view.s && e.kind !== 'boss') continue; n++;
       const k = Math.min(mx / Math.abs(dx || 1), my / Math.abs(dy || 1)), a = Math.atan2(dy, dx), dng = e.st === 'wind' || e.st === 'dread'; ctx.save(); ctx.translate(view.w / 2 + dx * k, view.h / 2 + dy * k); ctx.rotate(a); ctx.globalAlpha = dng ? .95 : .6; ctx.fillStyle = e.kind === 'boss' ? '#ffb23c' : dng ? '#ff3c28' : '#ff6b5a'; ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.closePath(); ctx.fill(); ctx.restore(); } ctx.globalAlpha = 1; }
   if (inp.joy) { const j = inp.joy; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(j.ox, j.oy, 52, 0, TAU); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(j.ox + inp.mx * 52, j.oy + inp.my * 52, 24, 0, TAU); ctx.fill(); }
-  drawMini();
+  if (!PO.hud) drawMini();
 }
 /* Karte: zeigt nur, was schon erkundet ist; unerforschte Abzweigungen sind als dunkle Stummel angedeutet */
 /* Karte in der Höhle: das Raster als kleines Bild, nur was schon gesehen wurde; neu gebaut, sobald mehr entdeckt ist */
@@ -5976,7 +5980,7 @@ function optHtml() {
   h += '<span class="lbl">Steuerung</span><div class="rows">' + sw('auto', 'Automatisch angreifen', 'Der Held schlägt von selbst zu, sobald ein Gegner in Reichweite ist.') + sw('guide', 'Wegweiser', 'Goldene Pfeile zeigen den Weg zum nächsten unerforschten Raum. Aus: du erkundest die Dungeons auf eigene Faust.') + sw('left', 'Linkshänder', 'Tauscht die Seiten: Laufen rechts, Angriffe links.') + '</div>';
   h += '<span class="lbl">Beute</span><div class="rows"><div class="opt col"><div class="rt"><b>Automatisch zerlegen</b><small>Schwache Beute wird beim Aufheben sofort zu Runensplittern. Verbesserungen und Set-Teile bleiben immer erhalten.</small></div>' + seg('salv', ['Aus', 'Ungewöhnlich', '+ Selten'], [0, 2, 3]) + '</div></div>';
   h += '<span class="lbl">Spielstand</span>' + bkHtml();
-  h += confirmReset ? '<div class="btns"><button class="btn" type="button" data-a="reset2">Wirklich alles löschen</button><button class="btn go" type="button" data-a="reset0">Doch nicht</button></div>' : '<div class="btns"><button class="btn" type="button" data-a="reset">Neu anfangen</button></div>';
+  h += confirmReset ? '<div class="btns"><button class="btn" type="button" data-a="reset2">Wirklich alles löschen</button><button class="btn go" type="button" data-a="reset0">Doch nicht</button></div>' : '<div class="btns"><button class="btn" type="button" data-a="perf">Leistung messen (40 s)</button><button class="btn" type="button" data-a="reset">Neu anfangen</button></div>';
   return h + '<p class="hint">Stand ' + (window.BUILD || 'Vorschau') + ' · ' + CLS[H.cls].n + ' Stufe ' + H.lv + ' · ' + prog.max + ' von ' + LEVELS.length + ' Dungeons geschafft. Dein Fortschritt und deine Einstellungen werden nur auf diesem Gerät gespeichert.</p>';
 }
 let talTab = 0, talSel = null, talAsk = false, talNews = false;
@@ -6047,6 +6051,7 @@ $('inv').addEventListener('click', ev => {
   if (a === 'junk') { let g = 0; H.bag = H.bag.filter(it => { if (isUpgrade(it) || it.set === H.cls || it.ms) return true; g += sellValue(it); runesBack(it); return false; }); H.gold += g; sel = null; if (g) sfx.coin(); }
   if (a === 'reset') confirmReset = true;
   if (a === 'reset0') confirmReset = false;
+  if (a === 'perf') { closeInv(); setTimeout(perfStart, 600); return; }
   if (a === 'bkout') { bkExport(); return; }
   if (a === 'bkpick') { const f = $('bkfile'); f.value = ''; f.click(); return; }
   if (a === 'bkno') bkIn = null;
@@ -6361,21 +6366,37 @@ startLevel(Math.min(prog.max, LEVELS.length - 1));
 applyOpt(); cam.x = H.x; cam.y = H.y;
 loadAssets().then(() => { const b = $('start'); b.disabled = false; b.textContent = 'Losspielen'; });
 let last = 0, fpsA = 60, fpsT = 0, lowT = 0, audT = 0;
+/* Leistungstest (Optionen): schaltet nacheinander einzelne Teile der Grafik ab und misst jeweils die Bildrate auf dem Gerät */
+const PO = {}; let perfRun = null;
+const PERF_STEPS = [['Normal', []], ['ohne Lichtschein', ['licht']], ['ohne Lichtkarte/Dunkel', ['karte']], ['ohne Boden', ['boden']], ['ohne Figuren und Dinge', ['figuren']], ['ohne Held', ['held']], ['ohne Rüstungsteile', ['teile']], ['ohne Kantenlicht', ['rand']], ['ohne Schatten', ['schatten']], ['ohne Funken/Partikel', ['partikel']], ['ohne Anzeigen', ['hud']], ['ohne Menü-Animationen', ['anim']], ['alles aus', ['licht', 'karte', 'boden', 'figuren', 'held', 'teile', 'rand', 'schatten', 'partikel', 'hud', 'anim']], ['Normal', []]];
+function perfStart() { if (perfRun) return; perfRun = { i: -1, out: [] }; perfNext(); }
+function perfNext() {
+  const R = perfRun; for (const k in PO) delete PO[k]; document.body.classList.remove('pfnoanim');
+  R.i++; if (R.i >= PERF_STEPS.length) { perfRun = null; perfShow(R.out); return; }
+  for (const k of PERF_STEPS[R.i][1]) PO[k] = true; if (PO.anim) document.body.classList.add('pfnoanim');
+  R.t = 0; R.n = 0; R.ms = 0; R.ms2 = 0; toast('Leistungstest ' + (R.i + 1) + '/' + PERF_STEPS.length + ': ' + PERF_STEPS[R.i][0], 2400, '#8fd0ff', true);
+}
+function perfShow(out) {
+  let d = $('perfRes'); if (!d) { d = document.createElement('div'); d.id = 'perfRes'; document.body.appendChild(d); }
+  const base = out[0] ? out[0][1] : 1;
+  d.innerHTML = '<b>Leistungstest</b><small>' + (navigator.userAgent.match(/OS [0-9_]+|Version\/[0-9.]+/g) || []).join(' ') + ' · Grafik ' + opt.gfx + ' · ' + cv.width + '×' + cv.height + ' · dpr ' + (window.devicePixelRatio || 1) + '</small>' + out.map(([n, f, ms, ms2]) => '<div><span>' + n + '</span><span>' + f.toFixed(0) + ' B/s · ' + ms.toFixed(1) + ' + ' + ms2.toFixed(1) + ' ms' + (f > base * 1.4 ? ' ◀' : '') + '</span></div>').join('') + '<button type="button" class="btn go">Schließen</button>';
+  d.hidden = false; d.querySelector('button').onclick = () => { d.hidden = true; };
+}
 function tick(ts) {
   const raw = (ts - last) / 1000 || 0, real = Math.min(.05, raw); last = ts; frameDt = paused ? 0 : real;
   if (raw > 0 && raw < 1) fpsA += (1 / raw - fpsA) * .06; fpsT += real; if (opt.fps && fpsT > .5) { fpsT = 0; $('fps').textContent = Math.round(fpsA) + ' Bilder/s' + (window.R3D && R3D.on && R3D.info ? ' · 3D ' + R3D.info : ''); }
   audT += real; if (audT > .4) { audT = 0; sceneAudio(); }
   if (opt.h3d && H.cls === 'ritter' && running && !paused && fpsA < 30 && window.H3D && H3D.ready) { h3dLowT += real; if (h3dLowT > 4) { h3dLowT = 0; opt.h3d = false; save(); toast('Held in 3D ausgeschaltet, damit es flüssig läuft (Optionen)', 4000, '#f2b632', true); } } else h3dLowT = 0;
-  if (opt.gfx > 1 && running && !paused && fpsA < 36) { lowT += real; if (lowT > 5) { lowT = 0; opt.gfx--; applyOpt(); save(); toast('Grafik eine Stufe zurückgestellt, damit es flüssig läuft', 4000, '#f2b632', true); } } else lowT = 0;
+  if (opt.gfx > 1 && !perfRun && running && !paused && fpsA < 36) { lowT += real; if (lowT > 5) { lowT = 0; opt.gfx--; applyOpt(); save(); toast('Grafik eine Stufe zurückgestellt, damit es flüssig läuft', 4000, '#f2b632', true); } } else lowT = 0;
   if (!view.w) resize();
   if (!paused) { if (hitStop > 0) hitStop -= real; else update(real * (slowT > 0 ? .3 : 1)); slowT -= real; }
-  const frozen = paused && !$('owp').hidden && frozenOk; if ($('clsSel').hidden) { if (!frozen) { render(); hud(); frozenOk = paused && !$('owp').hidden; } } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
+  const frozen = paused && !$('owp').hidden && frozenOk; if ($('clsSel').hidden) { if (!frozen) { const t0 = performance.now(); render(); const t1 = performance.now(); if (!PO.hud) hud(); frozenOk = paused && !$('owp').hidden; if (perfRun && raw > 0 && raw < 1) { const R = perfRun; R.t += raw; if (R.t > .6) { R.n++; R.f = (R.f || 0) + raw; R.ms += t1 - t0; R.ms2 += performance.now() - t1; } if (R.t > 3) { R.out.push([PERF_STEPS[R.i][0], R.n / (R.f || 1), R.ms / Math.max(1, R.n), R.ms2 / Math.max(1, R.n)]); R.f = 0; perfNext(); } } } } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 window.__rm = { HAN, opt, async h3dShot(c, an, u, face, x, y, k) { h3dOn(); for (let i = 0; i < 400 && !(window.H3D && H3D.ready); i++) await new Promise(r => setTimeout(r, 50)); if (!window.H3D || !H3D.ready) return false;
     const sv = [H.face, H.moving, H.walk, H.atkAnim, H.atkName, H.atkDur]; H.face = face; H.moving = an === 'run' ? 1 : 0; H.walk = u / .12; H.atkAnim = /atk|slam|spin/.test(an) ? (1 - u) : 0; H.atkName = 'h_' + an; H.atkDur = 1;
     let ok = false; for (let i = 0; i < 400 && !ok; i++) { ok = h3dDraw(c, x, y, k); if (!ok) await new Promise(r => setTimeout(r, 50)); }
-    [H.face, H.moving, H.walk, H.atkAnim, H.atkName, H.atkDur] = sv; return ok; }, portalOpen, showCls, selPick, dngAim, needAim, craftNeed, PORTAL, wegAim, wegCur, WEG, wegCheck, wegAim, npcShow, owTravel, wantLook, get PZL() { return PZL; }, get DEEP() { return DEEP; }, dpStart, dpS, dpWin, dpFree, dpPanel, SGP, sgN, heartStart, get hf() { return LV && LV.hf; }, FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
+    [H.face, H.moving, H.walk, H.atkAnim, H.atkName, H.atkDur] = sv; return ok; }, perfStart, portalOpen, showCls, selPick, dngAim, needAim, craftNeed, PORTAL, wegAim, wegCur, WEG, wegCheck, wegAim, npcShow, owTravel, wantLook, get PZL() { return PZL; }, get DEEP() { return DEEP; }, dpStart, dpS, dpWin, dpFree, dpPanel, SGP, sgN, heartStart, get hf() { return LV && LV.hf; }, FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
 })();
 </script>
 <!-- 3D-Ansicht der alten Nachtruine ruht, die neuen Welten brauchen sie nicht -->

@@ -2,7 +2,7 @@
    Die Seite kommt immer frisch aus dem Netz (ohne Netz aus dem Speicher). Bilder und Töne tragen die Kennung
    ihres Inhalts in der Adresse (?v=…): eine gespeicherte Datei kann deshalb nie zu einem anderen Stand gehören.
    Ein neuer Service Worker übernimmt erst beim nächsten Start der App, nie mitten im Laden. */
-const CACHE = 'runenmark-4f07c114f3', ASSETS = 'runenmark-assets';
+const CACHE = 'runenmark-0f2f579ba2', ASSETS = 'runenmark-assets';
 /* räumt auf: behält nur Dateien des aktuellen Stands; passende Dateien ohne Kennung werden übernommen statt neu geladen */
 async function sync() {
   const c = await caches.open(ASSETS), now = await fetch('precache.json', { cache: 'no-store' }).then(r => r.json());
