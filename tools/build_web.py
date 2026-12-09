@@ -94,7 +94,7 @@ async function sync() {
   const old = await c.match('versions.json').then(r => r ? r.json() : {}).catch(() => ({})), base = new URL('./', self.registration.scope).href, plain = new Set(now.plain);
   for (const q of await c.keys()) {
     const u = new URL(q.url); if (!u.href.startsWith(base)) continue; const f = u.pathname.slice(new URL(base).pathname.length), v = u.searchParams.get('v'), cur = now.v[f];
-    if (f === 'versions.json') continue;
+    if (f === 'versions.json' || f === 'precache-done') continue;
     if (v) { if (v !== cur) await c.delete(q); continue; }
     if (cur && old[f] === cur) { if (plain.has(f)) continue; const key = f + '?v=' + cur; if (!(await c.match(key))) { const r = await c.match(q); if (r) await c.put(key, r); } }
     await c.delete(q);
@@ -106,9 +106,18 @@ let first = false;   // erste Installation: dann darf der Worker die offene Seit
 self.addEventListener('install', e => { first = !self.registration.active; e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest']).catch(() => {}))); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== ASSETS).map(k => caches.delete(k)))).then(() => sync().catch(() => {})).then(() => first ? self.clients.claim() : 0)); });
 /* nach dem Start lädt das Spiel im Hintergrund die übrigen Bilder und Töne, damit es auch ohne Netz läuft */
+/* nur einmal je Stand (danach merkt sich der Speicher „fertig“) und mit kleinen Pausen, damit das Spiel auf dem iPhone flüssig bleibt */
+const nap = ms => new Promise(r => setTimeout(r, ms));
+let busy = false;
 self.addEventListener('message', e => {
-  if (e.data !== 'precache') return;
-  e.waitUntil(sync().then(async ({ c, now }) => { for (const f of now.pre) { if (!(await c.match(f))) { try { const r = await fetch(f); if (r.ok) await c.put(f, r); } catch (x) { return; } } } }).catch(() => {}));
+  if (e.data !== 'precache' || busy) return; busy = true;
+  e.waitUntil((async () => {
+    const c = await caches.open(ASSETS), done = await c.match('precache-done').then(r => r ? r.text() : '').catch(() => '');
+    if (done === CACHE) return;
+    const { now } = await sync(); let n = 0;
+    for (const f of now.pre) { if (await c.match(f)) continue; try { const r = await fetch(f); if (r.ok) await c.put(f, r); } catch (x) { return; } if (++n %% 4 === 0) await nap(250); }
+    await c.put('precache-done', new Response(CACHE));
+  })().catch(() => {}).then(() => { busy = false; }));
 });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
