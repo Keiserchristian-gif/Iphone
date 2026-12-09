@@ -1033,13 +1033,13 @@ const H = { rageN: 0, rageT: 0, cryT: 0, trotzT: 0, formT: 0, formTick: 0, veilT
 let enemies = [], loot = [], shots = [], parts = [], nums = [], ghosts = [], fx = [], decals = [], corpses = [], timers = [], hazards = [], zones = [], fzones = [], beams = [], htraps = [];
 let quietHit = false, chars = {}, clsChosen = false;
 let zp = 0, slowT = 0, flashA = 0, running = false, curFoe = null, tipCover = false;
-const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: true, left: false, salv: 0, qOpen: false, gv: 0, h3d: true };
+const opt = { diff: 0, mus: 1, vol: 1, gfx: 3, shake: true, nums: true, fps: false, auto: false, arrows: true, guide: true, left: false, salv: 0, qOpen: false, gv: 0, h3d: false, h3v: 0 };
 const PMAX = [150, 280, 420, 520];
 let T = 0, hitStop = 0, shake = 0, paused = true, started = false, muted = false, spawnT = 0, saveT = 0;
 let boss = { alive: true, lv: 6, respawn: 0 };
 let quest = { i: 0, p: 0 };
 const cam = { x: 0, y: 0 }; let viewHW = 0;
-let frozenOk = false;   /* Fenster in der Welt offen und Spiel pausiert: das Spielbild darunter steht still und wird nicht 60-mal pro Sekunde neu gemalt */
+let frozenOk = false, h3dLowT = 0;   /* Fenster in der Welt offen und Spiel pausiert: das Spielbild darunter steht still und wird nicht 60-mal pro Sekunde neu gemalt */
 const view = { w: 0, h: 0, s: 1, s0: 1, dpr: 1 };
 /* Kamera: nah am Helden (Held und Gegner groß im Bild). Sie schaut ein Stück zu den Gegnern hin und weicht im Kampf etwas zurück,
    damit man Schützen, Bosse und Flächenangriffe noch sieht. UK hält Balken und Schrift trotz Nähe gleich groß. */
@@ -5972,7 +5972,7 @@ function optHtml() {
   h += '<div class="opt col"><div class="rt"><b>Geräusche</b></div>' + seg('vol', ['Aus', 'Leise', 'Normal', 'Laut'], [0, .4, 1, 1.6]) + '</div>';
   h += '<div class="opt col"><div class="rt"><b>Musik</b></div>' + seg('mus', ['Aus', 'Leise', 'Normal'], [0, .5, 1]) + '</div>';
   h += '<div class="opt col"><div class="rt"><b>Grafik</b><small>Ultra nutzt die volle Auflösung des Bildschirms. Ruckelt es, stellt das Spiel von selbst eine Stufe zurück.</small></div>' + seg('gfx', ['Schnell', 'Mittel', 'Scharf', 'Ultra'], [0, 1, 2, 3]) + '</div>';
-  h += sw('shake', 'Bildschirmwackeln', 'Erschütterung bei schweren Treffern.') + sw('nums', 'Schadenszahlen', 'Zahlen über getroffenen Gegnern.') + sw('fps', 'Bildrate anzeigen', 'Zeigt oben links, wie flüssig das Spiel läuft.') + (H.cls === 'ritter' ? sw('h3d', 'Held in 3D (Test)', 'Der Krieger wird live in 3D gezeichnet: Rüstung und Waffen sitzen bei jeder Bewegung richtig. Aus: die bisherigen fertigen Bilder.') : '') + '</div>';
+  h += sw('shake', 'Bildschirmwackeln', 'Erschütterung bei schweren Treffern.') + sw('nums', 'Schadenszahlen', 'Zahlen über getroffenen Gegnern.') + sw('fps', 'Bildrate anzeigen', 'Zeigt oben links, wie flüssig das Spiel läuft.') + (H.cls === 'ritter' ? sw('h3d', 'Held in 3D (Test)', 'Der Krieger wird live in 3D gezeichnet: Rüstung und Waffen sitzen bei jeder Bewegung richtig. Braucht viel Leistung und kann auf dem iPhone stark ruckeln. Aus: die fertigen Bilder (empfohlen).') : '') + '</div>';
   h += '<span class="lbl">Steuerung</span><div class="rows">' + sw('auto', 'Automatisch angreifen', 'Der Held schlägt von selbst zu, sobald ein Gegner in Reichweite ist.') + sw('guide', 'Wegweiser', 'Goldene Pfeile zeigen den Weg zum nächsten unerforschten Raum. Aus: du erkundest die Dungeons auf eigene Faust.') + sw('left', 'Linkshänder', 'Tauscht die Seiten: Laufen rechts, Angriffe links.') + '</div>';
   h += '<span class="lbl">Beute</span><div class="rows"><div class="opt col"><div class="rt"><b>Automatisch zerlegen</b><small>Schwache Beute wird beim Aufheben sofort zu Runensplittern. Verbesserungen und Set-Teile bleiben immer erhalten.</small></div>' + seg('salv', ['Aus', 'Ungewöhnlich', '+ Selten'], [0, 2, 3]) + '</div></div>';
   h += '<span class="lbl">Spielstand</span>' + bkHtml();
@@ -6130,7 +6130,7 @@ function load() {
   try {
     if (d && d.v === 1) {
       uid = d.uid || 1000; if (d.ow && OWZ[d.ow]) OWS.z = d.ow; if (d.ows) { OWS.wb = Object.assign({}, d.ows.wb); OWS.ws = Object.assign({}, d.ows.ws); OWS.bmNext = +d.ows.bm || 0; } prog = d.dv === 1 && d.prog && typeof d.prog.max === 'number' ? d.prog : { max: 0 };
-      if (d.opt) for (const k in opt) if (typeof d.opt[k] === typeof opt[k]) opt[k] = d.opt[k]; if (d.ov !== 2) opt.gfx = 3; if (!opt.gv) { opt.guide = true; opt.gv = 1; } if (opt.salv === 1) opt.salv = 0;   /* „nur Gewöhnlich“ gibt es nicht mehr */
+      if (d.opt) for (const k in opt) if (typeof d.opt[k] === typeof opt[k]) opt[k] = d.opt[k]; if (d.ov !== 2) opt.gfx = 3; if (!opt.gv) { opt.guide = true; opt.gv = 1; } if (opt.salv === 1) opt.salv = 0; if (!opt.h3v) { opt.h3d = false; opt.h3v = 1; }   /* 3D-Held (Test) ist auf dem iPhone zu teuer: einmalig aus, in den Optionen wieder einschaltbar */   /* „nur Gewöhnlich“ gibt es nicht mehr */
       /* Spielstände aus der Zeit vor den vier Helden kennen nur einen Helden: das ist der Ritter */
       chars = d.chars && typeof d.chars === 'object' ? d.chars : { ritter: { lv: d.lv, xp: d.xp, gold: d.gold, eq: d.eq, bag: d.bag, kills: d.kills } };
       ok = true;
@@ -6365,6 +6365,7 @@ function tick(ts) {
   const raw = (ts - last) / 1000 || 0, real = Math.min(.05, raw); last = ts; frameDt = paused ? 0 : real;
   if (raw > 0 && raw < 1) fpsA += (1 / raw - fpsA) * .06; fpsT += real; if (opt.fps && fpsT > .5) { fpsT = 0; $('fps').textContent = Math.round(fpsA) + ' Bilder/s' + (window.R3D && R3D.on && R3D.info ? ' · 3D ' + R3D.info : ''); }
   audT += real; if (audT > .4) { audT = 0; sceneAudio(); }
+  if (opt.h3d && H.cls === 'ritter' && running && !paused && fpsA < 30 && window.H3D && H3D.ready) { h3dLowT += real; if (h3dLowT > 4) { h3dLowT = 0; opt.h3d = false; save(); toast('Held in 3D ausgeschaltet, damit es flüssig läuft (Optionen)', 4000, '#f2b632', true); } } else h3dLowT = 0;
   if (opt.gfx > 1 && running && !paused && fpsA < 36) { lowT += real; if (lowT > 5) { lowT = 0; opt.gfx--; applyOpt(); save(); toast('Grafik eine Stufe zurückgestellt, damit es flüssig läuft', 4000, '#f2b632', true); } } else lowT = 0;
   if (!view.w) resize();
   if (!paused) { if (hitStop > 0) hitStop -= real; else update(real * (slowT > 0 ? .3 : 1)); slowT -= real; }
