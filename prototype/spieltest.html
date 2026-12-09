@@ -137,7 +137,7 @@ button { font: inherit; color: inherit; }
 .card p { margin: 0; color: #c9c0ab; text-shadow: 0 1px 4px rgba(0, 0, 0, .9); line-height: 1.5; font-size: 15px; }
 .card p b { color: var(--text); }
 #owpin { width: 100%; }
-#owp { z-index: 20; background: rgba(8, 9, 12, .95); }
+#owp { z-index: 20; background: #0a0b10; }
 #owpin h1 { font-size: 30px; line-height: 1.05; }
 .job .btn { flex: none; width: 100%; padding: 10px 12px; }
 .mats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
@@ -279,6 +279,8 @@ button.mat:disabled { opacity: .4; }
 .btn.msbtn { flex: none; width: 100%; margin: 2px 0 8px; font-size: 13px; padding: 9px; }
 .mat i.mi { width: 22px; height: 22px; margin: -5px -2px -5px -4px; border-radius: 0; background: transparent center/contain no-repeat; box-shadow: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
 .owl .owd { position: relative; padding-right: 66px !important; }
+.mat .hs { font-style: normal; font-weight: 600; opacity: .62; margin-left: 5px; font-size: .88em; }
+.owd.rcp .oic { border-radius: 10px; border: 1.5px solid var(--rc); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rc) 35%, #171820), #101117 80%); box-shadow: 0 0 10px color-mix(in srgb, var(--rc) 45%, transparent); padding: 3px; }
 .owd .oic { position: absolute; right: 10px; top: 50%; width: 48px; height: 48px; margin-top: -24px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.8)); pointer-events: none; }
 .owl { display: flex; flex-direction: column; gap: 8px; width: 100%; max-height: 52vh; overflow-y: auto; }
 .owl .owd { flex: none; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 14px; }
@@ -3958,10 +3960,10 @@ function owNodeDraw() {
 /* ---------- Herstellen im Aschenlager: Schmiedin Hilde und Händler Varn arbeiten in echter Zeit ---------- */
 const RCP = {
   schmied: [
-    { k: 'waffe', n: 'Waffe schmieden', d: 'Seltene Waffe deiner Klasse', cost: { erz: 6, leder: 3 }, g: 1, dur: 90, r: 2, slot: ['waffe'] },
-    { k: 'ruest', n: 'Rüstung schmieden', d: 'Seltener Helm, Harnisch, Schulterstücke, Beinschutz oder Stiefel', cost: { erz: 5, leder: 4 }, g: 1, dur: 90, r: 2, slot: ['helm', 'ruestung', 'schulter', 'beine', 'stiefel'] },
-    { k: 'ring', n: 'Runenring fassen', d: 'Epischer Ring', cost: { stein: 6, splitter: 8 }, g: 2, dur: 180, r: 3, slot: ['ring'] },
-    { k: 'meister', n: 'Meisterwaffe', d: 'Epische Waffe deiner Klasse', cost: { erz: 12, leder: 6, splitter: 15 }, g: 3, dur: 300, r: 3, slot: ['waffe'] },
+    { k: 'waffe', old: 1, n: 'Waffe schmieden', d: 'Seltene Waffe deiner Klasse', cost: { erz: 6, leder: 3 }, g: 1, dur: 90, r: 2, slot: ['waffe'] },
+    { k: 'ruest', n: 'Rüstung schmieden', d: 'Epischer Helm, Harnisch, Schulterstücke, Beinschutz oder Stiefel', cost: { erz: 6, leder: 5 }, g: 1, dur: 90, r: 3, slot: ['helm', 'ruestung', 'schulter', 'beine', 'stiefel'] },
+    { k: 'ring', old: 1, n: 'Runenring fassen', d: 'Epischer Ring', cost: { stein: 6, splitter: 8 }, g: 2, dur: 180, r: 3, slot: ['ring'] },
+    { k: 'meister', old: 1, n: 'Meisterwaffe', d: 'Epische Waffe deiner Klasse', cost: { erz: 12, leder: 6, splitter: 15 }, g: 3, dur: 300, r: 3, slot: ['waffe'] },
     { k: 'glut', n: 'Glutgehärtetes Stück', d: 'Legendär, Platz zufällig', cost: { glut: 4, erz: 10, splitter: 30 }, g: 6, dur: 600, r: 4, slot: ['waffe', 'ruestung', 'helm', 'ring', 'beine', 'stiefel', 'schulter'] },
     { k: 'set', n: 'Set-Teil schmieden', d: 'Rotes Teil deines Klassensets, das Stärkste im Spiel. Fehlende Plätze zuerst.', cost: { glut: 12, erz: 40, leder: 20, splitter: 150 }, g: 25, dur: 3600, r: 5, set: 1, slot: SETSL }
   ],
@@ -3995,8 +3997,9 @@ function npcHtml(k) {
   if (q) h += jobHtml(k, q, now);
 
   for (const c of RCP[k]) {
-    const ok = !q && canPay(c), cs = Object.keys(c.cost).map(m => '<span class="mat' + (((H.mats || {})[m] || 0) >= c.cost[m] ? '' : ' no') + '" style="--mc:' + MATS[m][1] + '">' + matI(m) + c.cost[m] + ' ' + MATS[m][0] + '</span>').join('') + '<span class="mat' + (H.gold >= rcpGold(c) ? '' : ' no') + '" style="--mc:#f2c94c"><i></i>' + rcpGold(c) + ' Gold</span>';
-    h += '<button class="btn owd" type="button" data-a="mk" data-k="' + c.k + '"' + (ok ? '' : ' disabled') + '>' + rcpImg(c) + '<b>' + c.n + ' <em>' + mmssL(Math.round(c.dur * campDur())) + '</em></b><small>' + c.d + '</small><span class="mats">' + cs + '</span></button>';
+    if (c.old) continue;
+    const ok = !q && canPay(c), cs = Object.keys(c.cost).map(m => '<span class="mat' + (((H.mats || {})[m] || 0) >= c.cost[m] ? '' : ' no') + '" style="--mc:' + MATS[m][1] + '">' + matI(m) + c.cost[m] + ' ' + MATS[m][0] + hasT((H.mats || {})[m] || 0) + '</span>').join('') + '<span class="mat' + (H.gold >= rcpGold(c) ? '' : ' no') + '" style="--mc:#f2c94c"><i></i>' + rcpGold(c) + ' Gold</span>';
+    h += '<button class="btn owd rcp" type="button" data-a="mk" data-k="' + c.k + '"' + (ok ? '' : ' disabled') + (c.r ? ' style="--rc:' + R[c.r].c + '"' : '') + '>' + rcpImg(c) + '<b' + (c.r ? ' style="color:' + R[c.r].c + '"' : '') + '>' + c.n + ' <em>' + mmssL(Math.round(c.dur * campDur())) + '</em></b><small>' + c.d + '</small><span class="mats">' + cs + '</span></button>';
   }
   if (k === 'haendler') {
     shopRoll(); h += '<span class="lbl">Ware · neu in ' + mmssL((H.shop.t - now) / 1000) + '</span>';
@@ -4012,7 +4015,7 @@ function npcAct(a, b) {
   const k = owNpcK; if (!k) return; H.cq = H.cq || {};
   if (a === 'aq') aqClaim(+b.dataset.i);
   if (a === 'aqb') aqBonus();
-  if (a === 'mk') { const c = RCP[k].find(c => c.k === b.dataset.k); if (!c || H.cq[k] || !canPay(c)) return; H.gold -= rcpGold(c); for (const m in c.cost) H.mats[m] -= c.cost[m]; const du = Math.round(c.dur * campDur()); H.cq[k] = { k: c.k, end: Date.now() + du * 1000, dur: du }; wgSet('craft'); sfx.equip(); }
+  if (a === 'mk') { const c = RCP[k].find(c => c.k === b.dataset.k); if (!c || c.old || H.cq[k] || !canPay(c)) return; H.gold -= rcpGold(c); for (const m in c.cost) H.mats[m] -= c.cost[m]; const du = Math.round(c.dur * campDur()); H.cq[k] = { k: c.k, end: Date.now() + du * 1000, dur: du }; wgSet('craft'); sfx.equip(); }
   if (a === 'fast') { const q = H.cq[k]; if (!q) return; const n = Math.ceil((q.end - Date.now()) / 20000); if ((H.mats.splitter || 0) < n) return; H.mats.splitter -= n; q.end = Date.now(); sfx.coin(); }
   if (a === 'msgoal') { const g = b.dataset.k; H.goal = H.goal === g ? null : g; if (H.goal) toast('Sparziel: <b>' + MSD[g].n + '</b> · Fortschritt steht oben links', 2600, MSD[g].c, true); }
   if (a === 'msmk') { const g = b.dataset.k, D = MSD[g]; if (!D || D.at !== k || msOwned(g) || !msCan(g) || (k === 'schmied' && H.cq[k])) return; H.gold -= msGold(g); const c = msCost(g); for (const m in c) H.mats[m] -= c[m];
@@ -4316,7 +4319,7 @@ function needOf(cost, gold) {
 }
 /* Hilde: kann sie schon etwas schmieden? Sonst das Rezept, dem am wenigsten fehlt */
 function craftNeed() {
-  const R = RCP.schmied.filter(c => c.k === 'ruest' || c.k === 'waffe'); if (R.some(canPay)) return null;
+  const R = RCP.schmied.filter(c => c.k === 'ruest'); if (R.some(canPay)) return null;
   const c = R.slice().sort((a, b) => costProg(b.cost, rcpGold(b)) - costProg(a.cost, rcpGold(a)))[0]; return needOf(c.cost, rcpGold(c));
 }
 const campNeed = l => campL() >= l || campL() < l - 1 ? null : needOf(CAMP[l].cost, campGold(l));
@@ -4458,7 +4461,7 @@ function msHtml(at) {
   let h = '<span class="lbl">Meisterstücke · einzigartig, mit eigener Fähigkeit</span>';
   for (const k of ks) {
     const D = MSD[k], own = msOwned(k), can = msCan(k), pr = msProg(k), c = msCost(k), busy = at === 'schmied' && H.cq && H.cq.schmied;
-    const cs = Object.keys(c).map(m => { const have = (H.mats || {})[m] || 0; return '<span class="mat' + (have >= c[m] ? '' : ' no') + '" style="--mc:' + MATS[m][1] + '">' + matI(m) + Math.min(have, c[m]) + '/' + c[m] + ' ' + MATS[m][0] + '</span>'; }).join('') + '<span class="mat' + (H.gold >= msGold(k) ? '' : ' no') + '" style="--mc:#f2c94c"><i></i>' + Math.min(H.gold, msGold(k)) + '/' + msGold(k) + ' Gold</span>';
+    const cs = Object.keys(c).map(m => { const have = (H.mats || {})[m] || 0; return '<span class="mat' + (have >= c[m] ? '' : ' no') + '" style="--mc:' + MATS[m][1] + '">' + matI(m) + c[m] + ' ' + MATS[m][0] + hasT(have) + '</span>'; }).join('') + '<span class="mat' + (H.gold >= msGold(k) ? '' : ' no') + '" style="--mc:#f2c94c"><i></i>' + msGold(k) + ' Gold' + hasT(H.gold) + '</span>';
     h += '<div class="msc' + (own ? ' own' : '') + '" style="--mc:' + D.c + '"><span class="msi"><img alt="" src="' + ver('assets/ms_' + k + '.webp') + '"><i class="msf" style="--mc:' + D.c + '"></i></span><b>' + D.n + '</b><small class="msk">' + SLOTN[D.slot] + (at === 'schmied' ? ' · Schmieden dauert ' + mmssL(msDur()) : ' · sofort') + '</small><p>' + D.d(0) + '</p>';
     if (own) h += '<small class="msk">Du besitzt es bereits.</small></div>';
     else h += '<span class="mats">' + cs + '</span><span class="jbar msb"><i style="width:' + (pr * 100).toFixed(0) + '%"></i></span><div class="msbt"><button class="btn go" type="button" data-a="msmk" data-k="' + k + '"' + (can && !busy ? '' : ' disabled') + '>' + (can ? (at === 'schmied' ? (busy ? 'Hilde ist beschäftigt' : 'Schmieden') : 'Kaufen') : 'Gespart · ' + Math.round(pr * 100) + ' %') + '</button><button class="btn" type="button" data-a="msgoal" data-k="' + k + '">' + (H.goal === k ? 'Sparziel ✓' : 'Als Sparziel merken') + '</button></div></div>';
@@ -4479,8 +4482,9 @@ const CAMP = [
 const campL = () => H.camp || 0, campGold = l => Math.round(CAMP[l].g * (.6 + H.lv / 50)), campDur = () => campL() >= 1 ? .7 : 1, msDur = () => Math.round(MSDUR * campDur());
 const payOk = (c, g) => H.gold >= g && Object.entries(c).every(([m, n]) => ((H.mats || {})[m] || 0) >= n);
 const campCan = () => campL() < 4 && payOk(CAMP[campL() + 1].cost, campGold(campL() + 1));
+const hasT = n => '<em class="hs">du hast ' + n + '</em>';
 function costHtml(c, g) {
-  return Object.keys(c).map(m => { const have = (H.mats || {})[m] || 0; return '<span class="mat' + (have >= c[m] ? '' : ' no') + '" style="--mc:' + MATS[m][1] + '">' + matI(m) + Math.min(have, c[m]) + '/' + c[m] + ' ' + MATS[m][0] + '</span>'; }).join('') + '<span class="mat' + (H.gold >= g ? '' : ' no') + '" style="--mc:#f2c94c"><i></i>' + Math.min(H.gold, g) + '/' + g + ' Gold</span>';
+  return Object.keys(c).map(m => { const have = (H.mats || {})[m] || 0; return '<span class="mat' + (have >= c[m] ? '' : ' no') + '" style="--mc:' + MATS[m][1] + '">' + matI(m) + c[m] + ' ' + MATS[m][0] + hasT(have) + '</span>'; }).join('') + '<span class="mat' + (H.gold >= g ? '' : ' no') + '" style="--mc:#f2c94c"><i></i>' + g + ' Gold' + hasT(H.gold) + '</span>';
 }
 function costProg(c, g) { const l = Object.entries(c).map(([m, n]) => Math.min(1, ((H.mats || {})[m] || 0) / n)); l.push(Math.min(1, H.gold / g), Math.min(1, H.gold / g)); return l.reduce((a, b) => a + b, 0) / l.length; }
 /* Markt rund um das Lagerfeuer: Stände auf einem Ring zwischen den Wegen; jede Ausbaustufe bringt neue Stände */
