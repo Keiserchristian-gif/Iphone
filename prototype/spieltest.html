@@ -807,6 +807,14 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   </div>
 </div>
 
+<script>
+/* Falls beim Start etwas schiefgeht: sichtbare Meldung statt leerem Bild (Spielstand bleibt unangetastet) */
+(function () { let shown = 0; const show = m => { if (shown++ || window.__rmOK) return; const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#2a0d0c;color:#ffd6cf;border:1px solid #f0453f;border-radius:12px;padding:12px;font:13px system-ui;box-shadow:0 6px 24px #000a'; d.innerHTML = '<b style="color:#ff6a5c">Beim Start ist ein Fehler aufgetreten.</b><br>Dein Spielstand ist gespeichert. Bitte einmal neu laden. Wenn es bleibt, schick ein Bildschirmfoto davon.<br><small style="opacity:.7;word-break:break-all">' + String(m).replace(/[<>&]/g, '').slice(0, 300) + '</small><br><button style="margin-top:8px;padding:8px 14px;border-radius:9px;border:0;background:#f0453f;color:#fff;font-weight:700" onclick="location.reload()">Neu laden</button>'; (document.body || document.documentElement).appendChild(d); };
+  window.addEventListener('error', e => e.error instanceof Error && show((e.message || 'Fehler') + (e.lineno ? ' · Zeile ' + e.lineno : '')));
+  window.addEventListener('unhandledrejection', e => { const r = e.reason; if (r instanceof TypeError || r instanceof ReferenceError || r instanceof SyntaxError) show(r.message); });
+  setTimeout(() => { window.__rmOK = 1; }, 20000);
+})();
+</script>
 <script src="assets/layers.js"></script>
 <script src="assets/trkl.js"></script>
 <script src="assets/pz.js"></script>
@@ -6059,8 +6067,9 @@ function unpackHero(d) { H.dp = d.dp && typeof d.dp === 'object' ? d.dp : null; 
     H.xp = Math.floor(clamp(H.xp / xpNeedOld(H.lv), 0, .999) * xpNeed(H.lv)); if (H.lv > 1) talNews = true;
   }
   /* Seltenheiten neu: grau gibt es nicht mehr (wird grün), Rot gehört nur noch den Set-Teilen (alte rote Beute wird legendär, alte Set-Teile werden rot) */
-  { const fix = it => { if (!it) return; it.r = it.r | 0; if (it.set) { it.r = 5; while (it.aff.length < 2) { const k = pick(Object.keys(AFF).filter(k => !it.aff.some(a => a.k === k))); it.aff.push({ k, v: k === 'tempo' ? 12 : k === 'leech' ? 6 : 22 }); } } else if (!it.ms && it.r >= 5) it.r = 4; else if (it.r < 1) it.r = 1; };
-    H.bag.forEach(fix); for (const k in H.eq) fix(H.eq[k]); if (H.shop) H.shop.items.forEach(fix); }
+  { const fix = it => { if (!it || typeof it !== 'object') return; if (!Array.isArray(it.aff)) it.aff = []; it.r = it.r | 0; if (it.set) { it.r = 5; while (it.aff.length < 2) { const k = pick(Object.keys(AFF).filter(k => !it.aff.some(a => a.k === k))); it.aff.push({ k, v: k === 'tempo' ? 12 : k === 'leech' ? 6 : 22 }); } } else if (!it.ms && it.r >= 5) it.r = 4; else if (it.r < 1) it.r = 1; };
+    H.bag = H.bag.filter(it => it && typeof it === 'object' && it.slot); for (const k in H.eq) if (H.eq[k] && !H.eq[k].slot) H.eq[k] = null;
+    for (const it of [...H.bag, ...Object.values(H.eq), ...(H.shop ? H.shop.items : [])]) try { fix(it); } catch (e) { console.warn('fix', e); } }
   if (!(H.xp >= 0)) H.xp = 0; H.tp = Math.max(0, H.lv - 1 - talSpent()); H.critN = 0; H.stabN = 0; H.soulN = 0; H.rachT = 0; H.unbCd = 0; talSel = null; talAsk = false;
 }
 function setCls(c) { H.cls = c; HM = clsMeta(c); HAN = HM.an; HANS = Object.keys(HAN); SC = 48 / HM.ppm; UNLOCKS = CLS[c].un; H.cd = {}; H.defCd = 0; }
