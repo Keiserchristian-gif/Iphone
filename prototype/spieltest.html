@@ -168,6 +168,14 @@ button.mat:disabled { opacity: .4; }
 .msc .mats { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px; flex-direction: row; }
 .msc .msb { display: block; margin: 6px 0; }
 .msc .msb i { background: linear-gradient(90deg, color-mix(in srgb, var(--mc) 60%, #000), var(--mc)); }
+.fwrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 2px 0 8px; }
+.fwt { position: relative; aspect-ratio: 1; border-radius: 12px; padding: 4px; border: 1.5px solid color-mix(in srgb, var(--mc) 55%, transparent); background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--mc) 28%, #15161c), #0d0e13 80%); display: grid; place-items: center; cursor: pointer; touch-action: manipulation; }
+.fwt img { width: 88%; height: 88%; object-fit: contain; filter: drop-shadow(0 0 5px var(--mc)); }
+.fwt.no img { opacity: .55; filter: grayscale(.3); }
+.fwt.on { border-color: var(--mc); box-shadow: 0 0 12px var(--mc), inset 0 0 10px color-mix(in srgb, var(--mc) 40%, transparent); }
+.fwt .st { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 9px; letter-spacing: 0; color: #ffd66a; text-shadow: 0 0 4px #000, 0 0 6px #ffb347; }
+.fwt i { position: absolute; top: 3px; right: 4px; font-style: normal; font-size: 10px; font-weight: 800; color: #fff; background: rgba(0,0,0,.65); border-radius: 8px; padding: 0 5px; }
+.msc .fwh { display: block; margin: 10px 0 2px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mc); }
 .msc .msbt { display: flex; gap: 6px; flex-wrap: wrap; }
 .msc .msbt .btn { flex: 1 1 120px; }
 .msc.own { opacity: .7; }
@@ -859,6 +867,7 @@ const WT = {
   dagger: { d: .74, cd: .22, sw: .1, arc: 2.1, range: 76, kb: 80, n: 'Dolche' },
   glaive: { d: .8, cd: .3, sw: .12, arc: 2.6, range: 84, kb: 140, n: 'Doppelgleven', tip: 'Eine Gleve in jeder Hand. Die Schneiden leuchten in der Farbe der Seltenheit.' }
 };
+const FWM = 4.6;   // Schmiedewaffen: stärker als jede Beute (Legendär 2,8), jeder Stern +10 %
 const SLOTS = ['waffe', 'helm', 'schulter', 'ruestung', 'beine', 'stiefel', 'ring'];
 const SLOTN = { waffe: 'Waffe', ruestung: 'Rüstung', helm: 'Helm', ring: 'Ring', beine: 'Beine', stiefel: 'Stiefel', schulter: 'Schultern' };
 const BASE = {
@@ -1127,7 +1136,7 @@ function runesBack(it) { if (!it || !it.so) return; H.runes = H.runes || {}; for
 function itemStats(it) {
   const s = { dmg: 0, hp: 0, crit: 0, pct: 0, tempo: 0, leech: 0, luck: 0, licht: 0, hpp: 0, score: 0 };
   if (!it) return s;
-  const m = (it.set ? SETM : R[it.r].m) * (1 + .1 * it.plus), L = ilv(it);   // Set-Teile sind immer die stärksten (vor Legendär und Meisterstück)
+  const m = (it.set ? SETM : it.ms && it.slot === 'waffe' ? FWM * (1 + .1 * (it.msl || 0)) : R[it.r].m) * (1 + .1 * it.plus), L = ilv(it);   // Set-Teile sind immer die stärksten (vor Legendär und Meisterstück)
   if (it.slot === 'waffe') s.dmg = Math.round((6 + 3 * L) * m * WT[it.type].d);
   if (it.slot === 'ruestung') s.hp = Math.round((18 + 6 * L) * m);   // ein Teil des Lebens steckt jetzt in den Schultern
   if (it.slot === 'helm') { s.hp = Math.round((10 + 4 * L) * m); s.crit = Math.round((3 + .25 * L) * Math.sqrt(m)); }
@@ -1689,7 +1698,7 @@ function summon(e, kind, n, lv) {
   sfx.summon();
 }
 function kill(e) {
-  e.dead = true; H.kills++; if (H.rw && H.rw.egel && !e.minion) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .015 * H.rw.egel); hudDirty = true; } if (H.msk && H.msk.seelenmond && !msBusy) msSoul(e); if (LV) { LV.killed++; hudDirty = true; }
+  e.dead = true; H.kills++; if (H.rw && H.rw.egel && !e.minion) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .015 * H.rw.egel); hudDirty = true; } if (H.msk && H.msk.seelenmond && !msBusy) msSoul(e); if (H.msk && H.msk.seelenbrunnen) msWell(e); if (H.msk && H.msk.giftsichel && e.psn) msVenom(e); if (LV) { LV.killed++; hudDirty = true; }
   if (LV && LV.ow && !e.minion && Math.random() < (e.elite ? .8 : .28)) { addMat('leder', e.elite ? 2 : 1); qEv('leder', e.elite ? 2 : 1); }
   if (!e.minion) { wegEv('kill'); if (LV && LV.ow) qEv('killz', 1, LV.owId); if (e.elite) { qEv('elite', 1); (H.st = H.st || {}).el = (H.st.el || 0) + 1; } }
   if (LV && !LV.ow && e.kind === 'boss') addMat('splitter', 3 + ((Math.random() * 4) | 0));
@@ -3993,14 +4002,15 @@ function npcHtml(k) {
   const q = (H.cq || {})[k], now = Date.now(); let h = '<h1>' + NPCN[k] + '</h1>';
   const aqh = aqHtml();
   h += '<p class="npq">' + npcLine(k) + '</p>';
-  h += '<div class="owl">' + (k === 'schmied' ? msVHtml(k) : '') + msHtml(k) + aqh + '<span class="lbl">' + (k === 'schmied' ? 'Schmiede' : 'Elixiere') + '</span>';
-  if (q) h += jobHtml(k, q, now);
+  if (k === 'schmied') h += '<div class="owl">' + (q ? jobHtml(k, q, now) : '') + fwHtml() + '<span class="lbl">Weitere Arbeit</span>';
+  else { h += '<div class="owl">' + msHtml(k) + aqh + '<span class="lbl">Elixiere</span>'; if (q) h += jobHtml(k, q, now); }
 
   for (const c of RCP[k]) {
     if (c.old) continue;
     const ok = !q && canPay(c), cs = Object.keys(c.cost).map(m => '<span class="mat' + (((H.mats || {})[m] || 0) >= c.cost[m] ? '' : ' no') + '" style="--mc:' + MATS[m][1] + '">' + matI(m) + c.cost[m] + ' ' + MATS[m][0] + hasT((H.mats || {})[m] || 0) + '</span>').join('') + '<span class="mat' + (H.gold >= rcpGold(c) ? '' : ' no') + '" style="--mc:#f2c94c"><i></i>' + rcpGold(c) + ' Gold</span>';
     h += '<button class="btn owd rcp" type="button" data-a="mk" data-k="' + c.k + '"' + (ok ? '' : ' disabled') + (c.r ? ' style="--rc:' + R[c.r].c + '"' : '') + '>' + rcpImg(c) + '<b' + (c.r ? ' style="color:' + R[c.r].c + '"' : '') + '>' + c.n + ' <em>' + mmssL(Math.round(c.dur * campDur())) + '</em></b><small>' + c.d + '</small><span class="mats">' + cs + '</span></button>';
   }
+  if (k === 'schmied') h += msVHtml(k) + aqh;
   if (k === 'haendler') {
     shopRoll(); h += '<span class="lbl">Ware · neu in ' + mmssL((H.shop.t - now) / 1000) + '</span>';
     H.shop.items.forEach((it, i) => { if (!it) return; const pr = sellValue(it) * 5; h += '<button class="btn owd" type="button" data-a="buy" data-i="' + i + '"' + (H.gold >= pr ? '' : ' disabled') + ' style="--rc:' + rcol(it) + '"><img class="oic" alt="" src="' + itSrc(it) + '"><b style="color:' + rcol(it) + '">' + it.name + '</b><small>' + rname(it) + ' · Stufe ' + ilv(it) + ' · Kraft ' + itemStats(it).score + ' · ' + pr + ' Gold</small></button>'; });
@@ -4009,7 +4019,7 @@ function npcHtml(k) {
   return h + npcFoot();
 }
 const npcFoot = () => '</div><small class="gold">' + H.gold + ' Gold</small><button class="btn" data-a="zu" type="button" style="flex:none;width:100%">Gehen</button>';
-const jobC = (k, q) => q.k.startsWith('ms:') ? { n: 'Meisterstück: ' + MSD[q.k.slice(3)].n, ms: q.k.slice(3) } : RCP[k].find(c => c.k === q.k);
+const jobC = (k, q) => q.k.startsWith('ms:') ? { n: (MSD[q.k.slice(3)].slot === 'waffe' ? 'Schmiedewaffe: ' : 'Meisterstück: ') + MSD[q.k.slice(3)].n, ms: q.k.slice(3) } : RCP[k].find(c => c.k === q.k);
 function npcShow(k) { if (k === 'schmied') { wgSet('hilde'); wegCheck(true); } owNpcK = k; owPanel(npcHtml(k)); }
 function npcAct(a, b) {
   const k = owNpcK; if (!k) return; H.cq = H.cq || {};
@@ -4018,7 +4028,7 @@ function npcAct(a, b) {
   if (a === 'mk') { const c = RCP[k].find(c => c.k === b.dataset.k); if (!c || c.old || H.cq[k] || !canPay(c)) return; H.gold -= rcpGold(c); for (const m in c.cost) H.mats[m] -= c.cost[m]; const du = Math.round(c.dur * campDur()); H.cq[k] = { k: c.k, end: Date.now() + du * 1000, dur: du }; wgSet('craft'); sfx.equip(); }
   if (a === 'fast') { const q = H.cq[k]; if (!q) return; const n = Math.ceil((q.end - Date.now()) / 20000); if ((H.mats.splitter || 0) < n) return; H.mats.splitter -= n; q.end = Date.now(); sfx.coin(); }
   if (a === 'msgoal') { const g = b.dataset.k; H.goal = H.goal === g ? null : g; if (H.goal) toast('Sparziel: <b>' + MSD[g].n + '</b> · Fortschritt steht oben links', 2600, MSD[g].c, true); }
-  if (a === 'msmk') { const g = b.dataset.k, D = MSD[g]; if (!D || D.at !== k || msOwned(g) || !msCan(g) || (k === 'schmied' && H.cq[k])) return; H.gold -= msGold(g); const c = msCost(g); for (const m in c) H.mats[m] -= c[m];
+  if (a === 'msmk') { const g = b.dataset.k, D = MSD[g]; if (!D || D.at !== k || (D.slot !== 'waffe' && msOwned(g)) || !msCan(g) || (k === 'schmied' && H.cq[k])) return; H.gold -= msGold(g); const c = msCost(g); for (const m in c) H.mats[m] -= c[m];
     if (k === 'schmied') { const du = msDur(); H.cq[k] = { k: 'ms:' + g, end: Date.now() + du * 1000, dur: du }; toast('Hilde beginnt mit <b>' + D.n + '</b>. Das dauert ' + mmssL(du) + '.', 3200, D.c, true); sfx.equip(); }
     else { const it = makeMS(g); H.bag.push(it); msReveal(it); } }
   if (a === 'get') { const q = H.cq[k]; if (!q || q.end > Date.now()) return; const c = jobC(k, q); H.cq[k] = null;
@@ -4033,6 +4043,8 @@ function npcAct(a, b) {
   if (a === 'ttab') tafT = b.dataset.k;
   if (a === 'lore') loreSel = loreSel === b.dataset.k ? null : b.dataset.k;
   if (a === 'msv') msVer(b.dataset.k);
+  if (a === 'fwsel') fwSel = b.dataset.k;
+  if (a === 'fwfuse') fwFuse(b.dataset.k);
   if (a === 'trx') { const f = b.dataset.f, t = b.dataset.t; if (!MATS[f] || !MATS[t] || ((H.mats || {})[f] || 0) < 2) return; H.mats[f] -= 2; addMat(t, 1, true); sfx.coin(); toast('Getauscht: 2 ' + MATS[f][0] + ' gegen 1 ' + MATS[t][0], 2000, MATS[t][1], true); }
   if (a === 'buy') { const it = H.shop.items[+b.dataset.i], pr = it && sellValue(it) * 5; if (!it || H.gold < pr) return; H.gold -= pr; H.bag.push(it); H.shop.items[+b.dataset.i] = null; sfx.coin(); toast('Gekauft: <b>' + it.name + '</b>', 2200, rcol(it)); }
   if (a === 'bm') { const pr = matPrice(); if (H.gold < pr) return; H.gold -= pr; addMat(b.dataset.k, 1, true); sfx.coin(); }
@@ -4161,7 +4173,23 @@ const MSD = {
   spiegelklinge: { n: 'Spiegelklinge', slot: 'waffe', type: 'dagger', cls: 'schurke', c: '#dfe6ff', at: 'schmied', vt: 'tr_ruin', d: s => 'Jeder ' + (5 - (s >= 3) - (s >= 5)) + '. Treffer schleudert ' + (3 + (s >= 2) + (s >= 4)) + ' Spiegelklingen auf nahe Gegner (je ' + pc(.8 * msPw(s)) + ' Schaden).' },
   hoellenkette: { n: 'Höllenkette', slot: 'waffe', type: 'glaive', cls: 'daemon', c: '#ff6a2a', at: 'schmied', vt: 'tr_ruin', d: s => 'Alle ' + (4 - .4 * s).toFixed(1).replace('.0', '').replace('.', ',') + ' Sekunden reißen Höllenketten nahe Gegner zu deinem Ziel und verbrennen sie (' + pc(1.1 * msPw(s)) + ' Schaden).' },
   erdwall: { n: 'Steinwall-Beinschienen', slot: 'beine', c: '#e0b060', at: 'haendler', vt: 'tr_frost', d: s => 'Stehst du kurz still, schützt dich ein Steinwall: ' + pc(.22 + .03 * s) + ' weniger Schaden. Dazu +' + (6 + 2 * s) + ' % Leben.' },
-  sternring: { n: 'Sternsaphir', slot: 'ring', c: '#8fa8ff', at: 'haendler', vt: 'tr_ruin', d: s => '+' + (5 + s) + ' % kritische Treffer. Kritische Treffer rufen einen Sternenschlag herab (' + pc(.7 * msPw(s)) + ' Schaden in der Fläche).' }
+  sternring: { n: 'Sternsaphir', slot: 'ring', c: '#8fa8ff', at: 'haendler', vt: 'tr_ruin', d: s => '+' + (5 + s) + ' % kritische Treffer. Kritische Treffer rufen einen Sternenschlag herab (' + pc(.7 * msPw(s)) + ' Schaden in der Fläche).' },
+  /* Schmiedewaffen: je Klasse drei weitere, zusammen fünf bei Hilde */
+  donnerkeil: { n: 'Donnerkeil', slot: 'waffe', type: 'sword', cls: 'ritter', c: '#ffd84a', at: 'schmied', vt: 'tr_frost', d: s => 'Jeder ' + (6 - (s >= 2) - (s >= 4)) + '. Treffer ruft Blitze auf bis zu ' + (3 + (s >= 3)) + ' Gegner in der Nähe herab (je ' + pc(1.2 * msPw(s)) + ' Schaden).' },
+  frostbiss: { n: 'Frostbiss', slot: 'waffe', type: 'axe', cls: 'ritter', c: '#7fd4ff', at: 'schmied', vt: 'tr_frost', d: s => 'Treffer lassen zu ' + pc(.18 + .03 * s) + ' eine Frostnova um das Ziel zerspringen: ' + pc(1.6 * msPw(s)) + ' Schaden, Gegner ' + (1 + .1 * s).toFixed(1).replace('.', ',') + ' Sekunden eingefroren.' },
+  leerenklinge: { n: 'Leerenklinge', slot: 'waffe', type: 'sword', cls: 'ritter', c: '#a070ff', at: 'schmied', vt: 'tr_moor', d: s => 'Alle ' + (6 - .5 * s).toFixed(1).replace('.0', '').replace('.', ',') + ' Sekunden reißt ein Treffer einen Riss in die Leere: Er zieht nahe Gegner zum Ziel und zerreißt sie (' + pc(2.2 * msPw(s)) + ' Schaden).' },
+  sonnenpfeil: { n: 'Sonnenpfeil', slot: 'waffe', type: 'lbow', cls: 'jaeger', c: '#ffc94a', at: 'schmied', vt: 'tr_ruin', d: s => 'Kritische Treffer entzünden eine Sonnenexplosion am Ziel (' + pc(1.6 * msPw(s)) + ' Schaden in der Fläche).' },
+  giftregen: { n: 'Giftregen', slot: 'waffe', type: 'rbow', cls: 'jaeger', c: '#a6ff3a', at: 'schmied', vt: 'tr_moor', d: s => 'Zu ' + pc(.2 + .03 * s) + ' regnet Gift auf das Ziel: Alle Gegner in der Nähe werden vergiftet (' + pc(.9 * msPw(s)) + ' Schaden über 4 Sekunden).' },
+  eisenbrecher: { n: 'Eisenbrecher', slot: 'waffe', type: 'hxbow', cls: 'jaeger', c: '#d8e0f0', at: 'schmied', vt: 'tr_ruin', d: s => 'Treffer betäuben Gegner ' + (.5 + .1 * s).toFixed(1).replace('.', ',') + ' Sekunden. Gegen Elite-Gegner und Bosse zusätzlich ' + pc(.4 * msPw(s)) + ' Schaden.' },
+  glutzunge: { n: 'Glutzunge', slot: 'waffe', type: 'staff', cls: 'magier', c: '#ff6a1f', at: 'schmied', vt: 'tr_ruin', d: s => 'Treffer setzen den Boden in Brand: Die Flammen brennen 3 Sekunden und treffen alle Gegner darin (' + pc(.5 * msPw(s)) + ' Schaden pro Sekunde).' },
+  seelenbrunnen: { n: 'Seelenbrunnen', slot: 'waffe', type: 'staff', cls: 'magier', c: '#5affc8', at: 'schmied', vt: 'tr_moor', d: s => 'Getötete Gegner geben dir ' + pc(.03 + .005 * s, 1) + ' Leben zurück, und ihre Seele springt auf den nächsten Gegner über (' + pc(1.4 * msPw(s)) + ' Schaden).' },
+  sturmauge: { n: 'Sturmauge', slot: 'waffe', type: 'staff', cls: 'magier', c: '#bfe4ff', at: 'schmied', vt: 'tr_frost', d: s => 'Alle ' + (3 - .3 * s).toFixed(1).replace('.0', '').replace('.', ',') + ' Sekunden schlägt von selbst ein Blitz in den nächsten Gegner ein (' + pc(2 * msPw(s)) + ' Schaden in der Fläche).' },
+  blutdorn: { n: 'Blutdorn', slot: 'waffe', type: 'dagger', cls: 'schurke', c: '#ff2a5a', at: 'schmied', vt: 'tr_ruin', d: s => 'Treffer reißen blutende Wunden (' + pc(.6 * msPw(s)) + ' Schaden über 3 Sekunden). Kritische Treffer heilen dich um ' + pc(.01 + .003 * s, 1) + '.' },
+  schattenkuss: { n: 'Schattenkuss', slot: 'waffe', type: 'dagger', cls: 'schurke', c: '#8a6cff', at: 'schmied', vt: 'tr_moor', d: s => 'Kritische Treffer rufen einen Schattenklon, der das Ziel dreimal ersticht (je ' + pc(.6 * msPw(s)) + ' Schaden).' },
+  glutfaecher: { n: 'Glutfächer', slot: 'waffe', type: 'dagger', cls: 'schurke', c: '#ffa040', at: 'schmied', vt: 'tr_frost', d: s => 'Jeder ' + (6 - (s >= 2) - (s >= 4)) + '. Treffer schleudert einen Fächer aus Glutmessern nach vorn (' + pc(1.5 * msPw(s)) + ' Schaden im Kegel).' },
+  blutsichel: { n: 'Blutsichel', slot: 'waffe', type: 'glaive', cls: 'daemon', c: '#ff2a40', at: 'schmied', vt: 'tr_ruin', d: s => 'Jeder ' + (8 - (s >= 2) - (s >= 4)) + '. Treffer lässt Blutsicheln um dich kreisen (' + pc(1.6 * msPw(s)) + ' Schaden um dich) und heilt dich um ' + pc(.03 + .005 * s, 1) + '.' },
+  sternensichel: { n: 'Sternensichel', slot: 'waffe', type: 'glaive', cls: 'daemon', c: '#ffe9a0', at: 'schmied', vt: 'tr_frost', d: s => 'Kritische Treffer lassen eine Mondsichel vom Himmel fallen (' + pc(2 * msPw(s)) + ' Schaden in der Fläche).' },
+  giftsichel: { n: 'Giftsichel', slot: 'waffe', type: 'glaive', cls: 'daemon', c: '#7dff4a', at: 'schmied', vt: 'tr_moor', d: s => 'Treffer vergiften (' + pc(.5 * msPw(s)) + ' Gift). Vergiftete Gegner zerplatzen beim Tod zu einer Giftwolke, die nahe Gegner vergiftet.' }
 };
 /* Bund der Meisterstücke: wer mehrere zugleich trägt, bekommt Zusatzboni */
 const MSB = [[2, '+6 % Leben'], [3, '+8 % Schaden'], [4, '+6 % Tempo'], [5, 'Fähigkeiten laden 15 % schneller']];
@@ -4170,12 +4198,12 @@ const pc = (v, d) => (v * 100).toFixed(d || 0).replace('.', ',') + ' %', msPw = 
 const msS = k => (H.msk && H.msk[k] ? H.msk[k] - 1 : 0), msDesc = (k, s) => MSD[k].d(s || 0);
 const wGl = w => w.ms ? 5 + Math.min(5, w.msl || 0) : Math.min(5, w.r);
 const MSCOST = {
-  waffe: { tr_moor: 2, tr_frost: 2, tr_ruin: 2, splitter: 80, glut: 6, erz: 20 },
+  waffe: { erz: 15, leder: 8, glut: 3, splitter: 30 },
   krone: { tr_ruin: 3, stein: 15, splitter: 40 }, frostherz: { tr_frost: 3, erz: 15, splitter: 40 },
   wiederkehr: { tr_moor: 2, tr_ruin: 1, glut: 4, splitter: 50 }, schatten: { tr_moor: 3, leder: 20, splitter: 40 },
   erdwall: { tr_frost: 2, stein: 20, splitter: 45 }, sternring: { tr_ruin: 2, tr_frost: 1, glut: 4, splitter: 50 }
 };
-const msCost = k => MSCOST[MSD[k].slot === 'waffe' ? 'waffe' : k], msGold = k => MSD[k].slot === 'waffe' ? 4000 + H.lv * 200 : 3000 + H.lv * 180, MSDUR = 1200;
+const msCost = k => MSCOST[MSD[k].slot === 'waffe' ? 'waffe' : k], msGold = k => MSD[k].slot === 'waffe' ? 1200 + H.lv * 60 : 3000 + H.lv * 180, MSDUR = 600;
 const msOwned = k => [...H.bag, ...SLOTS.map(s => H.eq[s])].some(it => it && it.ms === k);
 const msCan = k => H.gold >= msGold(k) && Object.entries(msCost(k)).every(([m, n]) => ((H.mats || {})[m] || 0) >= n);
 function msProg(k) { const c = msCost(k), l = Object.entries(c).map(([m, n]) => Math.min(1, ((H.mats || {})[m] || 0) / n)); l.push(Math.min(1, H.gold / msGold(k)), Math.min(1, H.gold / msGold(k))); return l.reduce((a, b) => a + b, 0) / l.length; }
@@ -4227,11 +4255,49 @@ function msHit(e, dmg, crit) {
     const l = enemies.filter(o => !o.dead && o !== e && o.kind !== 'boss' && Math.hypot(o.x - x, o.y - y) < 280);
     msBusy = true; for (const o of l) { beam(x, y - 20, o.x, o.y - 20, '#ff6a2a', 5); o.kx = (x - o.x) * 3.2; o.ky = (y - o.y) * 3.2; hitEnemy(o, dmg * 1.1 * msPw(s), false, Math.atan2(y - o.y, x - o.x), 0); } if (!e.dead) hitEnemy(e, dmg * 1.1 * msPw(s), false, 0, 0); msBusy = false;
     ring(x, y, '#ff6a2a', 160, .5); fxAdd({ n: 'fx_boom', x, y: y - 20, w: 220, max: .4, rot: rnd(0, TAU), s0: .3, s1: 1.1, tint: '#ff5a1a' }); sfx.chain(); }); }
+  if (M.donnerkeil) { const s = M.donnerkeil - 1; if ((H.dkN = (H.dkN || 0) + 1) % (6 - (s >= 2) - (s >= 4)) === 0) after(.05, () => {
+    const l = enemies.filter(o => !o.dead && Math.hypot(o.x - x, o.y - y) < 380).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, 3 + (s >= 3));
+    msBusy = true; for (const o of l) { beam(o.x + 70, o.y - 420, o.x, o.y - 20, '#fff3a0', 6); fxAdd({ n: 'fx_shock', x: o.x, y: o.y - 24, w: 170, max: .32, rot: rnd(0, TAU), s0: .5, s1: 1.1, tint: '#ffd84a' }); hitEnemy(o, dmg * 1.2 * msPw(s), false, 0, 60); } msBusy = false; if (l.length) { sfx.thunder ? sfx.thunder() : sfx.bolt(); shake = Math.max(shake, 6); } }); }
+  if (M.frostbiss && Math.random() < .18 + .03 * (M.frostbiss - 1)) { const s = M.frostbiss - 1; after(.05, () => { msBusy = true; aoe(x, y, 140 + 10 * s, 1.6 * msPw(s), 120, 1 + .1 * s); msBusy = false; ring(x, y, '#7fd4ff', 150, .5); burst(x, y, 26, '#dff4ff', undefined, 0, 420); fxAdd({ n: 'fx_frost', x, y: y - 10, w: 290, max: .5, rot: rnd(0, TAU), s0: .3, s1: 1.1 }); sfx.shatter(); }); }
+  if (M.leerenklinge && T >= (H.lkT || 0)) { const s = M.leerenklinge - 1; H.lkT = T + 6 - .5 * s; glow(x, y, 90, '#a070ff', .6); fxAdd({ n: 'fx_arcane', x, y: y - 10, w: 300, max: .5, spin: -8, s0: 1.1, s1: .3, tint: '#a070ff' });
+    for (const o of enemies) if (!o.dead && o !== e && o.kind !== 'boss' && Math.hypot(o.x - x, o.y - y) < 300) { o.kx = (x - o.x) * 3.4; o.ky = (y - o.y) * 3.4; beam(o.x, o.y - 20, x, y - 20, '#c4a0ff', 3); }
+    after(.35, () => { msBusy = true; aoe(x, y, 150 + 10 * s, 2.2 * msPw(s), 60); msBusy = false; ring(x, y, '#a070ff', 170, .55); burst(x, y, 32, '#d8c4ff', undefined, 0, 460); fxAdd({ n: 'fx_boom', x, y: y - 20, w: 280, max: .45, rot: rnd(0, TAU), s0: .3, s1: 1.1, tint: '#8a50ff' }); shake = Math.max(shake, 8); sfx.boom(); }); }
+  if (M.sonnenpfeil && crit && T >= (H.spT || 0)) { const s = M.sonnenpfeil - 1; H.spT = T + .35; after(.04, () => { msBusy = true; aoe(x, y, 120 + 10 * s, 1.6 * msPw(s), 160); msBusy = false; ring(x, y, '#ffc94a', 130, .45); burst(x, y - 10, 24, '#fff0b0', undefined, 0, 420); fxAdd({ n: 'fx_light', x, y: y + 6, w: 260, max: .45, py: .97, s0: .5, s1 : 1.2, tint: '#ffc94a' }); fxAdd({ n: 'fx_boom', x, y: y - 20, w: 240, max: .4, rot: rnd(0, TAU), s0: .3, s1: 1.1, tint: '#ffb02a' }); sfx.fire(); }); }
+  if (M.giftregen && Math.random() < .2 + .03 * (M.giftregen - 1)) { const s = M.giftregen - 1; after(.3, () => { for (const o of enemies) if (!o.dead && Math.hypot(o.x - x, o.y - y) < 130 + 10 * s + o.r) poisonE(o, H.dmg * .22 * msPw(s), 4); fxAdd({ n: 'fx_poison', x, y: y - 12, w: 270, max: .55, rot: rnd(0, TAU), s0: .4, s1: 1.15, tint: '#a6ff3a' }); burst(x, y - 60, 20, '#c8ff7a', Math.PI / 2, .9, 380); sfx.slime ? sfx.slime() : sfx.thorn(); }); }
+  if (M.eisenbrecher && !e.dead) { const s = M.eisenbrecher - 1; e.stun = Math.max(e.stun, e.kind === 'boss' ? .15 : .5 + .1 * s); if (e.kind === 'boss' || e.elite) { msBusy = true; hitEnemy(e, dmg * .4 * msPw(s), false, 0, 0); msBusy = false; burst(x, y - 30, 10, '#ffffff', undefined, 0, 300); } }
+  if (M.glutzunge && T >= (H.gzT || 0)) { const s = M.glutzunge - 1; H.gzT = T + .5; decal('fx_crack', x, y, 120, rnd(0, TAU), 3.2);
+    for (let i = 0; i < 3; i++) after(.35 + i, () => { msBusy = true; aoe(x, y, 105 + 6 * s, .5 * msPw(s), 0); msBusy = false; fxAdd({ n: 'fx_boom', x: x + rnd(-30, 30), y: y - 16, w: 150, max: .45, rot: rnd(0, TAU), s0: .4, s1: 1, tint: '#ff6a1f' }); burst(x, y, 10, '#ffae5a', -Math.PI / 2, 1, 260); }); }
+  if (M.blutdorn && !e.dead) { const s = M.blutdorn - 1; poisonE(e, H.dmg * .2 * msPw(s), 3); if (crit) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * (.01 + .003 * s)); hudDirty = true; burst(x, y - 20, 8, '#ff2a5a', undefined, 0, 240); } }
+  if (M.schattenkuss && crit && T >= (H.skT2 || 0)) { const s = M.schattenkuss - 1; H.skT2 = T + .6; const a0 = Math.atan2(y - H.y, x - H.x);
+    for (let i = 0; i < 3; i++) after(.1 + .14 * i, () => { const o = !e.dead ? e : enemies.find(q => !q.dead && Math.hypot(q.x - x, q.y - y) < 220); if (!o) return; msBusy = true; hitEnemy(o, dmg * .6 * msPw(s), false, a0, 40); msBusy = false; fxAdd({ n: 'fx_slash', x: o.x, y: o.y - 30, w: 150, max: .22, rot: a0 + rnd(-1, 1), s0: .6, s1: 1.1, tint: '#8a6cff' }); burst(o.x, o.y - 30, 8, '#b8a4ff', undefined, 0, 260); }); if (sfx.mirror) sfx.mirror(); }
+  if (M.glutfaecher) { const s = M.glutfaecher - 1; if ((H.gfN = (H.gfN || 0) + 1) % (6 - (s >= 2) - (s >= 4)) === 0) after(.04, () => { const a = H.face, cx = H.x + Math.cos(a) * 130, cy = H.y + Math.sin(a) * 130;
+    for (let i = -2; i <= 2; i++) beam(H.x, H.y - 30, H.x + Math.cos(a + i * .22) * 260, H.y - 30 + Math.sin(a + i * .22) * 260, '#ffa040', 4);
+    msBusy = true; aoe(cx, cy, 150, 1.5 * msPw(s), 180); msBusy = false; burst(cx, cy, 22, '#ffc07a', a, 1.2, 420); sfx.fire(); }); }
+  if (M.blutsichel) { const s = M.blutsichel - 1; if ((H.bsN = (H.bsN || 0) + 1) % (8 - (s >= 2) - (s >= 4)) === 0) after(.04, () => { msBusy = true; aoe(H.x, H.y, 185 + 10 * s, 1.6 * msPw(s), 220); msBusy = false; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * (.03 + .005 * s)); hudDirty = true;
+    fxAdd({ n: 'fx_ring', x: H.x, y: H.y - 14, w: 400, max: .5, s0: .35, s1: 1.05, spin: 18, tint: '#ff2a40', follow: 1 }); burst(H.x, H.y, 30, '#ff5a6a', undefined, 0, 480); sfx.blood(); }); }
+  if (M.sternensichel && crit && T >= (H.ssT || 0)) { const s = M.sternensichel - 1; H.ssT = T + .5; beam(x - 80, y - 440, x, y - 10, '#fff4c8', 8); glow(x, y, 60, '#ffe9a0', .5);
+    after(.25, () => { msBusy = true; aoe(x, y, 130 + 10 * s, 2 * msPw(s), 220); msBusy = false; ring(x, y, '#ffe9a0', 140, .5); burst(x, y, 28, '#fff6d8', -Math.PI / 2, 1.4, 440); fxAdd({ n: 'fx_light', x, y: y + 6, w: 280, max: .5, py: .97, s0: .5, s1: 1.2, tint: '#ffe9a0' }); sfx.star(); }); }
+  if (M.giftsichel && !e.dead) poisonE(e, H.dmg * .12 * msPw(M.giftsichel - 1), 4);
   if (M.sternring && crit && T >= (H.srT || 0)) { const s = M.sternring - 1; H.srT = T + .5; after(.05, () => { msBusy = true; aoe(x, y, 95 + 8 * s, .7 * msPw(s), 120); msBusy = false; ring(x, y, '#8fa8ff', 110, .4); burst(x, y - 20, 16, '#dfe6ff', -Math.PI / 2, 1.4, 360); beam(x + 40, y - 300, x, y - 10, '#cfd8ff', 4); sfx.star(); }); }
 }
 function msSoul(e) {
   const x = e.x, y = e.y; burst(x, y - 20, 14, '#5ae6ff', -Math.PI / 2, 1.2, 300);
   const sm = msS('seelenmond'); after(.14, () => { msBusy = true; aoe(x, y, 140 + 12 * sm, 1.5 * msPw(sm), 260); msBusy = false; ring(x, y, '#5ae6ff', 150, .5); fxAdd({ n: 'fx_ring', x, y: y - 8, w: 300, max: .45, s0: .3, s1: 1.1, spin: 6, tint: '#5ae6ff' }); fxAdd({ n: 'fx_boom', x, y: y - 20, w: 220, max: .4, rot: rnd(0, TAU), s0: .3, s1: 1.1, tint: '#5ae6ff' }); });
+}
+function msWell(e) {
+  const s = msS('seelenbrunnen'), x = e.x, y = e.y; H.hp = Math.min(H.maxHp, H.hp + H.maxHp * (.03 + .005 * s)); hudDirty = true; burst(x, y - 20, 12, '#5affc8', -Math.PI / 2, 1.2, 300);
+  const o = enemies.filter(q => !q.dead && q !== e && Math.hypot(q.x - x, q.y - y) < 420).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (!o) return;
+  after(.12, () => { if (o.dead) return; beam(x, y - 30, o.x, o.y - 30, '#5affc8', 5); msBusy = true; hitEnemy(o, H.dmg * 1.4 * msPw(s), false, Math.atan2(o.y - y, o.x - x), 80); msBusy = false; fxAdd({ n: 'fx_ring', x: o.x, y: o.y - 8, w: 200, max: .4, s0: .3, s1: 1.1, spin: 6, tint: '#5affc8' }); });
+}
+function msVenom(e) {
+  const s = msS('giftsichel'), x = e.x, y = e.y; for (const o of enemies) if (!o.dead && o !== e && Math.hypot(o.x - x, o.y - y) < 150 + 10 * s + o.r) poisonE(o, H.dmg * .18 * msPw(s), 4);
+  fxAdd({ n: 'fx_poison', x, y: y - 12, w: 260, max: .5, rot: rnd(0, TAU), s0: .4, s1: 1.15, tint: '#7dff4a' }); burst(x, y - 20, 16, '#b0ff8a', undefined, 0, 320);
+}
+/* Sturmauge: Blitz von selbst, auch ohne Angriff */
+function msTick() {
+  const s = H.msk.sturmauge - 1; if (T < (H.saT || 0)) return; const o = nearest(420); if (!o) return; H.saT = T + 3 - .3 * s;
+  beam(o.x + 60, o.y - 420, o.x, o.y - 20, '#e8f6ff', 7); glow(o.x, o.y, 60, '#bfe4ff', .5);
+  after(.08, () => { msBusy = true; aoe(o.x, o.y, 120 + 8 * s, 2 * msPw(s), 140); msBusy = false; ring(o.x, o.y, '#bfe4ff', 130, .45); fxAdd({ n: 'fx_shock', x: o.x, y: o.y - 24, w: 200, max: .35, rot: rnd(0, TAU), s0: .5, s1: 1.1, tint: '#bfe4ff' }); sfx.bolt(); shake = Math.max(shake, 5); });
 }
 function msHurt() {
   if (!H.msk.frostherz || T < (H.msFr || 0) || H.hp <= 0) return; const sf = H.msk.frostherz - 1; H.msFr = T + 10 - sf;
@@ -4416,7 +4482,7 @@ function needAim(q) {
 const wegPT = s => s.n && s.p ? ' · ' + (s.pct ? s.p() + ' %' : Math.min(s.p(), s.n) + '/' + s.n) : '';
 /* Worauf gespart wird: ein gemerktes Meisterstück, sonst die nächste Ausbaustufe des Lagers */
 function sparGoal() {
-  if (H.goal && MSD[H.goal] && !msOwned(H.goal)) return { n: MSD[H.goal].n, s: MSD[H.goal].n, p: msProg(H.goal), ok: msCan(H.goal), w: 'Meisterstück bei Hilde oder Varn' };
+  if (H.goal && MSD[H.goal] && (MSD[H.goal].slot === 'waffe' || !msOwned(H.goal))) return { n: MSD[H.goal].n, s: MSD[H.goal].n, p: msProg(H.goal), ok: msCan(H.goal), w: 'Meisterstück bei Hilde oder Varn' };
   const l = campL(); if (l >= 4) return null; const C = CAMP[l + 1];
   return { n: 'Lagerausbau: ' + C.n, s: 'Lagerausbau ' + (l + 1), p: costProg(C.cost, campGold(l + 1)), ok: campCan(), w: C.d, cost: costHtml(C.cost, campGold(l + 1)) };
 }
@@ -4468,7 +4534,7 @@ function msHtml(at) {
   }
   return h;
 }
-const msGoalLine = () => H.goal && MSD[H.goal] && !msOwned(H.goal) ? '<br><b style="color:' + MSD[H.goal].c + '">Sparziel ' + MSD[H.goal].n + ' · ' + Math.round(msProg(H.goal) * 100) + ' %' + (msCan(H.goal) ? ' · bereit!' : '') + '</b>' : '';
+const msGoalLine = () => H.goal && MSD[H.goal] && (MSD[H.goal].slot === 'waffe' || !msOwned(H.goal)) ? '<br><b style="color:' + MSD[H.goal].c + '">Sparziel ' + MSD[H.goal].n + ' · ' + Math.round(msProg(H.goal) * 100) + ' %' + (msCan(H.goal) ? ' · bereit!' : '') + '</b>' : '';
 
 /* ---------- Lagerausbau: das Aschenlager wächst in vier Stufen ----------
    Jede Stufe kostet Gold, Rohstoffe und Trophäen, verändert sichtbar das Lager und bringt einen dauerhaften Vorteil. */
@@ -4558,7 +4624,7 @@ function npcLbl(p) {
 }
 
 /* ---------- Veredeln der Meisterstücke: ★1 bis ★3 bei Hilde, ★4 und ★5 bei Mira im Runenzelt ---------- */
-const msItems = () => [...SLOTS.map(s => H.eq[s]), ...H.bag].filter(it => it && it.ms && MSD[it.ms]);
+const msItems = () => [...SLOTS.map(s => H.eq[s]), ...H.bag].filter(it => it && it.ms && MSD[it.ms] && MSD[it.ms].slot !== 'waffe');
 const msVCap = () => campL() >= 3 ? 5 : campL() >= 1 ? 3 : 2, msVAt = s => s <= 3 ? 'schmied' : 'mira';
 const msVGold = s => Math.round((600 + H.lv * 30) * s);
 function msVCost(k, s) { const c = {}; c[MSD[k].vt] = [1, 1, 2, 2, 3][s - 1]; c.splitter = 15 * s; if (s >= 3) c.glut = s - 1; return c; }
@@ -4577,6 +4643,46 @@ function msVHtml(at) {
     h += '<span class="mats">' + costHtml(c, g) + '</span><span class="jbar msb"><i style="width:' + (pr * 100).toFixed(0) + '%"></i></span><div class="msbt"><button class="btn go" type="button" data-a="msv" data-k="' + k + '"' + (ok ? '' : ' disabled') + '>' + (ok ? 'Veredeln zu ★' + s : 'Gespart · ' + Math.round(pr * 100) + ' %') + '</button></div></div>';
   }
   return h;
+}
+/* ---------- Schmiedewaffen: fünf je Klasse bei Hilde, immer stärker als jede Beute ----------
+   Man kann jede beliebig oft schmieden. Drei gleiche verschmelzen zu einer mit einem Stern mehr (bis ★5). */
+let fwSel = null;
+const fwList = () => Object.keys(MSD).filter(k => MSD[k].at === 'schmied' && MSD[k].slot === 'waffe' && MSD[k].cls === H.cls);
+const fwCopies = k => [H.eq.waffe, ...H.bag].filter(it => it && it.ms === k);
+const fwBest = k => { const l = fwCopies(k); return l.length ? Math.max(...l.map(i => i.msl || 0)) : -1; };
+function fwFuseC(k, s) { const c = { splitter: 20 * s, glut: s }; if (s >= 3) c[MSD[k].vt] = s - 2; return c; }
+const fwFuseG = s => Math.round((500 + H.lv * 25) * s), fwDmg = (k, s) => Math.round((6 + 3 * (H.lv + 2)) * FWM * (1 + .1 * s) * WT[MSD[k].type].d);
+function fwHtml() {
+  const ks = fwList(); if (!ks.length) return ''; if (!ks.includes(fwSel)) fwSel = ks.find(k => fwBest(k) >= 0) || ks[0];
+  let h = '<span class="lbl">Schmiedewaffen · stärker als jede Beute</span><div class="fwrow">';
+  for (const k of ks) { const D = MSD[k], b = fwBest(k), n = fwCopies(k).length;
+    h += '<button class="fwt' + (k === fwSel ? ' on' : '') + (b < 0 ? ' no' : '') + '" type="button" data-a="fwsel" data-k="' + k + '" style="--mc:' + D.c + '"><img alt="" src="' + ver('assets/ms_' + k + '.webp') + '"><span class="st">' + (b > 0 ? '★'.repeat(b) : b === 0 ? '·' : '') + '</span>' + (n ? '<i>' + n + '</i>' : '') + '</button>'; }
+  const k = fwSel, D = MSD[k], b = fwBest(k), n = fwCopies(k).length, s0 = Math.max(0, b), busy = H.cq && H.cq.schmied, cur = H.eq.waffe ? itemStats(H.eq.waffe).dmg : 0;
+  h += '</div><div class="msc fwd" style="--mc:' + D.c + '"><span class="msi"><img alt="" src="' + ver('assets/ms_' + k + '.webp') + '"><i class="msf" style="--mc:' + D.c + '"></i></span><b>' + D.n + ' <span class="stars">' + '★'.repeat(s0) + '<em>' + '★'.repeat(5 - s0) + '</em></span></b>';
+  h += '<small class="msk">' + WT[D.type].n + ' · Waffenschaden ' + fwDmg(k, s0) + (cur ? ' (deine jetzige: ' + cur + ')' : '') + '</small><p>' + D.d(s0) + '</p>';
+  h += '<small class="msk">' + (n ? 'Du hast ' + n + ' Stück' + (b > 0 ? ', die beste mit ★' + b : ', noch ohne Stern') + '.' : 'Du hast noch keine.') + '</small>';
+  const c = msCost(k), g = msGold(k), can = msCan(k);
+  h += '<span class="fwh">Schmieden · ' + mmssL(msDur()) + '</span><span class="mats">' + costHtml(c, g) + '</span><div class="msbt"><button class="btn go" type="button" data-a="msmk" data-k="' + k + '"' + (can && !busy ? '' : ' disabled') + '>' + (busy ? 'Hilde ist beschäftigt' : can ? 'Schmieden' : 'Gespart · ' + Math.round(msProg(k) * 100) + ' %') + '</button><button class="btn" type="button" data-a="msgoal" data-k="' + k + '">' + (H.goal === k ? 'Sparziel ✓' : 'Als Sparziel merken') + '</button></div>';
+  if (b >= 5) h += '<span class="fwh">Voll verschmolzen ★★★★★</span>';
+  else { const s = b + 1;
+    h += '<span class="fwh">Verschmelzen zu ★' + Math.max(1, s) + '</span>';
+    if (n < 3) h += '<small class="msk">Drei gleiche Waffen werden zu einer mit einem Stern mehr. Jeder Stern: +10 % Waffenschaden und eine stärkere Fähigkeit. Du hast ' + n + ' von 3.</small>';
+    else if (s > msVCap()) h += '<small class="msk">★' + s + ' braucht den Lagerausbau Stufe ' + (s <= 3 ? 1 : 3) + '.</small>';
+    else { const fc = fwFuseC(k, s), fg = fwFuseG(s), ok = payOk(fc, fg); h += '<p><small class="msk">Mit ★' + s + ':</small> ' + D.d(s) + '</p><span class="mats">' + costHtml(fc, fg) + '</span><div class="msbt"><button class="btn go" type="button" data-a="fwfuse" data-k="' + k + '"' + (ok ? '' : ' disabled') + '>3 → 1 verschmelzen</button></div>'; }
+  }
+  return h + '</div>';
+}
+function fwFuse(k) {
+  const l = fwCopies(k); if (l.length < 3) return;
+  const keep = l.slice().sort((a, b) => (b.msl || 0) - (a.msl || 0) || (H.eq.waffe === b) - (H.eq.waffe === a))[0], s = (keep.msl || 0) + 1;
+  if (s > 5 || s > msVCap()) return; const c = fwFuseC(k, s), g = fwFuseG(s); if (!payOk(c, g)) return;
+  const use = l.filter(i => i !== keep).sort((a, b) => (a.msl || 0) - (b.msl || 0)).slice(0, 2);
+  H.gold -= g; for (const m in c) H.mats[m] -= c[m];
+  for (const i of use) { runesBack(i); if (H.eq.waffe === i) H.eq.waffe = keep; const j = H.bag.indexOf(i); if (j >= 0) H.bag.splice(j, 1); }
+  if (H.eq.waffe === keep) { const j = H.bag.indexOf(keep); if (j >= 0) H.bag.splice(j, 1); }
+  keep.msl = s; keep.name = MSD[k].n + ' ' + '★'.repeat(s); recalc();
+  const col = MSD[k].c; banner('Verschmolzen ★' + s, MSD[k].n); toast('<i class="gem"></i><span class="tn">' + keep.name + '<small>' + msDesc(k, s) + '</small></span>', 5200, col);
+  ring(H.x, H.y, col, 200 + 30 * s, .9); burst(H.x, H.y - 30, 30 + 8 * s, col, -Math.PI / 2, 1.7, 480); fxAdd({ n: 'fx_light', x: H.x, y: H.y + 10, w: 220 + 20 * s, max: 1.3, py: .97, s0: .9, s1: 1.2, tint: col }); if (sfx.level) sfx.level();
 }
 function msVer(k) {
   const it = msItems().find(q => q.ms === k); if (!it) return; const s = (it.msl || 0) + 1, at = owNpcK;
@@ -4909,6 +5015,7 @@ function update(dt) {
   if (!H.dead) { if (k.KeyA || k.ArrowLeft) mx -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyW || k.ArrowUp) my -= 1; if (k.KeyS || k.ArrowDown) my += 1; }
   const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
   H.moving = Math.min(1, ml); H.stk = ml > .3 ? Math.atan2(my, mx) : null; H.stillT = ml > .1 ? 0 : (H.stillT || 0) + dt;
+  if (H.msk && H.msk.sturmauge && !H.dead && running) msTick();
   { const wantB = !!CLS[H.cls].block && (inp.block || k.KeyC) && !H.dead && !H.leap && !H.act && H.dashT <= 0; if (wantB && !H.blocking) H.blockT0 = T; H.blocking = wantB; H.blockFx = Math.max(0, H.blockFx - dt);
     if (H.blocking) { const tg = nearest(320); if (tg) H.face += angDiff(Math.atan2(tg.y - H.y, tg.x - H.x), H.face) * (1 - Math.exp(-14 * dt)); } }
   if (H.leap) {
@@ -5057,7 +5164,7 @@ const HB = {};
 let lookB = null, HHS = null, figKNow = 0;
 const tierOf = it => it ? '' + Math.max(1, Math.min(5, it.r | 0)) : 'n';   // Set-Teile tragen die rote Prunkform
 const WLEN = { glaive: 1.05, sword: 1.2, axe: .98, staff: 1.55, bow: 1.25, lbow: 1.6, rbow: 1.02, xbow: .62, hxbow: .72, dagger: .55 }, WGRIP = { glaive: .5, sword: .1, axe: .09, staff: .36, bow: .5, lbow: .5, rbow: .5, xbow: .5, hxbow: .5, dagger: .2 };
-Object.assign(LAY.w, { w_sword_r0: [600, 195, 0.503], w_sword_r1: [600, 206, 0.5], w_sword_r2: [600, 204, 0.502], w_sword_r3: [600, 256, 0.504], w_sword_r4: [600, 257, 0.514], w_sword_r5: [600, 237, 0.508], w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52], w_glaive0: [600, 256, 0.764], w_glaive1: [600, 256, 0.764], w_glaive2: [600, 256, 0.764], w_glaive3: [600, 256, 0.764], w_glaive4: [600, 256, 0.764], w_glaive5: [600, 256, 0.764], w_ms_gramfeuer: [400, 62, .477], w_ms_sturmsehne: [400, 36, .453], w_ms_sternenasche: [400, 57, .536], w_ms_nachtzahn: [400, 106, .451], w_ms_seelenmond: [400, 35, .488] });
+Object.assign(LAY.w, { w_sword_r0: [600, 195, 0.503], w_sword_r1: [600, 206, 0.5], w_sword_r2: [600, 204, 0.502], w_sword_r3: [600, 256, 0.504], w_sword_r4: [600, 257, 0.514], w_sword_r5: [600, 237, 0.508], w_xbow0: [300, 418, .5], w_xbow1: [300, 418, .5], w_xbow2: [300, 418, .5], w_xbow3: [300, 418, .5], w_hxbow0: [300, 434, .52], w_hxbow1: [300, 434, .52], w_hxbow2: [300, 434, .52], w_hxbow3: [300, 434, .52], w_glaive0: [600, 256, 0.764], w_glaive1: [600, 256, 0.764], w_glaive2: [600, 256, 0.764], w_glaive3: [600, 256, 0.764], w_glaive4: [600, 256, 0.764], w_glaive5: [600, 256, 0.764], w_ms_gramfeuer: [400, 62, .477], w_ms_sturmsehne: [400, 36, .453], w_ms_sternenasche: [400, 57, .536], w_ms_nachtzahn: [400, 106, .451], w_ms_seelenmond: [400, 35, .488], w_ms_donnerkeil: [400, 136, 0.496], w_ms_frostbiss: [400, 208, 0.486], w_ms_leerenklinge: [400, 105, 0.5], w_ms_sonnenpfeil: [400, 73, 0.404], w_ms_giftregen: [400, 98, 0.321], w_ms_glutzunge: [400, 73, 0.651], w_ms_seelenbrunnen: [400, 96, 0.609], w_ms_sturmauge: [400, 84, 0.542], w_ms_blutdorn: [400, 111, 0.45], w_ms_schattenkuss: [400, 85, 0.494], w_ms_glutfaecher: [400, 88, 0.511], w_ms_blutsichel: [600, 321, 0.595], w_ms_sternensichel: [600, 270, 0.58], w_ms_giftsichel: [600, 319, 0.746], w_ms_blutgram: [400, 215, 0.56], w_ms_eisfaden: [400, 92, 0.549], w_ms_spiegelklinge: [400, 88, 0.489] });
 const wname = it => it.ms && LAY.w['w_ms_' + it.ms] ? 'w_ms_' + it.ms : it.type === 'sword' && LAY.w['w_sword_r0'] ? 'w_sword_r' + Math.min(5, it.r) : it.type === 'glaive' ? 'w_glaive' + Math.min(5, it.r) : 'w_' + (it.type === 'lbow' || it.type === 'rbow' ? 'bow' : it.type) + Math.min(3, (it.ilvl / 6) | 0);
 /* Unterhalb von „Ultra“ reichen kleinere Figuren: sie werden beim Laden verkleinert und brauchen dann weniger als die Hälfte des Speichers. */
 const figK = () => .5;   // Figurenbögen halb so groß laden: sie erscheinen höchstens mit einem Drittel ihrer Größe; volle Bögen (über 700 MB) überlasteten das iPhone, die Bildrate fiel auf 3–9
@@ -5193,7 +5300,7 @@ function wglowImg(name, col, gl) {
   g.px = p / w; g.py = p / h; return WGC[key] = g;
 }
 function weaponDraw(c, name, type, tr, x0, y0, k, glowCol, size, ppm, gl) {
-  const sp = SPR[name]; if (!sp || !tr) return;
+  const sp = SPR[name]; if (!sp || !tr) { if (!sp && LAY.w[name]) sprNeed(name); return; }
   const w = LAY.w[name]; if (!w) return;
   const dx = (tr[2] - tr[0]) * k, dy = (tr[3] - tr[1]) * k, full = (ppm || LAY.ppm) * k * WLEN[type] * (size || 1), L = Math.max(full * .3, Math.hypot(dx, dy) * WLEN[type] * (size || 1)), h = full * w[1] / w[0] * 1.2 * (tr[6] || 1);
   const ox = x0 + tr[0] * k, oy = y0 + tr[1] * k, ang = Math.atan2(dy, dx), gx = -WGRIP[type] * L, gy = -w[2] * h, a0 = c.globalAlpha;
@@ -5399,6 +5506,7 @@ function fxAlpha(img) {
     for (let i = 0; i < q.length; i += 4) { const a = Math.max(q[i], q[i + 1], q[i + 2]); if (a > 0) { const k = 255 / a; q[i] = Math.min(255, q[i] * k); q[i + 1] = Math.min(255, q[i + 1] * k); q[i + 2] = Math.min(255, q[i + 2] * k); } q[i + 3] = a; }
     x.putImageData(d, 0, 0); return c; } catch (e) { return img; }
 }
+function sprNeed(n) { if (SPR[n] || SPRP[n]) return; SPRP[n] = loadImg(AS + n + '.webp').then(img => { delete SPRP[n]; if (img) SPR[n] = { img, w: img.naturalWidth, h: img.naturalHeight }; }); }
 function wantSprites() { return IMGS.filter(n => !SPR[n] && !SPRP[n]).map(n => SPRP[n] = loadImg(AS + n + '.webp').then(img => { delete SPRP[n]; if (img) SPR[n] = { img: FXBLACK[n] ? fxAlpha(img) : img, w: img.naturalWidth, h: img.naturalHeight }; })); }
 function loadAssets() {
   const jobs = wantSprites();
