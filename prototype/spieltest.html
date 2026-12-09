@@ -2901,7 +2901,7 @@ const OWZ = {
   lager: { n: 'Aschenlager', sub: 'Rastplatz', act: 3, b: 12, camp: 1, size: 2900,
     th: { n: 'Aschenlager', dust: '#8a6e5c', voidc: '#060403', cap: '#1a1410', capHi: '#3a2a20', wall: 11, dark: .5, warm: .14, torch: null, lc: '#ff8a3c', amb: 3 },
     gnd: ['df11', 'df1'], gk: [.62, .5], dim: 'rgba(5,3,2,.74)', tint: 'rgba(28,14,8,.42)', rim: 'rgba(16,10,6,.75)',
-    clear: [[0, 0, 960], [-1500, 320, 390], [1450, -260, 380], [220, -1500, 390], [1320, 1340, 440]],
+    clear: [[0, 0, 1130], [-1500, 320, 390], [1450, -260, 380], [220, -1500, 390], [1320, 1340, 440]],
     paths: [[[0, 0], [-700, 200], [-1500, 320], [-2450, 260]], [[0, 0], [700, -140], [1450, -260], [2450, -200]], [[0, 0], [120, -800], [220, -1500], [260, -2450]], [[0, 0], [620, 720], [1320, 1340]]],
     exits: [{ x: -2450, y: 260, to: 'moor', n: 'Grauer Morast', in: [-2150, 270] }, { x: 2450, y: -200, to: 'ruin', n: 'Ruinen von Valdrach', in: [2150, -210] }, { x: 260, y: -2450, to: 'frost', n: 'Frostpass', in: [250, -2150] }, { x: 1320, y: 1180, to: 'glut', n: 'Glutschlund', in: [1300, 980] }],
     gate: { x: 1320, y: 1180, act: 3, n: 'Glutschlund', pass: 1 }, spawn: [0, 360],
@@ -2992,19 +2992,18 @@ function startZone(id, at) {
     else if (d < -230 && d > -420 && r() < .14) P(pick2(Z.edge, r), jx, jy, .9 + r() * .4, { deco: 1 });
   }
   /* im Begehbaren: vereinzelte Felsen, Stümpfe, Gräber; nicht auf Wegen zu Zielen */
-  for (let n = 0; n < 70; n++) { const x = (r() * 2 - 1) * Z.size, y = (r() * 2 - 1) * Z.size; if (caveD(x, y) > 90 && !nearKey(x, y, 320) && free(x, y, 90) && !(Z.camp && Math.hypot(x, y * 1.15) < 1050)) P(pick2(Z.inner, r), x, y, .75 + r() * .35); }
+  for (let n = 0; n < 70; n++) { const x = (r() * 2 - 1) * Z.size, y = (r() * 2 - 1) * Z.size; if (caveD(x, y) > 90 && !nearKey(x, y, 320) && free(x, y, 90) && !(Z.camp && Math.hypot(x, y * 1.15) < 1250)) P(pick2(Z.inner, r), x, y, .75 + r() * .35); }
   if (Z.flats) for (let n = 0; n < 40; n++) { const x = (r() * 2 - 1) * Z.size, y = (r() * 2 - 1) * Z.size; if (caveD(x, y) > 60) P(pick2(Z.flats, r), x, y, .8 + r() * .6); }
   /* Ausgänge in andere Gebiete und der Dungeon-Eingang */
   for (const e of Z.exits) { P('o_sign', e.x + 100, e.y - 20, 1); P('d_brazier', e.x - 90, e.y + 10, .8); }
   const g = Z.gate; P('a_arch', g.x, g.y - 40, 1.25); P('d_brazier', g.x - 120, g.y + 10, .9); P('d_brazier', g.x + 120, g.y + 10, .9);
   if (Z.camp) {
     const CL = campL();
-    P('a_fire', 0, 20, CL >= 4 ? 1.32 : 1.15); P('a_tent_red', -330, -190, 1); P('a_tent_blue', 330, -210, 1); P('a_crates', -560, 40, .9); P('a_rack', 470, 20, .95); P('o_cart', -165, 165, .9); P('o_forge', 165, 150, CL >= 2 ? 1.12 : .9); P('p_smith', 68, 240, 1); P('p_trader', -68, 250, 1);
+    P('a_fire', 0, 20, CL >= 4 ? 1.32 : 1.15); P('a_tent_red', -360, -300, 1); P('a_tent_blue', 380, -300, 1);
     if (CL < 4) { P('a_banner', -120, -330, 1); P('a_banner', 140, -330, 1); }
-    P('o_sign', -262, 92, 1); P('a_arch', PORTAL.x, PORTAL.y - 40, 1.3); campProps(CL, P); marktProps(CL, P);
-    for (let k = 0; k < 40; k++) { const a = k / 40 * TAU; if (!free(Math.cos(a) * 960, Math.sin(a) * 830, -9999)) continue; if (Math.abs(Math.sin(a - Math.atan2(200, -700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-140, 700))) < .2 || Math.abs(Math.sin(a - Math.atan2(-800, 120))) < .2 || Math.abs(Math.sin(a - Math.atan2(720, 620))) < .2) continue; P('d_rubble', Math.cos(a) * 960, Math.sin(a) * 830, .8, { deco: 1 }); }
-    LV.npcs.push({ k: 'haendler', n: 'Händler Varn', x: -68, y: 245, spr: 'd_chest' }, { k: 'schmied', n: 'Schmiedin Hilde', x: 68, y: 235, spr: 's_anvil' }, { k: 'tafel', n: 'Lagertafel', x: -262, y: 100 }, { k: 'portal', n: 'Portal der Asche', x: PORTAL.x, y: PORTAL.y });
-    if (CL >= 3) LV.npcs.push({ k: 'mira', n: 'Runenweberin Mira', x: -235, y: -90 });
+    P('o_sign', CPOS.tafel[0], CPOS.tafel[1] - 8, 1); P('a_arch', PORTAL.x, PORTAL.y - 40, 1.3); LV.cg = []; campYards(CL, P); campProps(CL, P); marktProps(CL, P); campWall(Z, CL, P);
+    LV.npcs.push({ k: 'haendler', n: 'Händler Varn', x: CPOS.varn[0], y: CPOS.varn[1], spr: 'd_chest' }, { k: 'schmied', n: 'Schmiedin Hilde', x: CPOS.hilde[0], y: CPOS.hilde[1], spr: 's_anvil' }, { k: 'tafel', n: 'Lagertafel', x: CPOS.tafel[0], y: CPOS.tafel[1] }, { k: 'portal', n: 'Portal der Asche', x: PORTAL.x, y: PORTAL.y });
+    if (CL >= 3) LV.npcs.push({ k: 'mira', n: 'Runenweberin Mira', x: CPOS.mira[0], y: CPOS.mira[1] });
   }
   (WSD[id] || []).forEach((w, i) => { P('d_obelisk', w[0], w[1] - 34, .85); LV.npcs.push({ k: 'ws', id: id + i, n: w[2], x: w[0], y: w[1] }); });
   owNodes(id, r, nearKey, free, P); loreSpawn(id, nearKey, free, P); birdSpawn(id, free); foxSpawn(id, free); sgSpawn(id, free, P);
@@ -3177,10 +3176,14 @@ function owMap(m, s, ox, oy, mk) {
   for (const q of LV.pages || []) { m.fillStyle = '#fff1c4'; m.save(); m.translate(X(q.x), Y(q.y)); m.rotate(Math.PI / 4); m.fillRect(-3.4 * mk, -3.4 * mk, 6.8 * mk, 6.8 * mk); m.restore(); }
   if (H.grave && H.grave.z === LV.owId) { m.fillStyle = '#f2c94c'; m.font = '900 ' + Math.round(11 * mk) + 'px sans-serif'; m.textAlign = 'center'; m.fillText('✝', X(H.grave.x), Y(H.grave.y) + 4 * mk); }
   for (const N of LV.nodes) if (N.left > 0) { m.fillStyle = MATS[N.m][1]; m.beginPath(); m.arc(X(N.x), Y(N.y), 3.2 * mk, 0, TAU); m.fill(); }
+  if (Z.camp) { m.strokeStyle = 'rgba(120,84,46,.9)'; m.lineWidth = 2.2 * mk; m.beginPath(); m.ellipse(X(0), Y(0), CWALL[0] * s, CWALL[1] * s, 0, 0, TAU); m.stroke(); }
   for (const p of LV.npcs) { m.fillStyle = p.k === 'ws' ? (OWS.ws[p.id] ? '#6ad0ff' : '#8a7a6a') : '#ffd36a'; m.beginPath(); m.arc(X(p.x), Y(p.y), 5 * mk, 0, TAU); m.fill(); }
   for (const e of Z.exits) { const op = zoneOpen(e.to); m.fillStyle = op ? '#ffe2a0' : '#7a6e5c'; m.beginPath(); m.arc(X(e.x), Y(e.y), 7 * mk, 0, TAU); m.fill(); m.strokeStyle = '#2a1e10'; m.lineWidth = 2; m.stroke(); }
   { const g = Z.gate, x = X(g.x), y = Y(g.y), q = 10 * mk; m.fillStyle = g.act === 3 ? '#ff6a2c' : g.act === 2 ? '#7fc4ff' : g.act === 1 ? '#7dffa0' : '#ff5a4a'; m.beginPath(); m.moveTo(x, y - q); m.lineTo(x + q, y); m.lineTo(x, y + q); m.lineTo(x - q, y); m.closePath(); m.fill(); m.strokeStyle = '#fff'; m.lineWidth = 1.5; m.stroke(); }
-  if (Z.camp) { m.fillStyle = '#ff9a4c'; m.beginPath(); m.arc(X(0), Y(20), 6 * mk, 0, TAU); m.fill(); }
+  if (Z.camp) { m.fillStyle = '#ff9a4c'; m.beginPath(); m.arc(X(0), Y(20), 6 * mk, 0, TAU); m.fill();
+    if (s > .1) { m.font = '700 ' + Math.round(9 * mk) + 'px sans-serif'; m.textAlign = 'center'; m.lineWidth = 3; m.strokeStyle = 'rgba(10,8,6,.85)'; m.fillStyle = '#ffe9b8';
+      const lb = [[0, 20, 'Feuer'], [CPOS.varn[0], CPOS.varn[1], 'Varn'], [CPOS.hilde[0], CPOS.hilde[1], 'Hilde'], [CPOS.tafel[0], CPOS.tafel[1], 'Tafel'], [PORTAL.x, PORTAL.y, 'Portal'], [-140, 660, 'Markt']]; if (campL() >= 3) lb.push([CPOS.mira[0], CPOS.mira[1], 'Mira']);
+      for (const [x, y, t] of lb) { m.strokeText(t, X(x), Y(y) - 8 * mk); m.fillText(t, X(x), Y(y) - 8 * mk); } } }
   { const D = WBD[LV.owId]; if (D) { const al = wbAlive(), x = X(D.at[0]), y = Y(D.at[1]), q = (al ? 9 + 1.5 * Math.sin(performance.now() / 200) : 7) * mk; m.fillStyle = al ? '#b060ff' : 'rgba(140,110,170,.5)'; m.beginPath(); m.arc(x, y, q, 0, TAU); m.fill(); m.strokeStyle = al ? '#fff' : 'rgba(255,255,255,.4)'; m.lineWidth = 1.5 * mk; m.stroke(); m.fillStyle = '#1a0a24'; m.beginPath(); m.arc(x - q * .32, y - q * .1, q * .2, 0, TAU); m.arc(x + q * .32, y - q * .1, q * .2, 0, TAU); m.fill(); m.fillRect(x - q * .25, y + q * .3, q * .5, q * .16); } }
   if (LV.ev && LV.ev.on) { m.strokeStyle = '#ff4a4a'; m.lineWidth = 3; m.beginPath(); m.arc(X(LV.ev.x), Y(LV.ev.y), (10 + 3 * Math.sin(performance.now() / 160)) * mk, 0, TAU); m.stroke(); }
   { const W = wegAim(); if (W) { const q = (9 + 3 * Math.sin(performance.now() / 180)) * mk; m.strokeStyle = '#ffd36a'; m.lineWidth = 2.5 * mk; m.beginPath(); m.arc(X(W.x), Y(W.y), q, 0, TAU); m.fillStyle = 'rgba(255,211,106,.35)'; m.fill(); m.stroke(); } }   // Ziel des Wegs
@@ -4476,7 +4479,7 @@ function needAim(q) {
   if (m === 'leder') { if (!LV.ow.camp) { const f = foeAim(); if (f) return f; } }
   else { let b = null, bd = 1e9; for (const N of LV.nodes || []) { if (N.m !== m || N.left <= 0) continue; const d = Math.hypot(N.x - H.x, N.y - H.y); if (d < bd) { bd = d; b = N; } } if (b) return { x: b.x, y: b.y }; }
   const zs = (MATZ[m] || []).filter(z => z !== LV.owId && zoneOpen(z)); if (zs.length) return zoneAim(zs[0]);
-  if (BUYM.includes(m) && H.gold >= matPrice()) return zoneAim('lager', -68, 245);
+  if (BUYM.includes(m) && H.gold >= matPrice()) return zoneAim('lager', CPOS.varn[0], CPOS.varn[1]);
   return dngAim();
 }
 const wegPT = s => s.n && s.p ? ' · ' + (s.pct ? s.p() + ' %' : Math.min(s.p(), s.n) + '/' + s.n) : '';
@@ -4540,7 +4543,7 @@ const msGoalLine = () => H.goal && MSD[H.goal] && (MSD[H.goal].slot === 'waffe' 
    Jede Stufe kostet Gold, Rohstoffe und Trophäen, verändert sichtbar das Lager und bringt einen dauerhaften Vorteil. */
 const CAMP = [
   { n: 'Rastplatz' },
-  { n: 'Wachfeuer und Mauern', d: 'Ledermacher und Metzger bauen ihre Marktstände auf. Feuerschalen an allen Wegen, Mauern, Fässer und ein zweites Lagerfeuer. Hilde und Varn arbeiten 30 % schneller. Hilde kann Meisterstücke bis ★3 veredeln.', g: 1500, cost: { erz: 12, leder: 12, stein: 8 } },
+  { n: 'Wachfeuer und Mauern', d: 'Ledermacher und Metzger bauen ihre Marktstände auf. Feuerschalen an allen Toren der Palisade, Fässer und ein zweites Lagerfeuer bei den Zelten. Hilde und Varn arbeiten 30 % schneller. Hilde kann Meisterstücke bis ★3 veredeln.', g: 1500, cost: { erz: 12, leder: 12, stein: 8 } },
   { n: 'Große Schmiede', d: 'Ein Tuchhändler und ein Brunnen kommen auf den Markt. Eine zweite Esse mit Amboss und Waffengestell. Hilde schmiedet drei Stufen höher und öfter seltener, Varn bietet ein legendäres Stück an.', g: 4000, cost: { erz: 30, glut: 5, splitter: 40, tr_frost: 1 } },
   { n: 'Runenzelt', d: 'Alchemist und Juwelier eröffnen ihre Stände. Runenweberin Mira zieht ins Lager. Sie webt Runen für die Sockel deiner Ausrüstung, veredelt Meisterstücke bis ★5 und tauscht Trophäen.', g: 8000, cost: { stein: 25, kraut: 15, splitter: 80, tr_moor: 1, tr_ruin: 1 } },
   { n: 'Halle der Trophäen', d: 'Wimpel, Kräuterkübel und Tische schmücken den ganzen Markt. Trophäen deiner Weltbosse und zwei Heldenstatuen säumen den Weg nach Norden. Lagersegen: dauerhaft +10 % Schaden, Gold und Erfahrung.', g: 14000, cost: { glut: 10, splitter: 120, tr_moor: 2, tr_frost: 2, tr_ruin: 2 } }
@@ -4554,42 +4557,74 @@ function costHtml(c, g) {
 }
 function costProg(c, g) { const l = Object.entries(c).map(([m, n]) => Math.min(1, ((H.mats || {})[m] || 0) / n)); l.push(Math.min(1, H.gold / g), Math.min(1, H.gold / g)); return l.reduce((a, b) => a + b, 0) / l.length; }
 /* Markt rund um das Lagerfeuer: Stände auf einem Ring zwischen den Wegen; jede Ausbaustufe bringt neue Stände */
-const MKR = (a, r) => [Math.round(Math.cos(a * Math.PI / 180) * 760 * (r || 1)), Math.round(Math.sin(a * Math.PI / 180) * 645 * (r || 1))];
+/* Ordnung im Lager: Platz mit Feuer in der Mitte, Varn im Westen, Hilde im Osten, Zelte und Portal im Norden,
+   Marktgasse mit zwei Standreihen im Süden, Palisade mit vier Toren rundherum */
+const CPOS = { varn: [-300, 250], hilde: [300, 190], tafel: [-160, -170], mira: [-480, -110] };
+const CWALL = [1020, 980];
 const MARKT = [
-  { l: 0, n: 'mk_obst', a: 98, nm: 'Obststand' }, { l: 0, n: 'mk_brot', a: 122, nm: 'Bäckerin' }, { l: 0, n: 'mk_bier', a: 18, nm: 'Bierausschank' },
-  { l: 1, n: 'mk_leder', a: 146, nm: 'Ledermacher' }, { l: 1, n: 'mk_fleisch', a: 186, nm: 'Metzger' },
-  { l: 2, n: 'mk_tuch', a: -33, nm: 'Tuchhändler' },
-  { l: 3, n: 'mk_alchi', a: 212, nm: 'Alchemist' }, { l: 3, n: 'mk_juwel', a: 238, nm: 'Juwelier' }
+  { l: 0, n: 'mk_obst', x: -370, y: 520, nm: 'Obststand' }, { l: 0, n: 'mk_brot', x: -140, y: 520, nm: 'Bäckerin' }, { l: 0, n: 'mk_bier', x: 90, y: 520, nm: 'Bierausschank' },
+  { l: 1, n: 'mk_leder', x: -600, y: 520, nm: 'Ledermacher' }, { l: 1, n: 'mk_fleisch', x: -290, y: 800, nm: 'Metzger' },
+  { l: 2, n: 'mk_tuch', x: -60, y: 800, nm: 'Tuchhändler' },
+  { l: 3, n: 'mk_alchi', x: 170, y: 800, nm: 'Alchemist' }, { l: 3, n: 'mk_juwel', x: -520, y: 800, nm: 'Juwelier' }
 ];
 function marktProps(L, P) {
-  const on = MARKT.filter(m => m.l <= L);
-  for (const m of on) { const [x, y] = MKR(m.a); P(m.n, x, y, 1); LV.cg.push([x, y - 60, 190, m.n === 'mk_alchi' ? '#b48cff' : m.n === 'mk_juwel' ? '#6ad0ff' : '#ffb35a', .13]); }
-  /* Laternen zwischen den Ständen, Wimpel und Kleinkram */
-  const lamps = [110, 30, 160, 198, -45, 225, 250].slice(0, 3 + L);
-  for (const a of lamps) { const [x, y] = MKR(a, .9); P('mk_lampe', x, y, 1); }
-  { const [x, y] = MKR(98, .78); P('mk_saecke', x - 120, y + 10, .9); }
-  { const [x, y] = MKR(18, .8); P('mk_tisch', x - 30, y + 120, 1); P('g_barrel', x + 95, y + 105, .7); }
-  { const [x, y] = MKR(110, 1.02); P('mk_wimpel', x, y + 40, 1); }
-  if (L >= 1) { const [x, y] = MKR(166, .98); P('mk_wimpel', x, y + 30, 1); const [a, b] = MKR(-58); P('mk_saecke', a, b, .85); P('mk_kraut', a + 90, b + 30, .9); }
-  if (L >= 2) { P('mk_brunnen', 470, 360, 1); const [x, y] = MKR(-33, .82); P('mk_kraut', x - 110, y + 50, .9); }
-  if (L >= 3) { const [x, y] = MKR(225, 1.02); P('mk_wimpel', x, y + 20, 1); P('mk_kraut', -150, 560, .9); }
-  if (L >= 4) { const [x, y] = MKR(-58, .95); P('mk_wimpel', x - 40, y, 1.05); P('mk_tisch', -520, 260, .95); P('mk_kraut', 560, -60, .9); P('mk_kraut', -620, 60, .9); }
+  for (const m of MARKT) if (m.l <= L) { P(m.n, m.x, m.y, 1); LV.cg.push([m.x, m.y - 60, 190, m.n === 'mk_alchi' ? '#b48cff' : m.n === 'mk_juwel' ? '#6ad0ff' : '#ffb35a', .13]); }
+  /* Laternen in der Gasse, Wimpel an beiden Enden, Kleinkram neben den Ständen */
+  for (const x of [-485, -255, -25, 205].slice(0, Math.min(4, 2 + L))) P('mk_lampe', x, 660, 1);
+  P('mk_saecke', -470, 548, .85); P('g_barrel', 200, 540, .7);
+  if (L >= 1) { P('mk_wimpel', -760, 660, 1); P('mk_wimpel', 330, 660, 1); P('mk_kraut', -690, 548, .85); }
+  if (L >= 2) { P('mk_brunnen', -760, 560, 1); P('mk_kraut', 280, 815, .9); }
+  if (L >= 3) { P('mk_tisch', 300, 560, .95); P('mk_saecke', -640, 830, .85); }
+  if (L >= 4) { P('mk_kraut', -400, 830, .85); P('mk_kraut', 60, 830, .85); P('mk_tisch', -760, 760, .9); }
+}
+/* Höfe der beiden Händler: alles von Varn links beisammen, alles von Hilde rechts beisammen */
+function campYards(L, P) {
+  const [vx, vy] = CPOS.varn, [hx, hy] = CPOS.hilde;
+  P('p_trader', vx, vy + 5, 1); P('o_cart', vx - 170, vy - 10, .9); P('a_crates', vx - 140, vy + 95, .85); P('h_lantern', vx + 80, vy - 40, 1);
+  P('p_smith', hx, hy + 5, 1); P('o_forge', hx + 130, hy - 80, CL2(L)); P('a_rack', hx + 220, hy + 10, .95); P('s_barrel', hx + 150, hy + 75, .8); P('h_lantern', hx - 80, hy - 40, 1);
+  LV.cg.push([hx + 130, hy - 110, 190, '#ff7a2c', .16]);
+  /* der Platz um das Feuer bleibt frei */
+}
+const CL2 = L => L >= 2 ? 1.12 : .95;
+/* Palisade auf einer Ellipse um das Lager; an den vier Wegen bleibt ein Tor offen */
+function campWall(Z, L, P) {
+  const [rx, ry] = CWALL, gates = [];
+  for (const pth of Z.paths) { for (let i = 1; i < pth.length; i++) { const [ax, ay] = pth[i - 1], [bx, by] = pth[i]; const fa = (ax / rx) ** 2 + (ay / ry) ** 2, fb = (bx / rx) ** 2 + (by / ry) ** 2; if (fa <= 1 && fb > 1) { let lo = 0, hi = 1; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, x = ax + (bx - ax) * m, y = ay + (by - ay) * m; if ((x / rx) ** 2 + (y / ry) ** 2 > 1) hi = m; else lo = m; } gates.push([ax + (bx - ax) * lo, ay + (by - ay) * lo]); break; } } }
+  const at = t => [rx * Math.cos(t), ry * Math.sin(t)], gap = (x, y) => gates.some(g => Math.hypot(g[0] - x, g[1] - y) < 165);
+  let t = 0, last = null;
+  while (t < TAU) {
+    const [x, y] = at(t), tx = -rx * Math.sin(t), ty = ry * Math.cos(t), ang = Math.abs(Math.atan2(ty, tx)) % Math.PI, sl = Math.min(ang, Math.PI - ang);
+    const kind = sl < .42 ? 'f' : sl > 1.12 ? 'v' : (tx * ty < 0 ? 'd' : 'e'), span = kind === 'f' ? 168 : kind === 'v' ? 104 : 112;
+    if (!last || Math.hypot(x - last[0], y - last[1]) >= span) {
+      if (!gap(x, y)) {
+        if (kind === 'f') P('a_pal', x, y + 8, 1);
+        else if (kind === 'v') P('a_pal_v', x, y + 56, 1);
+        else if (kind === 'd') P('a_pal_d', x - 5, y + 36, 1);
+        else P('a_pal_d2', x + 5, y + 36, 1);
+      }
+      last = [x, y];
+    }
+    t += .004;
+  }
+  /* Tore: Feuerschalen ab Stufe 1, Fahnen ab Stufe 2 */
+  for (const [gx, gy] of gates) {
+    const a = Math.atan2(gy / ry, gx / rx), nx = -Math.sin(a) * rx, ny = Math.cos(a) * ry, nl = Math.hypot(nx, ny), ux = nx / nl, uy = ny / nl;
+    for (const sg of [-1, 1]) { const x = gx + ux * 190 * sg - gx * .04, y = gy + uy * 190 * sg - gy * .04; if (L >= 1) P('d_brazier', x, y, .85); else P('h_lantern', x, y, .9); if (L >= 2) P('a_banner', x - gx * .06, y - gy * .06, .9); }
+  }
 }
 /* sichtbare Veränderungen je Stufe; feste Plätze, damit das Lager bei jedem Betreten gleich aussieht */
 function campProps(L, P) {
-  LV.cg = [];
   if (L >= 1) {
-    for (const [x, y] of [[-112, -68], [118, -72], [-205, 330], [205, 335], [-420, 215], [-450, 30], [430, -185], [180, -400], [-120, -440], [361, 284], [225, 420]]) P('d_brazier', x, y, .85);
-    P('a_wall', -560, -690, .8); P('a_wall', 610, -660, .8); P('a_wall', -600, 640, .75);
-    P('a_fire', -400, 330, .62); P('g_barrel', -255, 225, .75); P('s_barrel', -515, 135, .8); P('h_lantern', -245, -40, 1); P('h_lantern', 250, -70, 1);
-    LV.cg.push([-400, 330, 160, '#ff9a4c', .14]);
+    /* zweites Lagerfeuer bei den Zelten im Nordosten, Fässer daneben */
+    P('a_fire', 600, -300, .62); P('g_barrel', 690, -270, .75); P('s_barrel', 520, -230, .8); P('g_barrel', -600, -230, .75);
+    LV.cg.push([600, -300, 160, '#ff9a4c', .14]);
   }
-  if (L >= 2) { P('o_forge', 310, 140, 1.05); P('s_anvil', 150, 305, .9); P('s_rack', 238, 250, .9); P('s_brazier', 255, 135, .75); LV.cg.push([200, 200, 220, '#ff7a2c', .18]); }
-  if (L >= 3) { P('fd_rune', -235, -82, .62); P('p_mira', -235, -95, 1); P('k_candles', -305, -60, .65); P('a_tent_blue', -545, -255, .85); P('d_obelisk', -470, -60, .8); LV.cg.push([-235, -95, 170, '#5ae6ff', .24]); }
+  if (L >= 2) { const [hx, hy] = CPOS.hilde; P('o_forge', hx + 300, hy - 60, 1.05); P('s_anvil', hx + 110, hy + 140, .9); P('s_rack', hx + 300, hy + 90, .9); P('s_brazier', hx + 230, hy - 110, .75); LV.cg.push([hx + 220, hy, 220, '#ff7a2c', .18]); }
+  if (L >= 3) { const [mx, my] = CPOS.mira; P('fd_rune', mx, my + 13, .62); P('p_mira', mx, my, 1); P('k_candles', mx - 70, my + 30, .65); P('d_obelisk', mx + 90, my - 40, .8); P('a_tent_blue', -640, -330, .85); LV.cg.push([mx, my, 170, '#5ae6ff', .24]); }
   if (L >= 4) {
     P('d_statue', -150, -340, .85); P('d_statue', 170, -350, .85);
     for (const [x, y, k] of [[-80, -205, 'tr_moor'], [95, -210, 'tr_frost'], [-170, -500, 'tr_ruin'], [265, -480, 'tr_ruin']]) { P('s_trophy', x, y, 1.3); LV.cg.push([x, y - 60, 110, MATS[k][1], .3]); }
-    LV.cg.push([0, 20, 380, '#ffb347', .12]);
+    LV.cg.push([0, 20, 380, '#ffb347', .12]); P('a_tent_red', 640, -330, .85);
   }
 }
 function campHtml() {
@@ -5130,6 +5165,7 @@ const PDEF = {
   /* Welten-Bausatz */ k_pillar: { w: 71, py: 0.85, solid: 29, tall: 1, sh: 36 }, k_pew: { w: 109, py: 0.81, posts: [[-42, 0, 12], [-21, 0, 12], [0, 0, 12], [21, 0, 12], [42, 0, 12]], sh: 54 }, k_pew2: { w: 117, py: 0.39, solid: 32, sh: 58 }, k_altar: { w: 145, py: 0.71, posts: [[-36, 0, 36], [36, 0, 36]], sh: 72, light: 1, lc: '#ffb35c', lr: 140, la: 0.55, ly: 64 }, k_statue: { w: 98, py: 0.77, solid: 41, tall: 1, sh: 49 }, k_candles: { w: 61, py: 0.78, solid: 20, sh: 30, light: 1, lc: '#ffb35c', lr: 120, la: 0.55, ly: 66 }, k_shelf: { w: 65, py: 0.87, posts: [[-18, 0, 14], [0, 0, 14], [18, 0, 14]], tall: 1, sh: 32 }, k_rubble: { w: 73, py: 0.52, solid: 31, sh: 36 }, k_rune: { w: 188, flat: 1, light: 1, lc: '#ff3a2a', lr: 90, la: 0.45, ly: 0 }, g_pillar: { w: 68, py: 0.85, solid: 30, tall: 1, sh: 34 }, g_sarc: { w: 121, py: 0.71, posts: [[-31, 0, 29], [0, 0, 29], [31, 0, 29]], sh: 60 }, g_sarc_open: { w: 152, py: 0.48, posts: [[-37, 0, 39], [37, 0, 39]], sh: 76, light: 1, lc: '#5cff7a', lr: 105, la: 0.5, ly: 76 }, g_roots: { w: 106, py: 0.68, solid: 42, sh: 53 }, g_barrel: { w: 79, py: 0.6, solid: 35, sh: 40 }, g_cage: { w: 70, py: 0.89, solid: 10, tall: 1, sh: 35, light: 1, lc: '#6fff8a', lr: 125, la: 0.5, ly: 79 }, g_rubble: { w: 75, py: 0.5, solid: 32, sh: 38 }, g_puddle: { w: 82, flat: 1 }, g_puddle2: { w: 57, flat: 1 }, h_tree1: { w: 120, py: 0.88, solid: 16, tall: 1, sh: 60 }, h_tree2: { w: 116, py: 0.9, solid: 14, tall: 1, sh: 58 }, h_tree3: { w: 187, py: 0.86, solid: 18, tall: 1, sh: 94 }, h_grave1: { w: 49, py: 0.36, solid: 20, sh: 24 }, h_grave2: { w: 51, py: 0.41, solid: 21, tall: 1, sh: 26 }, h_grave3: { w: 81, py: 0.25, solid: 34, sh: 40 }, h_lantern: { w: 33, py: 0.96, solid: 8, tall: 1, sh: 16, light: 1, lc: '#ffbe6a', lr: 140, la: 0.6, ly: 79 }, h_stump: { w: 88, py: 0.5, solid: 43, sh: 44 }, h_angel: { w: 90, py: 0.78, solid: 48, tall: 1, sh: 45 }, h_coffin: { w: 101, py: 0.7, posts: [[-30, 0, 20], [0, 0, 20], [30, 0, 20]], sh: 50 }, h_mound: { w: 39, flat: 1 }, s_pillar: { w: 91, py: 0.81, solid: 33, tall: 1, sh: 46 }, s_brazier: { w: 70, py: 0.64, solid: 29, sh: 35, light: 1, lc: '#ff7a2c', lr: 150, la: 0.65, ly: 22 }, s_rack: { w: 88, py: 0.71, posts: [[-24, 0, 20], [0, 0, 20], [24, 0, 20]], tall: 1, sh: 44 }, s_anvil: { w: 63, py: 0.63, solid: 18, sh: 32 }, s_boulder: { w: 66, py: 0.61, solid: 28, sh: 33 }, s_trophy: { w: 33, py: 0.89, solid: 10, tall: 1, sh: 16 }, s_barrel: { w: 80, py: 0.68, solid: 33, sh: 40 }, s_lava: { w: 65, flat: 1, light: 1, lc: '#ff5a1c', lr: 135, la: 0.55, ly: 0 }, s_lava2: { w: 62, flat: 1, light: 1, lc: '#ff5a1c', lr: 115, la: 0.55, ly: 0 }, k_candles_aus: { w: 61, py: 0.77, solid: 21, sh: 30 }, g_cage_aus: { w: 70, py: 0.89, solid: 10, tall: 1, sh: 35 }, h_lantern_aus: { w: 33, py: 0.96, solid: 8, tall: 1, sh: 16 }, s_brazier_aus: { w: 70, py: 0.64, solid: 29, sh: 35 }, x_stairs: { w: 121, flat: 1 },
   a_oak: { w: 300, py: .95, solid: 22, tall: 1, sh: 110 }, a_beech: { w: 210, py: .97, solid: 16, tall: 1, sh: 80 }, a_fir: { w: 190, py: .96, solid: 18, tall: 1, sh: 80 }, a_bush: { w: 120, py: .9, solid: 28, sh: 55 },
   a_boulder: { w: 150, py: .86, solid: 50, sh: 70 }, a_rocks: { w: 130, py: .85, solid: 40, sh: 60 }, a_columns: { w: 130, py: .92, solid: 38, tall: 1, sh: 60 }, a_stump: { w: 110, py: .82, solid: 28, sh: 50 },
+  a_pal: { w: 200, py: .95, sh: 60, posts: [[-78, -8, 22], [-26, -8, 22], [26, -8, 22], [78, -8, 22]] }, a_pal_d: { w: 125, py: .97, sh: 50, posts: [[-41, -2, 20], [-10, -26, 20], [21, -50, 20], [50, -72, 20]] }, a_pal_d2: { w: 125, py: .97, sh: 50, posts: [[41, -2, 20], [10, -26, 20], [-21, -50, 20], [-50, -72, 20]] }, a_pal_v: { w: 34, py: .98, sh: 26, posts: [[0, -8, 18], [0, -40, 18], [0, -72, 18], [0, -104, 18]] },
   a_arch: { w: 230, py: .93, tall: 1, sh: 90, posts: [[-82, -8, 28], [82, -8, 28]] }, a_wall: { w: 230, py: .9, sh: 90, posts: [[-72, -10, 34], [0, -10, 34], [72, -10, 34]] },
   a_tent_red: { w: 230, py: .86, solid: 74, tall: 1, sh: 110 }, a_tent_blue: { w: 220, py: .86, solid: 70, tall: 1, sh: 105 }, a_fire: { w: 100, py: .72, solid: 32, light: 1, sh: 0 }, a_rack: { w: 104, py: .92, solid: 30, sh: 44 }, a_crates: { w: 112, py: .88, solid: 40, sh: 50 }, a_banner: { w: 66, py: .97, solid: 8, tall: 1, sh: 20 },
   d_pillar: { w: 84, py: .93, solid: 28, tall: 1, sh: 46 }, d_brazier: { w: 62, py: .95, solid: 20, light: 1, ly: 72, lr: 120, sh: 30 }, d_sarc: { w: 150, py: .85, sh: 70, posts: [[-30, -66, 36], [30, -34, 36]] }, d_bones: { w: 58, flat: 1 }, fd_blood: { w: 92, flat: 1 }, fd_rune: { w: 230, flat: 1 }, fd_crack: { w: 130, flat: 1 }, fd_puddle: { w: 120, flat: 1 }, fd_debris: { w: 104, flat: 1 }, fd_coins: { w: 64, flat: 1 },
@@ -5974,7 +6010,7 @@ function drawMini() {
 /* große Karte im Menü: alles bisher Erkundete auf einen Blick */
 function drawBigMap() {
   const c = $('bigmap'); if (!c || !LV) return; const m = c.getContext('2d'); m.clearRect(0, 0, c.width, c.height);
-  if (LV.ow) { const R = LV.ow.size + 200, sc = Math.min(c.width, c.height) / (2 * R); return owMap(m, sc, c.width / 2, c.height / 2, 1.5); }
+  if (LV.ow) { const R = LV.ow.camp ? 1250 : LV.ow.size + 200, sc = Math.min(c.width, c.height) / (2 * R); return owMap(m, sc, c.width / 2, c.height / 2, 1.5); }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const R of LV.rects) if (R.seen) { x0 = Math.min(x0, R.x - 260); x1 = Math.max(x1, R.x + R.w + 260); y0 = Math.min(y0, R.y - 260); y1 = Math.max(y1, R.y + R.h + 260); }
   if (x0 > x1) { x0 = -600; x1 = 600; y0 = -600; y1 = 600; }
   const sc = Math.min((c.width - 30) / (x1 - x0), (c.height - 30) / (y1 - y0), .11); mapDraw(m, sc, c.width / 2 - (x0 + x1) / 2 * sc, c.height / 2 - (y0 + y1) / 2 * sc, 1.5);
@@ -6506,7 +6542,7 @@ function tick(ts) {
   const frozen = paused && !$('owp').hidden && frozenOk; if ($('clsSel').hidden) { if (!frozen) { const t0 = performance.now(); render(); const t1 = performance.now(); if (!PO.hud) hud(); frozenOk = paused && !$('owp').hidden; if (perfRun && raw > 0 && raw < 1) { const R = perfRun; R.t += raw; if (R.t > .6) { R.n++; R.f = (R.f || 0) + raw; R.ms += t1 - t0; R.ms2 += performance.now() - t1 + tu; } if (R.t > 3) { R.out.push([PERF_STEPS[R.i][0], R.n / (R.f || 1), R.ms / Math.max(1, R.n), R.ms2 / Math.max(1, R.n)]); R.f = 0; perfNext(); } } } } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-window.__rm = { HAN, opt, async h3dShot(c, an, u, face, x, y, k) { h3dOn(); for (let i = 0; i < 400 && !(window.H3D && H3D.ready); i++) await new Promise(r => setTimeout(r, 50)); if (!window.H3D || !H3D.ready) return false;
+window.__rm = { HAN, opt, PO, propAt, caveD, async h3dShot(c, an, u, face, x, y, k) { h3dOn(); for (let i = 0; i < 400 && !(window.H3D && H3D.ready); i++) await new Promise(r => setTimeout(r, 50)); if (!window.H3D || !H3D.ready) return false;
     const sv = [H.face, H.moving, H.walk, H.atkAnim, H.atkName, H.atkDur]; H.face = face; H.moving = an === 'run' ? 1 : 0; H.walk = u / .12; H.atkAnim = /atk|slam|spin/.test(an) ? (1 - u) : 0; H.atkName = 'h_' + an; H.atkDur = 1;
     let ok = false; for (let i = 0; i < 400 && !ok; i++) { ok = h3dDraw(c, x, y, k); if (!ok) await new Promise(r => setTimeout(r, 50)); }
     [H.face, H.moving, H.walk, H.atkAnim, H.atkName, H.atkDur] = sv; return ok; }, get dbgH() { return H; }, get dbgLV() { return LV; }, perfStart, portalOpen, showCls, selPick, dngAim, needAim, craftNeed, PORTAL, wegAim, wegCur, WEG, wegCheck, wegAim, npcShow, owTravel, wantLook, get PZL() { return PZL; }, get DEEP() { return DEEP; }, dpStart, dpS, dpWin, dpFree, dpPanel, SGP, sgN, heartStart, get hf() { return LV && LV.hf; }, FOX, DAY, dayTick, foxLv, sfx, RN, nmLv, runesBack, owGate, CHR, chrDone, WSD, wsShow, sbHtml, owWB, get NMR() { return NMR; }, get NMA() { return NMA; }, get camZ() { return camZ; }, finishLevel, nmPick, MSD, makeMS, msCan, msProg, msReveal, get msBusy() { return msBusy; }, qEv, aqCheck, aqClaim, aqBonus, WBD, npcAct, get OWSo() { return OWS; }, showLevels, npcShow, OWZ, get OWS() { return OWS; }, enterWorld, startZone, owTravel, owReturn, owRoute, view, kill, heroDraw, setSheath: v => { SHEATH = v; }, get SC() { return SC; }, hitEnemy, descend, ignite, get paused() { return paused; }, get T() { return T; }, get hitStop() { return hitStop; }, hurtHero, roomAt, cmpList, SLOTS, SETS, makeSetItem, setInfo, isUpgrade, setHtml, luckyItem, layOf, CLS, chooseCls, useDef, get fzones() { return fzones; }, get shots() { return shots; }, SND, loopCh, KIND, usePotion, get zones() { return zones; }, get hazards() { return hazards; }, aim: routeAim, opt, openMenu, closeInv, wclamp, useSkill, gainXp, enterLevel, get LV() { return LV; }, get prog() { return prog; }, H, get enemies() { return enemies; }, get loot() { return loot; }, makeItem, takeItem, equip, spawnEnemy, BOSS, itemStats, get quest() { return quest; }, showResult, toast, banner, doDash, inWalk, barAt, inp, setDiff, refHero, xpFor, heroHit, xpNeed, xpNeedOld, TREES, tv, talPut, talReset, talSpent, treePts, talCost, skCd, escCd, BAG, recalc, save, load, packHero, unpackHero, get chars() { return chars; }, get ELV() { return ELV; }, PDEF, THEMES, LEVELS };
