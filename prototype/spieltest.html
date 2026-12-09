@@ -157,8 +157,8 @@ button.mat:disabled { opacity: .4; }
 .mat { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9px; background: rgba(255, 255, 255, .06); color: #d8ccb2; font-size: 12px; font-weight: 700; }
 .mat i { width: 9px; height: 9px; border-radius: 50%; background: var(--mc); box-shadow: 0 0 8px var(--mc); }
 .mat b { color: var(--mc); }
-.msf { position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; border: 2px solid var(--mc); box-shadow: 0 0 10px color-mix(in srgb, var(--mc) 70%, transparent), inset 0 0 12px color-mix(in srgb, var(--mc) 45%, transparent); animation: msp 2.2s ease-in-out infinite; }
-@keyframes msp { 50% { box-shadow: 0 0 20px var(--mc), inset 0 0 20px color-mix(in srgb, var(--mc) 70%, transparent); } }
+.msf { position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; border: 2px solid var(--mc); box-shadow: 0 0 16px var(--mc), inset 0 0 16px color-mix(in srgb, var(--mc) 60%, transparent); opacity: .6; will-change: opacity; animation: msp 2.2s ease-in-out infinite; }
+@keyframes msp { 50% { opacity: 1; } }
 .msc { flex: none; position: relative; display: block; text-align: left; margin: 0 0 10px; padding: 12px 12px 12px 86px; min-height: 92px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--mc) 70%, transparent); background: radial-gradient(circle at 12% 30%, color-mix(in srgb, var(--mc) 26%, #17181f), #101117 70%); box-shadow: 0 0 16px color-mix(in srgb, var(--mc) 25%, transparent); }
 .msc .msi { position: absolute; left: 10px; top: 12px; width: 64px; height: 64px; border-radius: 12px; display: grid; place-items: center; background: radial-gradient(circle, color-mix(in srgb, var(--mc) 35%, #000), #0b0b10 75%); }
 .msc .msi img { width: 92%; height: 92%; object-fit: contain; filter: drop-shadow(0 0 6px var(--mc)); }
@@ -1039,6 +1039,7 @@ let T = 0, hitStop = 0, shake = 0, paused = true, started = false, muted = false
 let boss = { alive: true, lv: 6, respawn: 0 };
 let quest = { i: 0, p: 0 };
 const cam = { x: 0, y: 0 }; let viewHW = 0;
+let frozenOk = false;   /* Fenster in der Welt offen und Spiel pausiert: das Spielbild darunter steht still und wird nicht 60-mal pro Sekunde neu gemalt */
 const view = { w: 0, h: 0, s: 1, s0: 1, dpr: 1 };
 /* Kamera: nah am Helden (Held und Gegner groß im Bild). Sie schaut ein Stück zu den Gegnern hin und weicht im Kampf etwas zurück,
    damit man Schützen, Bosse und Flächenangriffe noch sieht. UK hält Balken und Schrift trotz Nähe gleich groß. */
@@ -3976,16 +3977,19 @@ function shopRoll(force) {
   const now = Date.now(), cl = campL() >= 2 ? 1 : 0; if (!force && H.shop && H.shop.t > now && H.shop.lv === H.lv && (H.shop.cl || 0) === cl) return;
   H.shop = { t: now + 600000, lv: H.lv, cl, items: [0, 1, 2].map(i => { const rr = i === 2 ? 3 + cl : 2; return makeItem(H.lv + 2 * cl, rr, 0, i === 0 ? 'waffe' : undefined, rr); }) };
 }
+/* Anzeige eines laufenden Auftrags; wird jede Sekunde allein ausgetauscht (nicht das ganze Fenster, das kostet auf dem iPhone viel) */
+function jobHtml(k, q, now) {
+  const c = jobC(k, q), left = (q.end - now) / 1000, fin = left <= 0, pr = clamp(1 - left / q.dur, 0, 1);
+  return '<div class="job"><b>' + c.n + '</b><span class="jbar"><i style="width:' + (pr * 100).toFixed(1) + '%"></i></span><small>' + (fin ? 'Fertig!' : 'Noch ' + mmssL(left)) + '</small>' + (fin ? '<button class="btn go" type="button" data-a="get">Abholen</button>' : '<button class="btn" type="button" data-a="fast"' + (((H.mats || {}).splitter || 0) >= Math.ceil(left / 20) ? '' : ' disabled') + '>Beschleunigen · ' + Math.ceil(left / 20) + ' Splitter</button>') + '</div>';
+}
 function npcHtml(k) {
   if (k === 'tafel') return campHtml(); if (k === 'mira') return miraHtml();
   const q = (H.cq || {})[k], now = Date.now(); let h = '<h1>' + NPCN[k] + '</h1>';
   const aqh = aqHtml();
   h += '<p class="npq">' + npcLine(k) + '</p>';
   h += '<div class="owl">' + (k === 'schmied' ? msVHtml(k) : '') + msHtml(k) + aqh + '<span class="lbl">' + (k === 'schmied' ? 'Schmiede' : 'Elixiere') + '</span>';
-  if (q) {
-    const c = jobC(k, q), left = (q.end - now) / 1000, fin = left <= 0, pr = clamp(1 - left / q.dur, 0, 1);
-    h += '<div class="job"><b>' + c.n + '</b><span class="jbar"><i style="width:' + (pr * 100).toFixed(1) + '%"></i></span><small>' + (fin ? 'Fertig!' : 'Noch ' + mmssL(left)) + '</small>' + (fin ? '<button class="btn go" type="button" data-a="get">Abholen</button>' : '<button class="btn" type="button" data-a="fast"' + (((H.mats || {}).splitter || 0) >= Math.ceil(left / 20) ? '' : ' disabled') + '>Beschleunigen · ' + Math.ceil(left / 20) + ' Splitter</button>') + '</div>';
-  }
+  if (q) h += jobHtml(k, q, now);
+
   for (const c of RCP[k]) {
     const ok = !q && canPay(c), cs = Object.keys(c.cost).map(m => '<span class="mat' + (((H.mats || {})[m] || 0) >= c.cost[m] ? '' : ' no') + '" style="--mc:' + MATS[m][1] + '">' + matI(m) + c.cost[m] + ' ' + MATS[m][0] + '</span>').join('') + '<span class="mat' + (H.gold >= rcpGold(c) ? '' : ' no') + '" style="--mc:#f2c94c"><i></i>' + rcpGold(c) + ' Gold</span>';
     h += '<button class="btn owd" type="button" data-a="mk" data-k="' + c.k + '"' + (ok ? '' : ' disabled') + '>' + rcpImg(c) + '<b>' + c.n + ' <em>' + mmssL(Math.round(c.dur * campDur())) + '</em></b><small>' + c.d + '</small><span class="mats">' + cs + '</span></button>';
@@ -4032,7 +4036,7 @@ setInterval(() => {
   chrTick(); wegCheck(true); titleCheck(); restSec();
   if (!H.cq) return; const now = Date.now();
   for (const k in H.cq) { const q = H.cq[k]; if (q && !q.told && q.end <= now) { q.told = true; if (started) toast(NPCN[k] + ' ist fertig: ' + jobC(k, q).n + '. Abholen im Aschenlager.', 3400, '#f2c94c', true); } }
-  if (owNpcK && !$('owp').hidden && H.cq[owNpcK]) { const sc = $('owpin').querySelector('.owl'), y = sc ? sc.scrollTop : 0; $('owpin').innerHTML = npcHtml(owNpcK); const s2 = $('owpin').querySelector('.owl'); if (s2) s2.scrollTop = y; }
+  if (owNpcK && !$('owp').hidden && H.cq[owNpcK]) { const jb = $('owpin').querySelector('.job'); if (jb) { jb.outerHTML = jobHtml(owNpcK, H.cq[owNpcK], now); return; } const sc = $('owpin').querySelector('.owl'), y = sc ? sc.scrollTop : 0; $('owpin').innerHTML = npcHtml(owNpcK); const s2 = $('owpin').querySelector('.owl'); if (s2) s2.scrollTop = y; }
 }, 1000);
 /* ---------- Weltereignis: Blutmond-Prozession in den Ruinen von Valdrach ----------
    Etwa alle zehn Minuten zieht ein Zug aus Kultisten mit einem Blutpriester durch die Ruinen. Wer ihn in drei Minuten
@@ -6280,7 +6284,7 @@ function chooseCls(c) {
 $('clslist').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { sfx.click(); selPick(b.dataset.c); } });
 
 /* ---------- Eingabe ---------- */
-function resize() {
+function resize() { frozenOk = false;
   const r = cv.getBoundingClientRect(); view.w = r.width; view.h = r.height; view.dpr = Math.min([1, 1.5, 2, 2.25][opt.gfx] || 2, (window.devicePixelRatio || 1) * (opt.gfx > 1 ? .9 : 1));   // nahe Kamera: Figuren und Boden sind ohnehin vergrößert, mehr als 2,25 Bildpunkte je Punkt bringt nichts und kostet nur Zeit
   cv.width = Math.round(r.width * view.dpr); cv.height = Math.round(r.height * view.dpr); view.s0 = clamp(Math.sqrt(r.width * r.height) / 455, .75, 2) * .86; view.s = view.s0 * camZ;
   /* Querformat: oben rechts sitzt die Minikarte, darunter müssen die Knöpfe passen (höchster Knopf reicht 238 px hoch) */
@@ -6364,7 +6368,7 @@ function tick(ts) {
   if (opt.gfx > 1 && running && !paused && fpsA < 36) { lowT += real; if (lowT > 5) { lowT = 0; opt.gfx--; applyOpt(); save(); toast('Grafik eine Stufe zurückgestellt, damit es flüssig läuft', 4000, '#f2b632', true); } } else lowT = 0;
   if (!view.w) resize();
   if (!paused) { if (hitStop > 0) hitStop -= real; else update(real * (slowT > 0 ? .3 : 1)); slowT -= real; }
-  if ($('clsSel').hidden) { render(); hud(); } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
+  const frozen = paused && !$('owp').hidden && frozenOk; if ($('clsSel').hidden) { if (!frozen) { render(); hud(); frozenOk = paused && !$('owp').hidden; } } else selDraw(); if (!$('inv').hidden) drawDoll(); requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 window.__rm = { HAN, opt, async h3dShot(c, an, u, face, x, y, k) { h3dOn(); for (let i = 0; i < 400 && !(window.H3D && H3D.ready); i++) await new Promise(r => setTimeout(r, 50)); if (!window.H3D || !H3D.ready) return false;
