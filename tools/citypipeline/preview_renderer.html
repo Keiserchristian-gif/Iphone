@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;background:#000;overflow:hidden;font-family:"Courier New",monospace}
+#osd{position:absolute;inset:0;pointer-events:none;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;font-weight:bold;font-size:22px}
+#osd .tl{position:absolute;left:40px;top:30px}
+#osd .tr{position:absolute;right:40px;top:30px;text-align:right}
+#osd .bl{position:absolute;left:40px;bottom:30px}
+#osd .br{position:absolute;right:40px;bottom:30px;text-align:right}
+#osd .c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px}
+#osd .att{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:11px;font-weight:normal;opacity:.75}
+</style>
+<script type="importmap">{"imports":{"three":"/render/node_modules/three/build/three.module.js","three/addons/":"/render/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="osd" style="display:none">
+ <div class="tl" id="osdtl">16.4V &nbsp; 6S<br>RSSI 99</div>
+ <div class="tr" id="osdtr">ACRO<br>01:42</div>
+ <div class="c">—&nbsp;+&nbsp;—</div>
+ <div class="bl" id="osdbl">THR 38%</div>
+ <div class="br" id="osdbr">74 km/h</div>
+ <div class="att">©GeoBasis-DE / LVermGeoRP 2025 · © OpenStreetMap-Mitwirkende</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {Sky} from 'three/addons/objects/Sky.js';
+
+const P = new URLSearchParams(location.search);
+const W = +P.get('w')||1600, H = +P.get('h')||900;
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+renderer.setSize(W,H); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.6;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(+P.get("fov")||95, W/H, 0.5, 30000);
+
+const X0=399750-400880, X1=401750-400880, Y0=5578850-5580100, Y1=5580650-5580100;
+const bin = async (n, T) => new T(await (await fetch('/scene/'+n)).arrayBuffer());
+const tex = new THREE.TextureLoader();
+const ortho = await tex.loadAsync('/scene/'+(P.get('ortho')||'ortho_full.jpg'));
+ortho.colorSpace = THREE.SRGBColorSpace; ortho.anisotropy = 8;
+
+// ---------- sky + sun
+const sun = new THREE.Vector3();
+const elev = +(P.get('elev')||32), azim = +(P.get('azim')||215);
+sun.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90-elev), THREE.MathUtils.degToRad(azim));
+const sky = new Sky(); sky.scale.setScalar(20000);
+const su = sky.material.uniforms;
+su.turbidity.value = 2.5; su.rayleigh.value = 1.2; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.8;
+su.sunPosition.value.copy(sun);
+scene.add(sky);
+const pm = new THREE.PMREMGenerator(renderer);
+const skyScene = new THREE.Scene(); const sky2 = new Sky(); sky2.scale.setScalar(10000);
+Object.assign(sky2.material.uniforms, {}); for (const k in su) sky2.material.uniforms[k].value = su[k].value;
+skyScene.add(sky2);
+scene.environment = pm.fromScene(skyScene, 0.02).texture;
+scene.fog = new THREE.FogExp2(0xbccbd9, 0.00028);
+
+const sunL = new THREE.DirectionalLight(0xfff1dc, 3.2);
+scene.add(sunL, sunL.target);
+scene.add(new THREE.HemisphereLight(0xbcd4ee, 0x5a5040, 0.9));
+
+// ---------- terrain
+const tj = await (await fetch('/scene/terrain.json')).json();
+const th = await bin('terrain_h.bin', Float32Array);
+{
+  const sk = 2, nx = Math.floor((tj.nx-1)/sk)+1, ny = Math.floor((tj.ny-1)/sk)+1;
+  const pos = new Float32Array(nx*ny*3), uv = new Float32Array(nx*ny*2);
+  for (let j=0;j<ny;j++) for (let i=0;i<nx;i++){
+    const k=j*nx+i, h=th[(j*sk)*tj.nx + i*sk];
+    const x=tj.x0+i*sk*tj.step, y=tj.y1-j*sk*tj.step;
+    pos.set([x, h, -y], k*3); uv.set([(x-X0)/(X1-X0), (y-Y0)/(Y1-Y0)], k*2);
+  }
+  const idx=[]; for (let j=0;j<ny-1;j++) for (let i=0;i<nx-1;i++){const a=j*nx+i;idx.push(a,a+nx,a+1,a+1,a+nx,a+nx+1);}
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:ortho,roughness:0.95}));
+  m.receiveShadow=true; scene.add(m);
+}
+// ---------- far landscape (hides map edge)
+{ const g=new THREE.PlaneGeometry(40000,40000); g.rotateX(-Math.PI/2);
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x4f5a44,roughness:1})); m.position.y=-2; scene.add(m); }
+// ---------- water
+{
+  const g=new THREE.PlaneGeometry(2000,1800); g.rotateX(-Math.PI/2); g.translate((X0+X1)/2,0,-(Y0+Y1)/2);
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x2e4a4c,depthWrite:true,roughness:0.08,metalness:0.0,envMapIntensity:1.0,transparent:true,opacity:0.93}));
+  m.position.y=0.75; m.receiveShadow=true; scene.add(m);
+}
+// ---------- buildings
+async function loadMesh(kind){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(await bin(kind+'_pos.bin',Float32Array),3));
+  g.setAttribute('normal',new THREE.BufferAttribute(await bin(kind+'_nrm.bin',Float32Array),3));
+  g.setAttribute('uv',new THREE.BufferAttribute(await bin(kind+'_uv.bin',Float32Array),2));
+  g.setAttribute('bid',new THREE.BufferAttribute(await bin(kind+'_bid.bin',Float32Array),1));
+  g.setIndex(new THREE.BufferAttribute(await bin(kind+'_idx.bin',Uint32Array),1));
+  return g;
+}
+{ // roofs: real orthophoto colors
+  const g=await loadMesh('roof'); const uv=g.attributes.uv;
+  for(let i=0;i<uv.count;i++){uv.setXY(i,(uv.getX(i)-X0)/(X1-X0),(uv.getY(i)-Y0)/(Y1-Y0));}
+  const m=new THREE.Mesh(g,(()=>{const m=new THREE.MeshStandardMaterial({map:ortho,roughness:0.8,side:THREE.DoubleSide});m.shadowSide=THREE.BackSide;return m;})());
+  m.castShadow=m.receiveShadow=true; scene.add(m);
+}
+{ // walls: procedural facades
+  const g=await loadMesh('wall');
+  const mat=new THREE.MeshStandardMaterial({roughness:0.85,side:THREE.DoubleSide}); mat.shadowSide=THREE.BackSide;
+  mat.onBeforeCompile=(s)=>{
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float bid;\nvarying vec2 vF;\nvarying float vB;')
+      .replace('#include <uv_vertex>','#include <uv_vertex>\nvF=uv;vB=bid;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 vF; varying float vB;
+float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=h1(i.x+i.y*57.),b=h1(i.x+1.+i.y*57.),c=h1(i.x+(i.y+1.)*57.),d=h1(i.x+1.+(i.y+1.)*57.);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+`).replace('#include <color_fragment>',`#include <color_fragment>
+float B=floor(vB+0.5); float r=h1(B*0.731), r2=h1(B*1.7+3.1), r3=h1(B*2.3+7.7);
+vec3 pal[8]; pal[0]=vec3(.86,.80,.68);pal[1]=vec3(.82,.70,.55);pal[2]=vec3(.88,.86,.80);pal[3]=vec3(.78,.60,.50);
+pal[4]=vec3(.72,.74,.74);pal[5]=vec3(.90,.84,.62);pal[6]=vec3(.66,.47,.40);pal[7]=vec3(.84,.78,.72);
+vec3 wall=pal[int(r*8.)]*0.78;
+float fh=3.0+r2*0.8, sp=2.6+r3*1.2;
+float fl=floor(vF.y/fh); vec2 c=vec2(fract(vF.x/sp),fract(vF.y/fh));
+float grime=smoothstep(2.5,0.,vF.y)*.25+n2(vF*vec2(.3,.6))*.12;
+vec3 col=wall*(1.-grime);
+col*=1.-0.10*step(fract(vF.y/fh),0.04);
+float rough=0.9;
+bool win=fl>=1. && c.x>0.28 && c.x<0.72 && c.y>0.28 && c.y<0.82;
+bool frame=fl>=1. && c.x>0.24 && c.x<0.76 && c.y>0.24 && c.y<0.86 && !win;
+bool shop=fl<1. && r3>0.35 && c.x>0.08 && c.x<0.92 && vF.y>0.4 && vF.y<fh-0.6;
+if(frame) col=mix(col,vec3(.92),.8);
+if(win||shop){ float gl=h1(floor(vF.x/sp)*0.37+fl*1.3+B*0.11); col=mix(vec3(.08,.10,.12),vec3(.25,.28,.30),gl*.6); if(win && c.x>0.49&&c.x<0.51) col=vec3(.85); rough=0.12; }
+diffuseColor.rgb=col;
+`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=rough;');
+  };
+  const m=new THREE.Mesh(g,mat); m.castShadow=m.receiveShadow=true; scene.add(m);
+}
+// ---------- trees, cars, cable car
+const F = await (await fetch('/scene/features.json')).json();
+{
+  const crownG=new THREE.IcosahedronGeometry(1,2); const p=crownG.attributes.position;
+  for(let i=0;i<p.count;i++){const v=new THREE.Vector3().fromBufferAttribute(p,i);const n=1+0.18*Math.sin(v.x*7.)*Math.cos(v.y*5.+v.z*6.);p.setXYZ(i,v.x*n,v.y*n*0.9,v.z*n);} crownG.computeVertexNormals();
+  const trunkG=new THREE.CylinderGeometry(0.12,0.2,1,6); trunkG.translate(0,0.5,0);
+  const crowns=new THREE.InstancedMesh(crownG,new THREE.MeshStandardMaterial({roughness:0.95}),F.trees.length*3);
+  const trunks=new THREE.InstancedMesh(trunkG,new THREE.MeshStandardMaterial({color:0x4a3b2c,roughness:1}),F.trees.length);
+  const M=new THREE.Matrix4(), q=new THREE.Quaternion(), c=new THREE.Color(); let k=0;
+  F.trees.forEach(([x,y,z,h],i)=>{
+    const R=Math.max(1.6,h*0.28);
+    trunks.setMatrixAt(i,M.compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(1+h*.03,h*0.55,1+h*.03)));
+    for(let s=0;s<3;s++){
+      const o=s?new THREE.Vector3((Math.random()-.5)*R*.8,R*.35,(Math.random()-.5)*R*.8):new THREE.Vector3();
+      const sc=R*(s?0.75:1);
+      crowns.setMatrixAt(k,M.compose(new THREE.Vector3(x+o.x,y+h-R*0.9+o.y,z+o.z),q.setFromEuler(new THREE.Euler(0,Math.random()*6,0)),new THREE.Vector3(sc,sc*1.05,sc)));
+      c.setHSL(0.22+Math.random()*0.07,0.35+Math.random()*0.15,0.11+Math.random()*0.07); crowns.setColorAt(k,c); k++;
+    }
+  });
+  for(const m of [crowns,trunks]){m.castShadow=m.receiveShadow=true;scene.add(m);}
+}
+{
+  const body=new THREE.BoxGeometry(1.8,0.75,4.4); body.translate(0,0.55,0);
+  const cab=new THREE.BoxGeometry(1.6,0.6,2.3); cab.translate(0,1.2,-0.2);
+  const carCols=[0x1d1f22,0xe8e8e8,0x8a8f94,0x2a3550,0x7a1515,0xbfc3c7,0x1b3b2a,0x444a52];
+  const pts=[];
+  for(const r of F.roads){ if(!['primary','secondary','tertiary','trunk'].includes(r.kind)) continue;
+    for(let i=0;i<r.pts.length-1;i++){const a=new THREE.Vector3(...r.pts[i]),b=new THREE.Vector3(...r.pts[i+1]);const L=a.distanceTo(b);
+      for(let d=Math.random()*20;d<L;d+=18+Math.random()*30){const p=a.clone().lerp(b,d/L);const dir=b.clone().sub(a).normalize();const side=Math.random()<.5?1:-1;
+        p.add(new THREE.Vector3(-dir.z,0,dir.x).multiplyScalar(1.7*side));pts.push([p,Math.atan2(dir.x,dir.z)+(side<0?Math.PI:0)]);}}}
+  const bm=new THREE.InstancedMesh(body,new THREE.MeshStandardMaterial({roughness:0.3,metalness:0.6}),pts.length);
+  const cm=new THREE.InstancedMesh(cab,new THREE.MeshStandardMaterial({color:0x111418,roughness:0.1,metalness:0.2}),pts.length);
+  const M=new THREE.Matrix4(),q=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1),c=new THREE.Color();
+  pts.forEach(([p,a],i)=>{q.setFromAxisAngle(new THREE.Vector3(0,1,0),a);M.compose(p,q,one);bm.setMatrixAt(i,M);cm.setMatrixAt(i,M);c.set(carCols[i%carCols.length]);bm.setColorAt(i,c);});
+  for(const m of [bm,cm]){m.castShadow=true;m.receiveShadow=true;scene.add(m);}
+}
+for(const cb of F.cable){
+  const a=new THREE.Vector3(...cb.pts[0]),b=new THREE.Vector3(...cb.pts[cb.pts.length-1]);
+  a.y+=12;b.y+=12;
+  const curve=new THREE.QuadraticBezierCurve3(a,a.clone().lerp(b,.5).add(new THREE.Vector3(0,-6,0)),b);
+  for(const off of [-3,3]){const pts=curve.getPoints(80).map(p=>p.clone().add(new THREE.Vector3(off,0,0)));
+    const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),80,0.06,4);scene.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x222222})));}
+  const gg=new THREE.BoxGeometry(2.2,2.4,2.2);
+  for(let t=0.08;t<0.95;t+=0.11){const p=curve.getPoint(t);const m=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({color:t*9%2<1?0xd9dde0:0x2f5d8a,roughness:0.2,metalness:0.3}));m.position.copy(p).add(new THREE.Vector3((t*9%2<1)?-3:3,-1.6,0));m.castShadow=true;scene.add(m);}
+}
+// ---------- Deutsches-Eck-Denkmal (Platzhalter, wird im Spiel einzeln modelliert)
+{ const stone=new THREE.MeshStandardMaterial({color:0x9a9082,roughness:0.85}); const bronze=new THREE.MeshStandardMaterial({color:0x3f5a4c,roughness:0.5,metalness:0.6});
+  const g0=new THREE.Group(); g0.position.set(-60,5.0,56);
+  const add=(geo,mat,y)=>{const m=new THREE.Mesh(geo,mat);m.position.y=y;m.castShadow=m.receiveShadow=true;g0.add(m);return m;};
+  add(new THREE.CylinderGeometry(20,22,3,48),stone,1.5);
+  add(new THREE.BoxGeometry(17,6,17),stone,6);
+  add(new THREE.BoxGeometry(13,14,13),stone,16);
+  add(new THREE.BoxGeometry(11,2,11),stone,24);
+  const horse=add(new THREE.BoxGeometry(4,5,9),bronze,27.5); add(new THREE.BoxGeometry(2,5,2),bronze,31.5);
+  g0.rotation.y=0.6; scene.add(g0); }
+// ---------- camera
+const v = P.get('cam').split(',').map(Number); // px,py,pz,tx,ty,tz,roll
+camera.position.set(v[0],v[1],v[2]); camera.lookAt(v[3],v[4],v[5]);
+if(v[6]) camera.rotateZ(THREE.MathUtils.degToRad(v[6]));
+const tgt=new THREE.Vector3(v[3],v[4],v[5]); const mid=camera.position.clone().lerp(tgt,0.5);
+const span=Math.min(1400,camera.position.distanceTo(tgt)*1.3+300);
+sunL.position.copy(mid).add(sun.clone().multiplyScalar(1500)); sunL.target.position.copy(mid);
+sunL.castShadow=true; sunL.shadow.mapSize.set(4096,4096); const sc=sunL.shadow.camera;
+sc.left=-span;sc.right=span;sc.top=span;sc.bottom=-span;sc.near=10;sc.far=4000; sunL.shadow.bias=-0.0015; sunL.shadow.normalBias=0.0;
+if(P.get('osd')){document.getElementById('osd').style.display='block';
+  if(P.get('osdtxt')){const t=P.get('osdtxt').split('|');['osdtl','osdtr','osdbl','osdbr'].forEach((id,i)=>{if(t[i])document.getElementById(id).innerHTML=t[i];});}}
+renderer.render(scene,camera);
+window.DONE=true;
+</script></body></html>
