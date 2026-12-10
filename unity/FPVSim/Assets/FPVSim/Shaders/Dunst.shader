@@ -26,6 +26,8 @@ Shader "FPVSim/Dunst"
             float4 _DunstSunColor;   // rgb: haze towards the sun, a: how much of it
             float4 _DunstParams;     // x: density per metre at the base height, y: 1 / scale height, z: base height, w: most haze (0..1)
             float4 _DunstSunDir;     // xyz: direction towards the sun
+            float4 _DunstWorld;      // xy: centre of the modelled land (x, z), zw: half its size
+            float4 _DunstEdge;       // x: width of the band along its edge that dissolves into haze
 
             Varyings Vert(Attributes input)
             {
@@ -60,6 +62,11 @@ Shader "FPVSim/Dunst"
                 float atCamera = exp(clamp(-k * (_WorldSpaceCameraPos.y - _DunstParams.z), -40.0, 1.0));
                 float opticalDepth = _DunstParams.x * atCamera * dist * f;
                 float haze = saturate(1.0 - exp(-opticalDepth)) * _DunstParams.w;
+
+                // the modelled land ends somewhere: its last stretch dissolves into the haze completely
+                float2 inside = _DunstWorld.zw - abs(positionWS.xz - _DunstWorld.xy);
+                float edge = 1.0 - saturate(min(inside.x, inside.y) / max(_DunstEdge.x, 1.0));
+                haze = max(haze, edge * edge * (3.0 - 2.0 * edge));
 
                 float towardsSun = pow(saturate(dot(dir, _DunstSunDir.xyz)), 6.0) * _DunstSunColor.a;
                 float3 c = lerp(_DunstColor.rgb, _DunstSunColor.rgb, towardsSun);

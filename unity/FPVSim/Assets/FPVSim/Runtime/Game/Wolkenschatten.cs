@@ -26,6 +26,7 @@ namespace FPVSim.Game
             sun.cookie = cookie;
             data = sun.GetUniversalAdditionalLightData();
             data.lightCookieSize = new Vector2(size, size);
+            Debug.Log($"FPV Sim: Wolkenschatten an ({cookie.width} px, {cookie.graphicsFormat}, {size:F0} m)");
         }
 
         void OnDisable()
@@ -37,9 +38,9 @@ namespace FPVSim.Game
         void Update()
         {
             if (data == null) return;
-            // the offset is in repeats of the pattern
-            var o = wind * (Time.time / size);
-            data.lightCookieOffset = new Vector2(Mathf.Repeat(o.x, 1f), Mathf.Repeat(o.y, 1f));
+            // the offset is in metres (URP scales it with the cookie's size)
+            var o = wind * Time.time;
+            data.lightCookieOffset = new Vector2(Mathf.Repeat(o.x, size), Mathf.Repeat(o.y, size));
         }
 
         /// <summary>Tiling cloud pattern: 1 = full sun, <see cref="Darkest"/> under the middle of a cloud.</summary>

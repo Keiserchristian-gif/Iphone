@@ -44,7 +44,7 @@ namespace FPVSim.Game
         {
             sky.SetFloat("_Exposure", SkyExposure);
             sky.SetFloat("_Rotation", SkyRotation);
-            sky.SetColor("_GroundColor", Horizon * SkyExposure);
+            sky.SetVector("_GroundColor", Horizon * SkyExposure);   // linear light, hence a vector
         }
 
         /// <summary>Filmic look: ACES tonemapping, a little contrast, soft bloom on bright highlights.</summary>
@@ -60,7 +60,7 @@ namespace FPVSim.Game
             var tm = Get<Tonemapping>(p);
             tm.mode.Override(TonemappingMode.ACES);
             var ca = Get<ColorAdjustments>(p);
-            ca.postExposure.Override(0.3f);     // ACES renders mid-tones darker than they are
+            ca.postExposure.Override(0.45f);    // ACES renders mid-tones darker than they are
             ca.contrast.Override(8f);
             ca.saturation.Override(10f);
             var wb = Get<WhiteBalance>(p);
@@ -70,7 +70,7 @@ namespace FPVSim.Game
             lgg.lift.Override(new Vector4(1f, 1f, 1f, 0.015f));
             var bloom = Get<Bloom>(p);
             bloom.threshold.Override(1.35f);
-            bloom.intensity.Override(0.3f);
+            bloom.intensity.Override(0.22f);
             bloom.scatter.Override(0.62f);
             var vig = Get<Vignette>(p);
             vig.intensity.Override(0.2f);
@@ -135,13 +135,28 @@ namespace FPVSim.Game
 
             // haze: a full-screen pass with height where the renderer has it, the built-in distance fog otherwise
             var haze = panorama ? Horizon * SkyExposure : new Color(0.74f, 0.81f, 0.88f);
-            RenderSettings.fogColor = haze;
+            RenderSettings.fogColor = haze.gamma;   // colours set from code are read as sRGB
             Shader.SetGlobalVector("_DunstColor", haze);
             Shader.SetGlobalVector("_DunstSunColor", new Vector4(1.05f, 0.93f, 0.76f, 0.55f));
             // density at river level: a tenth of the view is gone after 480 m, half after 3 km; thinner with height
             Shader.SetGlobalVector("_DunstParams", new Vector4(0.00022f, 1f / 420f, 2f, 0.93f));
             var toSun = sun != null ? -sun.transform.forward : Vector3.up;
             Shader.SetGlobalVector("_DunstSunDir", toSun);
+            // where the land ends (the Umland's border) it dissolves into the haze over the last 900 m
+            var world = new Vector4(0f, 0f, 1e7f, 1e7f);
+            var umland = GameObject.Find("Umland");
+            if (umland != null)
+            {
+                var rs = umland.GetComponentsInChildren<Renderer>();
+                if (rs.Length > 0)
+                {
+                    var b = rs[0].bounds;
+                    foreach (var r in rs) b.Encapsulate(r.bounds);
+                    world = new Vector4(b.center.x, b.center.z, b.extents.x, b.extents.z);
+                }
+            }
+            Shader.SetGlobalVector("_DunstWorld", world);
+            Shader.SetGlobalVector("_DunstEdge", new Vector4(900f, 0f, 0f, 0f));
             RenderSettings.fog = !Quality.HazePassActive;
 
             // colour grading from code too (v.profile is a per-scene copy, the asset stays untouched)

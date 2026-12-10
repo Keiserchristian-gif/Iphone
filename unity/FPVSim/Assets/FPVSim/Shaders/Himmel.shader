@@ -8,7 +8,7 @@ Shader "FPVSim/Himmel"
         [NoScaleOffset] _MainTex("Panorama (HDR, lat-long)", 2D) = "grey" {}
         _Exposure("Exposure", Range(0, 8)) = 1
         _Rotation("Rotation", Range(0, 360)) = 0
-        _GroundColor("Below the horizon (haze)", Color) = (0.45, 0.48, 0.58, 1)
+        _GroundColor("Below the horizon (haze, linear)", Vector) = (0.45, 0.48, 0.58, 1)
     }
     SubShader
     {
@@ -27,7 +27,7 @@ Shader "FPVSim/Himmel"
             half4 _MainTex_HDR;
             half _Exposure;
             float _Rotation;
-            half4 _GroundColor;
+            float4 _GroundColor;   // a vector, not a colour: linear light, no gamma conversion
 
             struct appdata { float4 vertex : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
@@ -52,7 +52,9 @@ Shader "FPVSim/Himmel"
                 uv.y = max(uv.y, 0.503);   // the lower half of a sky-only panorama is a blurred mirror image
                 half4 tex = tex2Dlod(_MainTex, float4(uv, 0, 0));
                 half3 c = DecodeHDR(tex, _MainTex_HDR) * _Exposure;
-                c = lerp(c, _GroundColor.rgb, smoothstep(0.0, -0.045, d.y));
+                // from just above the horizon downwards the sky runs into the haze: the far edge of the land
+                // (which the haze pass fades into the same colour) then has no line to stand out against
+                c = lerp(_GroundColor.rgb, c, smoothstep(-0.012, 0.035, d.y));
                 return half4(c, 1);
             }
             ENDCG

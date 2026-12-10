@@ -181,7 +181,7 @@ namespace FPVSim.EditorTools
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = fogDensity;
-            RenderSettings.fogColor = Look.Horizon * Look.SkyExposure;
+            RenderSettings.fogColor = (Look.Horizon * Look.SkyExposure).gamma;
 
             // global post-processing (tonemapping keeps light stone and sunlit roofs from clipping to white)
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(Root + "/Look.asset");
