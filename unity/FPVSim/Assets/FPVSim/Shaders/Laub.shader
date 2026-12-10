@@ -85,6 +85,15 @@ Shader "FPVSim/Laub"
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
+            // Leaves lie many deep in front of each other, and every layer is shaded. The 16-tap soft shadow of the
+            // "high" setting cannot be told from the 4-tap one on them, so they always take the 4-tap one.
+            #if defined(_SHADOWS_SOFT) || defined(_SHADOWS_SOFT_MEDIUM) || defined(_SHADOWS_SOFT_HIGH)
+                #undef _SHADOWS_SOFT
+                #undef _SHADOWS_SOFT_MEDIUM
+                #undef _SHADOWS_SOFT_HIGH
+                #define _SHADOWS_SOFT_LOW 1
+            #endif
+
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             struct Attributes
