@@ -54,9 +54,9 @@ namespace FPVSim.Game
             if (paints == null || paints.Length == 0)
             {
                 paints = new Material[Traffic.PaintColours.Length];
-                for (int i = 0; i < paints.Length; i++) paints[i] = Traffic.MakeMaterial(Traffic.PaintColours[i], 0.72f);
+                for (int i = 0; i < paints.Length; i++) paints[i] = Traffic.MakeMaterial(Traffic.PaintColours[i], Traffic.PaintSmoothness, Traffic.PaintMetallic);
             }
-            if (glass == null) glass = Traffic.MakeMaterial(Traffic.GlassColour, 0.9f);
+            if (glass == null) glass = Traffic.MakeMaterial(Traffic.GlassColour, Traffic.GlassSmoothness, Traffic.GlassMetallic);
             if (tyre == null) tyre = Traffic.MakeMaterial(Traffic.TyreColour, 0.2f);
         }
 

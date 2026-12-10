@@ -82,8 +82,14 @@ namespace FPVSim.Game
             if (DebugArg("-dbgMsaa") > 0) p.msaa = DebugArg("-dbgMsaa");
             if (DebugArg("-dbgSsao") >= 0) p.ssao = DebugArg("-dbgSsao") > 0;
             if (DebugArg("-dbgHaze") >= 0) p.haze = DebugArg("-dbgHaze") > 0;
-            a.renderScale = p.renderScale;
-            a.upscalingFilter = p.renderScale < 0.99f ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
+            // The screen can have far more pixels than the Air draws smoothly (2560 x 1664 in native full screen): above
+            // about two million pixels the picture is rendered smaller and scaled up. 1440 x 900 is not affected.
+            float scale = p.renderScale;
+            float pixels = (float)Screen.width * Screen.height;
+            if (pixels * scale * scale > PixelBudget) scale = Mathf.Sqrt(PixelBudget / pixels);
+            lastW = Screen.width; lastH = Screen.height;
+            a.renderScale = scale;
+            a.upscalingFilter = scale < 0.99f ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
             a.fsrOverrideSharpness = true;
             a.fsrSharpness = 0.85f;
             a.shadowDistance = p.shadowDistance;
@@ -103,6 +109,15 @@ namespace FPVSim.Game
             }
             a.msaaSampleCount = p.msaa;
             RenderSettings.fog = !HazePassActive;
+        }
+
+        const float PixelBudget = 1728f * 1117f;
+        static int lastW, lastH;
+
+        /// <summary>Call once per frame: applies the settings again when the window or screen size has changed.</summary>
+        public static void WatchScreen()
+        {
+            if (Screen.width != lastW || Screen.height != lastH) ApplyPipeline();
         }
 
         public const string HazeFeature = "Dunst";

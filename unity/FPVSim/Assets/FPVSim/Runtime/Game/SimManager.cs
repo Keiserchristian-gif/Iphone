@@ -178,6 +178,7 @@ namespace FPVSim.Game
 
         void Update()
         {
+            Quality.WatchScreen();
             // while the workshop is open its text field gets the keys, the radio and hotkeys rest
             radio.enabled = !workshop.Open;
             if (workshop.Open)

@@ -34,9 +34,9 @@ namespace FPVSim.EditorTools
                 traffic.data = data;
                 traffic.paints = new Material[Traffic.PaintColours.Length];
                 for (int i = 0; i < traffic.paints.Length; i++)
-                    traffic.paints[i] = Mat("Auto_Lack_" + i, Traffic.PaintColours[i], 0.72f, gen);
+                    traffic.paints[i] = Mat("Auto_Lack_" + i, Traffic.PaintColours[i], Traffic.PaintSmoothness, gen, Traffic.PaintMetallic);
                 traffic.busPaint = Mat("Auto_Bus", Traffic.BusColour, 0.6f, gen);
-                traffic.glass = Mat("Auto_Glas", Traffic.GlassColour, 0.9f, gen);
+                traffic.glass = Mat("Auto_Glas", Traffic.GlassColour, Traffic.GlassSmoothness, gen, Traffic.GlassMetallic);
                 traffic.tyre = Mat("Auto_Reifen", Traffic.TyreColour, 0.2f, gen);
 
                 int lanes = traffic.BuildGraph();
@@ -115,9 +115,10 @@ namespace FPVSim.EditorTools
             return sb.ToString();
         }
 
-        static Material Mat(string name, Color colour, float smooth, string gen)
+        static Material Mat(string name, Color colour, float smooth, string gen, float metallic = 0f)
         {
             var m = SceneBuilder.SaveMat(name, colour, smooth, null, null, gen);
+            m.SetFloat("_Metallic", metallic);
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;

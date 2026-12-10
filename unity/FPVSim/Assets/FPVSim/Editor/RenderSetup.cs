@@ -64,14 +64,16 @@ namespace FPVSim.EditorTools
                 var so = new SerializedObject(f);
                 Set(so, "m_Settings.AOMethod", 0);            // blue noise
                 Set(so, "m_Settings.Downsample", true);
-                Set(so, "m_Settings.AfterOpaque", false);
-                Set(so, "m_Settings.Source", 1);              // depth + normals
+                // after the opaque pass and from depth alone: the other way round the whole scene (every tree leaf
+                // included) is drawn once more just for depth and normals, which cost about a sixth of the frame rate
+                Set(so, "m_Settings.AfterOpaque", true);
+                Set(so, "m_Settings.Source", 0);              // depth
                 Set(so, "m_Settings.NormalSamples", 1);
-                Set(so, "m_Settings.Intensity", 1.35f);
+                Set(so, "m_Settings.Intensity", 1.0f);
                 Set(so, "m_Settings.DirectLightingStrength", 0.3f);
                 Set(so, "m_Settings.Radius", 1.4f);
                 Set(so, "m_Settings.Samples", 1);             // medium
-                Set(so, "m_Settings.BlurQuality", 0);         // high
+                Set(so, "m_Settings.BlurQuality", 1);         // medium
                 Set(so, "m_Settings.Falloff", 220f);
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(f);

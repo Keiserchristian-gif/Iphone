@@ -47,7 +47,7 @@ namespace FPVSim.Game
             new Color(0.55f, 0.05f, 0.06f), // red
         };
         public static readonly Color BusColour = new Color(0.86f, 0.84f, 0.78f);
-        public static readonly Color GlassColour = new Color(0.05f, 0.06f, 0.08f);
+        public static readonly Color GlassColour = new Color(0.13f, 0.14f, 0.16f);
         public static readonly Color TyreColour = new Color(0.035f, 0.035f, 0.035f);
         static readonly float[] PaintShare = { 25f, 20f, 20f, 20f, 8f, 7f };
 
@@ -838,19 +838,22 @@ namespace FPVSim.Game
             if (paints == null || paints.Length == 0)
             {
                 paints = new Material[PaintColours.Length];
-                for (int i = 0; i < paints.Length; i++) paints[i] = MakeMaterial(PaintColours[i], 0.72f);
+                for (int i = 0; i < paints.Length; i++) paints[i] = MakeMaterial(PaintColours[i], PaintSmoothness, PaintMetallic);
             }
             else
             {
                 for (int i = 0; i < paints.Length; i++)
-                    if (paints[i] == null) paints[i] = MakeMaterial(PaintColours[i % PaintColours.Length], 0.72f);
+                    if (paints[i] == null) paints[i] = MakeMaterial(PaintColours[i % PaintColours.Length], PaintSmoothness, PaintMetallic);
             }
             if (busPaint == null) busPaint = MakeMaterial(BusColour, 0.6f);
-            if (glass == null) glass = MakeMaterial(GlassColour, 0.9f);
+            if (glass == null) glass = MakeMaterial(GlassColour, GlassSmoothness, GlassMetallic);
             if (tyre == null) tyre = MakeMaterial(TyreColour, 0.2f);
         }
 
-        internal static Material MakeMaterial(Color colour, float smoothness)
+        /// <summary>Car paint is glossy and slightly metallic, glass mirrors the sky.</summary>
+        public const float PaintSmoothness = 0.86f, PaintMetallic = 0.25f, GlassSmoothness = 0.95f, GlassMetallic = 0.9f;
+
+        internal static Material MakeMaterial(Color colour, float smoothness, float metallic = 0f)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
@@ -859,6 +862,7 @@ namespace FPVSim.Game
             m.SetColor("_BaseColor", colour);
             m.SetColor("_Color", colour);
             m.SetFloat("_Smoothness", smoothness);
+            m.SetFloat("_Metallic", metallic);
             return m;
         }
 
