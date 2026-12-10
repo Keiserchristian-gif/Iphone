@@ -63,16 +63,30 @@ namespace FPVSim.EditorTools
             for (int y = 0; y < 2 * r; y++) for (int x = 0; x < 2 * r; x++) a[y, x, 1] = 1f;
             td.SetAlphamaps(cx - r, cz - r, a);
             Render(shot, Path.Combine(dir, "probe_a_instanced.png"));
-            ter.basemapDistance = 0f;
-            Render(shot, Path.Combine(dir, "probe_b_basemap_forced.png"));
             ter.basemapDistance = 20000f;
-            ter.drawInstanced = false;
-            Render(shot, Path.Combine(dir, "probe_c_noinst.png"));
-            foreach (var tl in td.terrainLayers) Debug.Log($"FPV Sim: {tl.name} tileSize={tl.tileSize} offset={tl.tileOffset}");
-            var mpb = new MaterialPropertyBlock();
-            ter.GetSplatMaterialPropertyBlock(mpb);
-            Debug.Log($"FPV Sim: _Splat1_ST={mpb.GetVector("_Splat1_ST")} _Splat0_ST={mpb.GetVector("_Splat0_ST")}");
-            Debug.Log($"FPV Sim: Material _Splat1_ST={ter.materialTemplate.GetVector("_Splat1_ST")}");
+            var paveLayer = td.terrainLayers[1];
+            var paveTex = paveLayer.diffuseTexture;
+            Debug.Log($"FPV Sim: Pflaster-Textur format={paveTex.format} mips={paveTex.mipmapCount} wrap={paveTex.wrapMode} filter={paveTex.filterMode} graphicsFormat={paveTex.graphicsFormat}");
+            // 1) aerial image on layer 1
+            paveLayer.diffuseTexture = td.terrainLayers[0].diffuseTexture;
+            paveLayer.tileSize = new Vector2(2048, 2048);
+            Render(shot, Path.Combine(dir, "probe_b_orthoOnLayer1.png"));
+            // 2) uncompressed paving texture made at runtime
+            var raw = new Texture2D(2, 2, TextureFormat.RGBA32, true);
+            raw.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(paveTex)));
+            raw.wrapMode = TextureWrapMode.Repeat;
+            paveLayer.diffuseTexture = raw;
+            paveLayer.tileSize = new Vector2(3.2f, 3.2f);
+            Render(shot, Path.Combine(dir, "probe_c_rawPaving.png"));
+            // 3) the imported paving texture on layer 0
+            paveLayer.diffuseTexture = paveTex;
+            var l0 = td.terrainLayers[0];
+            var orthoTex = l0.diffuseTexture;
+            l0.diffuseTexture = paveTex; l0.tileSize = new Vector2(3.2f, 3.2f);
+            var a0 = new float[2 * r, 2 * r, td.alphamapLayers];
+            for (int y = 0; y < 2 * r; y++) for (int x = 0; x < 2 * r; x++) a0[y, x, 0] = 1f;
+            td.SetAlphamaps(cx - r, cz - r, a0);
+            Render(shot, Path.Combine(dir, "probe_d_pavingOnLayer0.png"));
             Debug.Log("FPV Sim: Probe fertig, Shader " + (ter.materialTemplate ? ter.materialTemplate.shader.name : "Standard der Pipeline"));
             EditorApplication.Exit(0);
         }
