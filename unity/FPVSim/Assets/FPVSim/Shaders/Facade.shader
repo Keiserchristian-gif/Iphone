@@ -1,4 +1,5 @@
-// Facades of the city buildings: URP Lit (forward, shadow, depth passes) with window depth from FacadeInput.hlsl.
+// Facades of the city buildings: URP Lit (forward, shadow, depth passes) with window depth, plaster detail,
+// reflecting glass and rooms behind the windows from FacadeInput.hlsl.
 // Material setup: FacadeGen.Material (Editor/FacadeGen.cs).
 Shader "FPVSim/Facade"
 {
@@ -24,12 +25,12 @@ Shader "FPVSim/Facade"
         [HDR] _EmissionColor("Color", Color) = (0,0,0)
         _EmissionMap("Emission", 2D) = "white" {}
         _DetailMask("Detail Mask", 2D) = "white" {}
-        _DetailAlbedoMapScale("Scale", Range(0.0, 2.0)) = 1.0
-        _DetailAlbedoMap("Detail Albedo x2", 2D) = "linearGrey" {}
-        _DetailNormalMapScale("Scale", Range(0.0, 2.0)) = 1.0
+        _DetailAlbedoMapScale("Plaster detail repeats per metre", Float) = 0.5
+        _DetailAlbedoMap("Plaster detail (R grain, G roughness, B stains, A streaks); tiling = bay width, floor height; offset = upper floors start, room depth", 2D) = "grey" {}
+        _DetailNormalMapScale("Plaster detail normal", Range(0.0, 2.0)) = 1.0
         [Normal] _DetailNormalMap("Normal Map", 2D) = "bump" {}
-        [HideInInspector] _ClearCoatMask("_ClearCoatMask", Float) = 0.0
-        [HideInInspector] _ClearCoatSmoothness("_ClearCoatSmoothness", Float) = 0.0
+        _ClearCoatMask("Rooms behind the glass (0/1)", Float) = 0.0
+        _ClearCoatSmoothness("Weathering", Range(0.0, 2.0)) = 0.0
         _Surface("__surface", Float) = 0.0
         _Blend("__blend", Float) = 0.0
         _Cull("__cull", Float) = 2.0

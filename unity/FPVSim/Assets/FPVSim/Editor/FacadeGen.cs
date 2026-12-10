@@ -16,8 +16,8 @@ namespace FPVSim.EditorTools
     public static class FacadeGen
     {
         public const float WidthM = 8f, HeightM = 32f;
-        const int W = 512, H = 2048;
-        const float Ppm = W / WidthM;   // 64 px per metre
+        const int W = 1024, H = 4096;
+        const float Ppm = W / WidthM;   // 128 px per metre
 
         public sealed class Style
         {
@@ -68,7 +68,7 @@ namespace FPVSim.EditorTools
         /// <summary>Albedo and normal map of a style, created once in the folder and loaded afterwards.</summary>
         public static void Textures(Style s, string folder, out Texture2D albedo, out Texture2D normal, out Texture2D depth)
         {
-            string ap = $"{folder}/Fassade2_{s.name}.png", np = $"{folder}/Fassade2_{s.name}_N.png", dp = $"{folder}/Fassade2_{s.name}_D.png";
+            string ap = $"{folder}/Fassade3_{s.name}.png", np = $"{folder}/Fassade3_{s.name}_N.png", dp = $"{folder}/Fassade3_{s.name}_D.png";
             albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(ap);
             normal = AssetDatabase.LoadAssetAtPath<Texture2D>(np);
             depth = AssetDatabase.LoadAssetAtPath<Texture2D>(dp);
@@ -105,7 +105,7 @@ namespace FPVSim.EditorTools
                     float grain = (Hash(x % W, y, s.seed) - 0.5f) * 0.05f;
                     float p = 0.93f + stain + grain;
                     Color c = new Color(p, p, p);
-                    float smooth = 0.06f, hgt = 0.5f + grain * 0.4f;
+                    float smooth = 0.06f, hgt = 0.5f + grain * 0.12f;   // the fine grain comes from the plaster scan
 
                     int bay = Mathf.Min(s.bays - 1, (int)(mx / bayW));
                     float bx = mx - bay * bayW - bayW * 0.5f;   // -bayW/2 .. bayW/2, 0 = bay centre
@@ -271,8 +271,8 @@ namespace FPVSim.EditorTools
             AssetDatabase.ImportAsset(ap);
             AssetDatabase.ImportAsset(np);
             AssetDatabase.ImportAsset(dp);
-            Configure(ap, false);
-            Configure(np, true);
+            Configure(ap, false, size: 4096);
+            Configure(np, true, size: 4096);
             Configure(dp, false, linear: true);
             albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(ap);
             normal = AssetDatabase.LoadAssetAtPath<Texture2D>(np);
@@ -397,7 +397,7 @@ namespace FPVSim.EditorTools
             }
         }
 
-        static void Configure(string path, bool isNormal, bool linear = false)
+        static void Configure(string path, bool isNormal, bool linear = false, int size = 2048)
         {
             var imp = (TextureImporter)AssetImporter.GetAtPath(path);
             imp.textureType = isNormal ? TextureImporterType.NormalMap : TextureImporterType.Default;
@@ -408,8 +408,38 @@ namespace FPVSim.EditorTools
             imp.mipmapEnabled = true;
             imp.alphaIsTransparency = false;
             imp.sRGBTexture = !isNormal && !linear;
-            imp.maxTextureSize = 2048;
+            imp.maxTextureSize = size;
             imp.SaveAndReimport();
+        }
+
+        /// <summary>Depth of the rooms behind the windows and the size the plaster scan covers on the wall, metres.</summary>
+        public const float RoomDepth = 4.5f, DetailTileM = 1.9f;
+
+        /// <summary>
+        /// The packed plaster detail (tools/facadedetail: grain, roughness, stains, rain streaks) and the normal map of
+        /// the plaster scan (ambientCG PaintedPlaster017, CC0).
+        /// </summary>
+        public static void Detail(out Texture2D detail, out Texture2D normal)
+        {
+            const string dp = "Assets/FPVSim/Art/Facade/putz_detail.png";
+            var imp = AssetImporter.GetAtPath(dp) as TextureImporter;
+            if (imp != null && (imp.sRGBTexture || imp.wrapMode != TextureWrapMode.Repeat || imp.anisoLevel != 8 ||
+                                imp.alphaIsTransparency || imp.textureCompression != TextureImporterCompression.CompressedHQ))
+            {
+                imp.textureType = TextureImporterType.Default;
+                imp.sRGBTexture = false;
+                imp.alphaSource = TextureImporterAlphaSource.FromInput;
+                imp.alphaIsTransparency = false;
+                imp.wrapMode = TextureWrapMode.Repeat;
+                imp.anisoLevel = 8;
+                imp.mipmapEnabled = true;
+                imp.maxTextureSize = 1024;
+                imp.textureCompression = TextureImporterCompression.CompressedHQ;
+                imp.SaveAndReimport();
+            }
+            detail = AssetDatabase.LoadAssetAtPath<Texture2D>(dp);
+            normal = StreetImporter.LoadCc0("PaintedPlaster017_Normal.jpg", true);
+            if (detail == null) Debug.LogWarning("FPV Sim: Textur fehlt: " + dp);
         }
 
         /// <summary>A URP Lit facade material: tint, albedo with smoothness in alpha, normal map; tiling in metres.</summary>
@@ -434,6 +464,17 @@ namespace FPVSim.EditorTools
                 m.SetTexture("_ParallaxMap", depth);
                 m.SetFloat("_Parallax", WindowDepth);
                 m.EnableKeyword("_PARALLAXMAP");
+                // plaster detail, weathering and the rooms behind the glass (slots as listed in FacadeInput.hlsl)
+                Detail(out var detail, out var detailN);
+                m.SetTexture("_DetailAlbedoMap", detail);
+                m.SetTexture("_DetailNormalMap", detailN);
+                float upper = s.kind == 2 ? s.groundH : s.groundH + 0.35f;
+                m.SetTextureScale("_DetailAlbedoMap", new Vector2(WidthM / s.bays, s.floorH));
+                m.SetTextureOffset("_DetailAlbedoMap", new Vector2(upper, RoomDepth));
+                m.SetFloat("_DetailAlbedoMapScale", 1f / DetailTileM);
+                m.SetFloat("_DetailNormalMapScale", s.kind == 0 ? 0.9f : 0.5f);
+                m.SetFloat("_ClearCoatMask", s.kind == 1 ? 0f : 1f);        // churches keep their leaded glass
+                m.SetFloat("_ClearCoatSmoothness", s.kind == 0 ? 1f : 0.6f);
             }
             AssetDatabase.CreateAsset(m, $"{folder}/{name}.mat");
             return m;
@@ -566,6 +607,15 @@ namespace FPVSim.EditorTools
             m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(np));
             m.SetFloat("_BumpScale", 0.5f);
             m.EnableKeyword("_NORMALMAP");
+            // the grain of the plaster scan on top (URP's detail normal; detail UVs are relative to the base tiling)
+            Detail(out _, out var plasterN);
+            if (plasterN != null)
+            {
+                m.SetTexture("_DetailNormalMap", plasterN);
+                m.SetTextureScale("_DetailAlbedoMap", new Vector2(4f / DetailTileM, 4f / DetailTileM));
+                m.SetFloat("_DetailNormalMapScale", 0.9f);
+                m.EnableKeyword("_DETAIL_SCALED");
+            }
             AssetDatabase.CreateAsset(m, $"{folder}/Brandwand.mat");
             return m;
         }
