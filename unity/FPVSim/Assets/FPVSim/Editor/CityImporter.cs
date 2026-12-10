@@ -63,7 +63,9 @@ namespace FPVSim.EditorTools
             var ti = (TextureImporter)AssetImporter.GetAtPath(orthoAsset);
             ti.maxTextureSize = 8192;
             ti.textureCompression = TextureImporterCompression.CompressedHQ;
-            ti.wrapMode = TextureWrapMode.Clamp;
+            // URP's terrain shader samples every layer with layer 0's sampler, so this wrap mode also
+            // applies to the tiling detail layers: it must be Repeat (the aerial image itself spans 0..1)
+            ti.wrapMode = TextureWrapMode.Repeat;
             ti.anisoLevel = 8;
             ti.SaveAndReimport();
             var ortho = AssetDatabase.LoadAssetAtPath<Texture2D>(orthoAsset);

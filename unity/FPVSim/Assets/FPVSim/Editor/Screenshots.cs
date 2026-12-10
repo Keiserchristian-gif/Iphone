@@ -46,51 +46,6 @@ namespace FPVSim.EditorTools
             EditorApplication.Exit(0);
         }
 
-        /// <summary>Debug: renders the plaza from above with 100 % paving, in three terrain render variants.</summary>
-        public static void ProbeTerrain()
-        {
-            string dir = "screens_ci";
-            Directory.CreateDirectory(dir);
-            EditorSceneManager.OpenScene("Assets/FPVSim/Scenes/Koblenz.unity");
-            Look.RefreshAmbient();
-            var ter = Object.FindAnyObjectByType<Terrain>();
-            var td = ter.terrainData;
-            var shot = new Shot("Koblenz", "probe", new Vector3(-10, 4f, 22), new Vector3(-10.5f, 0f, 24f), 90, 0, true);
-            var lp = new Vector3(-10, 0, 22) - ter.transform.position;
-            int cx = (int)(lp.x / td.size.x * td.alphamapWidth), cz = (int)(lp.z / td.size.z * td.alphamapHeight);
-            const int r = 20;
-            var a = new float[2 * r, 2 * r, td.alphamapLayers];
-            for (int y = 0; y < 2 * r; y++) for (int x = 0; x < 2 * r; x++) a[y, x, 1] = 1f;
-            td.SetAlphamaps(cx - r, cz - r, a);
-            Render(shot, Path.Combine(dir, "probe_a_instanced.png"));
-            ter.basemapDistance = 20000f;
-            var paveLayer = td.terrainLayers[1];
-            var paveTex = paveLayer.diffuseTexture;
-            Debug.Log($"FPV Sim: Pflaster-Textur format={paveTex.format} mips={paveTex.mipmapCount} wrap={paveTex.wrapMode} filter={paveTex.filterMode} graphicsFormat={paveTex.graphicsFormat}");
-            // 1) aerial image on layer 1
-            paveLayer.diffuseTexture = td.terrainLayers[0].diffuseTexture;
-            paveLayer.tileSize = new Vector2(2048, 2048);
-            Render(shot, Path.Combine(dir, "probe_b_orthoOnLayer1.png"));
-            // 2) uncompressed paving texture made at runtime
-            var raw = new Texture2D(2, 2, TextureFormat.RGBA32, true);
-            raw.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(paveTex)));
-            raw.wrapMode = TextureWrapMode.Repeat;
-            paveLayer.diffuseTexture = raw;
-            paveLayer.tileSize = new Vector2(3.2f, 3.2f);
-            Render(shot, Path.Combine(dir, "probe_c_rawPaving.png"));
-            // 3) the imported paving texture on layer 0
-            paveLayer.diffuseTexture = paveTex;
-            var l0 = td.terrainLayers[0];
-            var orthoTex = l0.diffuseTexture;
-            l0.diffuseTexture = paveTex; l0.tileSize = new Vector2(3.2f, 3.2f);
-            var a0 = new float[2 * r, 2 * r, td.alphamapLayers];
-            for (int y = 0; y < 2 * r; y++) for (int x = 0; x < 2 * r; x++) a0[y, x, 0] = 1f;
-            td.SetAlphamaps(cx - r, cz - r, a0);
-            Render(shot, Path.Combine(dir, "probe_d_pavingOnLayer0.png"));
-            Debug.Log("FPV Sim: Probe fertig, Shader " + (ter.materialTemplate ? ter.materialTemplate.shader.name : "Standard der Pipeline"));
-            EditorApplication.Exit(0);
-        }
-
         static void Render(Shot s, string file)
         {
             const int w = 1920, h = 1080;
@@ -123,9 +78,6 @@ namespace FPVSim.EditorTools
                         avg += (sum / (td.alphamapHeight / 4 * (td.alphamapWidth / 4))).ToString("F3") + " ";
                     }
                     Debug.Log($"FPV Sim: Mittel über die Karte: {avg}");
-                    foreach (var tl in td.terrainLayers)
-                        Debug.Log($"FPV Sim: Layer '{(tl ? tl.name : "null")}' tex={(tl && tl.diffuseTexture ? tl.diffuseTexture.name + " " + tl.diffuseTexture.width + "px" : "KEINE")} tile={(tl ? tl.tileSize.x : 0)} pfad={(tl ? AssetDatabase.GetAssetPath(tl) : "")}");
-                    Debug.Log($"FPV Sim: Splat-Texturen {td.alphamapTextureCount}, drawInstanced={ter.drawInstanced}, Kamera-Abstand basemap={ter.basemapDistance}, QualitySettings.terrainBasemapDistance? lod={QualitySettings.GetQualityLevel()}");
                     Debug.Log($"FPV Sim: Terrain {td.terrainLayers.Length} Layer, Alphamap {td.alphamapWidth}px, Gewichte hier: {ws}, Material {(ter.materialTemplate ? ter.materialTemplate.shader.name : "-")}, basemap {ter.basemapDistance}");
                 }
                 pos.y += g;
