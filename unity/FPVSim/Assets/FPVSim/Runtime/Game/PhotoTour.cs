@@ -39,7 +39,7 @@ namespace FPVSim.Game
             new View("gasse_fpv",      new Vector3(-300, 3f, -300),  new Vector3(-420, 4, -400),  110, true),
             new View("baeume_nah",     new Vector3(-30, 6f, -230),   new Vector3(-60, 2, -150),   100, true),
             new View("denkmal_nah",    new Vector3(-44, 33, -31),    new Vector3(-55.5f, 30, -56), 90, false),
-            new View("denkmal_saeulen", new Vector3(-80, 16, -57),   new Vector3(-56, 15, -93),   100, false),
+            new View("denkmal_mauer",  new Vector3(-82, 17, -47),    new Vector3(-48, 13, -92),   100, false),
         };
 
         public Camera cam;
