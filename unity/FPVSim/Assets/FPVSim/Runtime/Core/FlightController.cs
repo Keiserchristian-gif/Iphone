@@ -34,6 +34,7 @@ namespace FPVSim.Core
         public bool CrashFlipSwitch;
         /// <summary>Armed in turtle mode: latched when arming with the switch on, like Betaflight.</summary>
         public bool CrashFlipActive { get; private set; }
+        const float UprightCutoff = 0.2f;   // cos of the tilt from upright below which turtle motors may run (~78 deg)
         public bool AirmodeActive { get; private set; }
 
         public readonly float[] Setpoint = new float[3];
@@ -79,8 +80,16 @@ namespace FPVSim.Core
         /// the stick direction picks the motors (roll or pitch exclusively unless near a diagonal, yaw if dominant),
         /// stick deflection with crashflip_expo 35 % sets the power. Negative MotorOut = reversed motor.
         /// </summary>
-        void CrashFlip(Sticks st)
+        void CrashFlip(Sticks st, Vector3 upInBody)
         {
+            // like newer Betaflight: once the quad is (nearly) the right way up the motors stop,
+            // so a strong 5" does not throw itself over again
+            if (upInBody.Y > UprightCutoff)
+            {
+                for (int i = 0; i < 4; i++) MotorOut[i] = 0f;
+                ThrottleOut = 0f;
+                return;
+            }
             const float expo = 0.35f, stickMin = 0.15f, deadband = 0.02f;
             float flipPowerFactor = 1f - expo;
             float Ex(float x) => flipPowerFactor * x + x * x * x * (1f - flipPowerFactor);
@@ -168,7 +177,7 @@ namespace FPVSim.Core
 
             if (CrashFlipActive)
             {
-                CrashFlip(sticks);
+                CrashFlip(sticks, upInBody);
                 return;
             }
 
