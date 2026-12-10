@@ -25,6 +25,7 @@ namespace FPVSim.Core
 
         readonly SmoothNoise[] washNoise = new SmoothNoise[4];
         readonly float kvRad, kt, kT, kQ, diskArea;
+        const float RamDragSaturation = 18f;   // m/s in the rotor plane where the ram drag has halved per m/s
 
         public Vector3 Force { get; private set; }   // body frame, N (without gravity)
         public Vector3 Torque { get; private set; }  // body frame, N m
@@ -150,6 +151,14 @@ namespace FPVSim.Core
                 wash = MathF.Max(wash, washAmt);
 
                 Thrust[i] = thrust;
+                // momentum ("ram") drag: the prop pulls rho*A*vi of air per second through itself and has to drag
+                // it along sideways, so in-plane motion is braked by about T/(2*vi) = sqrt(T*rho*A/2) per m/s.
+                // This is what makes a real quad carve along its thrust axis instead of sliding. At high speed
+                // the effect levels off (the wake is left behind), hence the soft saturation.
+                float ramK = MathF.Sqrt(MathF.Max(thrust, 0f) * AirDensity * diskArea * 0.5f) * (Spec.prop.ducted ? 1.3f : 1f);
+                float vIn = MathF.Sqrt(velBody.X * velBody.X + velBody.Z * velBody.Z);
+                float ramSat = 1f / (1f + vIn / RamDragSaturation);
+                force += new Vector3(-ramK * ramSat * velBody.X, 0f, -ramK * ramSat * velBody.Z);
                 var tf = new Vector3(0f, thrust, 0f);
                 force += tf;
                 torque += Vector3.Cross(MotorPos[i], tf);

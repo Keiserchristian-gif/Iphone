@@ -56,6 +56,24 @@ namespace FPVSim.Tests
             Assert.Less(twr, 14f, "thrust-to-weight unrealistically high");
         }
 
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void SidewaysMotion_IsBrakedByTheProps(int index)
+        {
+            // a quad carves along its thrust axis because the props brake in-plane motion (ram drag);
+            // at 10 m/s sideways with props spinning, that braking must be clearly stronger than body drag alone
+            var spec = Presets.All()[index];
+            var d = new QuadDynamics(spec);
+            var cmd = new float[] { 0.35f, 0.35f, 0.35f, 0.35f };
+            var v = new NVec(10f, 0f, 0f);
+            for (int k = 0; k < 1500; k++) d.Step(cmd, v, NVec.Zero, 100f, 0.001f);
+            float decel = -d.Force.X / spec.TotalMass;
+            float bodyOnly = 0.5f * QuadDynamics.AirDensity * spec.frame.dragArea.X * 100f / spec.TotalMass;
+            Assert.Greater(decel, bodyOnly + 2.5f, "props hardly brake sideways motion");
+            Assert.Less(decel, 25f, "sideways braking unrealistically strong");
+        }
+
         [Test]
         public void YawTorque_HasCorrectSign()
         {

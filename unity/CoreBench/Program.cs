@@ -118,6 +118,22 @@ static class Program
             Console.WriteLine($"top speed (75 deg, full throttle): {maxV * 3.6f:F0} km/h, climb {b.Vel.Y:F1} m/s, battery {b.Dyn.Battery.Voltage / s.battery.cells:F2} V/cell");
         }
 
+        // carving: sideways slide at hover throttle decays how fast? (what makes a quad "fly where it points")
+        {
+            var b = new Body(s);
+            b.Fc.Mode = FlightMode.Angle;
+            float hov = 0.3f;
+            for (int k = 0; k < 1500; k++) b.Step(new Sticks { Throttle = hov }, true);
+            b.Vel = new Vector3(10f, b.Vel.Y, 0f);
+            int half = -1;
+            for (int k = 0; k < 8000 && half < 0; k++)
+            {
+                b.Step(new Sticks { Throttle = hov }, true);
+                if (MathF.Abs(b.Vel.X) < 5f) half = k;
+            }
+            Console.WriteLine($"slide 10 -> 5 m/s at hover throttle: {(half < 0 ? ">8000" : half.ToString())} ms");
+        }
+
         // vertical punch: full throttle from hover for 1 s
         {
             var b = new Body(s);
