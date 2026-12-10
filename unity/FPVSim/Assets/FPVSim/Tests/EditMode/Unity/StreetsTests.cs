@@ -60,7 +60,7 @@ namespace FPVSim.Tests
             Assert.IsTrue(root.GetComponentsInChildren<Transform>().Any(t => t.name == "Balduinbrücke"), "Balduinbrücke fehlt");
             // middle of the Balduinbrücke over the Moselle, middle of the Pfaffendorfer Brücke over the Rhine
             var terrain = Terrain.activeTerrain;
-            foreach (var (x, z) in new[] { (-944f, -20f), (-160f, -1272f) })
+            foreach (var (x, z) in new[] { (-956f, -20f), (-160f, -1272f) })
             {
                 Assert.IsTrue(GroundProbe.SurfaceHeight(x, z, true, out float deck), $"keine Brücke bei {x}/{z}");
                 float g = terrain.SampleHeight(new Vector3(x, 0, z)) + terrain.transform.position.y;
