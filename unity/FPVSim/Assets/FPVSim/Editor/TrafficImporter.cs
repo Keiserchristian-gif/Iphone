@@ -76,7 +76,7 @@ namespace FPVSim.EditorTools
                 float y = c[1];
                 if (terrain != null)
                 {
-                    y = float.MaxValue;
+                    y = terrain.SampleHeight(new Vector3(c[0], 0f, c[2])) + terrain.transform.position.y;
                     var half = sizes[model] * 0.5f;
                     for (int k = 0; k < 4; k++)
                     {
