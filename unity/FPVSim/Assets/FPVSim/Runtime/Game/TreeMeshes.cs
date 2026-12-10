@@ -4,22 +4,25 @@ using UnityEngine;
 namespace FPVSim.Game
 {
     /// <summary>
-    /// Generated deciduous trees for the city in four shapes (lime, plane, chestnut, a tall narrow one): a bent,
-    /// textured trunk with branches, a crown of lumpy leaf clumps and, for the near version, leaf cards (alpha-cut
-    /// sprays of leaves) on the crown's surface that break up its outline. The crown's normals are bent towards the
-    /// crown's outside, so it shades softly as one volume. Size at scale 1: about 10 m tall, the same box as the
-    /// terrain's tree prefab (its colliders stay in use).
-    /// Submesh 0 = bark, 1 = leaf clumps, 2 = leaf cards (near only). UVs are in units of <see cref="LeafTexM"/>
-    /// metres on the clumps, 0..1 per card, and around x up the trunk.
+    /// Generated deciduous trees for the city in four shapes (lime, plane, chestnut, a tall narrow one), each in three
+    /// levels of detail. A bent, textured trunk with branches carries a crown of dark, lumpy cores; on and around the
+    /// cores sit leaf cards: slightly domed squares that each show one spray of leaves from the leaf atlas
+    /// (Art/Trees/laub_atlas.png, one cell per shape). Normals are bent towards the crown's outside, so the crown
+    /// shades softly as one volume. Size at scale 1: about 10 m tall, the same box as the terrain's tree prefab
+    /// (its colliders stay in use).
+    /// Submesh 0 = bark, 1 = cores, 2 = leaf cards. Vertex colour (for the shader FPVSim/Laub): r = open to the sky
+    /// (dark inside the crown), g = tint variation, b = flutter phase, a = flutter weight.
     /// </summary>
     public static class TreeMeshes
     {
         public const int Shapes = 4;
-        public const float LeafTexM = 1.6f;   // one repeat of the leaf texture on the clumps
+        public const int Levels = 3;          // 0 = close by, 1 = middle distance, 2 = far
+        public const float LeafTexM = 1.6f;   // one repeat of the leaf texture on the cores
         public const float BarkTexM = 1.5f;   // one repeat of the bark texture up the trunk
 
-        public static Mesh Near(int shape, int seed) => Build(shape, seed, false);
-        public static Mesh Far(int shape, int seed) => Build(shape, seed, true);
+        public static Mesh Near(int shape, int seed) => Build(shape, seed, 0);
+        public static Mesh Far(int shape, int seed) => Build(shape, seed, 2);
+        public static Mesh Level(int shape, int seed, int level) => Build(shape, seed, Mathf.Clamp(level, 0, Levels - 1));
 
         struct ShapeDef { public Vector3 crown; public float crownY; public int clumps; public float spread; }
 
@@ -31,33 +34,35 @@ namespace FPVSim.Game
             new ShapeDef { crown = new Vector3(2.2f, 3.8f, 2.2f), crownY = 6.9f, clumps = 7, spread = 0.5f },   // tall and narrow
         };
 
-        static Mesh Build(int shape, int seed, bool far)
+        // per level: leaf cards per clump, their size factor, how much of the clump the dark core fills
+        static readonly int[] CardsPerClump = { 18, 6, 2 };
+        static readonly float[] CardSize = { 1.0f, 1.75f, 2.7f };
+        static readonly float[] CoreFill = { 0.7f, 0.78f, 0.86f };
+
+        static Mesh Build(int shape, int seed, int level)
         {
-            var def = Defs[((shape % Shapes) + Shapes) % Shapes];
-            var rnd = new System.Random(seed);
+            shape = ((shape % Shapes) + Shapes) % Shapes;
+            var def = Defs[shape];
+            var rnd = new System.Random(seed);                    // the tree's build: the same on every level
+            var rndCards = new System.Random(seed * 7 + level);   // the leaf cards: their own on every level
             float R() => (float)rnd.NextDouble();
-            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>();
-            var bark = new List<int>(); var leaves = new List<int>(); var cards = new List<int>();
+            float RC() => (float)rndCards.NextDouble();
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var col = new List<Color32>();
+            var bark = new List<int>(); var cores = new List<int>(); var cards = new List<int>();
 
             float crownY = def.crownY + (R() - 0.5f) * 0.8f;
             var crownC = new Vector3((R() - 0.5f) * 0.5f, crownY, (R() - 0.5f) * 0.5f);
             var crownS = def.crown + new Vector3(R(), R(), R()) * 0.4f;
+            var bend = new Vector3((R() - 0.5f) * 0.35f, 0f, (R() - 0.5f) * 0.35f);
+            var top = new Vector3(crownC.x, crownY - crownS.y * 0.15f, crownC.z);
 
-            if (!far)
-            {
-                // trunk: one 8-sided tube, tapering and gently bent, its top hidden in the crown
-                var top = new Vector3(crownC.x, crownY - crownS.y * 0.15f, crownC.z);
-                var bend = new Vector3((R() - 0.5f) * 0.35f, 0f, (R() - 0.5f) * 0.35f);
-                Tube(v, n, uv, bark, new Vector3(0f, -0.3f, 0f), top, 0.17f, 0.08f, 8, 6, bend, 0.1f);
-            }
-
-            // crown clumps
-            int clumps = far ? 1 : def.clumps + rnd.Next(2);
+            // the clumps the crown is made of: one in the middle, the others around it
+            int clumps = def.clumps + rnd.Next(2);
             var clumpC = new List<Vector3>(); var clumpS = new List<Vector3>();
             for (int k = 0; k < clumps; k++)
             {
                 Vector3 c; float r;
-                if (k == 0) { c = crownC + Vector3.up * 0.2f; r = far ? 1f : 0.62f; }
+                if (k == 0) { c = crownC + Vector3.up * 0.2f; r = 0.62f; }
                 else
                 {
                     float a = R() * Mathf.PI * 2f;
@@ -65,51 +70,68 @@ namespace FPVSim.Game
                     c = crownC + new Vector3(Mathf.Cos(a) * crownS.x * def.spread, up * crownS.y, Mathf.Sin(a) * crownS.z * def.spread);
                     r = 0.42f + R() * 0.2f;
                 }
-                var scale = far ? crownS : crownS * r;
-                Clump(v, n, uv, leaves, c, scale, crownC, crownS, seed * 31 + k);
-                clumpC.Add(c); clumpS.Add(scale);
+                clumpC.Add(c); clumpS.Add(crownS * r);
             }
 
+            // trunk: a tapering, gently bent tube, its top hidden in the crown; fewer sides and rings further away
+            if (level == 0) Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.17f, 0.08f, 8, 6, bend, 0.1f);
+            else if (level == 1) Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.17f, 0.08f, 5, 3, bend, 0.06f);
+            else Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.19f, 0.1f, 4, 1, Vector3.zero, 0f);
+
             // main branches from the upper trunk to the outer clumps' centres, so their ends are always in leaves
-            if (!far)
-            {
-                var top = new Vector3(crownC.x, crownY - crownS.y * 0.15f, crownC.z);
+            if (level == 0)
                 for (int k = 1; k < clumps && k <= 5; k++)
                 {
                     var start = Vector3.Lerp(new Vector3(0f, top.y * 0.6f, 0f), top, R() * 0.7f);
-                    Tube(v, n, uv, bark, start, Vector3.Lerp(start, clumpC[k], 0.85f), 0.07f, 0.03f, 5, 1, Vector3.zero, 0f);
+                    Tube(v, n, uv, col, bark, start, Vector3.Lerp(start, clumpC[k], 0.85f), 0.07f, 0.03f, 5, 1, Vector3.zero, 0f);
                 }
-            }
 
-            // leaf cards on the outer clumps' surfaces
-            if (!far)
+            // dark cores: what one sees between the sprays of leaves. Far away one core for the whole crown.
+            if (level == 2) Clump(v, n, uv, col, cores, crownC, crownS * CoreFill[2], crownC, crownS, seed * 31, 0.75f);
+            else
+                for (int k = 0; k < clumps; k++)
+                    Clump(v, n, uv, col, cores, clumpC[k], clumpS[k] * CoreFill[level], crownC, crownS, seed * 31 + k, 0.75f);
+
+            // leaf cards on and just outside the clumps, most of them on the crown's outside
+            var cell = new Rect((shape % 2) * 0.5f, shape < 2 ? 0.5f : 0f, 0.5f, 0.5f);   // the atlas has cell 0 top left
+            for (int k = 0; k < clumps; k++)
             {
-                for (int k = 1; k < clumps; k++)
+                int count = CardsPerClump[level] + (k == 0 ? 0 : rndCards.Next(2));
+                if (k == 0) count = Mathf.Max(1, count / 2);       // the middle clump is mostly hidden
+                for (int i = 0; i < count; i++)
                 {
-                    for (int i = 0; i < 4; i++)
-                    {
-                        // a point on the clump's outer half
-                        var dir = Random3(rnd);
-                        var outward = clumpC[k] - crownC; outward.y *= 0.5f;
-                        if (Vector3.Dot(dir, outward) < 0f) dir = -dir;
-                        var p = clumpC[k] + Vector3.Scale(dir, clumpS[k]) * 0.78f;
-                        var crownN = Vector3.Scale(p - crownC, new Vector3(1f / crownS.x, 1f / crownS.y, 1f / crownS.z)).normalized;
-                        // tilted away from the surface a little, so the cards do not all stand like shields
-                        var facing = (crownN + Random3(rnd) * 1.1f).normalized;
-                        Card(v, n, uv, cards, p, facing, crownN, 0.8f + R() * 0.5f, R() * 360f);
-                    }
+                    var dir = Random3(rndCards);
+                    var outward = clumpC[k] - crownC; outward.y = outward.y * 0.5f + 0.25f * crownS.y;
+                    if (Vector3.Dot(dir, outward) < 0f && RC() < 0.8f) dir = -dir;
+                    var p = clumpC[k] + Vector3.Scale(dir, clumpS[k]) * (0.82f + RC() * 0.26f);
+                    var crownN = Vector3.Scale(p - crownC, new Vector3(1f / crownS.x, 1f / crownS.y, 1f / crownS.z)).normalized;
+                    var shade = (crownN * 0.65f + dir * 0.35f).normalized;
+                    // turned away from the surface at random, so the cards do not all stand like shields
+                    var facing = (dir + Random3(rndCards) * 0.9f).normalized;
+                    float size = (1.15f + RC() * 0.6f) * CardSize[level];
+                    Card(v, n, uv, col, cards, p, facing, shade, size, RC() * 360f, cell, rndCards, crownC, crownS, level < 2);
                 }
             }
 
-            var m = new Mesh { name = far ? "BaumFern" : "Baum" };
-            m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv);
-            m.subMeshCount = far ? 2 : 3;
+            var m = new Mesh { name = level == 0 ? "Baum" : level == 1 ? "BaumMitte" : "BaumFern" };
+            m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetColors(col);
+            m.subMeshCount = 3;
             m.SetTriangles(bark, 0);
-            m.SetTriangles(leaves, 1);
-            if (!far) m.SetTriangles(cards, 2);
+            m.SetTriangles(cores, 1);
+            m.SetTriangles(cards, 2);
             m.RecalculateBounds();
             m.RecalculateTangents();
             return m;
+        }
+
+        /// <summary>How open a point in the crown is to the sky: dark deep inside and at the crown's underside.</summary>
+        static float Open(Vector3 p, Vector3 crownC, Vector3 crownS)
+        {
+            var q = p - crownC;
+            float rho = new Vector3(q.x / crownS.x, q.y / crownS.y, q.z / crownS.z).magnitude;
+            float outside = Mathf.SmoothStep(0.42f, 1f, Mathf.InverseLerp(0.3f, 1.05f, rho));
+            float up = Mathf.Clamp01(q.y / crownS.y * 0.5f + 0.5f);
+            return Mathf.Clamp01(Mathf.Lerp(0.42f, 1f, outside) * Mathf.Lerp(0.72f, 1f, up));
         }
 
         static Vector3 Random3(System.Random rnd)
@@ -124,8 +146,8 @@ namespace FPVSim.Game
 
         /// <summary>A tapering tube from a to b, its middle pushed sideways by <paramref name="bend"/> (a smooth arc),
         /// with a root flare of <paramref name="flare"/> metres at the bottom that fades out over the first metre.</summary>
-        static void Tube(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 a, Vector3 b, float r0, float r1,
-                         int sides, int rings, Vector3 bend, float flare)
+        static void Tube(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color32> col, List<int> t, Vector3 a, Vector3 b,
+                         float r0, float r1, int sides, int rings, Vector3 bend, float flare)
         {
             var axis = (b - a).normalized;
             var side = Vector3.Cross(axis, Mathf.Abs(axis.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
@@ -145,6 +167,7 @@ namespace FPVSim.Game
                     var d = side * Mathf.Cos(ang) + fwd * Mathf.Sin(ang);
                     v.Add(c + d * r); n.Add(d);
                     uv.Add(new Vector2((float)s / sides, len / BarkTexM + (a.x + a.z) * 0.37f));
+                    col.Add(new Color32(255, 128, 0, 0));
                 }
             }
             int w = sides + 1;
@@ -163,8 +186,8 @@ namespace FPVSim.Game
         /// A lumpy, once subdivided icosphere. Each face takes the texture from the side it faces (box mapping, in
         /// metres); positions and normals are shared between faces, so the clump shades smoothly. Normals are blended towards the whole crown's outward direction.
         /// </summary>
-        static void Clump(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 c, Vector3 s,
-                          Vector3 crownC, Vector3 crownS, int seed)
+        static void Clump(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color32> col, List<int> t, Vector3 c, Vector3 s,
+                          Vector3 crownC, Vector3 crownS, int seed, float dark)
         {
             float g = (1f + Mathf.Sqrt(5f)) / 2f;
             var pts = new List<Vector3>
@@ -224,6 +247,7 @@ namespace FPVSim.Game
                         Vector2 q = axis == 1 ? new Vector2(p.x, p.z) : axis == 0 ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y);
                         vi = v.Count;
                         v.Add(p); n.Add(nrm[i]); uv.Add(q / LeafTexM);
+                        col.Add(new Color32((byte)(Open(p, crownC, crownS) * dark * 255f), (byte)((i * 53) % 256), (byte)((i * 97) % 256), 40));
                         made[key] = vi;
                     }
                     t.Add(vi);
@@ -231,22 +255,48 @@ namespace FPVSim.Game
             }
         }
 
-        /// <summary>A square card of leaves facing <paramref name="facing"/>, drawn from both sides (the material culls nothing).</summary>
-        static void Card(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 c, Vector3 facing, Vector3 shadeNormal,
-                         float size, float spinDeg)
+        /// <summary>
+        /// A square spray of leaves facing <paramref name="facing"/>, drawn from both sides (the material culls
+        /// nothing). Domed (its middle pushed out) when <paramref name="domed"/>, so it never reads as a flat board.
+        /// </summary>
+        static void Card(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color32> col, List<int> t, Vector3 c, Vector3 facing,
+                         Vector3 shadeNormal, float size, float spinDeg, Rect cell, System.Random rnd, Vector3 crownC, Vector3 crownS, bool domed)
         {
             var nn = facing.normalized;
             var a = Vector3.Cross(nn, Mathf.Abs(nn.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
             var b = Vector3.Cross(nn, a);
             var q = Quaternion.AngleAxis(spinDeg, nn);
             a = q * a * (size * 0.5f); b = q * b * (size * 0.5f);
+            // the spray's picture turned by a quarter turn at random and mirrored at random
+            int turn = rnd.Next(4); bool mirror = rnd.Next(2) == 0;
+            byte tint = (byte)rnd.Next(256), phase = (byte)rnd.Next(256);
+            const float inset = 0.012f;
             int s = v.Count;
-            v.Add(c - a - b); v.Add(c + a - b); v.Add(c + a + b); v.Add(c - a + b);
-            for (int i = 0; i < 4; i++) n.Add(shadeNormal);   // shaded like the crown around it
-            uv.Add(new Vector2(0, 0)); uv.Add(new Vector2(1, 0)); uv.Add(new Vector2(1, 1)); uv.Add(new Vector2(0, 1));
-            var cr = Vector3.Cross(v[s + 1] - v[s], v[s + 2] - v[s]);
-            if (Vector3.Dot(cr, nn) > 0f) { t.Add(s); t.Add(s + 1); t.Add(s + 2); t.Add(s); t.Add(s + 2); t.Add(s + 3); }
-            else { t.Add(s); t.Add(s + 2); t.Add(s + 1); t.Add(s); t.Add(s + 3); t.Add(s + 2); }
+            int g = domed ? 3 : 2;   // grid points per side
+            for (int j = 0; j < g; j++)
+                for (int i = 0; i < g; i++)
+                {
+                    float fx = i / (float)(g - 1), fy = j / (float)(g - 1);   // 0..1 across the card
+                    float dx = fx * 2f - 1f, dy = fy * 2f - 1f;
+                    float dome = domed ? (1f - Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy))) * size * 0.16f : 0f;
+                    var p = c + a * dx + b * dy + nn * dome;
+                    v.Add(p);
+                    // shaded like the crown around it, a little rounder across the card
+                    n.Add((shadeNormal + (a * dx + b * dy) / size * 0.7f).normalized);
+                    float u = fx, w = fy;
+                    if (mirror) u = 1f - u;
+                    for (int k = 0; k < turn; k++) { float tmp = u; u = 1f - w; w = tmp; }
+                    uv.Add(new Vector2(cell.x + cell.width * Mathf.Lerp(inset, 1f - inset, u), cell.y + cell.height * Mathf.Lerp(inset, 1f - inset, w)));
+                    byte flutter = (byte)(dx == 0f && dy == 0f ? 110 : 255);
+                    col.Add(new Color32((byte)(Open(p, crownC, crownS) * 255f), tint, phase, flutter));
+                }
+            for (int j = 0; j < g - 1; j++)
+                for (int i = 0; i < g - 1; i++)
+                {
+                    int i0 = s + j * g + i, i1 = i0 + 1, j0 = i0 + g, j1 = j0 + 1;
+                    t.Add(i0); t.Add(j0); t.Add(i1);
+                    t.Add(i1); t.Add(j0); t.Add(j1);
+                }
         }
     }
 }

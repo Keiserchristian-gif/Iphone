@@ -7,8 +7,9 @@ namespace FPVSim.Game
     /// <summary>
     /// Draws the terrain's trees itself, GPU-instanced in 50 m cells, instead of letting the terrain draw each tree on
     /// its own: Koblenz has 22 680 trees and the terrain issued one draw call per tree and pass, which made the
-    /// "Mittel" level CPU-bound at 25 fps. Near cells use the full tree, far cells a cheap crown, and only cells
-    /// within the shadow distance cast shadows (cells just outside the view still cast them, as shadow only).
+    /// "Mittel" level CPU-bound at 25 fps. Cells close by use the full tree with all its sprays of leaves, further
+    /// away two cheaper versions, and only cells within the shadow distance cast shadows (cells just outside the
+    /// view still cast them, as shadow only).
     /// Collision is untouched: the terrain keeps its tree colliders, only its tree drawing is switched off.
     /// Runs in play mode and in the built app only.
     /// </summary>
@@ -16,9 +17,9 @@ namespace FPVSim.Game
     public class TreeField : MonoBehaviour
     {
         public float drawDistance = 450f;
-        public float nearDistance = 120f;     // full tree inside, cheap crown outside
+        public float nearDistance = 120f;     // middle version inside, far version outside
         public float shadowDistance = 140f;
-        public float cardDistance = 90f;      // leaf cards (alpha-cut sprays on the crown's outline) inside
+        public float cardDistance = 90f;      // full tree with all its leaf cards inside
 
         const float CellSize = 50f;
 
@@ -32,15 +33,16 @@ namespace FPVSim.Game
 
         Terrain terrain;
         readonly List<Cell> cells = new List<Cell>();
-        Mesh[] nearMeshes, farMeshes;   // per variant: each variant is its own tree shape with its own leaf tint
-        Material[][] nearMats;   // per variant, per submesh: bark, leaf clumps, leaf cards
-        Material[] farMats;
-        // leaf tints: lime, plane and chestnut look different in sun, shade and age; four greens break up the canopy
+        Mesh[][] meshes;         // per variant, per level of detail: each variant is its own tree shape
+        Material[][] mats;       // per variant, per submesh: bark, crown cores, leaf cards
+        // the leaf atlas carries the leaves' own colour; these tints only set lime, plane, chestnut and the narrow
+        // tree a little apart, which breaks up the canopy
         static readonly Color[] LeafTint =
         {
-            new Color(0.27f, 0.40f, 0.17f), new Color(0.22f, 0.36f, 0.16f), new Color(0.33f, 0.43f, 0.18f), new Color(0.25f, 0.38f, 0.21f),
+            new Color(1.00f, 1.00f, 1.00f), new Color(1.07f, 1.03f, 0.92f), new Color(0.86f, 0.93f, 0.88f), new Color(0.93f, 1.00f, 1.04f),
         };
-        // the leaf textures are grey (mean about 0.85): the tint gives the colour
+        // the cores' texture is grey: this is the colour of leaves in the crown's shade
+        static readonly Color CoreColor = new Color(0.40f, 0.52f, 0.26f);
         static readonly Color[] BarkColor =
         {
             new Color(0.32f, 0.28f, 0.24f), new Color(0.50f, 0.48f, 0.40f), new Color(0.29f, 0.24f, 0.20f), new Color(0.35f, 0.32f, 0.28f),
@@ -58,7 +60,7 @@ namespace FPVSim.Game
                 f.drawDistance = drawDistance;
                 f.nearDistance = nearDistance;
                 f.shadowDistance = shadowDistance;
-                f.cardDistance = Mathf.Min(nearDistance, 70f);
+                f.cardDistance = Mathf.Min(nearDistance * 0.5f, 70f);
             }
         }
 
@@ -86,21 +88,14 @@ namespace FPVSim.Game
             if (mf == null || mr == null || mf.sharedMesh == null) return false;
 
             var src = mr.sharedMaterials;
-            if (src.Length < 2) return false;
-            nearMeshes = new Mesh[LeafTint.Length];
-            farMeshes = new Mesh[LeafTint.Length];
-            nearMats = new Material[LeafTint.Length][];
-            farMats = new Material[LeafTint.Length];
+            if (src.Length < 3 || src[0] == null || src[1] == null || src[2] == null) return false;
+            meshes = new Mesh[LeafTint.Length][];
+            mats = new Material[LeafTint.Length][];
             for (int v = 0; v < LeafTint.Length; v++)
             {
-                nearMeshes[v] = TreeMeshes.Near(v, 1000 + v * 17);   // each variant has its own shape
-                farMeshes[v] = TreeMeshes.Far(v, 1000 + v * 17);
-                var barkMat = new Material(src[0]) { enableInstancing = true };
-                barkMat.SetColor("_BaseColor", BarkColor[v]);
-                var leaf = LeafMaterial(src[1], LeafTint[v]);
-                var card = src.Length > 2 && src[2] != null ? LeafMaterial(src[2], LeafTint[v] * 0.95f) : null;
-                nearMats[v] = card != null ? new[] { barkMat, leaf, card } : new[] { barkMat, leaf };
-                farMats[v] = leaf;
+                meshes[v] = new Mesh[TreeMeshes.Levels];
+                for (int l = 0; l < TreeMeshes.Levels; l++) meshes[v][l] = TreeMeshes.Level(v, 1000 + v * 17, l);
+                mats[v] = new[] { Tinted(src[0], BarkColor[v]), Tinted(src[1], CoreColor * LeafTint[v]), Tinted(src[2], LeafTint[v]) };
             }
 
             var size = data.size;
@@ -117,7 +112,8 @@ namespace FPVSim.Game
                 if (!lists.TryGetValue(key, out var l)) lists[key] = l = new List<Matrix4x4>();
                 l.Add(m);
             }
-            var meshBounds = nearMeshes[0].bounds;
+            var meshBounds = meshes[0][0].bounds;
+            for (int v = 1; v < meshes.Length; v++) meshBounds.Encapsulate(meshes[v][0].bounds);
             foreach (var kv in lists)
             {
                 // split very dense cells so a single call stays within the instancing limit
@@ -139,17 +135,11 @@ namespace FPVSim.Game
             return true;
         }
 
-        static Material LeafMaterial(Material src, Color tint)
+        static Material Tinted(Material src, Color tint)
         {
-            var leaf = new Material(src) { enableInstancing = true };
-            leaf.SetColor("_BaseColor", tint * 1.15f);
-            leaf.SetFloat("_Smoothness", 0.12f);
-            // a little self-light stands in for light shining through the leaves; without it the crowns'
-            // undersides are near black from below, where an FPV pilot mostly sees them
-            leaf.EnableKeyword("_EMISSION");
-            leaf.SetColor("_EmissionColor", tint * 0.3f);
-            leaf.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            return leaf;
+            var m = new Material(src) { enableInstancing = true };
+            m.SetColor("_BaseColor", tint);
+            return m;
         }
 
         void Update()
@@ -171,16 +161,10 @@ namespace FPVSim.Game
                 bool shadows = d < shadow;
                 if (!visible && !shadows) continue;
                 var mode = !shadows ? ShadowCastingMode.Off : visible ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
-                if (d < nearDistance + CellSize)
-                {
-                    var mesh = nearMeshes[c.variant];
-                    var mats = nearMats[c.variant];
-                    for (int s = 0; s < 2; s++) Draw(mesh, s, mats[s], c, mode);
-                    // leaf cards: only close by, only when in view, and without shadows (the clumps cast those)
-                    if (visible && d < cardDistance + CellSize && mesh.subMeshCount > 2 && mats.Length > 2)
-                        Draw(mesh, 2, mats[2], c, ShadowCastingMode.Off);
-                }
-                else Draw(farMeshes[c.variant], 1, farMats[c.variant], c, mode);
+                int level = d < cardDistance + CellSize ? 0 : d < nearDistance + CellSize ? 1 : 2;
+                var mesh = meshes[c.variant][level];
+                var m = mats[c.variant];
+                for (int s = 0; s < 3; s++) Draw(mesh, s, m[s], c, mode);
             }
         }
 

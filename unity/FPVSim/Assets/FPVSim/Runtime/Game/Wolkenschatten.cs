@@ -11,9 +11,9 @@ namespace FPVSim.Game
     [RequireComponent(typeof(Light))]
     public class Wolkenschatten : MonoBehaviour
     {
-        public float size = 2600f;                          // metres one repeat of the pattern covers
+        public float size = 1700f;                          // metres one repeat of the pattern covers
         public Vector2 wind = new Vector2(5.2f, 2.1f);      // metres per second
-        const float Darkest = 0.42f;
+        const float Darkest = 0.3f;
         const float Coverage = 0.36f;                       // share of the ground under a cloud
 
         UniversalAdditionalLightData data;

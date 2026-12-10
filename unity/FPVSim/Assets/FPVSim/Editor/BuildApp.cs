@@ -138,15 +138,6 @@ namespace FPVSim.EditorTools
                 water.EnableKeyword("_DETAIL_MULX2");
                 EditorUtility.SetDirty(water);
             }
-            // tree crowns get a little emission at runtime (TreeField.cs)
-            var leaves = AssetDatabase.LoadAssetAtPath<Material>("Assets/FPVSim/Generated/City/City_Leaves.mat");
-            if (leaves != null)
-            {
-                leaves.EnableKeyword("_EMISSION");
-                leaves.SetColor("_EmissionColor", Color.black);
-                leaves.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-                EditorUtility.SetDirty(leaves);
-            }
             AssetDatabase.SaveAssets();
         }
     }

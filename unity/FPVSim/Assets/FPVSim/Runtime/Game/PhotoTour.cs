@@ -38,6 +38,8 @@ namespace FPVSim.Game
             new View("altstadt",       new Vector3(-250, 35, -300),  new Vector3(-450, 10, -420), 110, false),
             new View("gasse_fpv",      new Vector3(-630, 2.2f, -397), new Vector3(-600, 2.5f, -340), 100, true),   // Kornpfortstraße
             new View("baeume_nah",     new Vector3(-30, 6f, -230),   new Vector3(-60, 2, -150),   100, true),
+            new View("baum_gegenlicht", new Vector3(-55, 2.2f, -175), new Vector3(-36, 39, -202),  100, true),   // up through a crown, into the sun
+            new View("baum_krone",     new Vector3(-38, 9f, -205),   new Vector3(-58, 8, -165),   70,  true),
             new View("denkmal_nah",    new Vector3(-44, 33, -31),    new Vector3(-55.5f, 30, -56), 90, false),
             new View("denkmal_mauer",  new Vector3(-82, 17, -47),    new Vector3(-48, 13, -92),   100, false),
             // low flights through the Altstadt: lanes, squares, crossings, car parks, landmarks

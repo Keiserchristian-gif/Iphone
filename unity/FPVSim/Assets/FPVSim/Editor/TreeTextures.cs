@@ -6,51 +6,83 @@ using FPVSim.Game;
 namespace FPVSim.EditorTools
 {
     /// <summary>
-    /// Generated textures and materials for the city's trees: bark with vertical furrows, a tiling mass of leaves for
-    /// the crown clumps and an alpha-cut spray of leaves for the leaf cards. All grey-ish: TreeField tints them per
-    /// tree variant. The textures are written once and then reused (delete them to regenerate).
+    /// Textures and materials for the city's trees: generated bark with vertical furrows, a generated tiling mass of
+    /// leaves for the crowns' dark cores (both grey-ish: TreeField tints them per tree variant; written once and then
+    /// reused, delete them to regenerate) and the leaf atlas for the leaf cards.
     /// </summary>
     public static class TreeTextures
     {
+        public const string AtlasPath = "Assets/FPVSim/Art/Trees/laub_atlas.png";
+        public const string AtlasNormalPath = "Assets/FPVSim/Art/Trees/laub_atlas_n.png";
+        const float CardCutoff = 0.42f;
+
+        /// <summary>Bark, the crown's dark cores and the leaf cards, all with the shader FPVSim/Laub.</summary>
         public static Material[] Materials(string folder)
         {
-            var bark = Lit(folder, "City_Bark", Bark(folder, out var barkN), barkN, new Color(0.42f, 0.37f, 0.31f), 0.08f);
-            var leaves = Lit(folder, "City_Leaves", Leaves(folder, out var leavesN), leavesN, new Color(0.27f, 0.4f, 0.18f), 0.12f);
-            var cards = Lit(folder, "City_LeafCards", Cards(folder), null, new Color(0.29f, 0.42f, 0.19f), 0.12f);
-            // alpha-cut and seen from both sides
-            cards.SetFloat("_AlphaClip", 1f);
-            cards.SetFloat("_Cutoff", 0.5f);
-            cards.EnableKeyword("_ALPHATEST_ON");
+            var bark = Laub(folder, "City_Bark", Bark(folder, out var barkN), barkN, new Color(0.42f, 0.37f, 0.31f));
+            bark.SetFloat("_Gloss", 0.08f);
+            var cores = Laub(folder, "City_Leaves", Leaves(folder, out var leavesN), leavesN, new Color(0.40f, 0.52f, 0.26f));
+            cores.SetFloat("_Translucency", 0.25f);
+            cores.SetFloat("_Gloss", 0.1f);
+            var atlas = Atlas(out var atlasN);
+            var cards = Laub(folder, "City_LeafCards", atlas, atlasN, Color.white);
+            // alpha-cut, seen from both sides, sunlight shines through
+            cards.SetFloat("_Cutoff", CardCutoff);
             cards.SetFloat("_Cull", 0f);
+            cards.SetFloat("_AlphaToMask", 1f);
+            cards.SetFloat("_Translucency", 1f);
+            cards.SetFloat("_Gloss", 0.3f);
+            cards.SetFloat("_BumpScale", 0.8f);
             cards.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
             cards.SetOverrideTag("RenderType", "TransparentCutout");
-            // the self-light TreeField adds at runtime must be compiled in (see TreeField.LeafMaterial)
-            foreach (var m in new[] { leaves, cards })
-            {
-                m.EnableKeyword("_EMISSION");
-                m.SetColor("_EmissionColor", m.GetColor("_BaseColor") * 0.3f);
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-                EditorUtility.SetDirty(m);
-            }
+            foreach (var m in new[] { bark, cores, cards }) EditorUtility.SetDirty(m);
             AssetDatabase.SaveAssets();
-            return new[] { bark, leaves, cards };
+            return new[] { bark, cores, cards };
         }
 
-        static Material Lit(string folder, string name, Texture2D albedo, Texture2D normal, Color c, float smooth)
+        static Material Laub(string folder, string name, Texture2D albedo, Texture2D normal, Color c)
         {
-            var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            var shader = Shader.Find("FPVSim/Laub");
+            if (shader == null) throw new System.Exception("Shader FPVSim/Laub nicht gefunden");
+            var m = new Material(shader);
             m.SetColor("_BaseColor", c);
-            m.SetFloat("_Smoothness", smooth);
             m.SetTexture("_BaseMap", albedo);
-            if (normal != null)
-            {
-                m.SetTexture("_BumpMap", normal);
-                m.SetFloat("_BumpScale", 1f);
-                m.EnableKeyword("_NORMALMAP");
-            }
+            if (normal != null) m.SetTexture("_BumpMap", normal);
             m.enableInstancing = true;
             AssetDatabase.CreateAsset(m, $"{folder}/{name}.mat");
             return m;
+        }
+
+        /// <summary>The leaf atlas (sprays of real leaves, ambientCG, CC0; built by tools/treeatlas) with its import settings.</summary>
+        static Texture2D Atlas(out Texture2D normal)
+        {
+            var imp = AssetImporter.GetAtPath(AtlasPath) as TextureImporter;
+            if (imp == null) throw new System.Exception(AtlasPath + " nicht gefunden");
+            if (!imp.mipMapsPreserveCoverage || imp.wrapMode != TextureWrapMode.Clamp || imp.maxTextureSize != 2048)
+            {
+                imp.textureType = TextureImporterType.Default;
+                imp.sRGBTexture = true;
+                imp.alphaSource = TextureImporterAlphaSource.FromInput;
+                imp.alphaIsTransparency = false;      // the atlas already carries leaf colour under its transparent pixels
+                imp.mipmapEnabled = true;
+                imp.mipMapsPreserveCoverage = true;   // keeps the sprays from thinning out in the distance
+                imp.alphaTestReferenceValue = CardCutoff;
+                imp.wrapMode = TextureWrapMode.Clamp;
+                imp.anisoLevel = 4;
+                imp.maxTextureSize = 2048;
+                imp.textureCompression = TextureImporterCompression.CompressedHQ;
+                imp.SaveAndReimport();
+            }
+            var nimp = AssetImporter.GetAtPath(AtlasNormalPath) as TextureImporter;
+            if (nimp != null && (nimp.textureType != TextureImporterType.NormalMap || nimp.maxTextureSize != 1024))
+            {
+                nimp.textureType = TextureImporterType.NormalMap;
+                nimp.wrapMode = TextureWrapMode.Clamp;
+                nimp.maxTextureSize = 1024;
+                nimp.SaveAndReimport();
+            }
+            normal = AssetDatabase.LoadAssetAtPath<Texture2D>(AtlasNormalPath);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(AtlasPath);
         }
 
         // ------------------------------------------------------------------ bark
@@ -93,58 +125,6 @@ namespace FPVSim.EditorTools
                      9f + (float)rnd.NextDouble() * 8f, (float)rnd.NextDouble() * Mathf.PI * 2f, rnd, true, 1f);
             Save(ap, np, N, N, col, hgt, 2.5f, out a, out normal, false);
             return a;
-        }
-
-        // ------------------------------------------------------------------ leaf cards
-
-        /// <summary>A spray of leaves on a few twigs, fading out towards a ragged round edge; alpha marks the leaves.</summary>
-        static Texture2D Cards(string folder)
-        {
-            string ap = folder + "/Blattkarte.png";
-            var have = AssetDatabase.LoadAssetAtPath<Texture2D>(ap);
-            if (have != null) return have;
-            const int N = 256;
-            var col = new Color[N * N]; var hgt = new float[N * N];
-            // transparent pixels carry the leaves' mean colour so the mip maps do not darken the edges
-            for (int i = 0; i < col.Length; i++) col[i] = new Color(0.82f, 0.84f, 0.78f, 0f);
-            var rnd = new System.Random(33);
-            // twigs from the centre outwards
-            for (int b = 0; b < 6; b++)
-            {
-                float ang = b * Mathf.PI / 3f + (float)rnd.NextDouble() * 0.6f;
-                for (float r = 0; r < N * 0.42f; r += 0.5f)
-                {
-                    int x = (int)(N / 2 + Mathf.Cos(ang) * r), y = (int)(N / 2 + Mathf.Sin(ang) * r);
-                    for (int dx = -1; dx <= 1; dx++)
-                        for (int dy = -1; dy <= 1; dy++)
-                        {
-                            int px = x + dx, py = y + dy;
-                            if (px < 0 || py < 0 || px >= N || py >= N) continue;
-                            col[py * N + px] = new Color(0.42f, 0.36f, 0.3f, 1f);
-                        }
-                }
-            }
-            for (int k = 0; k < 420; k++)
-            {
-                // denser in the middle, none in the corners
-                float rr = Mathf.Sqrt((float)rnd.NextDouble()) * N * 0.44f;
-                float aa = (float)rnd.NextDouble() * Mathf.PI * 2f;
-                Leaf(col, hgt, N, N, N / 2 + Mathf.Cos(aa) * rr, N / 2 + Mathf.Sin(aa) * rr,
-                     14f + (float)rnd.NextDouble() * 12f, aa + ((float)rnd.NextDouble() - 0.5f) * 1.2f, rnd, false, 1f);
-            }
-            var t = new Texture2D(N, N, TextureFormat.RGBA32, true);
-            t.SetPixels(col); t.Apply();
-            File.WriteAllBytes(ap, t.EncodeToPNG());
-            Object.DestroyImmediate(t);
-            AssetDatabase.ImportAsset(ap);
-            var imp = (TextureImporter)AssetImporter.GetAtPath(ap);
-            imp.alphaIsTransparency = true;
-            imp.mipMapsPreserveCoverage = true;   // keeps the cut leaves from thinning out in the distance
-            imp.alphaTestReferenceValue = 0.5f;
-            imp.wrapMode = TextureWrapMode.Clamp;
-            imp.anisoLevel = 4;
-            imp.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(ap);
         }
 
         /// <summary>Paints one leaf: an ellipse pointed at both ends with a midrib, domed for the normal map.</summary>
