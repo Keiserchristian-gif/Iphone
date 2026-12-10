@@ -252,6 +252,8 @@ namespace FPVSim.EditorTools
             if (sh != null)
             {
                 var m = new Material(sh);
+                // the detail layers carry normal maps; without the keyword on the asset the built app drops that variant
+                m.EnableKeyword("_NORMALMAP");
                 AssetDatabase.CreateAsset(m, Gen + "/Gelaende.mat");
                 terrain.materialTemplate = m;
             }

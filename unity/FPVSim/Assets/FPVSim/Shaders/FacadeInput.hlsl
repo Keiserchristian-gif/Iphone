@@ -116,21 +116,29 @@ half3 FacadeRoom(float2 m, float seed)
     half3 light;
     if (shop)
     {
-        // shop: lit by its lamps, goods in the window half a metre behind the glass
-        light = half3(1.0, 0.93, 0.80) * lerp(0.20, 0.09, depth);
+        // shop: lit by its lamps; shelves with goods on the back wall, display stands half a metre behind the glass
+        light = half3(1.0, 0.93, 0.80) * lerp(0.15, 0.07, depth);
+        float qy = hit.y - y0;
+        if (tz <= min(txy.x, txy.y) && qy < 2.3)
+        {
+            float ry = frac(qy / 0.42);
+            half3 sh = FacadeHash3(float2(floor(hit.x / 0.17), floor(qy / 0.42)) + seed + 17.0);
+            half3 goods = lerp(half3(0.40, 0.38, 0.36), 0.25 + 0.6 * sh, 0.6);
+            c = ry < 0.1 ? half3(0.22, 0.18, 0.14) : (ry < 0.45 + 0.4 * sh.x ? goods : wallCol * 0.7);
+        }
         float tp = 0.45 / -d.z;
         if (tp < t)
         {
             float2 p = m + d.xy * tp;
-            const float cw = 0.62;
-            float ci = floor(p.x / cw);
-            half3 ih = FacadeHash3(float2(ci, cx) + seed + 11.0);
-            float fx = abs(frac(p.x / cw) - 0.5);
-            if (ih.z > 0.22 && fx < 0.16 + 0.2 * ih.y && p.y < 1.35 + 1.1 * ih.x)
+            const float cw = 0.95;
+            half3 ih = FacadeHash3(float2(floor(p.x / cw), cx) + seed + 11.0);
+            float fx = abs(frac(p.x / cw) - 0.5) * cw;      // metres from the centre of the stand
+            float top = 0.95 + 0.95 * ih.x;
+            if (ih.z > 0.3 && fx < 0.13 + 0.17 * ih.y && p.y < top)
             {
-                half3 item = 0.45 + 0.4 * cos(6.2832 * (ih.z * 3.0 + half3(0.0, 0.33, 0.67)));
-                c = lerp(half3(0.45, 0.43, 0.40), item, 0.5) * (0.6 + 0.8 * fx / 0.36);
-                light = half3(1.0, 0.94, 0.84) * 0.26;
+                half3 item = 0.40 + 0.35 * cos(6.2832 * (ih.z * 3.0 + half3(0.0, 0.33, 0.67)));
+                c = lerp(half3(0.36, 0.34, 0.32), item, 0.4) * (0.5 + 0.5 * saturate((p.y - 0.6) / (top - 0.6)));
+                light = half3(1.0, 0.94, 0.84) * 0.2;
             }
         }
     }
@@ -176,8 +184,9 @@ void FacadeSurface(float2 uv, inout SurfaceData sd)
         half3 ph = FacadeHash3(float2(floor(m.x / bayW * 2.0), floor(m.y / floorH * 2.0)) + seed + 5.0);
         sd.normalTS = normalize(half3(sd.normalTS.xy + (ph.xy - 0.5) * 0.07 * glass, sd.normalTS.z));
         if (open > 0.01) sd.emission += FacadeRoom(m, seed) * open;
-        sd.albedo = lerp(sd.albedo, half3(0.10, 0.11, 0.12), open);
-        sd.metallic = glass * lerp(0.25, 0.65, 1.0 - curtain);
+        // double glazing mirrors about 15 % head-on
+        sd.albedo = lerp(sd.albedo, half3(0.16, 0.17, 0.18), open);
+        sd.metallic = glass * lerp(0.25, 0.9, 1.0 - curtain);
         sd.smoothness = lerp(sd.smoothness, 0.95, glass);
         // a mirror image going down or level shows the street and the houses opposite, not the sky
         half up = -g_FacadeViewTS.y + saturate((m.y - 5.0) / 25.0) * 0.25;

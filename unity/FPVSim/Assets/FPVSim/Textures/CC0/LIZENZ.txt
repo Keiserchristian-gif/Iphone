@@ -14,3 +14,5 @@ Concrete034       Beton (Brücken, Pfeiler)
 Gravel022         Schotter und Kieswege, Gleisbett
 PaintedPlaster017 Putzkörnung der Fassaden und Brandwände (Normalmap); mit Plaster005 auch in Art/Facade/putz_detail.png
                   (gepackt mit tools/facadedetail/build_detail.py)
+Grass001          Rasen (Bodendetail des Geländes)
+Rock023           Schieferfels an Steilhängen (Bodendetail des Geländes)

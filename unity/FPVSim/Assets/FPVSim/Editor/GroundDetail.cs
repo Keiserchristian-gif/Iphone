@@ -5,23 +5,24 @@ using UnityEngine;
 namespace FPVSim.EditorTools
 {
     /// <summary>
-    /// The aerial image (25 cm/pixel) looks blurry close to the ground. This adds three small tiling
-    /// detail textures (paving, grass, asphalt) as extra terrain layers. Where each one goes is read from
-    /// the colour of the aerial image, and it is blended in lightly so the aerial image keeps the colours.
+    /// The aerial image (25 cm/pixel) looks blurry close to the ground. This adds tiling detail textures
+    /// (paving, grass, asphalt, rock: CC0 scans of ambientCG with their normal maps) as extra terrain layers.
+    /// Where each one goes is read from the colour of the aerial image, and it is blended in partly so the
+    /// aerial image keeps the large colour differences.
     /// </summary>
     public static class GroundDetail
     {
         const int MapRes = 1024;          // alphamap: 2 m per pixel on a 2048 m terrain
-        const float Paving = 0.38f, Grass = 0.42f, Asphalt = 0.30f;   // blend weights of the detail layers
+        const float Paving = 0.50f, Grass = 0.62f, Asphalt = 0.45f;   // blend weights of the detail layers
         const float UnderTreeGrass = 0.8f;
 
         /// <param name="isRiver">(u, v) on the terrain, 0..1: true where the river is; it keeps the plain aerial image</param>
         public static float[,,] Apply(TerrainData data, TerrainLayer orthoLayer, Texture2D ortho, string folder, System.Func<float, float, bool> isRiver = null)
         {
-            var pave = Layer(folder, "Pflaster", PavingTex(folder), 3.2f);
-            var grass = Layer(folder, "Gras", GrassTex(folder), 2.0f);
-            var asph = Layer(folder, "Asphalt", AsphaltTex(folder), 4.0f);
-            var rock = Layer(folder, "Fels", RockTex(folder), 7.0f);
+            var pave = Layer(folder, "Pflaster", "PavingStones109", PavingTex, 2.4f, 0.9f, 0.16f, new Color(1.05f, 1.03f, 1.0f));
+            var grass = Layer(folder, "Gras", "Grass001", GrassTex, 2.6f, 1.2f, 0.10f, new Color(1.25f, 1.25f, 1.15f));
+            var asph = Layer(folder, "Asphalt", "Asphalt015", AsphaltTex, 3.5f, 1.0f, 0.18f, Color.white);
+            var rock = Layer(folder, "Fels", "Rock023", RockTex, 9.0f, 1.3f, 0.10f, new Color(0.82f, 0.80f, 0.76f));
             data.terrainLayers = new[] { orthoLayer, pave, grass, asph, rock };
             data.alphamapResolution = MapRes;
 
@@ -116,14 +117,25 @@ namespace FPVSim.EditorTools
             Debug.Log($"FPV Sim: Bodendetails gespeichert ({data.alphamapTextures.Length} Splat-Texturen, {added} neu angehängt)");
         }
 
-        static TerrainLayer Layer(string folder, string name, Texture2D tex, float tile)
+        /// <summary>
+        /// A detail layer from a CC0 scan (Textures/CC0/&lt;scan&gt;_Color.jpg and _Normal.jpg); the generated texture
+        /// stands in if the scan is missing. tile = metres the texture covers.
+        /// </summary>
+        static TerrainLayer Layer(string folder, string name, string scan, System.Func<string, Texture2D> fallback,
+                                  float tile, float normalScale, float smoothness, Color tint)
         {
+            var tex = StreetImporter.LoadCc0(scan + "_Color.jpg", false);
+            var nrm = tex != null ? StreetImporter.LoadCc0(scan + "_Normal.jpg", true) : null;
+            if (tex == null) tex = fallback(folder);
             var l = new TerrainLayer
             {
                 diffuseTexture = tex,
+                normalMapTexture = nrm,
+                normalScale = normalScale,
+                diffuseRemapMax = new Vector4(tint.r, tint.g, tint.b, 1f),
                 tileSize = new Vector2(tile, tile),
                 smoothnessSource = TerrainLayerSmoothnessSource.Constant,
-                smoothness = 0.04f,
+                smoothness = smoothness,
                 metallic = 0f,
             };
             string p = folder + "/Detail_" + name + ".terrainlayer";
