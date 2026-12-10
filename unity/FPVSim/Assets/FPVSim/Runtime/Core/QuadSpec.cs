@@ -78,10 +78,19 @@ namespace FPVSim.Core
         public float[] rcRate = { 7, 7, 7 };
         public float[] srate = { 67, 67, 67 };
         public float[] expo = { 0, 0, 0 };
+        // throttle curve as in Betaflight 2025.12: the curve runs through (thr_mid, thr_hover); thr_expo flattens it there.
+        // With thr_mid = thr_hover = the hover throttle, more expo never moves the hover point.
         public float thrMid = 50;
+        public float thrHover = 50;
         public float thrExpo = 0;
+        public ThrottleLimitType throttleLimitType = ThrottleLimitType.Off;
+        public float throttleLimitPercent = 100;
+        public bool quickRcExpo = false;   // quickrates_rc_expo
         public object ShallowCopy() => MemberwiseClone();
     }
+
+    /// <summary>Betaflight throttle_limit_type.</summary>
+    public enum ThrottleLimitType { Off = 0, Scale = 1, Clip = 2 }
 
     /// <summary>Betaflight simplified_pids_mode: which axes the tuning sliders write (same numbers as the firmware).</summary>
     public enum SimplifiedPidsMode { Off = 0, RP = 1, RPY = 2 }

@@ -195,7 +195,7 @@ namespace FPVSim.Core
                 Setpoint[a] = rcSmooth[a].Apply(sp, pid.rcSmoothingHz, dt);
             }
 
-            float throttle = Rates.Throttle(Spec.rates, sticks.Throttle);
+            float throttle = Rates.ThrottleOut(Spec.rates, sticks.Throttle);
             if (!Armed)
             {
                 for (int i = 0; i < 4; i++) MotorOut[i] = 0f;

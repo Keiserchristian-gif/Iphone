@@ -50,12 +50,12 @@ namespace FPVSim.Game
         static readonly string[] PidColumns = { "P", "I", "D Max", "D", "F" };
 
         // graphs: drawn into textures at twice the layout size, redrawn only when the values change
-        const int RateGraphW = 336, RateGraphH = 190, ThrGraphW = 336, ThrGraphH = 96;
+        const int RateGraphW = 360, RateGraphH = 230, ThrGraphW = 340, ThrGraphH = 110;
         CurveGraph rateGraph, thrGraph;
         float rateGraphMax = 1f;
 
         // styles that only the two tuning tabs need, created once
-        GUIStyle bold, cellRo, cellEdit, cellHead, graphLabel, graphLabelRight;
+        GUIStyle bold, cellRo, cellEdit, cellHead, cellBtn, graphLabel, graphLabelRight;
         GUIStyle[] axisBold;
 
         void OnDestroy()
@@ -78,6 +78,9 @@ namespace FPVSim.Game
             cellRo = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
             cellRo.normal.textColor = Color.white;
             cellEdit = new GUIStyle(GUI.skin.textField) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
+            cellBtn = new GUIStyle(GUI.skin.button) { fontSize = 13 };
+            cellBtn.onNormal.background = cellBtn.onHover.background = cellBtn.onActive.background = selectedBg;
+            cellBtn.onNormal.textColor = cellBtn.onHover.textColor = cellBtn.onActive.textColor = Color.white;
             graphLabel = new GUIStyle(GUI.skin.label) { fontSize = 11 };
             graphLabel.normal.textColor = new Color(0.8f, 0.82f, 0.86f);
             graphLabelRight = new GUIStyle(graphLabel) { alignment = TextAnchor.UpperRight };
@@ -207,28 +210,56 @@ namespace FPVSim.Game
 
         // ---------------- rates ----------------
 
-        static void RateFields(RatesType type, out string rcLabel, out string srateLabel, out string expoLabel,
-            out Func<float, string> rcShow, out Func<float, string> srateShow, out Func<float, string> expoShow)
+        /// <summary>How a field shows its CLI value in the Configurator: shown = cli * scale, with this format.</summary>
+        struct Field
+        {
+            public string label; public float scale; public string fmt, unit;
+            public Field(string label, float scale, string fmt, string unit = "") { this.label = label; this.scale = scale; this.fmt = fmt; this.unit = unit; }
+        }
+
+        static void RateFields(RatesType type, out Field rc, out Field sr, out Field ex)
         {
             switch (type)
             {
                 case RatesType.Raceflight:
-                    rcLabel = "Rate"; srateLabel = "Acro+"; expoLabel = "Expo";
-                    rcShow = TimesTenDeg; srateShow = Percent; expoShow = Percent; break;
+                    rc = new Field("Rate", 10f, "F0"); sr = new Field("Acro+", 1f, "F0"); ex = new Field("Expo", 1f, "F0"); break;
                 case RatesType.Kiss:
-                    rcLabel = "RC Rate"; srateLabel = "Rate"; expoLabel = "RC Curve";
-                    rcShow = Hundredths; srateShow = Hundredths; expoShow = Hundredths; break;
+                    rc = new Field("RC Rate", 0.01f, "F2"); sr = new Field("Rate", 0.01f, "F2"); ex = new Field("RC Curve", 0.01f, "F2"); break;
                 case RatesType.Actual:
-                    rcLabel = "Center Sensitivity"; srateLabel = "Max Rate"; expoLabel = "Expo";
-                    rcShow = TimesTenDeg; srateShow = TimesTenDeg; expoShow = Hundredths; break;
+                    rc = new Field("Center Sensitivity", 10f, "F0"); sr = new Field("Max Rate", 10f, "F0"); ex = new Field("Expo", 0.01f, "F2"); break;
                 case RatesType.Quick:
-                    rcLabel = "RC Rate"; srateLabel = "Max Rate"; expoLabel = "Expo";
-                    rcShow = Hundredths; srateShow = TimesTenDeg; expoShow = Hundredths; break;
+                    rc = new Field("RC Rate", 0.01f, "F2"); sr = new Field("Max Rate", 10f, "F0"); ex = new Field("Expo", 0.01f, "F2"); break;
                 default:
-                    rcLabel = "RC Rate"; srateLabel = "Super Rate"; expoLabel = "RC Expo";
-                    rcShow = Hundredths; srateShow = Hundredths; expoShow = Hundredths; break;
+                    rc = new Field("RC Rate", 0.01f, "F2"); sr = new Field("Super Rate", 0.01f, "F2"); ex = new Field("RC Expo", 0.01f, "F2"); break;
             }
         }
+
+        // number inputs like the Configurator's: − [value] +, typing works too (the text is kept while the field has focus)
+        readonly Dictionary<string, string> typing = new Dictionary<string, string>();
+
+        float NumCell(string id, float cli, float min, float max, Field f, float fieldW)
+        {
+            float before = cli;
+            if (GUILayout.Button("−", cellBtn, GUILayout.Width(22), GUILayout.Height(24))) { cli -= 1f; typing.Remove(id); GUI.FocusControl(null); }
+            string ctl = "num_" + id;
+            bool focused = GUI.GetNameOfFocusedControl() == ctl;
+            if (!focused) typing.Remove(id);
+            string shown = focused && typing.TryGetValue(id, out var t) ? t : (cli * f.scale).ToString(f.fmt, CultureInfo.InvariantCulture);
+            GUI.SetNextControlName(ctl);
+            string typed = GUILayout.TextField(shown, cellEdit, GUILayout.Width(fieldW), GUILayout.Height(24));
+            if (typed != shown)
+            {
+                typing[id] = typed;
+                if (float.TryParse(typed.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out float d))
+                    cli = Mathf.Round(d / f.scale);
+            }
+            if (GUILayout.Button("+", cellBtn, GUILayout.Width(22), GUILayout.Height(24))) { cli += 1f; typing.Remove(id); GUI.FocusControl(null); }
+            cli = Mathf.Clamp(cli, min, max);
+            if (cli != before) statsDirty = true;
+            return cli;
+        }
+
+        int pendingRatesType = -1;
 
         void RatesTab(GUIStyle lab, GUIStyle btn, GUIStyle small)
         {
@@ -236,47 +267,106 @@ namespace FPVSim.Game
             GUILayout.BeginHorizontal();
             GUILayout.Label("Rate-Typ", bold, GUILayout.Width(90));
             int cur = Array.IndexOf(RateTypeOrder, rt.type);
-            int t = GUILayout.Toolbar(cur, RateTypeNames, btn, GUILayout.Width(560), GUILayout.Height(26));
-            if (t != cur && t >= 0) { Rates.Convert(rt, RateTypeOrder[t]); statsDirty = true; }
+            int t = GUILayout.Toolbar(pendingRatesType >= 0 ? pendingRatesType : cur, RateTypeNames, btn, GUILayout.Width(560), GUILayout.Height(26));
+            if (t != cur && t >= 0) pendingRatesType = t;
+            else if (t == cur) pendingRatesType = -1;
             GUILayout.EndHorizontal();
             GUILayout.Space(6);
 
-            RateFields(rt.type, out string rcLabel, out string srLabel, out string exLabel,
-                out var rcShow, out var srShow, out var exShow);
+            if (pendingRatesType >= 0)
+            {
+                // the Configurator asks before it changes the rates type and then loads the type's default values
+                var to = RateTypeOrder[pendingRatesType];
+                GUILayout.Label($"Rate-Typ auf {RateTypeNames[pendingRatesType]} wechseln?", bold);
+                GUILayout.Label("Wie im Betaflight Configurator bekommen dabei alle Achsen die Standardwerte des neuen Typs. " +
+                                "Alternativ rechne ich deine jetzige Kurve so gut es geht in den neuen Typ um.", small);
+                GUILayout.Space(4);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Standardwerte (wie Betaflight)", btn, GUILayout.Height(30), GUILayout.Width(260)))
+                { Rates.SetTypeWithDefaults(rt, to); pendingRatesType = -1; statsDirty = true; typing.Clear(); }
+                if (GUILayout.Button("Kurve umrechnen", btn, GUILayout.Height(30), GUILayout.Width(180)))
+                { Rates.Convert(rt, to); pendingRatesType = -1; statsDirty = true; typing.Clear(); }
+                if (GUILayout.Button("Abbrechen", btn, GUILayout.Height(30), GUILayout.Width(130)))
+                    pendingRatesType = -1;
+                GUILayout.EndHorizontal();
+                GUILayout.Space(10);
+            }
+
+            RateFields(rt.type, out var fRc, out var fSr, out var fEx);
             Rates.Limits(rt.type, out float rcMin, out float rcMax, out float srMin, out float srMax, out float exMax);
+            bool bfType = rt.type == RatesType.Betaflight;
 
+            // the rates table of the Configurator: one row per axis
+            const float AxisW = 70f, ColW = 172f, FieldW = 96f;
             GUILayout.BeginHorizontal();
-
-            // left: the three fields per axis
-            GUILayout.BeginVertical(GUILayout.Width(ColL));
+            GUILayout.Label("", cellHead, GUILayout.Width(AxisW));
+            GUILayout.Label(fRc.label, cellHead, GUILayout.Width(ColW));
+            GUILayout.Label(fSr.label, cellHead, GUILayout.Width(ColW));
+            GUILayout.Label(fEx.label, cellHead, GUILayout.Width(ColW));
+            GUILayout.Label(bfType ? "Center – Max [°/s]" : "Max Vel [deg/s]", cellHead, GUILayout.Width(150));
+            GUILayout.EndHorizontal();
             for (int a = 0; a < 3; a++)
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(AxisNames[a], axisBold[a], GUILayout.Width(138));
-                GUILayout.Label("Max Vel [deg/s]: " + Rates.Apply(rt, a, 1f).ToString("F0"), lab);
+                GUILayout.Label(AxisNames[a], axisBold[a], GUILayout.Width(AxisW), GUILayout.Height(26));
+                GUILayout.BeginHorizontal(GUILayout.Width(ColW)); rt.rcRate[a] = NumCell("rc" + a, rt.rcRate[a], rcMin, rcMax, fRc, FieldW); GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal(GUILayout.Width(ColW)); rt.srate[a] = NumCell("sr" + a, rt.srate[a], srMin, srMax, fSr, FieldW); GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal(GUILayout.Width(ColW)); rt.expo[a] = NumCell("ex" + a, rt.expo[a], 0f, exMax, fEx, FieldW); GUILayout.EndHorizontal();
+                float max = Rates.Apply(rt, a, 1f);
+                string info = bfType ? $"{Rates.CenterSensitivity(rt, a):F0} – {max:F0}" : max.ToString("F0");
+                GUILayout.Label(info, cellRo, GUILayout.Width(150), GUILayout.Height(24));
                 GUILayout.EndHorizontal();
-                rt.rcRate[a] = Row(rcLabel, rt.rcRate[a], rcMin, rcMax, 1f, "F0", lab, btn, rcShow, 138f, 120f, 66f, true);
-                rt.srate[a] = Row(srLabel, rt.srate[a], srMin, srMax, 1f, "F0", lab, btn, srShow, 138f, 120f, 66f, true);
-                rt.expo[a] = Row(exLabel, rt.expo[a], 0f, exMax, 1f, "F0", lab, btn, exShow, 138f, 120f, 66f, true);
-                GUILayout.Space(4);
             }
+            if (rt.type == RatesType.Quick)
+            {
+                bool qe = GUILayout.Toggle(rt.quickRcExpo, " Expo auch auf den Stick (quickrates_rc_expo)", new GUIStyle(GUI.skin.toggle) { fontSize = 13 });
+                if (qe != rt.quickRcExpo) { rt.quickRcExpo = qe; statsDirty = true; }
+            }
+            GUILayout.Space(8);
+
+            GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical(GUILayout.Width(RateGraphW + 10));
+            GUILayout.Label("Rate-Kurve", bold);
+            DrawRateGraph(rt);
             GUILayout.EndVertical();
             GUILayout.Space(ColGap);
 
-            // right: curve preview, throttle
-            GUILayout.BeginVertical(GUILayout.Width(ColR));
-            GUILayout.Label("Rate-Kurve", bold);
-            DrawRateGraph(rt);
-            GUILayout.Space(6);
+            GUILayout.BeginVertical(GUILayout.Width(ThrGraphW + 20));
             GUILayout.Label("Gas", bold);
-            rt.thrMid = Row("Throttle MID", rt.thrMid, 0f, 100f, 1f, "F0", lab, btn, Hundredths, 106f, 96f, 44f, true);
-            rt.thrExpo = Row("Throttle EXPO", rt.thrExpo, 0f, 100f, 1f, "F0", lab, btn, Hundredths, 106f, 96f, 44f, true);
+            var hundredths = new Field("", 0.01f, "F2");
+            ThrottleRow("Throttle MID", "tm", ref rt.thrMid, 0f, 100f, hundredths, lab);
+            ThrottleRow("Throttle HOVER", "th", ref rt.thrHover, 0f, 100f, hundredths, lab);
+            ThrottleRow("Throttle EXPO", "te", ref rt.thrExpo, 0f, 100f, hundredths, lab);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Throttle Limit", lab, GUILayout.Width(126));
+            int lt = GUILayout.Toolbar((int)rt.throttleLimitType, ThrottleLimitNames, cellBtn, GUILayout.Width(170), GUILayout.Height(24));
+            if (lt != (int)rt.throttleLimitType) { rt.throttleLimitType = (ThrottleLimitType)lt; statsDirty = true; }
+            GUILayout.EndHorizontal();
+            if (rt.throttleLimitType != ThrottleLimitType.Off)
+                ThrottleRow("Limit %", "tl", ref rt.throttleLimitPercent, 25f, 100f, new Field("", 1f, "F0"), lab);
+            GUILayout.Space(2);
+            float hoverOut = Mathf.Round(stats.hoverOutputPct);
+            bool onHover = Mathf.Abs(rt.thrMid - hoverOut) < 0.5f && Mathf.Abs(rt.thrHover - hoverOut) < 0.5f;
+            if (GUILayout.Button(onHover ? $"MID und HOVER sitzen am Schwebepunkt ({hoverOut / 100f:F2})"
+                                         : $"Schwebepunkt übernehmen: MID = HOVER = {hoverOut / 100f:F2}", cellBtn, GUILayout.Height(26)) && !onHover)
+            { rt.thrMid = rt.thrHover = hoverOut; statsDirty = true; typing.Clear(); }
             DrawThrottleGraph(rt);
             GUILayout.EndVertical();
-
             GUILayout.EndHorizontal();
-            GUILayout.Label("Werte und Formeln wie im Betaflight Configurator (Reiter „PID-Tuning → Rateprofil-Einstellungen“). " +
-                            "Beim Wechsel des Rate-Typs werden die Werte so umgerechnet, dass sich die Kurve möglichst nicht ändert.", small);
+
+            GUILayout.Label("Felder, Wertebereiche und Formeln wie im Betaflight Configurator (PID-Tuning → Rateprofil). " +
+                            "Gaskurve wie in Betaflight 2025.12: sie läuft immer durch (MID, HOVER), Expo macht sie dort flacher. " +
+                            $"Liegen MID und HOVER am Schwebepunkt, bleibt der Schwebepunkt bei jedem Expo gleich (jetzt: Stick {stats.hoverThrottlePct:F0} %).", small);
+        }
+
+        static readonly string[] ThrottleLimitNames = { "OFF", "SCALE", "CLIP" };
+
+        void ThrottleRow(string label, string id, ref float v, float min, float max, Field f, GUIStyle lab)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(label, lab, GUILayout.Width(126));
+            v = NumCell(id, v, min, max, f, 70f);
+            GUILayout.EndHorizontal();
         }
 
         static int Key(int h, float v) => unchecked(h * 31 + v.GetHashCode());
@@ -284,7 +374,7 @@ namespace FPVSim.Game
         void DrawRateGraph(RateSpec rt)
         {
             if (rateGraph == null) rateGraph = new CurveGraph(RateGraphW * 2, RateGraphH * 2);
-            int key = (int)rt.type;
+            int key = Key((int)rt.type, rt.quickRcExpo ? 1 : 0);
             for (int a = 0; a < 3; a++) key = Key(Key(Key(key, rt.rcRate[a]), rt.srate[a]), rt.expo[a]);
             if (rateGraph.NeedsRedraw(key))
             {
@@ -292,36 +382,41 @@ namespace FPVSim.Game
                 for (int a = 0; a < 3; a++) max = Mathf.Max(max, Rates.Apply(rt, a, 1f));
                 rateGraphMax = Mathf.Max(200f, Mathf.Ceil(max / 200f) * 200f);
                 float scale = rateGraphMax;
-                rateGraph.Clear(4, Mathf.RoundToInt(scale / 200f));
+                rateGraph.Clear(4, 4);
+                // full stick travel like the Configurator's curve: left -100 %, right +100 %
                 for (int a = 2; a >= 0; a--)   // roll last, on top
                 {
                     int axis = a;
-                    rateGraph.Plot(x => Rates.Apply(rt, axis, x) / scale, AxisColors[a], 3);
+                    rateGraph.Plot(u => 0.5f + 0.5f * Rates.Apply(rt, axis, 2f * u - 1f) / scale, AxisColors[a], 3);
                 }
                 rateGraph.Upload();
             }
             Rect r = GUILayoutUtility.GetRect(RateGraphW, RateGraphH, GUILayout.Width(RateGraphW), GUILayout.Height(RateGraphH));
             GUI.DrawTexture(r, rateGraph.Texture);
-            GUI.Label(new Rect(r.x + 5, r.y + 2, 160, 18), rateGraphMax.ToString("F0") + " °/s", graphLabel);
-            GUI.Label(new Rect(r.x + 5, r.yMax - 18, 160, 18), "Stick Mitte", graphLabel);
-            GUI.Label(new Rect(r.xMax - 165, r.yMax - 18, 160, 18), "Vollausschlag", graphLabelRight);
+            GUI.Label(new Rect(r.x + 5, r.y + 2, 160, 18), "+" + rateGraphMax.ToString("F0") + " °/s", graphLabel);
+            GUI.Label(new Rect(r.x + 5, r.yMax - 18, 160, 18), "−" + rateGraphMax.ToString("F0") + " °/s", graphLabel);
+            GUI.Label(new Rect(r.xMax - 165, r.yMax - 18, 160, 18), "Stick −100 % … +100 %", graphLabelRight);
         }
 
         void DrawThrottleGraph(RateSpec rt)
         {
             if (thrGraph == null) thrGraph = new CurveGraph(ThrGraphW * 2, ThrGraphH * 2);
-            if (thrGraph.NeedsRedraw(Key(Key(17, rt.thrMid), rt.thrExpo)))
+            int key = Key(Key(Key(Key(Key(Key(17, rt.thrMid), rt.thrExpo), rt.thrHover), (float)rt.throttleLimitType), rt.throttleLimitPercent),
+                stats.hoverOutputPct);
+            if (thrGraph.NeedsRedraw(key))
             {
-                thrGraph.Clear(4, 2);
-                thrGraph.Plot(x => Rates.Throttle(rt, x), ThrottleColor, 3);
-                float mid = rt.thrMid / 100f;
-                thrGraph.Marker(mid, Rates.Throttle(rt, mid), new Color32(255, 255, 255, 255), 9);
+                thrGraph.Clear(4, 4);
+                thrGraph.Plot(x => Rates.ThrottleOut(rt, x), ThrottleColor, 3);
+                thrGraph.Marker(rt.thrMid / 100f, Rates.ThrottleOut(rt, rt.thrMid / 100f), new Color32(255, 255, 255, 255), 9);
+                // where this drone really hovers (fresh battery)
+                float hover = stats.hoverOutputPct / 100f;
+                thrGraph.Marker(Rates.ThrottleStickFor(rt, hover), hover, new Color32(90, 220, 110, 255), 9);
                 thrGraph.Upload();
             }
             Rect r = GUILayoutUtility.GetRect(ThrGraphW, ThrGraphH, GUILayout.Width(ThrGraphW), GUILayout.Height(ThrGraphH));
             GUI.DrawTexture(r, thrGraph.Texture);
-            GUI.Label(new Rect(r.x + 5, r.y + 2, 160, 18), "Gas 100 %", graphLabel);
-            GUI.Label(new Rect(r.xMax - 165, r.yMax - 18, 160, 18), "Gas-Stick", graphLabelRight);
+            GUI.Label(new Rect(r.x + 5, r.y + 2, 200, 18), "Gas 100 %   ● MID/HOVER", graphLabel);
+            GUI.Label(new Rect(r.xMax - 205, r.yMax - 18, 200, 18), "grün: Schwebepunkt   Stick →", graphLabelRight);
         }
 
         // ---------------- PIDs ----------------

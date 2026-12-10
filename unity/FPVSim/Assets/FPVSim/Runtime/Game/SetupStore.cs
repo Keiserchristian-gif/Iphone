@@ -22,6 +22,9 @@ namespace FPVSim.Game
                     // saved before Betaflight's d_min and the PID sliders existed: the saved D becomes D Max
                     if (s?.pids != null && (!json.Contains("\"dMin\"") || s.pids.dMin == null || s.pids.dMin.Length != 3))
                         s.pids.MigrateFromOldSave(preset.pids);
+                    // saved before the Betaflight 2025.12 throttle curve (thr_hover): take the drone's hover point
+                    if (s?.rates != null && !json.Contains("\"thrHover\""))
+                    { s.rates.thrMid = preset.rates.thrMid; s.rates.thrHover = preset.rates.thrHover; }
                     if (Valid(s, preset.id)) return s;
                     Debug.LogWarning("FPV Sim: Setup " + p + " ist unvollständig, nehme Werkseinstellung");
                 }

@@ -117,6 +117,28 @@ namespace FPVSim.Core
             }
             res.applied += Set(r, "thr_mid", v => setup.rates.thrMid = v);
             res.applied += Set(r, "thr_expo", v => setup.rates.thrExpo = v);
+            // thr_hover exists from Betaflight 2025.12 on; before, the curve pivots at (thr_mid, thr_mid)
+            if (r.ContainsKey("thr_hover")) res.applied += Set(r, "thr_hover", v => setup.rates.thrHover = v);
+            else if (r.ContainsKey("thr_mid") || res.wasDiff)
+            {
+                setup.rates.thrHover = setup.rates.thrMid;
+                if (setup.rates.thrExpo > 0f)
+                    res.notes.Add("Gaskurve wie Betaflight 4.5 (ohne thr_hover): Expo dreht um THR MID. Damit Expo den Schwebepunkt nicht " +
+                                  "verschiebt, im Reiter Rates „Schwebepunkt übernehmen“ drücken.");
+            }
+            res.applied += Set(r, "throttle_limit_percent", v => setup.rates.throttleLimitPercent = v);
+            if (r.TryGetValue("throttle_limit_type", out var tl))
+            {
+                switch (tl.Trim().ToUpperInvariant())
+                {
+                    case "OFF": setup.rates.throttleLimitType = ThrottleLimitType.Off; res.applied++; break;
+                    case "SCALE": setup.rates.throttleLimitType = ThrottleLimitType.Scale; res.applied++; break;
+                    case "CLIP": setup.rates.throttleLimitType = ThrottleLimitType.Clip; res.applied++; break;
+                    default: res.notes.Add($"throttle_limit_type {tl} ist unbekannt (OFF, SCALE oder CLIP)."); break;
+                }
+            }
+            if (r.TryGetValue("quickrates_rc_expo", out var qe))
+            { setup.rates.quickRcExpo = qe.Trim().Equals("ON", StringComparison.OrdinalIgnoreCase); res.applied++; }
             res.applied += Set(p, "angle_limit", v => setup.pids.angleLimit = v);
             res.applied += Set(p, "angle_p_gain", v => setup.pids.angleStrength = v);
             res.applied += Set(p, "angle_strength", v => setup.pids.angleStrength = v);
@@ -147,7 +169,8 @@ namespace FPVSim.Core
         }
 
         static bool IsRateKey(string k) =>
-            k == "rates_type" || k == "thr_mid" || k == "thr_expo" || k.EndsWith("_rc_rate") || k.EndsWith("_srate") ||
+            k == "rates_type" || k == "thr_mid" || k == "thr_expo" || k == "thr_hover" || k == "throttle_limit_type" ||
+            k == "throttle_limit_percent" || k == "quickrates_rc_expo" || k.EndsWith("_rc_rate") || k.EndsWith("_srate") ||
             ((k.StartsWith("roll_") || k.StartsWith("pitch_") || k.StartsWith("yaw_")) && k.EndsWith("_expo"));
 
         static bool IsPidKey(string k)

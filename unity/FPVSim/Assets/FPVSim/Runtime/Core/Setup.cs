@@ -81,7 +81,7 @@ namespace FPVSim.Core
     /// <summary>Quick figures shown in the workshop so changes can be judged before flying.</summary>
     public struct SetupStats
     {
-        public float allUpWeightG, thrustToWeight, hoverThrottlePct, maxRollRate, maxPitchRate, maxYawRate;
+        public float allUpWeightG, thrustToWeight, hoverThrottlePct, hoverOutputPct, maxRollRate, maxPitchRate, maxYawRate;
 
         public static SetupStats Of(QuadSpec q)
         {
@@ -92,22 +92,28 @@ namespace FPVSim.Core
                 allUpWeightG = q.TotalMass * 1000f,
                 thrustToWeight = d.MaxThrustEstimate() / weight,
                 hoverThrottlePct = 100f * HoverStick(q, d, weight),
+                hoverOutputPct = 100f * HoverThrottle(q, d, weight),
                 maxRollRate = Rates.Apply(q.rates, 0, 1f),
                 maxPitchRate = Rates.Apply(q.rates, 1, 1f),
                 maxYawRate = Rates.Apply(q.rates, 2, 1f),
             };
         }
 
-        /// <summary>Throttle stick position (0..1) that holds a hover: motor command, then idle and throttle curve undone.</summary>
-        static float HoverStick(QuadSpec q, QuadDynamics d, float weight)
+        /// <summary>
+        /// Throttle (0..1, after the curve, before idle) that holds a hover with a fresh battery. Set thr_mid and
+        /// thr_hover to this value and the throttle expo flattens the curve around the hover point without moving it.
+        /// </summary>
+        public static float HoverThrottle(QuadSpec q) => HoverThrottle(q, new QuadDynamics(q), q.TotalMass * QuadDynamics.Gravity);
+
+        static float HoverThrottle(QuadSpec q, QuadDynamics d, float weight)
         {
             float lo = 0f, hi = 1f;
             for (int k = 0; k < 30; k++) { float u = 0.5f * (lo + hi); if (d.SteadyThrust(u) < weight) lo = u; else hi = u; }
             float idle = q.pids.idle / 100f;
-            float thr = Math.Clamp((lo - idle) / (1f - idle), 0f, 1f);
-            float a = 0f, b = 1f;
-            for (int k = 0; k < 30; k++) { float t = 0.5f * (a + b); if (Rates.Throttle(q.rates, t) < thr) a = t; else b = t; }
-            return a;
+            return Math.Clamp((lo - idle) / (1f - idle), 0f, 1f);
         }
+
+        /// <summary>Throttle stick position (0..1) that holds a hover: motor command, then idle and throttle curve undone.</summary>
+        static float HoverStick(QuadSpec q, QuadDynamics d, float weight) => Rates.ThrottleStickFor(q.rates, HoverThrottle(q, d, weight));
     }
 }

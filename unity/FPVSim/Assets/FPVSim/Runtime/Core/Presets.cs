@@ -88,7 +88,8 @@ namespace FPVSim.Core
                 rcRate = new float[] { 7, 7, 7 },
                 srate = new float[] { 67, 67, 67 },
                 expo = new float[] { 0, 0, 0 },
-                thrMid = 50, thrExpo = 0,
+                // thr_mid = thr_hover = the hover throttle of this drone, so throttle expo never moves the hover point
+                thrMid = 29, thrHover = 29, thrExpo = 0,
             };
             q.pids = new PidSpec
             {
@@ -166,7 +167,8 @@ namespace FPVSim.Core
                 rcRate = new float[] { 7, 7, 7 },
                 srate = new float[] { 55, 55, 50 },
                 expo = new float[] { 0, 0, 0 },
-                thrMid = 50, thrExpo = 0,
+                // thr_mid = thr_hover = the hover throttle of this drone, so throttle expo never moves the hover point
+                thrMid = 17, thrHover = 17, thrExpo = 0,
             };
             q.pids = new PidSpec
             {
@@ -202,7 +204,8 @@ namespace FPVSim.Core
                 rcRate = new float[] { 7, 7, 7 },
                 srate = new float[] { 82, 82, 67 },
                 expo = new float[] { 0, 0, 0 },
-                thrMid = 50, thrExpo = 30,
+                // thr_mid = thr_hover = the hover throttle of this drone, so throttle expo never moves the hover point
+                thrMid = 21, thrHover = 21, thrExpo = 30,
             };
             q.pids = new PidSpec
             {
