@@ -21,6 +21,7 @@ namespace FPVSim.EditorTools
         static readonly Shot[] Shots =
         {
             new Shot("Koblenz", "koblenz_eck_fpv", new Vector3(-10, 1.5f, 22), new Vector3(-60, 8, -45), 110, -4, true),
+            new Shot("Koblenz", "koblenz_eck_boden", new Vector3(-10, 4f, 22), new Vector3(-10.5f, 0f, 24f), 90, 0, true),
             new Shot("Koblenz", "koblenz_rheinufer_fpv", new Vector3(-38, 2.5f, -150), new Vector3(-95, 3, -420), 110, 5, true),
             new Shot("Koblenz", "koblenz_eck_hoch", new Vector3(120, 70, 120), new Vector3(-80, 0, -80), 95, 0),
             new Shot("Koblenz", "koblenz_festung", new Vector3(-120, 45, 40), new Vector3(450, 60, -150), 100, 6),
