@@ -201,7 +201,6 @@ namespace FPVSim.EditorTools
                 m.SetTexture("_BaseMap", tex);
                 m.SetTextureScale("_BaseMap", tiling ?? Vector2.one);
             }
-            m.enableGPUInstancing = true;
             AssetDatabase.CreateAsset(m, $"{folder}/{name}.mat");
             return m;
         }

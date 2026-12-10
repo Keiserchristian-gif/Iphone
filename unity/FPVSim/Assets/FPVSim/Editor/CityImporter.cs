@@ -230,7 +230,6 @@ namespace FPVSim.EditorTools
 
             var bark = SceneBuilder.SaveMat("City_Bark", new Color(0.3f, 0.23f, 0.17f), 0.1f, null, null, Gen);
             var leaf = SceneBuilder.SaveMat("City_Leaves", new Color(0.21f, 0.33f, 0.14f), 0.08f, null, null, Gen);
-            bark.enableGPUInstancing = true; leaf.enableGPUInstancing = true;
 
             var go = new GameObject("Baum");
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
