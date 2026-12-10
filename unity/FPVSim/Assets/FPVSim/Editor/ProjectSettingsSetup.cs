@@ -18,6 +18,7 @@ namespace FPVSim.EditorTools
             PlayerSettings.productName = "FPV Sim Koblenz";
             PlayerSettings.companyName = "FPVSim";
             PlayerSettings.runInBackground = true;
+            PlayerSettings.bakeCollisionMeshes = true;   // street, building and bridge colliders cooked at build time
             PlayerSettings.defaultScreenWidth = 1920;
             PlayerSettings.defaultScreenHeight = 1080;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;

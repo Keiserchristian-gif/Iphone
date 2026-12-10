@@ -51,15 +51,14 @@ namespace FPVSim.EditorTools
 
         /// <summary>
         /// Parked cars from parked.json (tools/citypipeline/parking.py): one <see cref="ParkedCars"/> that draws them
-        /// instanced with the traffic's paints, and a static box collider per car. Heights are taken from the terrain
-        /// here (the lowest corner, so no wheel hangs in the air).
+        /// instanced with the traffic's paints, and a static box collider per car. Heights come from the street surface
+        /// (StreetImporter runs first; the lowest corner, so no wheel hangs in the air).
         /// </summary>
         static void BuildParked(string dir, Traffic traffic)
         {
             string path = Path.Combine(dir, "parked.json");
             if (!File.Exists(path)) return;
             var list = JsonUtility.FromJson<ParkedFile>(WrapRows(File.ReadAllText(path)));
-            var terrain = Terrain.activeTerrain;
             var root = new GameObject("Parkende Autos");
             var pc = root.AddComponent<ParkedCars>();
             pc.paints = traffic.paints; pc.glass = traffic.glass; pc.tyre = traffic.tyre;
@@ -73,16 +72,14 @@ namespace FPVSim.EditorTools
                 if (c == null || c.Length < 6) continue;
                 int model = Mathf.Clamp((int)c[4], 0, 2);
                 var rot = Quaternion.Euler(0f, c[3], 0f);
-                float y = c[1];
-                if (terrain != null)
+                // the street surface (not a bridge deck above): lowest of centre and corners, so no wheel hangs in the air
+                GroundProbe.SurfaceHeight(c[0], c[2], false, out float y);
+                var half = sizes[model] * 0.5f;
+                for (int k = 0; k < 4; k++)
                 {
-                    y = terrain.SampleHeight(new Vector3(c[0], 0f, c[2])) + terrain.transform.position.y;
-                    var half = sizes[model] * 0.5f;
-                    for (int k = 0; k < 4; k++)
-                    {
-                        var corner = new Vector3(c[0], 0f, c[2]) + rot * new Vector3((k & 1) == 0 ? -half.x : half.x, 0f, (k & 2) == 0 ? -half.z : half.z);
-                        y = Mathf.Min(y, terrain.SampleHeight(corner) + terrain.transform.position.y);
-                    }
+                    var corner = new Vector3(c[0], 0f, c[2]) + rot * new Vector3((k & 1) == 0 ? -half.x : half.x, 0f, (k & 2) == 0 ? -half.z : half.z);
+                    GroundProbe.SurfaceHeight(corner.x, corner.z, false, out float yc);
+                    y = Mathf.Min(y, yc);
                 }
                 data.AddRange(new[] { c[0], y, c[2], c[3], model, c[5] });
                 var go = new GameObject("Auto");

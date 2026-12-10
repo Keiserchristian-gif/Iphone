@@ -51,6 +51,8 @@ namespace FPVSim.Game
         public static readonly Color TyreColour = new Color(0.035f, 0.035f, 0.035f);
         static readonly float[] PaintShare = { 25f, 20f, 20f, 20f, 8f, 7f };
 
+        /// <summary>Carriageways lie this far above the terrain (tools/citypipeline/streets.py, ROAD_LIFT).</summary>
+        public const float RoadLift = 0.08f;
         const float Snap = 1.5f;          // way ends closer than this become one node
         const float LaneOffset = 1.7f;    // first lane: distance right of the centreline
         const float LaneWidth = 3.2f;
@@ -356,20 +358,11 @@ namespace FPVSim.Game
                 p = q;
             }
 
-            // height: glued to the terrain once, here. Bridges keep at least the straight line between
-            // their ends (the terrain model has the river bed there); tunnels keep the interpolated height.
+            // height: on the street surface (RoadLift above the terrain), glued once, here. Bridges and tunnels keep
+            // the height interpolated from their points: streets.py gives roads on bridges the deck height every 5 m.
             var road = e.road;
-            if (!road.tunnel)
-            {
-                float y0 = tmpPts[0].y, y1 = tmpPts[n - 1].y;
-                for (int i = 0; i < m; i++)
-                {
-                    float y = p[i].y;
-                    if (terrain != null) y = terrain.SampleHeight(p[i]) + terrainY;
-                    if (road.bridge) y = Mathf.Max(y, Mathf.Lerp(y0, y1, tmpS[i] / len));
-                    p[i].y = y;
-                }
-            }
+            if (!road.tunnel && !road.bridge && terrain != null)
+                for (int i = 0; i < m; i++) p[i].y = terrain.SampleHeight(p[i]) + terrainY + RoadLift;
 
             var cum = new float[m];
             for (int i = 1; i < m; i++) cum[i] = cum[i - 1] + Vector3.Distance(p[i - 1], p[i]);

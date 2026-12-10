@@ -75,6 +75,7 @@ namespace FPVSim.EditorTools
             GroundDetail.UnderTrees(terrain.terrainData, treeSpots);
             BuildBuildings(dir, city, ortho);
             Denkmal.Build(Gen);                // Kaiser-Wilhelm-Denkmal at the Deutsches Eck, see Denkmal.cs
+            StreetImporter.Build(dir, Gen);  // streets, pavements, markings, bridges, street furniture
             TrafficImporter.Build(dir, Gen); // car traffic ("Verkehr"), see TrafficImporter.cs
             BuildWater(riverSurface);
 
@@ -362,10 +363,18 @@ namespace FPVSim.EditorTools
             return br.ReadInt32();
         }
 
-        static Mesh ReadCityMesh(string path)
+        internal static Mesh ReadCityMesh(string path)
         {
             if (!File.Exists(path)) return null;
-            using var br = new BinaryReader(File.OpenRead(path));
+            var bytes = File.ReadAllBytes(path);
+            if (bytes.Length > 2 && bytes[0] == 0x1f && bytes[1] == 0x8b)   // gzip (streets.py)
+            {
+                using var gz = new System.IO.Compression.GZipStream(new MemoryStream(bytes), System.IO.Compression.CompressionMode.Decompress);
+                using var ms = new MemoryStream();
+                gz.CopyTo(ms);
+                bytes = ms.ToArray();
+            }
+            using var br = new BinaryReader(new MemoryStream(bytes));
             if (new string(br.ReadChars(4)) != "FPVC") return null;
             int version = br.ReadInt32();
             int nv = br.ReadInt32(), ns = br.ReadInt32();

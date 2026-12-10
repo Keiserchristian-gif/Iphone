@@ -1,0 +1,14 @@
+Fototexturen für Straßen, Gehwege, Bordsteine und Brücken
+
+Quelle: ambientCG (https://ambientcg.com), Lizenz CC0 1.0 Universal (gemeinfrei, keine Namensnennung nötig,
+auch kommerziell nutzbar). Verkleinert auf 1024 px, Normalmaps im OpenGL-Format.
+
+Asphalt015        Fahrbahn, Markierungen (Normalmap)
+PavingStones070   Kopfsteinpflaster (surface=sett)
+PavingStones099   Pflaster in Fußgängerzonen und auf Wegen
+PavingStones109   Gehwegpflaster
+PavingStones151   Bogenpflaster auf Plätzen
+Granite002A       Bordsteine
+Granite005A       Naturstein der Balduinbrücke
+Concrete034       Beton (Brücken, Pfeiler)
+Gravel022         Schotter und Kieswege, Gleisbett
