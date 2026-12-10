@@ -21,12 +21,13 @@ namespace FPVSim.EditorTools
             var pave = Layer(folder, "Pflaster", PavingTex(folder), 3.2f);
             var grass = Layer(folder, "Gras", GrassTex(folder), 2.0f);
             var asph = Layer(folder, "Asphalt", AsphaltTex(folder), 4.0f);
-            data.terrainLayers = new[] { orthoLayer, pave, grass, asph };
+            var rock = Layer(folder, "Fels", RockTex(folder), 7.0f);
+            data.terrainLayers = new[] { orthoLayer, pave, grass, asph, rock };
             data.alphamapResolution = MapRes;
 
             var px = ReadSmall(ortho, MapRes);
-            var a = new float[MapRes, MapRes, 4];
-            int nPave = 0, nGrass = 0, nAsph = 0;
+            var a = new float[MapRes, MapRes, 5];
+            int nPave = 0, nGrass = 0, nAsph = 0, nRock = 0;
             for (int y = 0; y < MapRes; y++)
                 for (int x = 0; x < MapRes; x++)
                 {
@@ -41,14 +42,21 @@ namespace FPVSim.EditorTools
                     else if (s < 0.16f && v > 0.52f) wPave = Paving;
                     else if (s < 0.18f && v > 0.18f && v <= 0.52f) wAsph = Asphalt;
                     if (wPave > 0) nPave++; else if (wGrass > 0) nGrass++; else if (wAsph > 0) nAsph++;
-                    a[y, x, 0] = 1f - wPave - wGrass - wAsph;
-                    a[y, x, 1] = wPave;
-                    a[y, x, 2] = wGrass;
-                    a[y, x, 3] = wAsph;
+                    // steep slopes (the cliffs under Ehrenbreitstein, quay walls): the aerial image only sees them from
+                    // above, smeared and in shadow, so rock takes over there
+                    float steep = data.GetSteepness((x + 0.5f) / MapRes, (y + 0.5f) / MapRes);
+                    float wRock = river ? 0f : 0.92f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(30f, 48f, steep));
+                    if (wRock > 0.3f) nRock++;
+                    float keep = 1f - wRock;
+                    a[y, x, 0] = (1f - wPave - wGrass - wAsph) * keep;
+                    a[y, x, 1] = wPave * keep;
+                    a[y, x, 2] = wGrass * keep;
+                    a[y, x, 3] = wAsph * keep;
+                    a[y, x, 4] = wRock;
                 }
             data.SetAlphamaps(0, 0, a);
             float tot = MapRes * MapRes / 100f;
-            Debug.Log($"FPV Sim: Bodendetails – Pflaster {nPave / tot:F0} %, Gras {nGrass / tot:F0} %, Asphalt {nAsph / tot:F0} %");
+            Debug.Log($"FPV Sim: Bodendetails – Pflaster {nPave / tot:F0} %, Gras {nGrass / tot:F0} %, Asphalt {nAsph / tot:F0} %, Fels {nRock / tot:F1} %");
             return a;
         }
 
@@ -75,10 +83,12 @@ namespace FPVSim.EditorTools
                         float dx = x + 0.5f - cx, dz = z + 0.5f - cz;
                         if (dx * dx + dz * dz > rad * rad) continue;
                         if (a[z, x, 1] > 0f || a[z, x, 2] >= UnderTreeGrass) continue;   // paving, or already done
+                        if (data.alphamapLayers > 4 && a[z, x, 4] > 0.3f) continue;       // rock on a steep slope stays
                         a[z, x, 0] = 1f - UnderTreeGrass;
                         a[z, x, 1] = 0f;
                         a[z, x, 2] = UnderTreeGrass;
                         a[z, x, 3] = 0f;
+                        if (data.alphamapLayers > 4) a[z, x, 4] = 0f;
                         changed++;
                     }
             }
@@ -246,6 +256,27 @@ namespace FPVSim.EditorTools
                     px[y * n + x] = new Color(0.36f * v, 0.55f * v, 0.22f * v, 1f);
                 }
             return Save(folder, "Gras", px, n);
+        }
+
+        /// <summary>Grey-brown greywacke/slate rock with layered bands and cracks (the Rhine valley rock).</summary>
+        static Texture2D RockTex(string folder)
+        {
+            const int n = 512;
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float big = Fbm(x, y, n, 3, 41);
+                    float mid = Fbm(x, y, n, 12, 43);
+                    // bands that wander a little: rock strata
+                    float band = Mathf.Sin((y / (float)n * 9f + big * 2.5f) * Mathf.PI * 2f) * 0.5f + 0.5f;
+                    float crack = Mathf.Abs(Fbm(x, y, n, 6, 47) - 0.5f);
+                    float crackDark = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(crack / 0.035f));
+                    float v = (0.42f + 0.22f * (big - 0.5f) + 0.16f * (mid - 0.5f) + 0.07f * (band - 0.5f)) * Mathf.Lerp(0.55f, 1f, crackDark);
+                    float warm = 0.03f * (Fbm(x, y, n, 5, 49) - 0.5f);
+                    px[y * n + x] = new Color(v * (1.04f + warm), v * 1.0f, v * (0.93f - warm), 1f);
+                }
+            return Save(folder, "Fels", px, n);
         }
 
         static Texture2D AsphaltTex(string folder)

@@ -97,7 +97,7 @@ namespace FPVSim.Game
                 // a little self-light stands in for light shining through the leaves; without it the crowns'
                 // undersides are near black from below, where an FPV pilot mostly sees them
                 leaf.EnableKeyword("_EMISSION");
-                leaf.SetColor("_EmissionColor", LeafTint[v] * 0.22f);
+                leaf.SetColor("_EmissionColor", LeafTint[v] * 0.32f);
                 leaf.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
                 nearMats[v] = new[] { barkMat, leaf };
                 farMats[v] = leaf;

@@ -72,7 +72,8 @@ namespace FPVSim.Game
                 sky = new Material(sky) { name = "Himmel (Laufzeit)" };
                 sky.SetFloat("_AtmosphereThickness", 1.05f);
                 sky.SetFloat("_Exposure", 1.25f);
-                sky.SetColor("_SkyTint", new Color(0.46f, 0.52f, 0.62f));
+                sky.SetColor("_SkyTint", new Color(0.42f, 0.5f, 0.66f));
+                sky.SetColor("_GroundColor", new Color(0.62f, 0.66f, 0.7f));
                 sky.SetFloat("_SunSize", 0.04f);
                 RenderSettings.skybox = sky;
             }
