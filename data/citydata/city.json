@@ -16,128 +16,128 @@
   {
    "i": 0,
    "j": 0,
-   "verts": 10672,
-   "tris": 5894
+   "verts": 10473,
+   "tris": 5765
   },
   {
    "i": 0,
    "j": 1,
-   "verts": 10211,
-   "tris": 5695
+   "verts": 10123,
+   "tris": 5627
   },
   {
    "i": 0,
    "j": 2,
-   "verts": 9562,
-   "tris": 5236
+   "verts": 9579,
+   "tris": 5287
   },
   {
    "i": 0,
    "j": 3,
-   "verts": 8023,
-   "tris": 4425
+   "verts": 7970,
+   "tris": 4392
   },
   {
    "i": 0,
    "j": 4,
-   "verts": 4253,
-   "tris": 2315
+   "verts": 4305,
+   "tris": 2377
   },
   {
    "i": 0,
    "j": 5,
-   "verts": 927,
-   "tris": 481
+   "verts": 939,
+   "tris": 487
   },
   {
    "i": 0,
    "j": 6,
-   "verts": 6642,
-   "tris": 3550
+   "verts": 6663,
+   "tris": 3567
   },
   {
    "i": 0,
    "j": 7,
-   "verts": 509,
-   "tris": 265
+   "verts": 505,
+   "tris": 259
   },
   {
    "i": 1,
    "j": 0,
-   "verts": 7678,
-   "tris": 4158
+   "verts": 7629,
+   "tris": 4109
   },
   {
    "i": 1,
    "j": 1,
-   "verts": 8552,
-   "tris": 4674
+   "verts": 8676,
+   "tris": 4772
   },
   {
    "i": 1,
    "j": 2,
-   "verts": 5304,
-   "tris": 2936
+   "verts": 5216,
+   "tris": 2870
   },
   {
    "i": 1,
    "j": 3,
-   "verts": 15816,
-   "tris": 8652
+   "verts": 15692,
+   "tris": 8574
   },
   {
    "i": 1,
    "j": 4,
-   "verts": 10925,
-   "tris": 5866
+   "verts": 10820,
+   "tris": 5795
   },
   {
    "i": 1,
    "j": 5,
-   "verts": 3809,
-   "tris": 2063
+   "verts": 3781,
+   "tris": 2045
   },
   {
    "i": 1,
    "j": 6,
-   "verts": 8672,
-   "tris": 4610
+   "verts": 8584,
+   "tris": 4564
   },
   {
    "i": 1,
    "j": 7,
-   "verts": 3894,
-   "tris": 2052
+   "verts": 3897,
+   "tris": 2055
   },
   {
    "i": 2,
    "j": 0,
-   "verts": 2492,
-   "tris": 1396
+   "verts": 2477,
+   "tris": 1385
   },
   {
    "i": 2,
    "j": 1,
-   "verts": 3505,
-   "tris": 1903
+   "verts": 3428,
+   "tris": 1854
   },
   {
    "i": 2,
    "j": 2,
-   "verts": 8746,
-   "tris": 4920
+   "verts": 8538,
+   "tris": 4774
   },
   {
    "i": 2,
    "j": 3,
-   "verts": 17297,
-   "tris": 9557
+   "verts": 17242,
+   "tris": 9514
   },
   {
    "i": 2,
    "j": 4,
-   "verts": 8586,
-   "tris": 4534
+   "verts": 8235,
+   "tris": 4342
   },
   {
    "i": 2,
@@ -148,50 +148,50 @@
   {
    "i": 2,
    "j": 6,
-   "verts": 4272,
-   "tris": 2208
+   "verts": 4247,
+   "tris": 2193
   },
   {
    "i": 2,
    "j": 7,
-   "verts": 5340,
-   "tris": 2836
+   "verts": 5328,
+   "tris": 2830
   },
   {
    "i": 3,
    "j": 0,
-   "verts": 886,
-   "tris": 484
+   "verts": 887,
+   "tris": 483
   },
   {
    "i": 3,
    "j": 1,
-   "verts": 780,
-   "tris": 420
+   "verts": 770,
+   "tris": 414
   },
   {
    "i": 3,
    "j": 2,
-   "verts": 6517,
-   "tris": 3664
+   "verts": 6583,
+   "tris": 3731
   },
   {
    "i": 3,
    "j": 3,
-   "verts": 5617,
-   "tris": 3047
+   "verts": 5589,
+   "tris": 3035
   },
   {
    "i": 3,
    "j": 4,
-   "verts": 4749,
-   "tris": 2549
+   "verts": 4525,
+   "tris": 2419
   },
   {
    "i": 3,
    "j": 5,
-   "verts": 639,
-   "tris": 339
+   "verts": 609,
+   "tris": 323
   },
   {
    "i": 3,
@@ -202,14 +202,14 @@
   {
    "i": 3,
    "j": 7,
-   "verts": 4744,
-   "tris": 2456
+   "verts": 4729,
+   "tris": 2447
   },
   {
    "i": 4,
    "j": 0,
-   "verts": 748,
-   "tris": 400
+   "verts": 741,
+   "tris": 395
   },
   {
    "i": 4,
@@ -226,56 +226,56 @@
   {
    "i": 5,
    "j": 0,
-   "verts": 3668,
-   "tris": 1982
+   "verts": 3630,
+   "tris": 1942
   },
   {
    "i": 5,
    "j": 1,
-   "verts": 1878,
-   "tris": 1016
+   "verts": 1819,
+   "tris": 975
   },
   {
    "i": 5,
    "j": 2,
-   "verts": 3762,
-   "tris": 2006
+   "verts": 3743,
+   "tris": 1987
   },
   {
    "i": 5,
    "j": 3,
-   "verts": 7103,
-   "tris": 3737
+   "verts": 7012,
+   "tris": 3672
   },
   {
    "i": 5,
    "j": 4,
-   "verts": 2314,
-   "tris": 1298
+   "verts": 2294,
+   "tris": 1286
   },
   {
    "i": 6,
    "j": 0,
-   "verts": 544,
-   "tris": 268
+   "verts": 557,
+   "tris": 277
   },
   {
    "i": 6,
    "j": 1,
-   "verts": 1032,
-   "tris": 582
+   "verts": 1569,
+   "tris": 883
   },
   {
    "i": 6,
    "j": 2,
-   "verts": 5219,
-   "tris": 2781
+   "verts": 4409,
+   "tris": 2327
   },
   {
    "i": 6,
    "j": 3,
-   "verts": 11757,
-   "tris": 6359
+   "verts": 11628,
+   "tris": 6258
   },
   {
    "i": 6,
@@ -304,32 +304,32 @@
   {
    "i": 7,
    "j": 0,
-   "verts": 340,
-   "tris": 170
+   "verts": 334,
+   "tris": 162
   },
   {
    "i": 7,
    "j": 1,
-   "verts": 1716,
-   "tris": 848
+   "verts": 1751,
+   "tris": 873
   },
   {
    "i": 7,
    "j": 2,
-   "verts": 3621,
-   "tris": 1921
+   "verts": 3578,
+   "tris": 1892
   },
   {
    "i": 7,
    "j": 3,
-   "verts": 7519,
-   "tris": 3993
+   "verts": 7524,
+   "tris": 4002
   },
   {
    "i": 7,
    "j": 4,
-   "verts": 2056,
-   "tris": 1098
+   "verts": 2027,
+   "tris": 1081
   },
   {
    "i": 7,
@@ -356,7 +356,6 @@
   15.0,
   217.0
  ],
- "attribution": "\u00a9GeoBasis-DE / LVermGeoRP (2026), dl-de/by-2-0, www.lvermgeo.rlp.de; \u00a9 OpenStreetMap-Mitwirkende (ODbL)",
  "landmarks": {
   "deutsches_eck": [
    -60.0,
@@ -366,5 +365,6 @@
    0.0,
    30.0
   ]
- }
+ },
+ "attribution": "\u00a9GeoBasis-DE / LVermGeoRP (2026), dl-de/by-2-0, www.lvermgeo.rlp.de; \u00a9 OpenStreetMap-Mitwirkende (ODbL)"
 }

@@ -1,0 +1,22 @@
+{
+ "summary": {
+  "interface_faces_dropped": 9262,
+  "duplicate_faces_dropped": 11,
+  "caps": 40,
+  "walls_rebuilt": 7,
+  "party_walls": 4300,
+  "degenerate": 103,
+  "triangulation_retried": 7,
+  "triangulation_area_mismatch": 3,
+  "triangulation_failed": 1,
+  "buildings": 3127,
+  "buildings_open": 0,
+  "bad_face_buildings": [
+   1682,
+   2106,
+   2162,
+   2457
+  ]
+ },
+ "open": []
+}

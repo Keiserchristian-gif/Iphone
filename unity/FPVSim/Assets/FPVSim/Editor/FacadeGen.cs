@@ -338,6 +338,72 @@ namespace FPVSim.EditorTools
             normal = AssetDatabase.LoadAssetAtPath<Texture2D>(np);
         }
 
+        /// <summary>
+        /// Party walls (Brandwände) between terraced houses: plain, slightly rough plaster with rain streaks and patches,
+        /// no windows, so they don't read as facades. UV is in metres like the facades; the texture covers 4 m.
+        /// </summary>
+        public static Material PartyWallMaterial(string folder)
+        {
+            string ap = $"{folder}/Brandwand.png", np = $"{folder}/Brandwand_N.png";
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(ap) == null || AssetDatabase.LoadAssetAtPath<Texture2D>(np) == null)
+            {
+                const int N = 256, Cells = 8;
+                var col = new Color32[N * N]; var hgt = new float[N * N];
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float u = x / (float)N, v = y / (float)N;
+                        float patch = Value(u * Cells, v * Cells, 91, Cells) * 0.6f + Value(u * Cells * 4, v * Cells * 4, 92, Cells * 4) * 0.4f;
+                        // rain streaks: vertical, varying per column
+                        float streak = Value(u * 48f, v * 1.5f, 93, 48);
+                        streak = Mathf.Clamp01((streak - 0.55f) * 3f);
+                        float grain = Hash(x, y, 94);
+                        float tone = 0.86f + (patch - 0.5f) * 0.12f - streak * 0.10f + (grain - 0.5f) * 0.05f;
+                        byte b = (byte)(Mathf.Clamp01(tone) * 255f);
+                        col[y * N + x] = new Color32(b, b, b, (byte)(0.08f * 255f));   // alpha = smoothness: matt
+                        hgt[y * N + x] = patch * 0.5f + grain * 0.5f;
+                    }
+                var a = new Texture2D(N, N, TextureFormat.RGBA32, false);
+                a.SetPixels32(col); a.Apply();
+                File.WriteAllBytes(ap, a.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(a);
+                var nc = new Color32[N * N];
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float hl = hgt[y * N + (x + N - 1) % N], hr = hgt[y * N + (x + 1) % N];
+                        float hd = hgt[((y + N - 1) % N) * N + x], hu = hgt[((y + 1) % N) * N + x];
+                        var nrm = new Vector3((hl - hr) * 1.5f, (hd - hu) * 1.5f, 1f).normalized;
+                        nc[y * N + x] = new Color32((byte)((nrm.x * 0.5f + 0.5f) * 255f), (byte)((nrm.y * 0.5f + 0.5f) * 255f), (byte)((nrm.z * 0.5f + 0.5f) * 255f), 255);
+                    }
+                var nt = new Texture2D(N, N, TextureFormat.RGBA32, false);
+                nt.SetPixels32(nc); nt.Apply();
+                File.WriteAllBytes(np, nt.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(nt);
+                AssetDatabase.ImportAsset(ap); AssetDatabase.ImportAsset(np);
+                foreach (var (path, isN) in new[] { (ap, false), (np, true) })
+                {
+                    var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+                    imp.textureType = isN ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                    imp.wrapMode = TextureWrapMode.Repeat;
+                    imp.anisoLevel = 4;
+                    imp.SaveAndReimport();
+                }
+            }
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.SetColor("_BaseColor", new Color(0.80f, 0.76f, 0.69f));
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(ap));
+            m.SetTextureScale("_BaseMap", new Vector2(0.25f, 0.25f));
+            m.SetFloat("_Smoothness", 1f);
+            m.SetFloat("_SmoothnessTextureChannel", 1f);
+            m.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+            m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(np));
+            m.SetFloat("_BumpScale", 0.5f);
+            m.EnableKeyword("_NORMALMAP");
+            AssetDatabase.CreateAsset(m, $"{folder}/Brandwand.mat");
+            return m;
+        }
+
         // ---------------- noise ----------------
 
         static float Hash(int x, int y, int seed)

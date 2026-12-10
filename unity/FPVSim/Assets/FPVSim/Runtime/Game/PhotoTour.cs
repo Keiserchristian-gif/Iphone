@@ -27,7 +27,7 @@ namespace FPVSim.Game
             public View(string n, Vector3 p, Vector3 l, float f, bool aboveGround) { name = n; pos = p; look = l; hfov = f; agl = aboveGround; }
         }
 
-        // x/z in Unity metres (origin near the Deutsches Eck); y is above ground/roof when agl
+        // x/z in Unity metres (origin near the Deutsches Eck); y is above the terrain when agl (roofs and trees ignored)
         static readonly View[] Views =
         {
             new View("eck_fpv",        new Vector3(-10, 1.5f, 22),   new Vector3(-60, 8, -45),    110, true),
@@ -48,12 +48,12 @@ namespace FPVSim.Game
             new View("strasse_kastor", new Vector3(-400, 2.5f, -232), new Vector3(-280, 3, -242),  100, true),
             new View("kreuzung_ampel", new Vector3(-590, 5f, -610),   new Vector3(-660, 1, -640),  100, true),
             new View("kreuzung_clemens", new Vector3(-420, 4f, -680), new Vector3(-470, 1, -740),  100, true),
-            new View("parkplatz_theater", new Vector3(-400, 8f, -790), new Vector3(-445, 0, -825), 100, true),
+            new View("parkplatz_theater", new Vector3(-415, 14f, -860), new Vector3(-445, 0, -825), 100, true),
             new View("parkplatz_ufer", new Vector3(-260, 8f, -140),   new Vector3(-300, 0, -175),  100, true),
             new View("kastor",         new Vector3(-215, 12f, -175),  new Vector3(-152, 18, -263), 100, true),
             new View("liebfrauen",     new Vector3(-700, 15f, -480),  new Vector3(-745, 25, -415), 100, true),
             new View("florin",         new Vector3(-598, 10f, -335),  new Vector3(-632, 14, -279), 100, true),
-            new View("schloss",        new Vector3(-240, 15f, -890),  new Vector3(-330, 10, -1010), 100, true),
+            new View("schloss",        new Vector3(-480, 5f, -980),   new Vector3(-340, 12, -1030), 100, true),
             new View("alte_burg",      new Vector3(-830, 10f, -195),  new Vector3(-873, 8, -236),  100, true),
             new View("deutschherren",  new Vector3(-60, 8f, -245),    new Vector3(-107, 6, -209),  100, true),
             new View("bruecke_rhein",  new Vector3(-360, 12f, -1150), new Vector3(0, 0, -1354),   100, false),
@@ -78,8 +78,12 @@ namespace FPVSim.Game
             foreach (var v in Views)
             {
                 var pos = v.pos; var look = v.look;
-                if (v.agl && Physics.Raycast(new Vector3(pos.x, 1000f, pos.z), Vector3.down, out var hit, 2000f, ~(1 << 2), QueryTriggerInteraction.Ignore))
-                { pos.y += hit.point.y; look.y += hit.point.y; }
+                var terrain = Terrain.activeTerrain;
+                if (v.agl && terrain != null)
+                {
+                    float g = terrain.SampleHeight(pos) + terrain.transform.position.y;
+                    pos.y += g; look.y += g;
+                }
                 cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos, Vector3.up));
                 cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(v.hfov, cam.aspect);
                 cam.nearClipPlane = 0.05f;

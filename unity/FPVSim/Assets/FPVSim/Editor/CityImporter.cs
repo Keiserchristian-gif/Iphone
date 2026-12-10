@@ -303,7 +303,9 @@ namespace FPVSim.EditorTools
                 new Color(0.80f, 0.80f, 0.78f), new Color(0.92f, 0.74f, 0.64f), new Color(0.86f, 0.82f, 0.70f),
                 new Color(0.95f, 0.86f, 0.66f), new Color(0.88f, 0.70f, 0.62f),
             };
-            var mats = new Material[city.wall_colours + 1];
+            int nsub = 0;
+            foreach (var t in city.tiles) { nsub = Math.Max(nsub, SubmeshCount(Path.Combine(dir, $"tile_{t.i}_{t.j}.citymesh"))); break; }
+            var mats = new Material[Math.Max(city.wall_colours + 1, nsub)];
             for (int i = 0; i < city.wall_colours; i++)
             {
                 // colours and facade styles combined so neighbours rarely look alike
@@ -321,8 +323,12 @@ namespace FPVSim.EditorTools
             roofs.EnableKeyword("_DETAIL_MULX2");
             EditorUtility.SetDirty(roofs);
             mats[city.wall_colours] = roofs;
+            // party walls (Brandwände): plain plaster without windows, slightly darker and weathered
+            if (mats.Length > city.wall_colours + 1)
+                mats[city.wall_colours + 1] = FacadeGen.PartyWallMaterial(Gen);
 
             var root = new GameObject("Gebäude").transform;
+            var meshes = new List<Mesh>();
             foreach (var t in city.tiles)
             {
                 var mesh = ReadCityMesh(Path.Combine(dir, $"tile_{t.i}_{t.j}.citymesh"));
@@ -336,7 +342,24 @@ namespace FPVSim.EditorTools
                 mr.sharedMaterials = mats;
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 go.isStatic = true;
+                meshes.Add(mesh);
             }
+
+            // every building must be closed: count open edges per building (see BuildingCheck.cs)
+            var terrain = Terrain.activeTerrain;
+            Physics.SyncTransforms();
+            var res = BuildingCheck.Run(meshes, p => terrain.SampleHeight(p) + terrain.transform.position.y);
+            File.WriteAllText(Path.Combine(Gen, "building_check.txt"), res.ToString() + "\n");
+            if (res.openBuildings > 0 || res.invertedFaces > 0) Debug.LogWarning("FPV Sim: Gebäudeprüfung: " + res);
+            else Debug.Log("FPV Sim: Gebäudeprüfung: " + res);
+        }
+
+        static int SubmeshCount(string path)
+        {
+            if (!File.Exists(path)) return 0;
+            using var br = new BinaryReader(File.OpenRead(path));
+            br.ReadChars(4); br.ReadInt32(); br.ReadInt32();
+            return br.ReadInt32();
         }
 
         static Mesh ReadCityMesh(string path)
@@ -344,7 +367,7 @@ namespace FPVSim.EditorTools
             if (!File.Exists(path)) return null;
             using var br = new BinaryReader(File.OpenRead(path));
             if (new string(br.ReadChars(4)) != "FPVC") return null;
-            br.ReadInt32(); // version
+            int version = br.ReadInt32();
             int nv = br.ReadInt32(), ns = br.ReadInt32();
             var counts = new int[ns];
             for (int i = 0; i < ns; i++) counts[i] = br.ReadInt32();
@@ -352,8 +375,15 @@ namespace FPVSim.EditorTools
             for (int i = 0; i < nv; i++) pos[i] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
             for (int i = 0; i < nv; i++) nrm[i] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
             for (int i = 0; i < nv; i++) uv[i] = new Vector2(br.ReadSingle(), br.ReadSingle());
+            Vector2[] ids = null;   // v2: building index and face kind per vertex
+            if (version >= 2)
+            {
+                ids = new Vector2[nv];
+                for (int i = 0; i < nv; i++) ids[i] = new Vector2(br.ReadSingle(), br.ReadSingle());
+            }
             var mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
             mesh.vertices = pos; mesh.normals = nrm; mesh.uv = uv;
+            if (ids != null) mesh.SetUVs(BuildingCheck.UvChannel, ids);
             mesh.subMeshCount = ns;
             for (int s = 0; s < ns; s++)
             {
