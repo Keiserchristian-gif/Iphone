@@ -606,7 +606,12 @@ def export(files, region, dgm, U, out, wall_colours=8, tile=256, size=2048, seed
                     sub = colour
                 h = np.array([nu[2], 0.0, -nu[0]]); hl = np.linalg.norm(h)
                 h = h / hl if hl > 1e-6 else np.array([1.0, 0, 0])
-                uv = np.stack([L @ h, P[:, 2] - base_z], 1)
+                u = L @ h
+                if kind != KIND_PARTY:
+                    # whole window bays per wall, none on a narrow one (facade_detail.wall_fit)
+                    fa, fb, _, _ = FD.wall_fit(float(u.min()), float(u.max()), FD.STYLE_GEOM[b['style']], b['gml'] + str(fi))
+                    u = fa * u + fb
+                uv = np.stack([u, P[:, 2] - base_z], 1)
             tris += emit(tm, sub, P, I, n, uv, bi, kind)
         # details: eaves, gutters, chimneys, dormers, oriels, balconies (separate small solids, kind 5)
         if detail:

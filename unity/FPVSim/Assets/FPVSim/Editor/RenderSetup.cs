@@ -72,8 +72,11 @@ namespace FPVSim.EditorTools
                 Set(so, "m_Settings.Intensity", 1.0f);
                 Set(so, "m_Settings.DirectLightingStrength", 0.3f);
                 Set(so, "m_Settings.Radius", 1.4f);
-                Set(so, "m_Settings.Samples", 1);             // medium
-                Set(so, "m_Settings.BlurQuality", 1);         // medium
+                // 12 samples and the depth-aware blur: with 8 samples and the plain blur the noise showed as grain
+                // on smooth surfaces like car paint, because after the opaque pass it also lies over sunlit areas.
+                // Both run on the half-size image, so they cost little.
+                Set(so, "m_Settings.Samples", 0);             // high (12)
+                Set(so, "m_Settings.BlurQuality", 0);         // high (bilateral)
                 Set(so, "m_Settings.Falloff", 220f);
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(f);

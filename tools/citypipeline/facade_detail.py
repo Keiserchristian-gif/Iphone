@@ -273,8 +273,65 @@ def roof_uv(region, size):
 
 
 def facade_u(P, w, ox, oy):
-    """The facade texture's u coordinate (metres along the wall), exactly as buildings.py maps the walls."""
+    """Metres along the wall, growing the way the facade texture's u does (see wall_fit for the texture's own u)."""
     return (P[..., 0] - ox) * w[1] - (P[..., 1] - oy) * w[0]
+
+
+def pier_width(g):
+    """Width of the plain plaster between two openings of a style's texture, on every floor (FacadeGen.cs)."""
+    bay = TEX_W / g['bays']
+    side = 0.04 + 0.46 * g['winW'] if g['shutters'] else 0.22      # hinged shutter, or surround and lintel
+    upper = bay - g['winW'] - 2 * side
+    shop = bay * 0.24 - 0.16                                       # shop windows take 76 % of a bay, plus frames
+    return max(0.2, min(upper, shop) - 0.1)
+
+
+def wall_fit(umin, umax, g, key):
+    """
+    How one wall takes the facade texture: texture u = a * (metres along the wall) + b. Returns (a, b, n, k).
+
+    A wall gets a whole number n of window bays, stretched or squeezed to its width (at most by a factor of
+    1.41, a single bay down to 0.6), so no window is cut at a house corner. It starts with bay k of the texture,
+    chosen so that a wall with few bays still has the door. A wall narrower than 0.6 bays gets no opening at
+    all (n = 0): it is mapped onto the plaster between two bays.
+    """
+    bay = TEX_W / g['bays']
+    w = max(umax - umin, 1e-3)
+    r = w / bay
+    if r < 0.6:
+        # squeezed onto the plaster, but by no more than a factor of 3: beyond that the plaster's grain smears
+        a = max(min(w, pier_width(g)) / w, 1 / 3)
+        return a, -a * (umin + umax) / 2, 0, 0
+    n = max(1, int(math.floor(r)))
+    if r / n > (n + 1) / r:                                        # nearer to n + 1 bays on a log scale
+        n += 1
+    bays, door = g['bays'], g['bays'] // 2
+    if n >= bays:
+        k = int(hsh(key, 'bay') * bays) % bays
+    elif n == 1:
+        k = door if hsh(key, 'door') < 0.45 else (door + 1 + int(hsh(key, 'bay') * (bays - 1))) % bays
+    else:
+        k = door - int(hsh(key, 'bay') * n) % n                    # the door is one of the n bays
+    a = n * bay / w
+    return a, k * bay - a * umin, n, k
+
+
+def wall_bays(u, g, key, margin):
+    """
+    The window bays of a wall as wall_fit lays them out: [(centre in metres along the wall, centre in texture u)]
+    for the bays whose centre is at least `margin` from the wall's ends, and the wall's stretch (metres of wall
+    per metre of texture).
+    """
+    umin, umax = float(u.min()), float(u.max())
+    a, b, n, k = wall_fit(umin, umax, g, key)
+    bay = TEX_W / g['bays']
+    out = []
+    for j in range(n):
+        ut = (k + j + 0.5) * bay
+        c = (ut - b) / a
+        if umin + margin < c < umax - margin:
+            out.append((c, ut))
+    return out, 1.0 / a
 
 
 # --------------------------------------------------------------------------------------------- details
@@ -367,9 +424,9 @@ def details(b, faces, party_idx, ctx):
             w = np.array([n[0], n[1], 0.0]); w /= np.linalg.norm(w)
             street = faces_street(ext, w, ctx['street'])
             if style == 'Gruenderzeit' and street and hsh(rng_key, 'erker', fi) < 0.45:
-                oriel(out, ext, w, g, base_z, fsub, ox, oy)
+                oriel(out, ext, w, g, base_z, fsub, ox, oy, rng_key + str(fi))
             if style == 'Kirche' and area > 40:
-                buttresses(out, ext, w, g, base_z, ox, oy)
+                buttresses(out, ext, w, g, base_z, ox, oy, rng_key + str(fi))
                 continue
             if style in ('Nachkrieg', 'Moderne') and residential and area > 40 and hsh(rng_key, 'balc', fi) < (0.25 if street else 0.45):
                 balconies(out, ext, w, g, base_z, ox, oy, rng_key + str(fi))
@@ -559,29 +616,18 @@ def wall_frame(ext, w, ox, oy):
     return poly, at, e
 
 
-def bay_centres(umin, umax, g):
-    bay = TEX_W / g['bays']
-    k0 = math.floor(umin / TEX_W) - 1
-    out = []
-    for k in range(k0, k0 + int((umax - umin) / TEX_W) + 3):
-        for b in range(g['bays']):
-            c = k * TEX_W + bay * (b + 0.5)
-            if umin < c < umax:
-                out.append((c, b))
-    return out
-
-
 @_counted
-def oriel(out, ext, w, g, base_z, fsub, ox, oy):
+def oriel(out, ext, w, g, base_z, fsub, ox, oy, key):
     """An Erker over 2-3 upper floors at the window bay nearest to the middle of the wall."""
     poly, at, e = wall_frame(ext, w, ox, oy)
     u = facade_u(ext, w, ox, oy)
-    cs = bay_centres(u.min() + 1.5, u.max() - 1.5, g)
+    cs, stretch = wall_bays(u, g, key, 1.5)
     if not cs:
         return
     mid = (u.min() + u.max()) / 2
-    uc = min(cs, key=lambda c: abs(c[0] - mid))[0]
-    We, De = TEX_W / g['bays'] - 0.25, 0.8
+    uc, ut = min(cs, key=lambda c: abs(c[0] - mid))               # along the wall, and in the texture
+    Wt = TEX_W / g['bays'] - 0.25                                  # the bay without its piers, in the texture
+    We, De = Wt * stretch, 0.8
     z0 = base_z + g['groundH'] + 0.35 - 0.1
     for nfl in (3, 2):
         z1 = z0 + nfl * g['floorH'] - 0.25
@@ -593,10 +639,10 @@ def oriel(out, ext, w, g, base_z, fsub, ox, oy):
     a0, a1 = at(uc - We / 2, z0), at(uc + We / 2, z0)
     f0, f1 = a0 + w * De, a1 + w * De
     H = z1 - z0
-    uv_front = np.array([[uc - We / 2, z0 - base_z], [uc + We / 2, z0 - base_z], [uc + We / 2, z1 - base_z], [uc - We / 2, z1 - base_z]])
+    uv_front = np.array([[ut - Wt / 2, z0 - base_z], [ut + Wt / 2, z0 - base_z], [ut + Wt / 2, z1 - base_z], [ut - Wt / 2, z1 - base_z]])
     out.quad(fsub, f0, f1, f1 + dz * H, f0 + dz * H, w, uv=uv_front)
     # sides: plaster between the bays of the texture
-    ub = uc + TEX_W / g['bays'] / 2
+    ub = ut + TEX_W / g['bays'] / 2
     out.quad(fsub, a0, f0, f0 + dz * H, a0 + dz * H, -e,
              uv=np.array([[ub - De, z0 - base_z], [ub, z0 - base_z], [ub, z1 - base_z], [ub - De, z1 - base_z]]))
     out.quad(fsub, f1, a1, a1 + dz * H, f1 + dz * H, e,
@@ -609,13 +655,14 @@ def oriel(out, ext, w, g, base_z, fsub, ox, oy):
 
 
 @_counted
-def buttresses(out, ext, w, g, base_z, ox, oy):
+def buttresses(out, ext, w, g, base_z, ox, oy, key):
     """Stepped stone buttresses between the tall windows of a church wall."""
     poly, at, e = wall_frame(ext, w, ox, oy)
     u = facade_u(ext, w, ox, oy)
-    bay = TEX_W / g['bays']
+    cs, stretch = wall_bays(u, g, key, 1.0)
+    bay = TEX_W / g['bays'] * stretch
     dz = np.array([0, 0, 1.0])
-    for c, _ in bay_centres(u.min() + 1.0, u.max() - 1.0, g):
+    for c, _ in cs:
         ub = c + bay / 2                                   # between two windows
         if not (u.min() + 1.2 < ub < u.max() - 1.2):
             continue
@@ -642,13 +689,13 @@ def balconies(out, ext, w, g, base_z, ox, oy, key, iron=False):
     """Balconies in vertical stacks at some window bays (post-war), or a single iron one (Gründerzeit courtyards)."""
     poly, at, e = wall_frame(ext, w, ox, oy)
     u = facade_u(ext, w, ox, oy)
-    cs = bay_centres(u.min() + 1.0, u.max() - 1.0, g)
+    cs, stretch = wall_bays(u, g, key, 1.0)
     dz = np.array([0, 0, 1.0])
-    Wb = g['winW'] + (0.4 if not iron else 0.3)
+    Wb = (g['winW'] + (0.4 if not iron else 0.3)) * stretch
     Db = 1.25 if not iron else 0.7
     floors = range(0, 8) if not iron else range(0, 1)
-    for (uc, b) in cs:
-        if hsh(key, uc) > (0.4 if not iron else 0.35):
+    for (uc, ut) in cs:
+        if hsh(key, round(ut, 2)) > (0.4 if not iron else 0.35):
             continue
         for k in floors:
             zf = base_z + g['groundH'] + 0.35 + k * g['floorH']
