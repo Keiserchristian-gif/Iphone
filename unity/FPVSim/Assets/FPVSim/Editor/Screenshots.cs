@@ -46,6 +46,31 @@ namespace FPVSim.EditorTools
             EditorApplication.Exit(0);
         }
 
+        /// <summary>Debug: renders the plaza from above with 100 % paving, in three terrain render variants.</summary>
+        public static void ProbeTerrain()
+        {
+            string dir = "screens_ci";
+            Directory.CreateDirectory(dir);
+            EditorSceneManager.OpenScene("Assets/FPVSim/Scenes/Koblenz.unity");
+            Look.RefreshAmbient();
+            var ter = Object.FindAnyObjectByType<Terrain>();
+            var td = ter.terrainData;
+            var shot = new Shot("Koblenz", "probe", new Vector3(-10, 4f, 22), new Vector3(-10.5f, 0f, 24f), 90, 0, true);
+            var lp = new Vector3(-10, 0, 22) - ter.transform.position;
+            int cx = (int)(lp.x / td.size.x * td.alphamapWidth), cz = (int)(lp.z / td.size.z * td.alphamapHeight);
+            const int r = 20;
+            var a = new float[2 * r, 2 * r, td.alphamapLayers];
+            for (int y = 0; y < 2 * r; y++) for (int x = 0; x < 2 * r; x++) a[y, x, 1] = 1f;
+            td.SetAlphamaps(cx - r, cz - r, a);
+            Render(shot, Path.Combine(dir, "probe_a_instanced.png"));
+            ter.drawInstanced = false;
+            Render(shot, Path.Combine(dir, "probe_b_noinst.png"));
+            ter.materialTemplate = null;
+            Render(shot, Path.Combine(dir, "probe_c_defaultmat.png"));
+            Debug.Log("FPV Sim: Probe fertig, Shader " + (ter.materialTemplate ? ter.materialTemplate.shader.name : "Standard der Pipeline"));
+            EditorApplication.Exit(0);
+        }
+
         static void Render(Shot s, string file)
         {
             const int w = 1920, h = 1080;
