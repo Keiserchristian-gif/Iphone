@@ -64,9 +64,9 @@ namespace FPVSim.EditorTools
                     var lp = ter.transform.InverseTransformPoint(hit.point);
                     int ax = Mathf.Clamp((int)(lp.x / td.size.x * td.alphamapWidth), 0, td.alphamapWidth - 1);
                     int az = Mathf.Clamp((int)(lp.z / td.size.z * td.alphamapHeight), 0, td.alphamapHeight - 1);
-                    var w = td.GetAlphamaps(ax, az, 1, 1);
+                    var aw = td.GetAlphamaps(ax, az, 1, 1);
                     string ws = "";
-                    for (int l = 0; l < td.alphamapLayers; l++) ws += w[0, 0, l].ToString("F2") + " ";
+                    for (int l = 0; l < td.alphamapLayers; l++) ws += aw[0, 0, l].ToString("F2") + " ";
                     Debug.Log($"FPV Sim: Terrain {td.terrainLayers.Length} Layer, Alphamap {td.alphamapWidth}px, Gewichte hier: {ws}, Material {(ter.materialTemplate ? ter.materialTemplate.shader.name : "-")}, basemap {ter.basemapDistance}");
                 }
                 pos.y += g;
