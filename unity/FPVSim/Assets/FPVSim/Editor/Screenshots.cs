@@ -56,6 +56,7 @@ namespace FPVSim.EditorTools
                 // pos.y and look.y are heights above whatever is below (ground, plaza, roof)
                 Physics.SyncTransforms();
                 float g = Physics.Raycast(new Vector3(pos.x, 1000f, pos.z), Vector3.down, out var hit, 2000f) ? hit.point.y : 0f;
+                Debug.Log($"FPV Sim: {s.name} steht auf '{(hit.collider ? hit.collider.name : "nichts")}' bei y={g:F1}");
                 pos.y += g;
                 s.look.y += g;
             }
