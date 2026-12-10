@@ -2,7 +2,9 @@
     "name": "FPVSim.Editor",
     "rootNamespace": "FPVSim.EditorTools",
     "references": [
-        "FPVSim.Runtime"
+        "FPVSim.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"

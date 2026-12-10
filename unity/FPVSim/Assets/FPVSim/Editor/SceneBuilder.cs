@@ -102,6 +102,7 @@ namespace FPVSim.EditorTools
             var cam = new GameObject("Main Camera") { tag = "MainCamera" };
             var camera = cam.AddComponent<Camera>();
             camera.farClipPlane = 2000f;
+            Look.Setup(camera);
             cam.AddComponent<AudioListener>();
             cam.transform.position = new Vector3(0, 1.5f, -3);
             var sim = new GameObject("FPV Sim").AddComponent<SimManager>();
@@ -133,7 +134,7 @@ namespace FPVSim.EditorTools
             Directory.CreateDirectory(Root);
             var sun = new GameObject("Sonne").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.intensity = 1.6f;
+            sun.intensity = 1.25f;
             sun.color = new Color(1f, 0.96f, 0.9f);
             sun.shadows = LightShadows.Soft;
             sun.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
@@ -153,6 +154,19 @@ namespace FPVSim.EditorTools
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = fogDensity;
             RenderSettings.fogColor = new Color(0.72f, 0.8f, 0.88f);
+
+            // global post-processing (tonemapping keeps light stone and sunlit roofs from clipping to white)
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(Root + "/Look.asset");
+            if (profile == null)
+            {
+                profile = Look.CreateProfile();
+                AssetDatabase.CreateAsset(profile, Root + "/Look.asset");
+                foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
+                AssetDatabase.SaveAssets();
+            }
+            var vol = new GameObject("Look").AddComponent<Volume>();
+            vol.isGlobal = true;
+            vol.sharedProfile = profile;
         }
 
         /// <summary>Plaster facade with a window grid. One texture repeat = 6 m x 6 m (2 storeys, 2 window axes).</summary>

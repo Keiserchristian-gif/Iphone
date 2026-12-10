@@ -1,4 +1,5 @@
 using System.IO;
+using FPVSim.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -53,7 +54,8 @@ namespace FPVSim.EditorTools
             cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(s.hfov, (float)w / h);
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 4000f;
-            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            Look.Setup(cam);
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
             cam.targetTexture = rt;
             cam.Render();
             cam.Render(); // second pass lets temporal effects and shadows settle

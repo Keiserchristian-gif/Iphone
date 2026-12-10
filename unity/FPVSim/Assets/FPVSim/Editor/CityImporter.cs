@@ -85,6 +85,7 @@ namespace FPVSim.EditorTools
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             var cam = camGo.AddComponent<Camera>();
             cam.farClipPlane = 4000f;
+            Look.Setup(cam);
             camGo.AddComponent<AudioListener>();
             var sim = new GameObject("FPV Sim").AddComponent<SimManager>();
             sim.spawnPoint = spawn;
