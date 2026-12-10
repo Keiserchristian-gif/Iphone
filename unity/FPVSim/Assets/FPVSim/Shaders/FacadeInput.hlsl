@@ -259,7 +259,7 @@ void FacadeSurface(float2 uv, inout SurfaceData sd)
             float2 uc = float2(qc.x / wsize.x + 0.5, qc.y / wsize.y);
             half folds = 0.78 + 0.22 * sin(qc.x * (50.0 + 35.0 * wh2.z) + wh2.x * 6.28);
             fabricCol = wh2.y < 0.55 ? half3(0.84, 0.82, 0.76) : (wh2.y < 0.8 ? half3(0.74, 0.66, 0.54)
-                      : 0.42 + 0.22 * cos(6.2832 * (wh.y + half3(0.0, 0.33, 0.67))));
+                      : 0.46 + 0.10 * cos(6.2832 * (wh.y + half3(0.0, 0.33, 0.67))));   // muted colours
             if (wh.z < 0.42)
             {
                 // a curtain at each side, some with a pelmet across the top
