@@ -32,6 +32,7 @@ namespace FPVSim.Game
             Time.maximumDeltaTime = 0.05f;
             QualitySettings.vSyncCount = 1;
             Application.targetFrameRate = -1;
+            if (Benchmark.Requested && Benchmark.RedirectToCity()) { enabled = false; return; }   // benchmark runs in Koblenz
 
             presets = Presets.All();
             setups = new SetupData[presets.Length];
@@ -64,6 +65,7 @@ namespace FPVSim.Game
             }
             Look.Setup(cam);
             Look.RefreshAmbient();
+            Quality.Init();
             rig = cam.gameObject.GetComponent<CameraRig>();
             if (rig == null) rig = cam.gameObject.AddComponent<CameraRig>();
             rig.cam = cam;
@@ -78,6 +80,12 @@ namespace FPVSim.Game
             osd.feed = feed;
 
             Spawn(current);
+            if (Benchmark.Requested)
+            {
+                var b = gameObject.AddComponent<Benchmark>();
+                b.quad = quad; b.rig = rig;
+                return;
+            }
             if (radio.UsingKeyboard && RadioInput.CandidateDevices().Count > 0) wizard.Begin();
         }
 
@@ -193,7 +201,7 @@ namespace FPVSim.Game
             }
             if (!menuOpen || wizard.Open || workshop.Open) return;
 
-            float w = 480, h = 770;
+            float w = 480, h = 810;
             // shrink the whole menu when the window is smaller than the menu (e.g. the Game view on a laptop)
             float sc = Mathf.Min(1f, (Screen.height - 16f) / h, (Screen.width - 16f) / w);
             GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
@@ -239,12 +247,21 @@ namespace FPVSim.Game
             GUILayout.EndHorizontal();
             bool sl = GUILayout.Toggle(feed.signalLoss, " Signalverlust durch Entfernung und Gebäude", new GUIStyle(GUI.skin.toggle) { fontSize = 14 });
             if (sl != feed.signalLoss) feed.SetSignalLoss(sl);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Grafik:", lab, GUILayout.Width(90));
+            int ql = GUILayout.Toolbar(Quality.Level, Quality.Names, btn, GUILayout.Height(28));
+            if (ql != Quality.Level) Quality.Set(ql);
+            GUILayout.EndHorizontal();
             GUILayout.Space(10);
             string dev = radio.Device != null ? radio.Device.displayName : "keine";
             GUILayout.Label("Eingabe: " + (radio.UsingKeyboard ? "Tastatur (Gerät: " + dev + ")" : radio.Profile.deviceName), lab);
             if (GUILayout.Button("Funke einrichten / kalibrieren", btn, GUILayout.Height(32))) { wizard.Begin(); }
             GUILayout.Space(6);
+            GUILayout.BeginHorizontal();
             if (GUILayout.Button("Reset", btn, GUILayout.Height(30))) { ResetQuad(); menuOpen = false; }
+            if (!Application.isEditor && GUILayout.Button(Screen.fullScreen ? "Fenster" : "Vollbild", btn, GUILayout.Height(30)))
+                Screen.fullScreen = !Screen.fullScreen;
+            GUILayout.EndHorizontal();
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("Weiter fliegen", btn, GUILayout.Height(34))) menuOpen = false;
             if (GUILayout.Button("Beenden", btn, GUILayout.Height(28))) Application.Quit();

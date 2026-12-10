@@ -1,0 +1,106 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+namespace FPVSim.Game
+{
+    /// <summary>
+    /// Three graphics presets for the MacBook Air (no fan, so it should not run at the limit): render resolution with
+    /// FSR upscaling, shadows, ambient occlusion, tree and terrain detail. Chosen in the menu, saved, or set with the
+    /// command-line argument -quality 0|1|2. In the built app the URP asset is cloned first, so the project's own asset
+    /// is never changed; in the editor only the scene-side settings (terrain, LOD) are applied.
+    /// </summary>
+    public static class Quality
+    {
+        public static readonly string[] Names = { "Niedrig", "Mittel", "Hoch" };
+        const string Key = "fpvsim.quality";
+
+        struct Preset
+        {
+            public float renderScale, shadowDistance, treeDistance, lodBias, pixelError;
+            public int cascades, shadowRes;
+            public bool ssao, smaa;
+        }
+
+        static readonly Preset[] Presets =
+        {
+            new Preset { renderScale = 0.67f, shadowDistance = 70f,  cascades = 1, shadowRes = 1024, ssao = false, smaa = false, treeDistance = 250f, lodBias = 0.7f, pixelError = 6f },
+            new Preset { renderScale = 0.8f,  shadowDistance = 140f, cascades = 2, shadowRes = 2048, ssao = true,  smaa = true,  treeDistance = 450f, lodBias = 1.0f, pixelError = 3f },
+            new Preset { renderScale = 1.0f,  shadowDistance = 220f, cascades = 3, shadowRes = 2048, ssao = true,  smaa = true,  treeDistance = 700f, lodBias = 1.6f, pixelError = 2f },
+        };
+
+        public static int Level { get; private set; } = 1;
+        public static float CurrentRenderScale => Asset != null ? Asset.renderScale : 1f;
+        static UniversalRenderPipelineAsset Asset => QualitySettings.renderPipeline as UniversalRenderPipelineAsset
+                                                    ?? GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+        static bool cloned, hooked;
+
+        /// <summary>Reads the saved level (or -quality) and applies it. Safe to call more than once.</summary>
+        public static void Init()
+        {
+            int lvl = PlayerPrefs.GetInt(Key, 1);
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-quality" && int.TryParse(args[i + 1], out var q)) lvl = q;
+            if (!hooked) { hooked = true; SceneManager.sceneLoaded += (s, m) => ApplyScene(); }
+            Set(lvl, save: false);
+        }
+
+        public static void Set(int level, bool save = true)
+        {
+            Level = Mathf.Clamp(level, 0, Presets.Length - 1);
+            if (save) PlayerPrefs.SetInt(Key, Level);
+            ApplyPipeline();
+            ApplyScene();
+        }
+
+        static void ApplyPipeline()
+        {
+            if (Application.isEditor) return;   // never touch the project's pipeline asset from play mode
+            var src = Asset;
+            if (src == null) return;
+            if (!cloned)
+            {
+                var copy = Object.Instantiate(src);
+                copy.name = src.name + " (Laufzeit)";
+                QualitySettings.renderPipeline = copy;
+                cloned = true;
+            }
+            var a = Asset;
+            var p = Presets[Level];
+            a.renderScale = p.renderScale;
+            a.upscalingFilter = p.renderScale < 0.99f ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
+            a.fsrOverrideSharpness = true;
+            a.fsrSharpness = 0.85f;
+            a.shadowDistance = p.shadowDistance;
+            a.shadowCascadeCount = p.cascades;
+            if (p.cascades == 2) a.cascade2Split = 0.3f;
+            if (p.cascades == 3) a.cascade3Split = new Vector2(0.12f, 0.4f);
+            a.mainLightShadowmapResolution = p.shadowRes;
+            foreach (var rd in a.rendererDataList)
+            {
+                if (rd == null) continue;
+                foreach (var f in rd.rendererFeatures)
+                    if (f is ScreenSpaceAmbientOcclusion) f.SetActive(p.ssao);
+            }
+        }
+
+        static void ApplyScene()
+        {
+            var p = Presets[Level];
+            QualitySettings.lodBias = p.lodBias;
+            foreach (var t in Terrain.activeTerrains)
+            {
+                t.treeDistance = p.treeDistance;
+                t.heightmapPixelError = p.pixelError;
+            }
+            foreach (var cam in Camera.allCameras)
+            {
+                var data = cam.GetUniversalAdditionalCameraData();
+                if (data == null) continue;
+                data.antialiasing = p.smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.FastApproximateAntialiasing;
+            }
+        }
+    }
+}
