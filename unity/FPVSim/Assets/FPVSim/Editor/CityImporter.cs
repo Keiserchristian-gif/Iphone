@@ -120,7 +120,10 @@ namespace FPVSim.EditorTools
             data.SetHeights(0, 0, h);
 
             var layer = new TerrainLayer { diffuseTexture = ortho, tileSize = new Vector2(t.size, t.size), tileOffset = Vector2.zero };
+            // Unity 6 can read smoothness from the diffuse alpha; a JPG has alpha = 1, which turns the ground into a mirror
+            layer.smoothnessSource = TerrainLayerSmoothnessSource.Constant;
             layer.smoothness = 0.05f;
+            layer.metallic = 0f;
             AssetDatabase.CreateAsset(layer, Gen + "/Luftbild.terrainlayer");
             data.terrainLayers = new[] { layer };
             AssetDatabase.CreateAsset(data, Gen + "/Gelaende.asset");
