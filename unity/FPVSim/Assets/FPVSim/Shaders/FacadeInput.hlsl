@@ -117,7 +117,7 @@ half3 FacadeRoom(float2 m, float seed)
     if (shop)
     {
         // shop: lit by its lamps, goods in the window half a metre behind the glass
-        light = half3(1.0, 0.93, 0.80) * lerp(0.62, 0.34, depth);
+        light = half3(1.0, 0.93, 0.80) * lerp(0.20, 0.09, depth);
         float tp = 0.45 / -d.z;
         if (tp < t)
         {
@@ -129,15 +129,15 @@ half3 FacadeRoom(float2 m, float seed)
             if (ih.z > 0.22 && fx < 0.16 + 0.2 * ih.y && p.y < 1.35 + 1.1 * ih.x)
             {
                 half3 item = 0.45 + 0.4 * cos(6.2832 * (ih.z * 3.0 + half3(0.0, 0.33, 0.67)));
-                c = lerp(half3(0.55, 0.53, 0.5), item, 0.55) * (0.75 + 0.5 * fx / 0.36);
-                light = half3(1.0, 0.94, 0.84) * 0.8;
+                c = lerp(half3(0.45, 0.43, 0.40), item, 0.5) * (0.6 + 0.8 * fx / 0.36);
+                light = half3(1.0, 0.94, 0.84) * 0.26;
             }
         }
     }
     else
     {
         // flat: daylight through the window, fading into the room
-        light = half3(0.95, 0.98, 1.0) * lerp(0.30, 0.06, depth) * (0.6 + 0.8 * rh.y);
+        light = half3(0.95, 0.98, 1.0) * lerp(0.085, 0.015, depth) * (0.5 + rh.y);
     }
     half sun = max(_MainLightColor.r, max(_MainLightColor.g, _MainLightColor.b));
     return c * light * sun;
@@ -158,8 +158,8 @@ void FacadeSurface(float2 uv, inout SurfaceData sd)
     sd.normalTS = normalize(half3(sd.normalTS.xy + dn.xy, sd.normalTS.z));
     half w = _ClearCoatSmoothness * wall;
     half tone = 1.0 + (fine.r - 0.5) * 0.45 * wall;
-    tone *= 1.0 + (stain - 0.5) * 0.40 * w;
-    tone *= 1.0 - streak * (0.25 + 0.5 * stain) * 0.45 * w;
+    tone *= 1.0 + (stain - 0.5) * 0.26 * w;
+    tone *= 1.0 - saturate(streak * 1.6 - 0.6) * stain * 0.30 * w;
     half splash = exp(-max(m.y, 0.0) / 0.5) * (0.5 + stain);
     half3 dirt = lerp(half3(1.0, 1.0, 1.0), half3(0.60, 0.56, 0.50), saturate(splash * 0.75 * w));
     sd.albedo *= tone * dirt;
