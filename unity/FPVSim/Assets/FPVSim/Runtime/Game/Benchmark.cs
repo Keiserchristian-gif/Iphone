@@ -164,7 +164,7 @@ namespace FPVSim.Game
             float avg = Avg(frameMs);
             sb.AppendLine($"FPV Sim Benchmark  {System.DateTime.Now:yyyy-MM-dd HH:mm}");
             sb.AppendLine($"Gerät: {SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName}, {SystemInfo.systemMemorySize} MB");
-            sb.AppendLine($"Auflösung: {Screen.width}x{Screen.height}, Qualität: {QualitySettings.names[QualitySettings.GetQualityLevel()]}, Render-Skalierung: {Quality.CurrentRenderScale:F2}");
+            sb.AppendLine($"Auflösung: {Screen.width}x{Screen.height}, Grafik: {Quality.Names[Quality.Level]}, Render-Skalierung: {Quality.CurrentRenderScale:F2}");
             sb.AppendLine($"Frames: {frameMs.Count} in {duration:F0} s");
             sb.AppendLine($"FPS Mittel: {1000f / Mathf.Max(avg, 0.01f):F1}   1%-Low: {1000f / Mathf.Max(Pct(frameMs, 0.99f), 0.01f):F1}   schlechtester Frame: {Pct(frameMs, 1f):F1} ms");
             sb.AppendLine($"Frame ms: Mittel {avg:F2}  Median {Pct(frameMs, 0.5f):F2}  p95 {Pct(frameMs, 0.95f):F2}  p99 {Pct(frameMs, 0.99f):F2}");

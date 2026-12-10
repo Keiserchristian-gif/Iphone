@@ -18,16 +18,16 @@ namespace FPVSim.Game
 
         struct Preset
         {
-            public float renderScale, shadowDistance, treeDistance, lodBias, pixelError;
+            public float renderScale, shadowDistance, treeDistance, treeNear, lodBias, pixelError;
             public int cascades, shadowRes;
             public bool ssao, smaa;
         }
 
         static readonly Preset[] Presets =
         {
-            new Preset { renderScale = 0.67f, shadowDistance = 70f,  cascades = 1, shadowRes = 1024, ssao = false, smaa = false, treeDistance = 250f, lodBias = 0.7f, pixelError = 6f },
-            new Preset { renderScale = 0.8f,  shadowDistance = 140f, cascades = 2, shadowRes = 2048, ssao = true,  smaa = true,  treeDistance = 450f, lodBias = 1.0f, pixelError = 3f },
-            new Preset { renderScale = 1.0f,  shadowDistance = 220f, cascades = 3, shadowRes = 2048, ssao = true,  smaa = true,  treeDistance = 700f, lodBias = 1.6f, pixelError = 2f },
+            new Preset { renderScale = 0.67f, shadowDistance = 70f,  cascades = 1, shadowRes = 1024, ssao = false, smaa = false, treeDistance = 250f, treeNear = 70f, lodBias = 0.7f, pixelError = 6f },
+            new Preset { renderScale = 0.8f,  shadowDistance = 140f, cascades = 2, shadowRes = 2048, ssao = true,  smaa = true,  treeDistance = 450f, treeNear = 110f, lodBias = 1.0f, pixelError = 3f },
+            new Preset { renderScale = 1.0f,  shadowDistance = 220f, cascades = 3, shadowRes = 2048, ssao = true,  smaa = true,  treeDistance = 700f, treeNear = 170f, lodBias = 1.6f, pixelError = 2f },
         };
 
         public static int Level { get; private set; } = 1;
@@ -95,6 +95,7 @@ namespace FPVSim.Game
                 t.treeDistance = p.treeDistance;
                 t.heightmapPixelError = p.pixelError;
             }
+            TreeField.InstallAll(p.treeDistance, p.treeNear, p.shadowDistance);
             foreach (var cam in Camera.allCameras)
             {
                 var data = cam.GetUniversalAdditionalCameraData();
