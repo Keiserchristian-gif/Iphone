@@ -147,7 +147,8 @@ class Terrain:
         if self.water is not None:
             m, wx0, wy0, bed = self.water
             mc, mr = int(np.floor(x - wx0)), int(np.floor(y - wy0))
-            if m[max(mr - 2, 0):mr + 3, max(mc - 2, 0):mc + 3].any():
+            # the importer also sinks every spot lower than the river's surface (about 1.5 m above the lowest point)
+            if m[max(mr - 2, 0):mr + 3, max(mc - 2, 0):mc + 3].any() or g < bed + 4.0 + 2.5:
                 g = min(g, bed)
         return g
 
