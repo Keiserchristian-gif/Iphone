@@ -21,7 +21,7 @@ namespace FPVSim.EditorTools
 
         [Serializable] class TerrainInfo { public int resolution; public float size, x0, z0, hmin, hmax; }
         [Serializable] class TileInfo { public int i, j, verts, tris; }
-        [Serializable] class CityInfo { public float[] spawn; public float water_level; public int wall_colours; public TileInfo[] tiles; public string attribution; }
+        [Serializable] class CityInfo { public float[] spawn; public float size = 2048f; public float water_level; public int wall_colours; public TileInfo[] tiles; public string attribution; }
         [Serializable] class Features { public float[][] trees; }
 
         public static string DataDir
@@ -114,29 +114,47 @@ namespace FPVSim.EditorTools
         {
             int n = t.resolution;
             var raw = File.ReadAllBytes(Path.Combine(dir, "terrain.raw"));
+            // the terrain reaches a few metres below the lowest data point, so the river bed can lie well under the
+            // water plane: with only ~1 m of water the coarser terrain LOD in the distance poked through the surface
+            const float BedDepth = 3.5f;
+            float wMin = t.hmin - BedDepth;
+            float hRange = Mathf.Max(1f, t.hmax - wMin);
+            float dataRange = t.hmax - t.hmin;
             var h = new float[n, n];
             for (int r = 0; r < n; r++)
                 for (int c = 0; c < n; c++)
                 {
                     int k = (r * n + c) * 2;
-                    h[r, c] = (raw[k] | (raw[k + 1] << 8)) / 65535f;
+                    h[r, c] = (t.hmin - wMin + (raw[k] | (raw[k + 1] << 8)) / 65535f * dataRange) / hRange;
                 }
             var data = new TerrainData { heightmapResolution = n };
-            float hRange = Mathf.Max(1f, t.hmax - t.hmin);
             data.size = new Vector3(t.size, hRange, t.size);
 
-            // Rivers: the elevation model has the water surface (rippled, ~1.1-2.0 m here), and city.json's water level
-            // was below it, so the water plane was hidden and the aerial photo of the Rhine showed instead (with grass
-            // detail on top, as the river is greenish). Find the surface from the lowest heights, put the water plane
-            // just above it and lower the riverbed a little so the plane is always on top and flat.
-            // histogram of the lowest 3 m: the river is a tall peak; its top is where the peak has died away
+            // Rivers. The elevation model has the Rhine's surface (rippled, ~1.1-2.0 m here) but not the Moselle's: the
+            // laser gets no returns from water and the gaps are interpolated as ramps. So the river areas come from
+            // OpenStreetMap (water_mask.png, tools/citypipeline/water_mask.py), and the water level from the Rhine:
+            // histogram of the lowest 3 m, the river is a tall peak; its top is where the peak has died away.
+            bool[] mask = null;
+            string maskPath = Path.Combine(dir, "water_mask.png");
+            if (File.Exists(maskPath))
+            {
+                var mt = new Texture2D(2, 2);
+                if (mt.LoadImage(File.ReadAllBytes(maskPath)) && mt.width == n && mt.height == n)
+                {
+                    var px = mt.GetPixels32();   // row 0 = bottom = south = terrain row 0
+                    mask = new bool[n * n];
+                    for (int i = 0; i < px.Length; i++) mask[i] = px[i].r > 127;
+                }
+                else Debug.LogWarning("FPV Sim: water_mask.png passt nicht zum Gelände, nehme nur die Höhen");
+                UnityEngine.Object.DestroyImmediate(mt);
+            }
             float hMinWorld = float.MaxValue;
-            for (int r = 0; r < n; r += 4) for (int c = 0; c < n; c += 4) hMinWorld = Mathf.Min(hMinWorld, t.hmin + h[r, c] * hRange);
+            for (int r = 0; r < n; r += 4) for (int c = 0; c < n; c += 4) hMinWorld = Mathf.Min(hMinWorld, wMin + h[r, c] * hRange);
             const int Bins = 60; const float BinM = 0.05f;
             var hist = new int[Bins];
             for (int r = 0; r < n; r += 4) for (int c = 0; c < n; c += 4)
             {
-                int bi = (int)((t.hmin + h[r, c] * hRange - hMinWorld) / BinM);
+                int bi = (int)((wMin + h[r, c] * hRange - hMinWorld) / BinM);
                 if (bi >= 0 && bi < Bins) hist[bi]++;
             }
             int peak = 0;
@@ -145,12 +163,19 @@ namespace FPVSim.EditorTools
             while (knee < Bins - 1 && hist[knee] >= 0.02f * hist[peak]) knee++;
             float riverTop = hMinWorld + knee * BinM + 0.1f;
             riverSurface = riverTop + 0.08f;
-            float bed = Mathf.Max(0f, (riverTop - 1.2f - t.hmin) / hRange);
+            float bed = (riverTop - 1.2f - wMin) / hRange;          // low spots outside the mapped rivers
+            float deepBed = (riverSurface - BedDepth - wMin) / hRange; // the mapped rivers
             int nRiver = 0;
             for (int r = 0; r < n; r++)
                 for (int c = 0; c < n; c++)
-                    if (t.hmin + h[r, c] * hRange < riverTop) { h[r, c] = bed; nRiver++; }
-            Debug.Log($"FPV Sim: Fluss – Wasserspiegel {riverSurface:F2} m, {100f * nRiver / (n * n):F1} % der Fläche");
+                {
+                    bool mapped = mask != null && mask[r * n + c];
+                    float world = wMin + h[r, c] * hRange;
+                    if (mapped) { h[r, c] = Mathf.Min(h[r, c], deepBed); nRiver++; }
+                    else if (world < riverTop) { h[r, c] = bed; nRiver++; }
+                }
+            Debug.Log($"FPV Sim: Fluss – Wasserspiegel {riverSurface:F2} m, {100f * nRiver / (n * n):F1} % der Fläche" +
+                      (mask != null ? ", Umrisse aus OpenStreetMap" : ""));
             data.SetHeights(0, 0, h);
 
             var layer = new TerrainLayer { diffuseTexture = ortho, tileSize = new Vector2(t.size, t.size), tileOffset = Vector2.zero };
@@ -167,7 +192,7 @@ namespace FPVSim.EditorTools
 
             var go = Terrain.CreateTerrainGameObject(data);
             go.name = "Gelände";
-            go.transform.position = new Vector3(t.x0, t.hmin, t.z0);
+            go.transform.position = new Vector3(t.x0, wMin, t.z0);
             go.isStatic = true;
             var terrain = go.GetComponent<Terrain>();
             var sh = Shader.Find("Universal Render Pipeline/Terrain/Lit");
@@ -317,7 +342,6 @@ namespace FPVSim.EditorTools
 
         static void BuildBuildings(string dir, CityInfo city, Texture2D ortho)
         {
-            var facade = SceneBuilder.FacadeTexture(Gen);
             // plaster colours typical for the Koblenz old town
             Color[] plaster =
             {
@@ -328,9 +352,21 @@ namespace FPVSim.EditorTools
             var mats = new Material[city.wall_colours + 1];
             for (int i = 0; i < city.wall_colours; i++)
             {
-                mats[i] = SceneBuilder.SaveMat("Fassade_" + i, plaster[i % plaster.Length], 0.12f, facade, new Vector2(1f / 6f, 1f / 6f), Gen);
+                // colours and facade styles combined so neighbours rarely look alike
+                var style = FacadeGen.Styles[(i * 3) % FacadeGen.Styles.Length];
+                mats[i] = FacadeGen.Material("Fassade_" + i, plaster[i % plaster.Length], style, Gen);
             }
-            mats[city.wall_colours] = SceneBuilder.SaveMat("Daecher", Color.white, 0.1f, ortho, Vector2.one, Gen);
+            var roofs = SceneBuilder.SaveMat("Daecher", Color.white, 0.15f, ortho, Vector2.one, Gen);
+            FacadeGen.RoofDetail(Gen, out var roofDetail, out var roofDetailN);
+            float roofTiling = city.size / FacadeGen.RoofTileM;    // roof UV spans the whole map
+            roofs.SetTexture("_DetailAlbedoMap", roofDetail);
+            roofs.SetTextureScale("_DetailAlbedoMap", new Vector2(roofTiling, roofTiling));
+            roofs.SetFloat("_DetailAlbedoMapScale", 1f);
+            roofs.SetTexture("_DetailNormalMap", roofDetailN);
+            roofs.SetFloat("_DetailNormalMapScale", 0.6f);
+            roofs.EnableKeyword("_DETAIL_MULX2");
+            EditorUtility.SetDirty(roofs);
+            mats[city.wall_colours] = roofs;
 
             var root = new GameObject("Gebäude").transform;
             foreach (var t in city.tiles)
