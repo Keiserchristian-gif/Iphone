@@ -75,7 +75,7 @@ namespace FPVSim.EditorTools
             GroundDetail.UnderTrees(terrain.terrainData, treeSpots);
             BuildBuildings(dir, city, ortho);
             TrafficImporter.Build(dir, Gen); // car traffic ("Verkehr"), see TrafficImporter.cs
-            BuildWater(city.water_level);
+            BuildWater(riverSurface);
 
             // spawn: on top of whatever is there (plaza, roof, ground)
             var spawn = new GameObject("Spawn").transform;
@@ -108,6 +108,8 @@ namespace FPVSim.EditorTools
             EditorApplication.Exit(0);
         }
 
+        static float riverSurface;
+
         static Terrain BuildTerrain(string dir, TerrainInfo t, Texture2D ortho)
         {
             int n = t.resolution;
@@ -120,7 +122,35 @@ namespace FPVSim.EditorTools
                     h[r, c] = (raw[k] | (raw[k + 1] << 8)) / 65535f;
                 }
             var data = new TerrainData { heightmapResolution = n };
-            data.size = new Vector3(t.size, Mathf.Max(1f, t.hmax - t.hmin), t.size);
+            float hRange = Mathf.Max(1f, t.hmax - t.hmin);
+            data.size = new Vector3(t.size, hRange, t.size);
+
+            // Rivers: the elevation model has the water surface (rippled, ~1.1-2.0 m here), and city.json's water level
+            // was below it, so the water plane was hidden and the aerial photo of the Rhine showed instead (with grass
+            // detail on top, as the river is greenish). Find the surface from the lowest heights, put the water plane
+            // just above it and lower the riverbed a little so the plane is always on top and flat.
+            // histogram of the lowest 3 m: the river is a tall peak; its top is where the peak has died away
+            float hMinWorld = float.MaxValue;
+            for (int r = 0; r < n; r += 4) for (int c = 0; c < n; c += 4) hMinWorld = Mathf.Min(hMinWorld, t.hmin + h[r, c] * hRange);
+            const int Bins = 60; const float BinM = 0.05f;
+            var hist = new int[Bins];
+            for (int r = 0; r < n; r += 4) for (int c = 0; c < n; c += 4)
+            {
+                int bi = (int)((t.hmin + h[r, c] * hRange - hMinWorld) / BinM);
+                if (bi >= 0 && bi < Bins) hist[bi]++;
+            }
+            int peak = 0;
+            for (int i = 1; i < Bins; i++) if (hist[i] > hist[peak]) peak = i;
+            int knee = peak;
+            while (knee < Bins - 1 && hist[knee] >= 0.02f * hist[peak]) knee++;
+            float riverTop = hMinWorld + knee * BinM + 0.1f;
+            riverSurface = riverTop + 0.08f;
+            float bed = Mathf.Max(0f, (riverTop - 1.2f - t.hmin) / hRange);
+            int nRiver = 0;
+            for (int r = 0; r < n; r++)
+                for (int c = 0; c < n; c++)
+                    if (t.hmin + h[r, c] * hRange < riverTop) { h[r, c] = bed; nRiver++; }
+            Debug.Log($"FPV Sim: Fluss – Wasserspiegel {riverSurface:F2} m, {100f * nRiver / (n * n):F1} % der Fläche");
             data.SetHeights(0, 0, h);
 
             var layer = new TerrainLayer { diffuseTexture = ortho, tileSize = new Vector2(t.size, t.size), tileOffset = Vector2.zero };
@@ -130,7 +160,8 @@ namespace FPVSim.EditorTools
             layer.metallic = 0f;
             AssetDatabase.CreateAsset(layer, Gen + "/Luftbild.terrainlayer");
             data.terrainLayers = new[] { layer };
-            var weights = GroundDetail.Apply(data, layer, ortho, Gen);
+            float bedNorm = bed;
+            var weights = GroundDetail.Apply(data, layer, ortho, Gen, (u, v) => data.GetInterpolatedHeight(u, v) / hRange <= bedNorm + 0.002f);
             AssetDatabase.CreateAsset(data, Gen + "/Gelaende.asset");
             GroundDetail.Persist(data, weights);
 

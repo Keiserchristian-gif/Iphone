@@ -15,7 +15,8 @@ namespace FPVSim.EditorTools
         const float Paving = 0.38f, Grass = 0.42f, Asphalt = 0.30f;   // blend weights of the detail layers
         const float UnderTreeGrass = 0.8f;
 
-        public static float[,,] Apply(TerrainData data, TerrainLayer orthoLayer, Texture2D ortho, string folder)
+        /// <param name="isRiver">(u, v) on the terrain, 0..1: true where the river is; it keeps the plain aerial image</param>
+        public static float[,,] Apply(TerrainData data, TerrainLayer orthoLayer, Texture2D ortho, string folder, System.Func<float, float, bool> isRiver = null)
         {
             var pave = Layer(folder, "Pflaster", PavingTex(folder), 3.2f);
             var grass = Layer(folder, "Gras", GrassTex(folder), 2.0f);
@@ -34,7 +35,9 @@ namespace FPVSim.EditorTools
                     float wPave = 0f, wGrass = 0f, wAsph = 0f;
                     bool green = h > 0.17f && h < 0.45f && s > 0.18f && v > 0.18f;
                     bool waterish = h > 0.40f && h < 0.60f && s > 0.12f && v < 0.45f;   // greenish-blue river water
-                    if (green && !waterish) wGrass = Grass;
+                    bool river = isRiver != null && isRiver((x + 0.5f) / MapRes, (y + 0.5f) / MapRes);
+                    if (river) { }
+                    else if (green && !waterish) wGrass = Grass;
                     else if (s < 0.16f && v > 0.52f) wPave = Paving;
                     else if (s < 0.18f && v > 0.18f && v <= 0.52f) wAsph = Asphalt;
                     if (wPave > 0) nPave++; else if (wGrass > 0) nGrass++; else if (wAsph > 0) nAsph++;
