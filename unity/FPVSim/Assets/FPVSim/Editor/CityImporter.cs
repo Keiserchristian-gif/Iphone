@@ -12,7 +12,7 @@ namespace FPVSim.EditorTools
     /// <summary>
     /// Builds the Koblenz scene from the city pipeline output (tools/citypipeline/export_unity.py):
     /// terrain with the aerial image, LoD2 buildings with facades and aerial-image roofs, trees, water.
-    /// Data folder: FPV-Sim/citydata next to the repository (override with EditorPrefs "FPVSim.CityData").
+    /// Data folder: data/citydata in the repository (override with EditorPrefs "FPVSim.CityData").
     /// </summary>
     public static class CityImporter
     {
@@ -30,6 +30,9 @@ namespace FPVSim.EditorTools
             {
                 var p = EditorPrefs.GetString("FPVSim.CityData", "");
                 if (!string.IsNullOrEmpty(p)) return p;
+                // repository copy (data/citydata), else FPV-Sim/citydata next to the repository
+                var inRepo = Path.GetFullPath(Path.Combine(Application.dataPath, "../../../data/citydata"));
+                if (File.Exists(Path.Combine(inRepo, "city.json"))) return inRepo;
                 return Path.GetFullPath(Path.Combine(Application.dataPath, "../../../../citydata"));
             }
         }
