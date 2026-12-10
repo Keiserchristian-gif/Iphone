@@ -47,6 +47,31 @@ namespace FPVSim.Game
         }
 
         /// <summary>Ambient light from the sky is only computed when asked; without it shadows turn black-blue.</summary>
-        public static void RefreshAmbient() => DynamicGI.UpdateEnvironment();
+        public static void RefreshAmbient()
+        {
+            DynamicGI.UpdateEnvironment();
+            SkyReflection();
+        }
+
+        /// <summary>
+        /// The built app has no baked lighting data, so its default reflection is black and the river looks like dark
+        /// grass. One realtime probe that sees only the sky, rendered once, gives water and glass their sky reflection.
+        /// </summary>
+        static void SkyReflection()
+        {
+            if (Object.FindAnyObjectByType<ReflectionProbe>() != null) return;
+            var go = new GameObject("Himmelsspiegelung");
+            var probe = go.AddComponent<ReflectionProbe>();
+            probe.mode = ReflectionProbeMode.Realtime;
+            probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+            probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+            probe.size = new Vector3(20000f, 4000f, 20000f);
+            probe.cullingMask = 0;            // sky only: cheap, and no city mirrored at the wrong place
+            probe.clearFlags = ReflectionProbeClearFlags.Skybox;
+            probe.resolution = 128;
+            probe.hdr = true;
+            probe.importance = 0;
+            probe.RenderProbe();
+        }
     }
 }

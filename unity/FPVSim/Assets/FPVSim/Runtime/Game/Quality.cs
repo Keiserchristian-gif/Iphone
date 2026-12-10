@@ -30,7 +30,7 @@ namespace FPVSim.Game
             new Preset { renderScale = 1.0f,  shadowDistance = 260f, cascades = 4, shadowRes = 4096, ssao = true,  smaa = true,  treeDistance = 900f, treeNear = 200f, lodBias = 2.0f, pixelError = 1.5f },
         };
 
-        public static int Level { get; private set; } = 1;
+        public static int Level { get; private set; } = 2;
         public static float CurrentRenderScale => Asset != null ? Asset.renderScale : 1f;
         static UniversalRenderPipelineAsset Asset => QualitySettings.renderPipeline as UniversalRenderPipelineAsset
                                                     ?? GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
@@ -39,7 +39,7 @@ namespace FPVSim.Game
         /// <summary>Reads the saved level (or -quality) and applies it. Safe to call more than once.</summary>
         public static void Init()
         {
-            int lvl = PlayerPrefs.GetInt(Key, 1);
+            int lvl = PlayerPrefs.GetInt(Key, 2);
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++)
                 if (args[i] == "-quality" && int.TryParse(args[i + 1], out var q)) lvl = q;
