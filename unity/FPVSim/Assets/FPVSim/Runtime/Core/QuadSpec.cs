@@ -15,6 +15,7 @@ namespace FPVSim.Core
         public float rotorInertia = 4.5e-6f;  // bell + prop, kg m^2
         public float maxCurrent = 45f;      // A (ESC/motor limit)
         public float mass = 0.033f;         // kg
+        public object ShallowCopy() => MemberwiseClone();
     }
 
     [Serializable]
@@ -27,6 +28,7 @@ namespace FPVSim.Core
         public float cp = 0.10f;            // static power coefficient   P = cp * rho * n^3 * D^5
         public bool ducted = false;
         public bool breakable = true;
+        public object ShallowCopy() => MemberwiseClone();
     }
 
     [Serializable]
@@ -38,6 +40,7 @@ namespace FPVSim.Core
         public float resistance = 0.03f;    // whole pack incl. wiring, ohm
         public bool highVoltage = false;    // LiHV (4.35 V/cell)
         public float mass = 0.18f;          // kg
+        public object ShallowCopy() => MemberwiseClone();
     }
 
     [Serializable]
@@ -73,6 +76,7 @@ namespace FPVSim.Core
         public float[] expo = { 0, 0, 0 };
         public float thrMid = 50;
         public float thrExpo = 0;
+        public object ShallowCopy() => MemberwiseClone();
     }
 
     [Serializable]
@@ -91,6 +95,7 @@ namespace FPVSim.Core
         public float gyroLpfHz = 150f;
         public float dtermLpfHz = 90f;
         public float rcSmoothingHz = 40f;
+        public object ShallowCopy() => MemberwiseClone();
     }
 
     [Serializable]

@@ -14,6 +14,6 @@
   <ItemGroup>
     <!-- same sources Unity compiles: the pure-C# core and the Unity EditMode tests for it -->
     <Compile Include="../FPVSim/Assets/FPVSim/Runtime/Core/*.cs" />
-    <Compile Include="../FPVSim/Assets/FPVSim/Tests/EditMode/CoreTests.cs" />
+    <Compile Include="../FPVSim/Assets/FPVSim/Tests/EditMode/*.cs" />
   </ItemGroup>
 </Project>

@@ -11,6 +11,21 @@ namespace FPVSim.Core
     {
         public static QuadSpec[] All() => new[] { Meteor75Pro(), Pavo20(), Nazgul5() };
 
+        /// <summary>A fresh copy of a built-in drone, or null.</summary>
+        public static QuadSpec ById(string id)
+        {
+            foreach (var q in All()) if (q.id == id) return q;
+            return null;
+        }
+
+        /// <summary>Which parts from the library fit a drone: whoop (1S), cinewhoop (2-4S), five (4-6S).</summary>
+        public static string ClassOf(string id) => id switch
+        {
+            "meteor75pro" => "whoop",
+            "pavo20" => "cinewhoop",
+            _ => "five",
+        };
+
         /// <summary>BETAFPV Meteor75 Pro: 1S whoop, 1102 22000KV, 40 mm props, ~47 g all-up.</summary>
         public static QuadSpec Meteor75Pro()
         {

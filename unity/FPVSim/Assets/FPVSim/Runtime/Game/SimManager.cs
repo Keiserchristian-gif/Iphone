@@ -12,8 +12,12 @@ namespace FPVSim.Game
         public Vector3 losCameraPosition = new Vector3(-3f, 1.7f, -6f);
         [TextArea] public string attribution = "";
 
-        QuadSpec[] presets;
+        QuadSpec[] presets;     // built-in drones (factory state)
+        SetupData[] setups;     // the player's workshop setups, one per drone
+        QuadSpec[] specs;       // what actually flies: preset + setup
         int current;
+        Workshop workshop;
+        bool cameraDirty;
         QuadController quad;
         RadioInput radio;
         CalibrationWizard wizard;
@@ -29,11 +33,26 @@ namespace FPVSim.Game
             Application.targetFrameRate = -1;
 
             presets = Presets.All();
+            setups = new SetupData[presets.Length];
+            specs = new QuadSpec[presets.Length];
+            for (int i = 0; i < presets.Length; i++)
+            {
+                setups[i] = SetupStore.Load(presets[i]);
+                try { specs[i] = setups[i].Build(); }
+                catch (System.Exception e)
+                {
+                    Debug.LogWarning("FPV Sim: Setup für " + presets[i].id + " defekt, Werkseinstellung: " + e.Message);
+                    setups[i] = SetupData.From(presets[i]);
+                    specs[i] = presets[i];
+                }
+            }
             current = Mathf.Clamp(PlayerPrefs.GetInt("fpvsim.drone", 2), 0, presets.Length - 1);
 
             radio = gameObject.AddComponent<RadioInput>();
             wizard = gameObject.AddComponent<CalibrationWizard>();
             wizard.radio = radio;
+            workshop = gameObject.AddComponent<Workshop>();
+            workshop.onApply = ApplySetup;
 
             var cam = Camera.main;
             if (cam == null)
@@ -65,7 +84,7 @@ namespace FPVSim.Game
             current = index;
             PlayerPrefs.SetInt("fpvsim.drone", index);
             if (quad != null) Destroy(quad.gameObject);
-            var spec = presets[index];
+            var spec = specs[index];
 
             var go = new GameObject("Quad " + spec.displayName) { layer = 2 }; // Ignore Raycast: own ground probe skips it
             go.transform.SetPositionAndRotation(SpawnPos(spec), SpawnRot);
@@ -90,12 +109,51 @@ namespace FPVSim.Game
 
         void ResetQuad() => quad.ResetTo(SpawnPos(quad.Spec), SpawnRot);
 
+        void OpenWorkshop()
+        {
+            menuOpen = false;
+            workshop.Begin(presets[current], setups[current]);
+        }
+
+        void ApplySetup(SetupData s)
+        {
+            QuadSpec built;
+            try { built = s.Build(); }
+            catch (System.Exception e) { Debug.LogWarning("FPV Sim: Setup ungültig: " + e.Message); return; }
+            setups[current] = s;
+            specs[current] = built;
+            SetupStore.Save(s);
+            Spawn(current);
+        }
+
+        /// <summary>Camera sliders in the pause menu change the current setup too, saved once the menu closes.</summary>
+        void SaveCameraIfChanged()
+        {
+            if (!cameraDirty) return;
+            cameraDirty = false;
+            var s = setups[current];
+            s.cameraTilt = rig.tiltDeg;
+            s.cameraFov = rig.horizontalFov;
+            specs[current].frame.cameraTiltDeg = rig.tiltDeg;
+            specs[current].frame.cameraFovDeg = rig.horizontalFov;
+            SetupStore.Save(s);
+        }
+
         void Update()
         {
+            // while the workshop is open its text field gets the keys, the radio and hotkeys rest
+            radio.enabled = !workshop.Open;
+            if (workshop.Open)
+            {
+                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) workshop.Close();
+                Time.timeScale = 0f;
+                return;
+            }
             var kb = Keyboard.current;
             if (kb != null)
             {
                 if (kb.escapeKey.wasPressedThisFrame && !wizard.Open) menuOpen = !menuOpen;
+                if (kb.gKey.wasPressedThisFrame && !wizard.Open) OpenWorkshop();
                 if (kb.hKey.wasPressedThisFrame) helpOpen = !helpOpen;
                 if (kb.oKey.wasPressedThisFrame) osd.visible = !osd.visible;
                 if (kb.digit1Key.wasPressedThisFrame) Spawn(0);
@@ -103,6 +161,7 @@ namespace FPVSim.Game
                 if (kb.digit3Key.wasPressedThisFrame) Spawn(2);
             }
             if (radio.ResetPressed) ResetQuad();
+            if (!menuOpen) SaveCameraIfChanged();
             Time.timeScale = menuOpen || wizard.Open ? 0f : 1f;
         }
 
@@ -116,14 +175,15 @@ namespace FPVSim.Game
                     "Tasten\n" +
                     "Esc  Menü (Drohne, Funke, Kamera)\n" +
                     "R  Reset    C  Kamera FPV/Chase/LOS\n" +
-                    "1 / 2 / 3  Drohne wechseln    O  OSD    H  Hilfe\n\n" +
+                    "1 / 2 / 3  Drohne wechseln    G  Werkstatt\n" +
+                    "O  OSD    H  Hilfe\n\n" +
                     "Ohne Funke:\n" +
                     "W/S Gas   A/D Yaw   Pfeile Roll/Pitch\n" +
                     "Leertaste scharf/unscharf   M Angle/Acro", st);
             }
-            if (!menuOpen || wizard.Open) return;
+            if (!menuOpen || wizard.Open || workshop.Open) return;
 
-            float w = 460, h = 640;
+            float w = 480, h = 700;
             var r = new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h);
             GUI.Box(r, ""); GUI.Box(r, "");
             GUILayout.BeginArea(new Rect(r.x + 18, r.y + 14, w - 36, h - 28));
@@ -146,13 +206,17 @@ namespace FPVSim.Game
             GUILayout.Label("Drohne", lab);
             for (int i = 0; i < presets.Length; i++)
                 if (GUILayout.Button((i == current ? "● " : "   ") + presets[i].displayName, btn, GUILayout.Height(30)))
-                { Spawn(i); menuOpen = false; }
+                { SaveCameraIfChanged(); Spawn(i); menuOpen = false; }
+            if (GUILayout.Button("Werkstatt (G) – Teile, Rates, PIDs, Betaflight-Import", btn, GUILayout.Height(32)))
+                OpenWorkshop();
             GUILayout.Space(8);
             GUILayout.Label($"Kamera-Winkel: {rig.tiltDeg:F0}°", lab);
-            rig.tiltDeg = Mathf.Round(GUILayout.HorizontalSlider(rig.tiltDeg, 0f, 60f));
+            float tilt = Mathf.Round(GUILayout.HorizontalSlider(rig.tiltDeg, 0f, 70f));
+            if (tilt != rig.tiltDeg) { rig.tiltDeg = tilt; cameraDirty = true; }
             GUILayout.Space(6);
             GUILayout.Label($"Sichtfeld (FOV): {rig.horizontalFov:F0}°", lab);
-            rig.horizontalFov = Mathf.Round(GUILayout.HorizontalSlider(rig.horizontalFov, 70f, 140f));
+            float fov = Mathf.Round(GUILayout.HorizontalSlider(rig.horizontalFov, 60f, 160f));
+            if (fov != rig.horizontalFov) { rig.horizontalFov = fov; cameraDirty = true; }
             GUILayout.Space(10);
             string dev = radio.Device != null ? radio.Device.displayName : "keine";
             GUILayout.Label("Eingabe: " + (radio.UsingKeyboard ? "Tastatur (Gerät: " + dev + ")" : radio.Profile.deviceName), lab);

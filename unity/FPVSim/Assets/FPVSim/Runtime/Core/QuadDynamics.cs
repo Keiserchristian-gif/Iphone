@@ -58,19 +58,25 @@ namespace FPVSim.Core
             Force = Vector3.Zero; Torque = Vector3.Zero;
         }
 
-        public float MaxThrustEstimate()
+        public float MaxThrustEstimate() => SteadyThrust(1f);
+
+        /// <summary>
+        /// Total static thrust (N) of all four motors at motor command u (0..1) with a fresh battery:
+        /// the rotor speed where motor torque equals prop drag torque. Motor torque falls with speed
+        /// (back-EMF) while prop torque rises, so bisection is safe.
+        /// </summary>
+        public float SteadyThrust(float u)
         {
-            // static thrust with fresh battery: solve steady state roughly by iteration
-            float v = Battery.OpenCircuitVoltage();
-            float w = kvRad * v * 0.8f;
-            for (int k = 0; k < 50; k++)
+            float v = Battery.OpenCircuitVoltage() * Math.Clamp(u, 0f, 1f);
+            float lo = 0f, hi = kvRad * v;
+            for (int k = 0; k < 60; k++)
             {
-                float current = (v - w / kvRad) / Spec.motor.resistance;
-                current = MathF.Min(current, Spec.motor.maxCurrent);
-                float tm = kt * (current - Spec.motor.noLoadCurrent);
-                w = MathF.Sqrt(MathF.Max(tm, 0f) / kQ);
+                float w = 0.5f * (lo + hi);
+                float current = MathF.Min((v - w / kvRad) / Spec.motor.resistance, Spec.motor.maxCurrent);
+                float excess = kt * (current - Spec.motor.noLoadCurrent) - kQ * w * w;
+                if (excess > 0f) lo = w; else hi = w;
             }
-            return 4f * kT * w * w;
+            return 4f * kT * lo * lo;
         }
 
         /// <param name="cmd">motor commands 0..1 (after idle mapping); null = all off</param>
