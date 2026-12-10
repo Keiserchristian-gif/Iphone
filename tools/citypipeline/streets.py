@@ -296,8 +296,8 @@ def write_gz(tm, path):
     """citymesh v2, gzip-compressed (the reader in CityImporter recognises the gzip header)."""
     nv, nt = tm.write(path)
     raw = open(path, 'rb').read()
-    with gzip.open(path, 'wb', compresslevel=9) as f:
-        f.write(raw)
+    with open(path, 'wb') as fo, gzip.GzipFile(fileobj=fo, mode='wb', compresslevel=9, mtime=0, filename='') as f:
+        f.write(raw)      # mtime 0: the same mesh gives the same bytes
     return nv, nt
 
 
@@ -1009,25 +1009,20 @@ def update_features(cd, bridge_info, ground):
     """Roads on real bridges get the deck height every 5 m; OSM bridges on the ground become plain roads."""
     path = os.path.join(cd, 'features.json')
     feats = json.load(open(path))
-    lines = []
-    for c in bridge_info:
-        if c['kind'] != 'drive':
-            continue
-        for it in c['items']:
-            if it['kind'] == 'drive':
-                lines.append((it['ln'], it, c['foot']))
+    drive = [c for c in bridge_info if c['kind'] == 'drive']
     nb = nf = 0
     for r in feats['roads']:
         if not r.get('bridge'):
             continue
         P = np.array(r['pts'])
         ln = LineString(P[:, [0, 2]])
-        best = None
-        for (bl, it, fp) in lines:
-            if ln.hausdorff_distance(bl) < 15 or fp.buffer(2).contains(ln):
-                best = it
-                break
-        if best is None:
+        # the structure that carries most of the road; its deck function gives the height of the nearest way
+        best, share = None, 0.0
+        for c in drive:
+            f = ln.intersection(c['foot'].buffer(2)).length / max(ln.length, 1e-6)
+            if f > share:
+                best, share = c, f
+        if best is None or share < 0.5:
             r['bridge'] = False
             r['pts'] = [[x, round(ground(x, z), 2), z] for x, y, z in r['pts']]
             nf += 1
@@ -1036,8 +1031,10 @@ def update_features(cd, bridge_info, ground):
         pts = []
         for s in np.linspace(0, ln.length, n):
             x, z = ln.interpolate(s).coords[0]
-            sm = best['ln'].project(Point(x, z))
-            pts.append([round(x, 2), round(float(np.interp(sm, best['ss'], best['deck'])), 2), round(z, 2)])
+            y = float(best['deck_at'](x, z)[0])
+            if not best['foot'].buffer(2).contains(Point(x, z)):
+                y = ground(x, z)      # the ramp end beyond the structure
+            pts.append([round(x, 2), round(y, 2), round(z, 2)])
         r['pts'] = pts
         nb += 1
     json.dump(feats, open(path, 'w'))
