@@ -7,26 +7,27 @@ namespace FPVSim.Game
     /// <summary>
     /// The parked cars of the city (tools/citypipeline/parking.py: kerbside parking from OpenStreetMap, car parks,
     /// and cars seen in the aerial image). They use the traffic's car models and paints and are drawn instanced: one
-    /// draw per model, sub-mesh and paint for all cars near the camera and in view. Each car has a static box collider
-    /// (built at import, children of this object), so the drone hits them.
+    /// draw per model, sub-mesh and paint for all cars near the camera and in view. Close cars get the detailed model,
+    /// the others the far model, and only cars within the shadow distance cast shadows. Each car has a static box
+    /// collider (built at import, children of this object), so the drone hits them.
     /// </summary>
     [ExecuteAlways]
     public class ParkedCars : MonoBehaviour
     {
-        public const float DrawDistance = 450f, ShadowDistance = 140f;
+        public const float DrawDistance = 450f, ShadowDistance = 140f, DetailDistance = 70f;
+        const int Tiers = 3;   // 0 detailed model with shadow, 1 far model with shadow, 2 far model without
 
         [Tooltip("Per car: x, y, z, yaw (degrees), model (0..2), paint (index into the paints)")]
         public float[] cars = new float[0];
         public Material[] paints;
-        public Material glass, tyre;
+        public Material glass, tyre, silver, tailLight;
 
         Traffic.CarType[] models;
         Matrix4x4[] mats;          // per car, built once
         Vector3[] centres;
-        // per model and paint: the matrices to draw this frame
-        List<Matrix4x4>[,] paintLists;
-        List<Matrix4x4>[] modelLists, modelListsNoShadow;
-        List<Matrix4x4>[,] paintListsNoShadow;
+        // per tier, model and paint: the matrices to draw this frame
+        List<Matrix4x4>[,,] paintLists;
+        List<Matrix4x4>[,] modelLists;
         readonly Plane[] planes = new Plane[6];
 
         public int Count => cars.Length / 6;
@@ -44,13 +45,14 @@ namespace FPVSim.Game
                 centres[i] = p + Vector3.up * 0.8f;
             }
             int np = Mathf.Max(1, paints != null ? paints.Length : 0);
-            paintLists = new List<Matrix4x4>[3, np]; paintListsNoShadow = new List<Matrix4x4>[3, np];
-            modelLists = new List<Matrix4x4>[3]; modelListsNoShadow = new List<Matrix4x4>[3];
-            for (int m = 0; m < 3; m++)
-            {
-                modelLists[m] = new List<Matrix4x4>(256); modelListsNoShadow[m] = new List<Matrix4x4>(256);
-                for (int k = 0; k < np; k++) { paintLists[m, k] = new List<Matrix4x4>(64); paintListsNoShadow[m, k] = new List<Matrix4x4>(64); }
-            }
+            paintLists = new List<Matrix4x4>[Tiers, 3, np];
+            modelLists = new List<Matrix4x4>[Tiers, 3];
+            for (int t = 0; t < Tiers; t++)
+                for (int m = 0; m < 3; m++)
+                {
+                    modelLists[t, m] = new List<Matrix4x4>(256);
+                    for (int k = 0; k < np; k++) paintLists[t, m, k] = new List<Matrix4x4>(64);
+                }
             if (paints == null || paints.Length == 0)
             {
                 paints = new Material[Traffic.PaintColours.Length];
@@ -58,12 +60,18 @@ namespace FPVSim.Game
             }
             if (glass == null) glass = Traffic.MakeMaterial(Traffic.GlassColour, Traffic.GlassSmoothness, Traffic.GlassMetallic);
             if (tyre == null) tyre = Traffic.MakeMaterial(Traffic.TyreColour, 0.2f);
+            if (silver == null) silver = Traffic.MakeMaterial(Traffic.SilverColour, Traffic.SilverSmoothness, Traffic.SilverMetallic);
+            if (tailLight == null) tailLight = Traffic.MakeMaterial(Traffic.TailLightColour, Traffic.TailLightSmoothness);
         }
 
         void OnDisable()
         {
             if (models == null) return;
-            foreach (var m in models) if (m.mesh != null) DestroyImmediate(m.mesh);
+            foreach (var m in models)
+            {
+                if (m.mesh != null) DestroyImmediate(m.mesh);
+                if (m.far != null) DestroyImmediate(m.far);
+            }
             models = null;
         }
 
@@ -82,39 +90,38 @@ namespace FPVSim.Game
         {
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
             var cp = cam.transform.position;
-            int np = paintLists.GetLength(1);
-            for (int m = 0; m < 3; m++)
-            {
-                modelLists[m].Clear(); modelListsNoShadow[m].Clear();
-                for (int k = 0; k < np; k++) { paintLists[m, k].Clear(); paintListsNoShadow[m, k].Clear(); }
-            }
-            float d2max = DrawDistance * DrawDistance, s2 = ShadowDistance * ShadowDistance;
+            int np = paintLists.GetLength(2);
+            for (int t = 0; t < Tiers; t++)
+                for (int m = 0; m < 3; m++)
+                {
+                    modelLists[t, m].Clear();
+                    for (int k = 0; k < np; k++) paintLists[t, m, k].Clear();
+                }
+            float d2max = DrawDistance * DrawDistance, s2 = ShadowDistance * ShadowDistance, n2 = DetailDistance * DetailDistance;
             var size = new Vector3(5.5f, 2.4f, 5.5f);
             for (int i = 0; i < mats.Length; i++)
             {
                 float d2 = (centres[i] - cp).sqrMagnitude;
                 if (d2 > d2max) continue;
-                bool shadow = d2 < s2;
+                int tier = d2 < n2 ? 0 : d2 < s2 ? 1 : 2;
                 // shadow casters behind the camera still matter; only cull by the frustum beyond the shadow range
-                if (!shadow && !GeometryUtility.TestPlanesAABB(planes, new Bounds(centres[i], size))) continue;
+                if (tier == 2 && !GeometryUtility.TestPlanesAABB(planes, new Bounds(centres[i], size))) continue;
                 int model = Mathf.Clamp((int)cars[i * 6 + 4], 0, 2);
                 int paint = Mathf.Clamp((int)cars[i * 6 + 5], 0, np - 1);
-                if (shadow) { modelLists[model].Add(mats[i]); paintLists[model, paint].Add(mats[i]); }
-                else { modelListsNoShadow[model].Add(mats[i]); paintListsNoShadow[model, paint].Add(mats[i]); }
+                modelLists[tier, model].Add(mats[i]);
+                paintLists[tier, model, paint].Add(mats[i]);
             }
-            for (int m = 0; m < 3; m++)
-            {
-                var mesh = models[m].mesh;
-                for (int k = 0; k < np; k++)
+            for (int t = 0; t < Tiers; t++)
+                for (int m = 0; m < 3; m++)
                 {
-                    Render(mesh, 0, paints[k], paintLists[m, k], true);
-                    Render(mesh, 0, paints[k], paintListsNoShadow[m, k], false);
+                    var mesh = t == 0 ? models[m].mesh : models[m].far;
+                    bool shadows = t < 2;
+                    for (int k = 0; k < np; k++) Render(mesh, CarBody.Paint, paints[k], paintLists[t, m, k], shadows);
+                    Render(mesh, CarBody.Glass, glass, modelLists[t, m], shadows);
+                    Render(mesh, CarBody.Dark, tyre, modelLists[t, m], shadows);
+                    Render(mesh, CarBody.Silver, silver, modelLists[t, m], shadows);
+                    Render(mesh, CarBody.TailLight, tailLight, modelLists[t, m], shadows);
                 }
-                Render(mesh, 1, glass, modelLists[m], true);
-                Render(mesh, 1, glass, modelListsNoShadow[m], false);
-                Render(mesh, 2, tyre, modelLists[m], true);
-                Render(mesh, 2, tyre, modelListsNoShadow[m], false);
-            }
         }
 
         static void Render(Mesh mesh, int sub, Material mat, List<Matrix4x4> list, bool shadows)
@@ -135,7 +142,8 @@ namespace FPVSim.Game
             var t = Traffic.ParkedModel(Mathf.Clamp(model, 0, 2));
             size = new Vector3(t.width, t.height - 0.2f, t.length);
             centre = new Vector3(0f, 0.2f + (t.height - 0.2f) * 0.5f, 0f);
-            if (Application.isPlaying) Destroy(t.mesh); else DestroyImmediate(t.mesh);
+            foreach (var mesh in new[] { t.mesh, t.far })
+                if (Application.isPlaying) Destroy(mesh); else DestroyImmediate(mesh);
         }
     }
 }

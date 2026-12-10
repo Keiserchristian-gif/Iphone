@@ -14,6 +14,9 @@ namespace FPVSim.Game
         internal Transform tr;
         internal Rigidbody body;
         internal Renderer rend;
+        internal MeshFilter filter;
+        internal Mesh meshNear, meshFar;   // the model close to the camera and the one with fewer triangles
+        internal bool farShown;
         internal Collider col;
 
         // path: the polyline the car is on right now (a lane, or the connector curve between two lanes)

@@ -36,6 +36,8 @@ namespace FPVSim.Game
         public Material busPaint;
         public Material glass;
         public Material tyre;
+        public Material silver;
+        public Material tailLight;
 
         public static readonly Color[] PaintColours =
         {
@@ -49,6 +51,12 @@ namespace FPVSim.Game
         public static readonly Color BusColour = new Color(0.86f, 0.84f, 0.78f);
         public static readonly Color GlassColour = new Color(0.13f, 0.14f, 0.16f);
         public static readonly Color TyreColour = new Color(0.035f, 0.035f, 0.035f);
+        /// <summary>Rims, headlights and number plates.</summary>
+        public static readonly Color SilverColour = new Color(0.74f, 0.75f, 0.76f);
+        public static readonly Color TailLightColour = new Color(0.55f, 0.02f, 0.02f);
+        public const float SilverSmoothness = 0.62f, SilverMetallic = 0.55f, TailLightSmoothness = 0.8f;
+        /// <summary>Beyond this distance from the camera a car is drawn with its far model.</summary>
+        public const float FarModelIn = 85f, FarModelOut = 70f;
         static readonly float[] PaintShare = { 25f, 20f, 20f, 20f, 8f, 7f };
 
         /// <summary>Carriageways lie this far above the terrain (tools/citypipeline/streets.py, ROAD_LIFT).</summary>
@@ -87,7 +95,7 @@ namespace FPVSim.Game
 
         internal struct CarType
         {
-            public Mesh mesh;
+            public Mesh mesh, far;
             public float width, height, length;
         }
 
@@ -520,7 +528,7 @@ namespace FPVSim.Game
             go.transform.SetParent(transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = type.mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterials = new[] { paint, glass, tyre };
+            mr.sharedMaterials = new[] { paint, glass, tyre, silver, tailLight };
 
             // kinematic: the car follows its lane no matter what, the drone bounces off it
             var rb = go.AddComponent<Rigidbody>();
@@ -535,6 +543,9 @@ namespace FPVSim.Game
             car.tr = go.transform;
             car.body = rb;
             car.rend = mr;
+            car.filter = go.GetComponent<MeshFilter>();
+            car.meshNear = type.mesh;
+            car.meshFar = type.far;
             car.col = box;
             car.bus = bus;
             car.halfLen = type.length * 0.5f;
@@ -793,6 +804,9 @@ namespace FPVSim.Game
             }
             bool hasFocus = focus != null;
             Vector3 fp = hasFocus ? focus.position : Vector3.zero;
+            var cam = Camera.main;
+            bool hasEye = cam != null || hasFocus;
+            Vector3 eye = cam != null ? cam.transform.position : fp;
 
             nearCars.Clear();
             for (int i = 0; i < cars.Length; i++)
@@ -813,6 +827,17 @@ namespace FPVSim.Game
                 }
                 c.near = near;
                 if (near) nearCars.Add(c);
+                if (hasEye && c.meshFar != null)
+                {
+                    // far cars get the model with a third of the triangles
+                    float r = c.farShown ? FarModelOut : FarModelIn;
+                    bool far = (c.pos - eye).sqrMagnitude > r * r;
+                    if (far != c.farShown)
+                    {
+                        c.farShown = far;
+                        c.filter.sharedMesh = far ? c.meshFar : c.meshNear;
+                    }
+                }
             }
         }
 
@@ -848,6 +873,8 @@ namespace FPVSim.Game
             if (busPaint == null) busPaint = MakeMaterial(BusColour, 0.6f);
             if (glass == null) glass = MakeMaterial(GlassColour, GlassSmoothness, GlassMetallic);
             if (tyre == null) tyre = MakeMaterial(TyreColour, 0.2f);
+            if (silver == null) silver = MakeMaterial(SilverColour, SilverSmoothness, SilverMetallic);
+            if (tailLight == null) tailLight = MakeMaterial(TailLightColour, TailLightSmoothness);
         }
 
         /// <summary>Car paint is glossy and slightly metallic, glass mirrors the sky.</summary>
@@ -866,10 +893,6 @@ namespace FPVSim.Game
             return m;
         }
 
-        /// <summary>
-        /// One mesh per car type with three sub-meshes: paint, glass, tyres. Origin on the road under the
-        /// middle of the car, +z is forward. style: 0 hatchback, 1 saloon, 2 van, 3 bus.
-        /// </summary>
         /// <summary>The traffic's car models (0 small car, 1 saloon, 2 van), for the parked cars.</summary>
         internal static CarType ParkedModel(int type) => type switch
         {
@@ -878,174 +901,34 @@ namespace FPVSim.Game
             _ => CarMesh("Transporter", 5.3f, 1.98f, 2.2f, 2),
         };
 
+        /// <summary>
+        /// A car type with its near and its far model (see <see cref="CarBody"/>): five sub-meshes each, paint, glass,
+        /// tyres and dark plastic, silver, tail lights. style: 0 hatchback, 1 saloon, 2 van, 3 bus.
+        /// </summary>
         internal static CarType CarMesh(string name, float length, float width, float height, int style)
         {
-            var v = new List<Vector3>(512);
-            var nrm = new List<Vector3>(512);
-            var tris = new[] { new List<int>(256), new List<int>(256), new List<int>(512) };
-            float hl = length * 0.5f, hw = width * 0.5f;
-            float wheelR = style == 3 ? 0.48f : style == 2 ? 0.35f : 0.31f;
-            float wheelW = style == 3 ? 0.3f : 0.22f;
-            float floor = wheelR * 0.75f;
-            float axleF, axleR;
-
-            switch (style)
+            return new CarType
             {
-                case 0: // hatchback: short bonnet, cabin to the tail
-                {
-                    float belt = 0.86f, roof = height - 0.05f;
-                    Box(v, nrm, tris[0], -hl, hl, floor, belt, hw, 0.12f, 0.06f, 0.02f);
-                    Box(v, nrm, tris[1], -hl + 0.12f, hl - 1.05f, belt, roof, hw - 0.04f, 0.75f, 0.35f, 0.14f);
-                    Box(v, nrm, tris[0], -hl + 0.45f, hl - 1.78f, roof, height, hw - 0.17f, 0.05f, 0.05f, 0.03f);
-                    axleF = hl - 0.78f; axleR = -hl + 0.7f;
-                    break;
-                }
-                case 1: // saloon: bonnet, cabin, boot
-                {
-                    float belt = 0.84f, roof = height - 0.05f;
-                    Box(v, nrm, tris[0], -hl, hl, floor, belt, hw, 0.14f, 0.1f, 0.02f);
-                    Box(v, nrm, tris[1], -hl + 0.85f, hl - 1.3f, belt, roof, hw - 0.04f, 0.8f, 0.7f, 0.15f);
-                    Box(v, nrm, tris[0], -hl + 1.53f, hl - 2.08f, roof, height, hw - 0.18f, 0.05f, 0.05f, 0.03f);
-                    axleF = hl - 0.9f; axleR = -hl + 0.95f;
-                    break;
-                }
-                case 2: // panel van: closed cargo box, glazed cab
-                {
-                    float belt = 1.12f, roof = height - 0.06f;
-                    Box(v, nrm, tris[0], -hl, hl, floor, belt, hw, 0.1f, 0.02f, 0.01f);
-                    Box(v, nrm, tris[0], -hl, hl - 1.9f, belt, height, hw, 0.02f, 0.04f, 0.05f);
-                    Box(v, nrm, tris[1], hl - 1.9f, hl - 0.75f, belt, roof, hw - 0.03f, 0.6f, 0f, 0.08f);
-                    Box(v, nrm, tris[0], hl - 1.9f, hl - 1.33f, roof, height, hw - 0.1f, 0.04f, 0f, 0.02f);
-                    axleF = hl - 0.95f; axleR = -hl + 1.2f;
-                    break;
-                }
-                default: // city bus
-                {
-                    float belt = 1.3f, roof = 2.55f;
-                    Box(v, nrm, tris[0], -hl, hl, floor, belt, hw, 0.03f, 0.03f, 0f);
-                    Box(v, nrm, tris[1], -hl + 0.03f, hl - 0.03f, belt, roof, hw - 0.02f, 0.12f, 0.03f, 0.03f);
-                    Box(v, nrm, tris[0], -hl + 0.04f, hl - 0.13f, roof, height, hw - 0.04f, 0.08f, 0.04f, 0.1f);
-                    axleF = hl - 2.7f; axleR = -hl + 3.4f;
-                    break;
-                }
-            }
+                mesh = BuildMesh(name, length, width, height, style, false),
+                far = BuildMesh(name + " fern", length, width, height, style, true),
+                width = width, height = height, length = length,
+            };
+        }
 
-            Details(v, nrm, tris, hl, hw, floor, style, height);
-
-            float wx = hw - wheelW * 0.5f + 0.02f;
-            Wheel(v, nrm, tris[2], new Vector3(wx, wheelR, axleF), wheelR, wheelW);
-            Wheel(v, nrm, tris[2], new Vector3(-wx, wheelR, axleF), wheelR, wheelW);
-            Wheel(v, nrm, tris[2], new Vector3(wx, wheelR, axleR), wheelR, wheelW);
-            Wheel(v, nrm, tris[2], new Vector3(-wx, wheelR, axleR), wheelR, wheelW);
-
+        static Mesh BuildMesh(string name, float length, float width, float height, int style, bool simple)
+        {
+            var v = new List<Vector3>(2400);
+            var nrm = new List<Vector3>(2400);
+            var tris = new List<int>[CarBody.SubMeshes];
+            for (int i = 0; i < tris.Length; i++) tris[i] = new List<int>(1024);
+            CarBody.BuildCar(v, nrm, tris, style, length, width, height, simple);
             var mesh = new Mesh { name = name };
             mesh.SetVertices(v);
             mesh.SetNormals(nrm);
-            mesh.subMeshCount = 3;
-            for (int i = 0; i < 3; i++) mesh.SetTriangles(tris[i], i);
+            mesh.subMeshCount = tris.Length;
+            for (int i = 0; i < tris.Length; i++) mesh.SetTriangles(tris[i], i);
             mesh.RecalculateBounds();
-            return new CarType { mesh = mesh, width = width, height = height, length = length };
-        }
-
-        /// <summary>
-        /// Bumpers, sills, grille and lights in dark plastic or glass, door pillars and mirrors in the paint: the bits
-        /// that make a box read as a car from a few metres away. Submeshes: 0 paint, 1 glass, 2 rubber and plastic.
-        /// </summary>
-        static void Details(List<Vector3> v, List<Vector3> nrm, List<int>[] tris, float hl, float hw, float floor, int style, float height)
-        {
-            bool bus = style == 3;
-            float bumperTop = floor + (bus ? 0.45f : 0.3f);
-            // bumpers, a little proud of the body, and the dark sills between the wheels
-            Box(v, nrm, tris[2], hl - 0.05f, hl + 0.05f, floor - 0.02f, bumperTop, hw + 0.01f, 0f, 0f, 0f);
-            Box(v, nrm, tris[2], -hl - 0.05f, -hl + 0.05f, floor - 0.02f, bumperTop, hw + 0.01f, 0f, 0f, 0f);
-            Box(v, nrm, tris[2], -hl + 0.5f, hl - 0.5f, floor - 0.02f, floor + 0.12f, hw + 0.015f, 0f, 0f, 0f);
-            // head and tail lights: glass at the corners, a dark grille between the headlights
-            float lampY0 = bumperTop + 0.06f, lampY1 = bumperTop + (bus ? 0.3f : 0.2f);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                float x0 = side * (hw - 0.06f), x1 = side * (hw - (bus ? 0.4f : 0.36f));
-                float a = Mathf.Min(x0, x1), b = Mathf.Max(x0, x1);
-                BoxX(v, nrm, tris[1], a, b, lampY0, lampY1, hl - 0.02f, hl + 0.02f);
-                BoxX(v, nrm, tris[1], a, b, lampY0, lampY1, -hl - 0.02f, -hl + 0.02f);
-            }
-            BoxX(v, nrm, tris[2], -(hw - 0.42f), hw - 0.42f, lampY0, lampY1 - 0.02f, hl - 0.015f, hl + 0.025f);
-            if (bus) return;
-            // door pillars across the glass house and mirrors at the front of the side windows
-            float belt = style == 2 ? 1.12f : style == 0 ? 0.86f : 0.84f;
-            float roof = height - 0.06f;
-            float bZ = style == 0 ? 0.05f : style == 1 ? -0.05f : hl - 1.9f;
-            Box(v, nrm, tris[0], bZ - 0.06f, bZ + 0.06f, belt, roof, hw - 0.01f, 0f, 0f, 0.13f);
-            float mirrorZ = style == 2 ? hl - 1.05f : style == 0 ? hl - 1.15f : hl - 1.45f;
-            foreach (float side in new[] { -1f, 1f })
-            {
-                float a = side > 0 ? hw - 0.02f : -hw - 0.14f, b = a + 0.16f;
-                BoxX(v, nrm, tris[0], a, b, belt + 0.02f, belt + 0.16f, mirrorZ - 0.09f, mirrorZ + 0.09f);
-            }
-        }
-
-        /// <summary>Plain box between x0..x1, y0..y1, z0..z1.</summary>
-        static void BoxX(List<Vector3> v, List<Vector3> nrm, List<int> tris, float x0, float x1, float y0, float y1, float z0, float z1)
-        {
-            float cx = (x0 + x1) * 0.5f, hw = (x1 - x0) * 0.5f;
-            int start = v.Count;
-            Box(v, nrm, tris, z0, z1, y0, y1, hw, 0f, 0f, 0f);
-            for (int i = start; i < v.Count; i++) v[i] += new Vector3(cx, 0f, 0f);
-        }
-
-        /// <summary>Box whose top face can be pulled in at the front, at the back and on the sides.</summary>
-        static void Box(List<Vector3> v, List<Vector3> nrm, List<int> tris, float z0, float z1, float y0, float y1,
-            float halfW, float topFront, float topBack, float topSide)
-        {
-            float tw = halfW - topSide;
-            Vector3 a = new Vector3(-halfW, y0, z0), b = new Vector3(halfW, y0, z0);
-            Vector3 c = new Vector3(halfW, y0, z1), d = new Vector3(-halfW, y0, z1);
-            Vector3 e = new Vector3(-tw, y1, z0 + topBack), f = new Vector3(tw, y1, z0 + topBack);
-            Vector3 g = new Vector3(tw, y1, z1 - topFront), h = new Vector3(-tw, y1, z1 - topFront);
-            Vector3 mid = (a + b + c + d + e + f + g + h) / 8f;
-            Quad(v, nrm, tris, a, b, c, d, mid); // bottom
-            Quad(v, nrm, tris, e, f, g, h, mid); // top
-            Quad(v, nrm, tris, a, b, f, e, mid); // back
-            Quad(v, nrm, tris, d, c, g, h, mid); // front
-            Quad(v, nrm, tris, a, d, h, e, mid); // left
-            Quad(v, nrm, tris, b, c, g, f, mid); // right
-        }
-
-        /// <summary>Flat-shaded quad, wound so that it faces away from <paramref name="inside"/>.</summary>
-        static void Quad(List<Vector3> v, List<Vector3> nrm, List<int> tris, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 inside)
-        {
-            // Unity front faces are clockwise: the normal is cross(b - a, c - a)
-            Vector3 n = Vector3.Cross(b - a, c - a);
-            if (n.sqrMagnitude < 1e-10f) n = Vector3.Cross(c - a, d - a);
-            n = n.normalized;
-            if (Vector3.Dot(n, (a + b + c + d) * 0.25f - inside) < 0f)
-            {
-                Vector3 t = b; b = d; d = t;
-                n = -n;
-            }
-            int i = v.Count;
-            v.Add(a); v.Add(b); v.Add(c); v.Add(d);
-            nrm.Add(n); nrm.Add(n); nrm.Add(n); nrm.Add(n);
-            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
-            tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
-        }
-
-        /// <summary>Ten-sided cylinder with its axis along x.</summary>
-        static void Wheel(List<Vector3> v, List<Vector3> nrm, List<int> tris, Vector3 centre, float radius, float width)
-        {
-            const int sides = 10;
-            float hx = width * 0.5f;
-            for (int k = 0; k < sides; k++)
-            {
-                float a0 = k * Mathf.PI * 2f / sides, a1 = (k + 1) * Mathf.PI * 2f / sides;
-                Vector3 r0 = new Vector3(0f, Mathf.Cos(a0), Mathf.Sin(a0)) * radius;
-                Vector3 r1 = new Vector3(0f, Mathf.Cos(a1), Mathf.Sin(a1)) * radius;
-                Vector3 left = new Vector3(-hx, 0f, 0f), right = new Vector3(hx, 0f, 0f);
-                // tread
-                Quad(v, nrm, tris, centre + left + r0, centre + right + r0, centre + right + r1, centre + left + r1, centre);
-                // side walls: thin triangles to the hub, as degenerate quads
-                Quad(v, nrm, tris, centre + left, centre + left + r0, centre + left + r1, centre + left, centre);
-                Quad(v, nrm, tris, centre + right, centre + right + r0, centre + right + r1, centre + right, centre);
-            }
+            return mesh;
         }
     }
 }

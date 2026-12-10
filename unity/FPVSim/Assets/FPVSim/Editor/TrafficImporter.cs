@@ -38,6 +38,8 @@ namespace FPVSim.EditorTools
                 traffic.busPaint = Mat("Auto_Bus", Traffic.BusColour, 0.6f, gen);
                 traffic.glass = Mat("Auto_Glas", Traffic.GlassColour, Traffic.GlassSmoothness, gen, Traffic.GlassMetallic);
                 traffic.tyre = Mat("Auto_Reifen", Traffic.TyreColour, 0.2f, gen);
+                traffic.silver = Mat("Auto_Silber", Traffic.SilverColour, Traffic.SilverSmoothness, gen, Traffic.SilverMetallic);
+                traffic.tailLight = Mat("Auto_Ruecklicht", Traffic.TailLightColour, Traffic.TailLightSmoothness, gen);
 
                 int lanes = traffic.BuildGraph();
                 Debug.Log($"FPV Sim: Verkehr: {traffic.carCount} Autos, {lanes} Fahrspuren ({data.roads.Count} Straßen)");
@@ -62,6 +64,7 @@ namespace FPVSim.EditorTools
             var root = new GameObject("Parkende Autos");
             var pc = root.AddComponent<ParkedCars>();
             pc.paints = traffic.paints; pc.glass = traffic.glass; pc.tyre = traffic.tyre;
+            pc.silver = traffic.silver; pc.tailLight = traffic.tailLight;
             var data = new List<float>();
             var sizes = new Vector3[3]; var centres = new Vector3[3];
             for (int m = 0; m < 3; m++) ParkedCars.ColliderOf(m, out sizes[m], out centres[m]);
