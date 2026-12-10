@@ -20,6 +20,11 @@ namespace FPVSim.Game
         public float nearDistance = 120f;     // middle version inside, far version outside
         public float shadowDistance = 140f;
         public float cardDistance = 90f;      // full tree with all its leaf cards inside
+        public float midDistance = 450f;      // far version inside, the cheapest outside
+
+        /// <summary>Test switches from the command line: -dbgTrees 0 draws none, -dbgTreeShadows 0 lets none cast shadows.</summary>
+        static readonly bool DebugOff = Quality.DebugArg("-dbgTrees") == 0;
+        static readonly bool DebugNoShadows = Quality.DebugArg("-dbgTreeShadows") == 0;
 
         const float CellSize = 50f;
 
@@ -61,6 +66,7 @@ namespace FPVSim.Game
                 f.nearDistance = nearDistance;
                 f.shadowDistance = shadowDistance;
                 f.cardDistance = Mathf.Min(nearDistance * 0.5f, 70f);
+                f.midDistance = Mathf.Max(nearDistance * 2.2f, 300f);
             }
         }
 
@@ -144,7 +150,7 @@ namespace FPVSim.Game
 
         void Update()
         {
-            if (!ready) return;
+            if (!ready || DebugOff) return;
             var cam = Camera.main;
             if (cam == null) return;
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
@@ -158,10 +164,10 @@ namespace FPVSim.Game
                 if (d2 > draw2) continue;
                 float d = Mathf.Sqrt(d2);
                 bool visible = GeometryUtility.TestPlanesAABB(planes, c.bounds);
-                bool shadows = d < shadow;
+                bool shadows = d < shadow && !DebugNoShadows;
                 if (!visible && !shadows) continue;
                 var mode = !shadows ? ShadowCastingMode.Off : visible ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
-                int level = d < cardDistance + CellSize ? 0 : d < nearDistance + CellSize ? 1 : 2;
+                int level = d < cardDistance + CellSize ? 0 : d < nearDistance + CellSize ? 1 : d < midDistance + CellSize ? 2 : 3;
                 var mesh = meshes[c.variant][level];
                 var m = mats[c.variant];
                 for (int s = 0; s < 3; s++) Draw(mesh, s, m[s], c, mode);

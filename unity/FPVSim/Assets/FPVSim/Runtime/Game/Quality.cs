@@ -55,6 +55,15 @@ namespace FPVSim.Game
             ApplyScene();
         }
 
+        /// <summary>A whole-number test switch from the command line ("-dbgMsaa 1"), or -1 when it is not given.</summary>
+        public static int DebugArg(string name)
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == name && int.TryParse(args[i + 1], out var v)) return v;
+            return -1;
+        }
+
         static void ApplyPipeline()
         {
             if (Application.isEditor) return;   // never touch the project's pipeline asset from play mode
@@ -69,6 +78,10 @@ namespace FPVSim.Game
             }
             var a = Asset;
             var p = Presets[Level];
+            // test switches for measuring what each effect costs: -dbgMsaa n, -dbgSsao 0|1, -dbgHaze 0|1
+            if (DebugArg("-dbgMsaa") > 0) p.msaa = DebugArg("-dbgMsaa");
+            if (DebugArg("-dbgSsao") >= 0) p.ssao = DebugArg("-dbgSsao") > 0;
+            if (DebugArg("-dbgHaze") >= 0) p.haze = DebugArg("-dbgHaze") > 0;
             a.renderScale = p.renderScale;
             a.upscalingFilter = p.renderScale < 0.99f ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
             a.fsrOverrideSharpness = true;

@@ -4,8 +4,8 @@ using UnityEngine;
 namespace FPVSim.Game
 {
     /// <summary>
-    /// Generated deciduous trees for the city in four shapes (lime, plane, chestnut, a tall narrow one), each in three
-    /// levels of detail. A bent, textured trunk with branches carries a crown of dark, lumpy cores; on and around the
+    /// Generated deciduous trees for the city in four shapes (lime, plane, chestnut, a tall narrow one), each in four
+    /// levels of detail (about 2000, 300, 130 and 40 triangles: 25 000 trees are in view from above). A bent, textured trunk with branches carries a crown of dark, lumpy cores; on and around the
     /// cores sit leaf cards: slightly domed squares that each show one spray of leaves from the leaf atlas
     /// (Art/Trees/laub_atlas.png, one cell per shape). Normals are bent towards the crown's outside, so the crown
     /// shades softly as one volume. Size at scale 1: about 10 m tall, the same box as the terrain's tree prefab
@@ -16,12 +16,12 @@ namespace FPVSim.Game
     public static class TreeMeshes
     {
         public const int Shapes = 4;
-        public const int Levels = 3;          // 0 = close by, 1 = middle distance, 2 = far
+        public const int Levels = 4;          // 0 = close by, 1 = near, 2 = middle distance, 3 = far
         public const float LeafTexM = 1.6f;   // one repeat of the leaf texture on the cores
         public const float BarkTexM = 1.5f;   // one repeat of the bark texture up the trunk
 
         public static Mesh Near(int shape, int seed) => Build(shape, seed, 0);
-        public static Mesh Far(int shape, int seed) => Build(shape, seed, 2);
+        public static Mesh Far(int shape, int seed) => Build(shape, seed, Levels - 1);
         public static Mesh Level(int shape, int seed, int level) => Build(shape, seed, Mathf.Clamp(level, 0, Levels - 1));
 
         struct ShapeDef { public Vector3 crown; public float crownY; public int clumps; public float spread; }
@@ -35,9 +35,9 @@ namespace FPVSim.Game
         };
 
         // per level: leaf cards per clump, their size factor, how much of the clump the dark core fills
-        static readonly int[] CardsPerClump = { 18, 6, 2 };
-        static readonly float[] CardSize = { 1.0f, 1.75f, 2.7f };
-        static readonly float[] CoreFill = { 0.7f, 0.78f, 0.86f };
+        static readonly int[] CardsPerClump = { 18, 6, 2, 1 };
+        static readonly float[] CardSize = { 1.0f, 1.75f, 2.7f, 3.6f };
+        static readonly float[] CoreFill = { 0.7f, 0.78f, 0.86f, 0.9f };
 
         static Mesh Build(int shape, int seed, int level)
         {
@@ -76,7 +76,8 @@ namespace FPVSim.Game
             // trunk: a tapering, gently bent tube, its top hidden in the crown; fewer sides and rings further away
             if (level == 0) Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.17f, 0.08f, 8, 6, bend, 0.1f);
             else if (level == 1) Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.17f, 0.08f, 5, 3, bend, 0.06f);
-            else Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.19f, 0.1f, 4, 1, Vector3.zero, 0f);
+            else if (level == 2) Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.19f, 0.1f, 4, 1, Vector3.zero, 0f);
+            else Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.22f, 0.12f, 3, 1, Vector3.zero, 0f);
 
             // main branches from the upper trunk to the outer clumps' centres, so their ends are always in leaves
             if (level == 0)
@@ -87,16 +88,16 @@ namespace FPVSim.Game
                 }
 
             // dark cores: what one sees between the sprays of leaves. Far away one core for the whole crown.
-            if (level == 2) Clump(v, n, uv, col, cores, crownC, crownS * CoreFill[2], crownC, crownS, seed * 31, 0.75f);
+            if (level >= 2) Clump(v, n, uv, col, cores, crownC, crownS * CoreFill[level], crownC, crownS, seed * 31, 0.75f, level == 2);
             else
                 for (int k = 0; k < clumps; k++)
-                    Clump(v, n, uv, col, cores, clumpC[k], clumpS[k] * CoreFill[level], crownC, crownS, seed * 31 + k, 0.75f);
+                    Clump(v, n, uv, col, cores, clumpC[k], clumpS[k] * CoreFill[level], crownC, crownS, seed * 31 + k, 0.75f, level == 0);
 
             // leaf cards on and just outside the clumps, most of them on the crown's outside
             var cell = new Rect((shape % 2) * 0.5f, shape < 2 ? 0.5f : 0f, 0.5f, 0.5f);   // the atlas has cell 0 top left
             for (int k = 0; k < clumps; k++)
             {
-                int count = CardsPerClump[level] + (k == 0 ? 0 : rndCards.Next(2));
+                int count = CardsPerClump[level] + (k == 0 || level == 3 ? 0 : rndCards.Next(2));
                 if (k == 0) count = Mathf.Max(1, count / 2);       // the middle clump is mostly hidden
                 for (int i = 0; i < count; i++)
                 {
@@ -109,11 +110,11 @@ namespace FPVSim.Game
                     // turned away from the surface at random, so the cards do not all stand like shields
                     var facing = (dir + Random3(rndCards) * 0.9f).normalized;
                     float size = (1.15f + RC() * 0.6f) * CardSize[level];
-                    Card(v, n, uv, col, cards, p, facing, shade, size, RC() * 360f, cell, rndCards, crownC, crownS, level < 2);
+                    Card(v, n, uv, col, cards, p, facing, shade, size, RC() * 360f, cell, rndCards, crownC, crownS, level == 0);
                 }
             }
 
-            var m = new Mesh { name = level == 0 ? "Baum" : level == 1 ? "BaumMitte" : "BaumFern" };
+            var m = new Mesh { name = level == 0 ? "Baum" : "Baum LOD" + level };
             m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetColors(col);
             m.subMeshCount = 3;
             m.SetTriangles(bark, 0);
@@ -183,11 +184,11 @@ namespace FPVSim.Game
         }
 
         /// <summary>
-        /// A lumpy, once subdivided icosphere. Each face takes the texture from the side it faces (box mapping, in
+        /// A lumpy icosphere, once subdivided when <paramref name="fine"/>. Each face takes the texture from the side it faces (box mapping, in
         /// metres); positions and normals are shared between faces, so the clump shades smoothly. Normals are blended towards the whole crown's outward direction.
         /// </summary>
         static void Clump(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color32> col, List<int> t, Vector3 c, Vector3 s,
-                          Vector3 crownC, Vector3 crownS, int seed, float dark)
+                          Vector3 crownC, Vector3 crownS, int seed, float dark, bool fine)
         {
             float g = (1f + Mathf.Sqrt(5f)) / 2f;
             var pts = new List<Vector3>
@@ -210,14 +211,17 @@ namespace FPVSim.Game
                 pts.Add(((pts[a] + pts[b]) * 0.5f).normalized);
                 return mid[key] = pts.Count - 1;
             }
-            var nf = new List<int>(faces.Count * 4);
-            for (int f = 0; f < faces.Count; f += 3)
+            if (fine)   // 80 faces close by, the plain 20 further away
             {
-                int a = faces[f], b = faces[f + 1], d = faces[f + 2];
-                int ab = Mid(a, b), bd = Mid(b, d), da = Mid(d, a);
-                nf.AddRange(new[] { a, ab, da, b, bd, ab, d, da, bd, ab, bd, da });
+                var nf = new List<int>(faces.Count * 4);
+                for (int f = 0; f < faces.Count; f += 3)
+                {
+                    int a = faces[f], b = faces[f + 1], d = faces[f + 2];
+                    int ab = Mid(a, b), bd = Mid(b, d), da = Mid(d, a);
+                    nf.AddRange(new[] { a, ab, da, b, bd, ab, d, da, bd, ab, bd, da });
+                }
+                faces = nf;
             }
-            faces = nf;
 
             // shared positions and normals per sphere point; the bumps are deterministic per point
             var pos = new Vector3[pts.Count]; var nrm = new Vector3[pts.Count];
