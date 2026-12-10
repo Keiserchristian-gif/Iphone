@@ -58,7 +58,7 @@ namespace FPVSim.Game
                 f.drawDistance = drawDistance;
                 f.nearDistance = nearDistance;
                 f.shadowDistance = shadowDistance;
-                f.cardDistance = Mathf.Min(nearDistance, 90f);
+                f.cardDistance = Mathf.Min(nearDistance, 70f);
             }
         }
 
@@ -175,9 +175,10 @@ namespace FPVSim.Game
                 {
                     var mesh = nearMeshes[c.variant];
                     var mats = nearMats[c.variant];
-                    int subs = d < cardDistance + CellSize ? mesh.subMeshCount : 2;
-                    for (int s = 0; s < subs && s < mats.Length; s++)
-                        Draw(mesh, s, mats[s], c, mode);
+                    for (int s = 0; s < 2; s++) Draw(mesh, s, mats[s], c, mode);
+                    // leaf cards: only close by, only when in view, and without shadows (the clumps cast those)
+                    if (visible && d < cardDistance + CellSize && mesh.subMeshCount > 2 && mats.Length > 2)
+                        Draw(mesh, 2, mats[2], c, ShadowCastingMode.Off);
                 }
                 else Draw(farMeshes[c.variant], 1, farMats[c.variant], c, mode);
             }
