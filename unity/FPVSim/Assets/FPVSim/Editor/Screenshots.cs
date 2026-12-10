@@ -14,13 +14,14 @@ namespace FPVSim.EditorTools
     {
         struct Shot
         {
-            public string scene, name; public Vector3 pos, look; public float hfov, roll;
-            public Shot(string s, string n, Vector3 p, Vector3 l, float f, float r = 0) { scene = s; name = n; pos = p; look = l; hfov = f; roll = r; }
+            public string scene, name; public Vector3 pos, look; public float hfov, roll; public bool agl;
+            public Shot(string s, string n, Vector3 p, Vector3 l, float f, float r = 0, bool aboveGround = false) { scene = s; name = n; pos = p; look = l; hfov = f; roll = r; agl = aboveGround; }
         }
 
         static readonly Shot[] Shots =
         {
-            new Shot("Koblenz", "koblenz_eck_fpv", new Vector3(-10, 6, 22), new Vector3(-60, 14, -45), 110, -4),
+            new Shot("Koblenz", "koblenz_eck_fpv", new Vector3(-10, 1.5f, 22), new Vector3(-60, 8, -45), 110, -4, true),
+            new Shot("Koblenz", "koblenz_rheinufer_fpv", new Vector3(-38, 2.5f, -150), new Vector3(-95, 3, -420), 110, 5, true),
             new Shot("Koblenz", "koblenz_eck_hoch", new Vector3(120, 70, 120), new Vector3(-80, 0, -80), 95, 0),
             new Shot("Koblenz", "koblenz_festung", new Vector3(-120, 45, 40), new Vector3(450, 60, -150), 100, 6),
             new Shot("Koblenz", "koblenz_altstadt", new Vector3(-250, 35, -300), new Vector3(-450, 10, -420), 110, -8),
@@ -49,8 +50,17 @@ namespace FPVSim.EditorTools
             const int w = 1920, h = 1080;
             var go = new GameObject("ShotCam");
             var cam = go.AddComponent<Camera>();
-            cam.transform.position = s.pos;
-            cam.transform.rotation = Quaternion.LookRotation(s.look - s.pos, Vector3.up) * Quaternion.Euler(0, 0, s.roll);
+            var pos = s.pos;
+            if (s.agl)
+            {
+                // pos.y and look.y are heights above whatever is below (ground, plaza, roof)
+                Physics.SyncTransforms();
+                float g = Physics.Raycast(new Vector3(pos.x, 1000f, pos.z), Vector3.down, out var hit, 2000f) ? hit.point.y : 0f;
+                pos.y += g;
+                s.look.y += g;
+            }
+            cam.transform.position = pos;
+            cam.transform.rotation = Quaternion.LookRotation(s.look - pos, Vector3.up) * Quaternion.Euler(0, 0, s.roll);
             cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(s.hfov, (float)w / h);
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 4000f;
