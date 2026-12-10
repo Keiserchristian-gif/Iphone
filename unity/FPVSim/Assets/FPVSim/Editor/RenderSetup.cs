@@ -17,8 +17,10 @@ namespace FPVSim.EditorTools
     {
         public const string Art = "Assets/FPVSim/Art";
         const string SkyTexture = Art + "/Sky/himmel_sommer_4k.hdr";
-        const string SkyMat = Art + "/Sky/Himmel.mat";
-        const string HazeMat = Art + "/Render/Dunst.mat";
+        // materials made here live with the other generated assets (Art holds only what is in the repository)
+        const string Generated = "Assets/FPVSim/Generated";
+        const string SkyMat = Generated + "/Himmel.mat";
+        const string HazeMat = Generated + "/Dunst.mat";
 
         [MenuItem("FPV Sim/Grafikeinstellungen anwenden")]
         public static void Apply()
@@ -142,6 +144,7 @@ namespace FPVSim.EditorTools
             }
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(SkyTexture);
             if (tex == null) return null;
+            Directory.CreateDirectory(Generated);
             var mat = AssetDatabase.LoadAssetAtPath<Material>(SkyMat);
             if (mat == null)
             {
