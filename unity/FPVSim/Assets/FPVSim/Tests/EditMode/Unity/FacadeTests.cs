@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using FPVSim.EditorTools;
+using FPVSim.Game;
 
 namespace FPVSim.Tests
 {
