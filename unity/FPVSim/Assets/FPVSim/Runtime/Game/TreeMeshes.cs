@@ -45,22 +45,10 @@ namespace FPVSim.Game
 
             if (!far)
             {
-                // trunk: 8-sided, tapering, gently bent towards the crown centre
-                var top = new Vector3(crownC.x, crownY - crownS.y * 0.25f, crownC.z);
-                var mid = Vector3.Lerp(Vector3.zero, top, 0.5f) + new Vector3((R() - 0.5f) * 0.3f, 0f, (R() - 0.5f) * 0.3f);
-                Tube(v, n, uv, bark, Vector3.zero, mid, 0.26f, 0.2f, 8, 2);
-                Tube(v, n, uv, bark, mid, top, 0.2f, 0.13f, 8, 2);
-                // root flare
-                Tube(v, n, uv, bark, new Vector3(0f, -0.3f, 0f), new Vector3(0f, 0.5f, 0f), 0.42f, 0.25f, 8, 1);
-                // main branches into the crown
-                int branches = 4 + rnd.Next(2);
-                for (int b = 0; b < branches; b++)
-                {
-                    float a = (b + R() * 0.6f) * Mathf.PI * 2f / branches;
-                    var start = Vector3.Lerp(mid, top, 0.3f + R() * 0.6f);
-                    var end = crownC + new Vector3(Mathf.Cos(a) * crownS.x * 0.62f, (R() - 0.2f) * crownS.y * 0.6f, Mathf.Sin(a) * crownS.z * 0.62f);
-                    Tube(v, n, uv, bark, start, end, 0.11f, 0.04f, 5, 1);
-                }
+                // trunk: one 8-sided tube, tapering and gently bent, its top hidden in the crown
+                var top = new Vector3(crownC.x, crownY - crownS.y * 0.15f, crownC.z);
+                var bend = new Vector3((R() - 0.5f) * 0.35f, 0f, (R() - 0.5f) * 0.35f);
+                Tube(v, n, uv, bark, new Vector3(0f, -0.3f, 0f), top, 0.17f, 0.08f, 8, 6, bend, 0.1f);
             }
 
             // crown clumps
@@ -82,6 +70,17 @@ namespace FPVSim.Game
                 clumpC.Add(c); clumpS.Add(scale);
             }
 
+            // main branches from the upper trunk to the outer clumps' centres, so their ends are always in leaves
+            if (!far)
+            {
+                var top = new Vector3(crownC.x, crownY - crownS.y * 0.15f, crownC.z);
+                for (int k = 1; k < clumps && k <= 5; k++)
+                {
+                    var start = Vector3.Lerp(new Vector3(0f, top.y * 0.6f, 0f), top, R() * 0.7f);
+                    Tube(v, n, uv, bark, start, Vector3.Lerp(start, clumpC[k], 0.85f), 0.07f, 0.03f, 5, 1, Vector3.zero, 0f);
+                }
+            }
+
             // leaf cards on the outer clumps' surfaces
             if (!far)
             {
@@ -93,9 +92,11 @@ namespace FPVSim.Game
                         var dir = Random3(rnd);
                         var outward = clumpC[k] - crownC; outward.y *= 0.5f;
                         if (Vector3.Dot(dir, outward) < 0f) dir = -dir;
-                        var p = clumpC[k] + Vector3.Scale(dir, clumpS[k]) * 0.92f;
+                        var p = clumpC[k] + Vector3.Scale(dir, clumpS[k]) * 0.86f;
                         var crownN = Vector3.Scale(p - crownC, new Vector3(1f / crownS.x, 1f / crownS.y, 1f / crownS.z)).normalized;
-                        Card(v, n, uv, cards, p, crownN, 1.3f + R() * 0.8f, R() * 360f);
+                        // tilted away from the surface a little, so the cards do not all stand like shields
+                        var facing = (crownN + Random3(rnd) * 0.7f).normalized;
+                        Card(v, n, uv, cards, p, facing, crownN, 0.9f + R() * 0.6f, R() * 360f);
                     }
                 }
                 // a few on top
@@ -103,7 +104,7 @@ namespace FPVSim.Game
                 {
                     float a = R() * Mathf.PI * 2f;
                     var p = crownC + new Vector3(Mathf.Cos(a) * crownS.x * 0.3f, crownS.y * 0.92f, Mathf.Sin(a) * crownS.z * 0.3f);
-                    Card(v, n, uv, cards, p, Vector3.up, 1.5f + R() * 0.6f, R() * 360f);
+                    Card(v, n, uv, cards, p, (Vector3.up + Random3(rnd) * 0.5f).normalized, Vector3.up, 1.1f + R() * 0.5f, R() * 360f);
                 }
             }
 
@@ -128,7 +129,10 @@ namespace FPVSim.Game
             }
         }
 
-        static void Tube(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 a, Vector3 b, float r0, float r1, int sides, int rings)
+        /// <summary>A tapering tube from a to b, its middle pushed sideways by <paramref name="bend"/> (a smooth arc),
+        /// with a root flare of <paramref name="flare"/> metres at the bottom that fades out over the first metre.</summary>
+        static void Tube(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 a, Vector3 b, float r0, float r1,
+                         int sides, int rings, Vector3 bend, float flare)
         {
             var axis = (b - a).normalized;
             var side = Vector3.Cross(axis, Mathf.Abs(axis.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
@@ -137,14 +141,17 @@ namespace FPVSim.Game
             for (int ring = 0; ring <= rings; ring++)
             {
                 float f = (float)ring / rings;
-                var c = Vector3.Lerp(a, b, f);
-                float r = Mathf.Lerp(r0, r1, f);
+                // rings closer together at the bottom, where the flare is
+                float fr = flare > 0f ? f * f * 0.35f + f * 0.65f : f;
+                var c = Vector3.Lerp(a, b, fr) + bend * Mathf.Sin(fr * Mathf.PI);
+                float len = (b - a).magnitude * fr;
+                float r = Mathf.Lerp(r0, r1, fr) + flare * Mathf.Clamp01(1f - len / 1.3f);
                 for (int s = 0; s <= sides; s++)   // one extra column: the texture's seam
                 {
                     float ang = s * Mathf.PI * 2f / sides;
                     var d = side * Mathf.Cos(ang) + fwd * Mathf.Sin(ang);
                     v.Add(c + d * r); n.Add(d);
-                    uv.Add(new Vector2((float)s / sides, Vector3.Distance(a, c) / BarkTexM + (a.x + a.z + a.y) * 0.37f));
+                    uv.Add(new Vector2((float)s / sides, len / BarkTexM + (a.x + a.z) * 0.37f));
                 }
             }
             int w = sides + 1;
@@ -224,17 +231,18 @@ namespace FPVSim.Game
             }
         }
 
-        /// <summary>A square card of leaves facing <paramref name="normal"/>, drawn from both sides (the material culls nothing).</summary>
-        static void Card(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 c, Vector3 normal, float size, float spinDeg)
+        /// <summary>A square card of leaves facing <paramref name="facing"/>, drawn from both sides (the material culls nothing).</summary>
+        static void Card(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 c, Vector3 facing, Vector3 shadeNormal,
+                         float size, float spinDeg)
         {
-            var nn = normal.normalized;
+            var nn = facing.normalized;
             var a = Vector3.Cross(nn, Mathf.Abs(nn.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
             var b = Vector3.Cross(nn, a);
             var q = Quaternion.AngleAxis(spinDeg, nn);
             a = q * a * (size * 0.5f); b = q * b * (size * 0.5f);
             int s = v.Count;
             v.Add(c - a - b); v.Add(c + a - b); v.Add(c + a + b); v.Add(c - a + b);
-            for (int i = 0; i < 4; i++) n.Add(nn);
+            for (int i = 0; i < 4; i++) n.Add(shadeNormal);   // shaded like the crown around it
             uv.Add(new Vector2(0, 0)); uv.Add(new Vector2(1, 0)); uv.Add(new Vector2(1, 1)); uv.Add(new Vector2(0, 1));
             var cr = Vector3.Cross(v[s + 1] - v[s], v[s + 2] - v[s]);
             if (Vector3.Dot(cr, nn) > 0f) { t.Add(s); t.Add(s + 1); t.Add(s + 2); t.Add(s); t.Add(s + 2); t.Add(s + 3); }

@@ -65,13 +65,11 @@ namespace FPVSim.EditorTools
                 for (int x = 0; x < W; x++)
                 {
                     float u = x / (float)W, v = y / (float)H;
-                    // furrows: ridges across u, stretched along v, wobbling
-                    float wob = Fbm(u * 4f, v * 4f, 4, 4, 2) * 0.12f;
-                    float ridge = 1f - Mathf.Abs(Mathf.Sin((u + wob) * Mathf.PI * 9f));
-                    ridge = Mathf.Pow(ridge, 0.6f);
-                    float plates = Fbm(u * 9f, v * 3f, 9, 3, 7);
-                    float h = Mathf.Clamp01(1f - ridge * 0.8f + plates * 0.5f);
-                    float tone = 0.45f + h * 0.5f + Fbm(u * 32f, v * 32f, 32, 32, 3) * 0.12f;
+                    // irregular furrows: ridged noise stretched along the trunk, broken into plates
+                    float ridge = 1f - Mathf.Abs(Fbm(u * 7f, v * 2f, 7, 2, 2) * 2f);
+                    float plates = Fbm(u * 10f, v * 4f, 10, 4, 7);
+                    float h = Mathf.Clamp01(ridge * 0.8f + plates * 0.6f);
+                    float tone = 0.62f + h * 0.32f + Fbm(u * 32f, v * 32f, 32, 32, 3) * 0.1f;
                     col[y * W + x] = new Color(tone * 1.02f, tone, tone * 0.96f, 1f);
                     hgt[y * W + x] = h;
                 }
