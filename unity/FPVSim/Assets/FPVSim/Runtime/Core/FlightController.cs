@@ -50,7 +50,10 @@ namespace FPVSim.Core
         public readonly float[] MotorOut = new float[4];
         /// <summary>Dynamic D per axis: share of D Max in use right now, d_min/d (calm) .. 1 (fast moves). 1 without d_min.</summary>
         public readonly float[] DFactor = { 1f, 1f, 1f };
+        /// <summary>Throttle after the curve and limit, before motor idle (Betaflight rcCommand[THROTTLE]).</summary>
         public float ThrottleOut { get; private set; }
+        /// <summary>Throttle stick 0..1 as it came in (what Betaflight's OSD throttle element shows).</summary>
+        public float ThrottleStick { get; private set; }
         public float RollAngle { get; private set; }   // deg, right down +
         public float PitchAngle { get; private set; }  // deg, nose down +
 
@@ -164,6 +167,7 @@ namespace FPVSim.Core
         public void Step(Sticks sticks, Vector3 angVelBody, Vector3 upInBody, float dt)
         {
             var pid = Spec.pids;
+            ThrottleStick = Math.Clamp(sticks.Throttle, 0f, 1f);
 
             // gyro: Unity -> Betaflight axes, with a little sensor noise and the gyro lowpass
             float rad2deg = 180f / MathF.PI;

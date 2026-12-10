@@ -182,7 +182,7 @@ namespace FPVSim.Game
             radio.enabled = !workshop.Open;
             if (workshop.Open)
             {
-                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) workshop.Close();
+                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) workshop.CloseKeepingChanges();
                 Time.timeScale = 0f;
                 return;
             }

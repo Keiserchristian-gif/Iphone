@@ -10,11 +10,14 @@ namespace FPVSim.Game
         static string Dir => Path.Combine(Application.persistentDataPath, "setups");
         static string PathOf(string id) => Path.Combine(Dir, id + ".json");
 
-        public static SetupData Load(QuadSpec preset)
+        public static SetupData Load(QuadSpec preset) => Load(preset, Dir);
+
+        /// <summary>Load from a given folder (tests use a temporary one).</summary>
+        public static SetupData Load(QuadSpec preset, string dir)
         {
             try
             {
-                string p = PathOf(preset.id);
+                string p = Path.Combine(dir, preset.id + ".json");
                 if (File.Exists(p))
                 {
                     string json = File.ReadAllText(p);
@@ -22,9 +25,8 @@ namespace FPVSim.Game
                     // saved before Betaflight's d_min and the PID sliders existed: the saved D becomes D Max
                     if (s?.pids != null && (!json.Contains("\"dMin\"") || s.pids.dMin == null || s.pids.dMin.Length != 3))
                         s.pids.MigrateFromOldSave(preset.pids);
-                    // saved before the Betaflight 2025.12 throttle curve (thr_hover): take the drone's hover point
-                    if (s?.rates != null && !json.Contains("\"thrHover\""))
-                    { s.rates.thrMid = preset.rates.thrMid; s.rates.thrHover = preset.rates.thrHover; }
+                    // saved before the Betaflight 2025.12 throttle curve (thr_hover): HOVER = MID, MID stays as saved
+                    if (s != null && !json.Contains("\"thrHover\"")) s.FillMissingThrHover();
                     if (Valid(s, preset.id)) return s;
                     Debug.LogWarning("FPV Sim: Setup " + p + " ist unvollständig, nehme Werkseinstellung");
                 }
@@ -33,10 +35,12 @@ namespace FPVSim.Game
             return SetupData.From(preset);
         }
 
-        public static void Save(SetupData s)
+        public static void Save(SetupData s) => Save(s, Dir);
+
+        public static void Save(SetupData s, string dir)
         {
-            Directory.CreateDirectory(Dir);
-            File.WriteAllText(PathOf(s.baseId), JsonUtility.ToJson(s, true));
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, s.baseId + ".json"), JsonUtility.ToJson(s, true));
         }
 
         public static void Delete(string id)

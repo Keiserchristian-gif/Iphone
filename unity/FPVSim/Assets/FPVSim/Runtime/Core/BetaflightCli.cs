@@ -16,6 +16,10 @@ namespace FPVSim.Core
             public int applied;
             public int pidProfile, rateProfile;
             public bool wasDiff;
+            /// <summary>Firmware version from the "# Betaflight / … 4.5.2 …" header line, empty if none.</summary>
+            public string firmware = "";
+            /// <summary>True for Betaflight 2025.12 and later (has thr_hover).</summary>
+            public bool firmwareHasThrHover;
             public readonly List<string> notes = new List<string>();
             public override string ToString() =>
                 applied == 0 ? "Keine passenden Werte gefunden."
@@ -24,6 +28,19 @@ namespace FPVSim.Core
         }
 
         static readonly string[] Axes = { "roll", "pitch", "yaw" };
+
+        static void ReadFirmware(string line, Result res)
+        {
+            // "# Betaflight / STM32F7X2 (S7X2) 4.5.2 Mar 20 2025 / 09:29:41 (…) MSP API: 1.46"
+            foreach (var tok in line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var parts = tok.Split('.');
+                if (parts.Length < 2 || !int.TryParse(parts[0], out int major) || !int.TryParse(parts[1], out int minor)) continue;
+                res.firmware = tok;
+                res.firmwareHasThrHover = major > 2025 || (major == 2025 && minor >= 12);
+                return;
+            }
+        }
 
         public static Result Apply(SetupData setup, string text)
         {
@@ -43,6 +60,7 @@ namespace FPVSim.Core
                 if (line.StartsWith("#"))
                 {
                     if (line.StartsWith("# diff", StringComparison.OrdinalIgnoreCase)) res.wasDiff = true;
+                    else if (line.StartsWith("# Betaflight", StringComparison.OrdinalIgnoreCase)) ReadFirmware(line, res);
                     continue;
                 }
                 var parts = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
@@ -117,14 +135,14 @@ namespace FPVSim.Core
             }
             res.applied += Set(r, "thr_mid", v => setup.rates.thrMid = v);
             res.applied += Set(r, "thr_expo", v => setup.rates.thrExpo = v);
-            // thr_hover exists from Betaflight 2025.12 on; before, the curve pivots at (thr_mid, thr_mid)
+            // thr_hover exists from Betaflight 2025.12 on (a 2025.12 diff leaves it out at its default 50, which the
+            // defaults above already hold). Before, the curve pivots at (thr_mid, thr_mid): HOVER = MID, MID unchanged.
             if (r.ContainsKey("thr_hover")) res.applied += Set(r, "thr_hover", v => setup.rates.thrHover = v);
-            else if (r.ContainsKey("thr_mid") || res.wasDiff)
+            else if (!res.firmwareHasThrHover && (r.ContainsKey("thr_mid") || res.wasDiff))
             {
                 setup.rates.thrHover = setup.rates.thrMid;
-                if (setup.rates.thrExpo > 0f)
-                    res.notes.Add("Gaskurve wie Betaflight 4.5 (ohne thr_hover): Expo dreht um THR MID. Damit Expo den Schwebepunkt nicht " +
-                                  "verschiebt, im Reiter Rates „Schwebepunkt übernehmen“ drücken.");
+                res.notes.Add("Betaflight 4.x kennt kein thr_hover: HOVER = MID gesetzt, so fliegt die Gaskurve wie auf deinem Quad. " +
+                              "Im Reiter Rates kannst du HOVER auf das Schwebegas der Drohne stellen, dann schwebt sie bei MID.");
             }
             res.applied += Set(r, "throttle_limit_percent", v => setup.rates.throttleLimitPercent = v);
             if (r.TryGetValue("throttle_limit_type", out var tl))

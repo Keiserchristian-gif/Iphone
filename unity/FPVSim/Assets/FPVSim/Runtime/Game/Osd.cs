@@ -57,7 +57,7 @@ namespace FPVSim.Game
 
             var right = new GUIStyle(style) { alignment = TextAnchor.UpperRight };
             Text(new Rect(W - m - 400, H - m - 2 * lh, 400, lh), $"{quad.SpeedKmh:F0} km/h", right);
-            Text(new Rect(W - m - 400, H - m - lh, 400, lh), $"ALT {quad.Altitude:F1} m   THR {quad.Fc.ThrottleOut * 100f:F0}%", right);
+            Text(new Rect(W - m - 400, H - m - lh, 400, lh), $"ALT {quad.Altitude:F1} m   THR {quad.Fc.ThrottleStick * 100f:F0}%", right);
 
             string center = "";
             if (quad.Crashed) center = "CRASH  -  R: hier aufstellen   2x R: Start";

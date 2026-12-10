@@ -34,6 +34,15 @@ namespace FPVSim.Core
             propsOut = q.propsOut,
         };
 
+        /// <summary>
+        /// For a save written before thr_hover existed: the curve then pivoted at (thr_mid, thr_mid), so HOVER
+        /// becomes MID. MID itself is never changed.
+        /// </summary>
+        public void FillMissingThrHover()
+        {
+            if (rates != null) rates.thrHover = rates.thrMid;
+        }
+
         public SetupData Clone()
         {
             var c = (SetupData)MemberwiseClone();
@@ -74,6 +83,7 @@ namespace FPVSim.Core
             if (s == null) return null;
             var c = (PidSpec)s.ShallowCopy();
             c.p = (float[])s.p.Clone(); c.i = (float[])s.i.Clone(); c.d = (float[])s.d.Clone(); c.f = (float[])s.f.Clone();
+            if (s.dMin != null) c.dMin = (float[])s.dMin.Clone();
             return c;
         }
     }

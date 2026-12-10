@@ -95,31 +95,65 @@ namespace FPVSim.Core
         }
 
         /// <summary>
-        /// Betaflight 2025.12 throttle curve (rc.c initRcProcessing): two quadratic Bezier segments from (0,0) to
-        /// (thr_mid, thr_hover) and on to (1,1). thr_expo pulls the inner control points to the height of the hover
-        /// point, so the curve gets flatter there but always runs through it. Input and output 0..1.
+        /// Betaflight 2025.12 throttle curve exactly as the flight controller flies it (rc.c): initRcProcessing
+        /// samples two quadratic Bezier segments, (0,0) → (thr_mid, thr_hover) → (1,1), at 12 evenly spaced stick
+        /// positions, and rcLookupThrottle interpolates linearly between those 12 points. thr_expo pulls the inner
+        /// control points to the height of the hover point, so the curve gets flatter there. Input and output 0..1.
+        /// Because of the 12-point table the curve meets (thr_mid, thr_hover) exactly only when thr_mid is a
+        /// multiple of 1/11; in between Betaflight itself is off by up to about 3 % output.
         /// </summary>
         public static float Throttle(RateSpec r, float x)
+        {
+            float scaled = Math.Clamp(x, 0f, 1f) * (ThrottleLookupLength - 1);
+            int index = Math.Min((int)scaled, ThrottleLookupLength - 2);
+            float y0 = ThrottleLookupPoint(r, index), y1 = ThrottleLookupPoint(r, index + 1);
+            return y0 + (scaled - index) * (y1 - y0);
+        }
+
+        /// <summary>Betaflight THROTTLE_LOOKUP_LENGTH.</summary>
+        public const int ThrottleLookupLength = 12;
+
+        /// <summary>Entry i of Betaflight's lookupThrottleRC table.</summary>
+        public static float ThrottleLookupPoint(RateSpec r, int i) =>
+            ThrottleBezier(r, (float)i / (ThrottleLookupLength - 1));
+
+        /// <summary>The smooth Bezier curve the table samples (also what the Configurator draws).</summary>
+        public static float ThrottleBezier(RateSpec r, float x)
         {
             x = Math.Clamp(x, 0f, 1f);
             float mid = Math.Clamp(r.thrMid / 100f, 0f, 1f);
             float hover = Math.Clamp(r.thrHover / 100f, 0f, 1f);
             float expo = Math.Clamp(r.thrExpo / 100f, 0f, 1f);
-            if (x <= mid)
+            float cp1x = mid * 0.5f, cp1y = hover * 0.5f * (1f + expo);
+            float cp2x = (1f + mid) * 0.5f, cp2y = 1f + (hover - 1f) * 0.5f * (1f + expo);
+            return x <= mid
+                ? QuadraticBezier(x, 0f, cp1x, mid, 0f, cp1y, hover)
+                : QuadraticBezier(x, mid, cp2x, 1f, hover, cp2y, 1f);
+        }
+
+        /// <summary>Betaflight rc.c quadraticBezier: solves Bezier_x(t) = x for t, returns Bezier_y(t).</summary>
+        static float QuadraticBezier(float x, float p0x, float p1x, float p2x, float p0y, float p1y, float p2y)
+        {
+            float a = p0x - 2f * p1x + p2x;
+            float b = 2f * p1x - 2f * p0x;
+            float c = p0x - x;
+            float t = 0f;
+            if (MathF.Abs(a) < 1e-6f)
             {
-                // control points (0,0), (mid/2, cp1y), (mid, hover): x is linear in t
-                if (mid <= 0f) return 0f;
-                float t = x / mid;
-                float cp1y = hover * 0.5f * (1f + expo);
-                return 2f * (1f - t) * t * cp1y + t * t * hover;
+                if (MathF.Abs(b) > 1e-6f) t = -c / b;
             }
             else
             {
-                // control points (mid, hover), ((1+mid)/2, cp2y), (1, 1)
-                float t = (x - mid) / (1f - mid);
-                float cp2y = 1f + (hover - 1f) * 0.5f * (1f + expo);
-                return (1f - t) * (1f - t) * hover + 2f * (1f - t) * t * cp2y + t * t;
+                float disc = b * b - 4f * a * c;
+                if (disc >= 0f)
+                {
+                    float sq = MathF.Sqrt(disc);
+                    float t1 = (-b + sq) / (2f * a), t2 = (-b - sq) / (2f * a);
+                    t = t1 >= 0f && t1 <= 1f ? t1 : t2;
+                }
             }
+            t = Math.Clamp(t, 0f, 1f);
+            return (1f - t) * (1f - t) * p0y + 2f * (1f - t) * t * p1y + t * t * p2y;
         }
 
         /// <summary>Betaflight throttle_limit_type / throttle_limit_percent (mixer.c applyThrottleLimit).</summary>

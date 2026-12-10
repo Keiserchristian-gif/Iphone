@@ -98,6 +98,15 @@ namespace FPVSim.Game
         }
 
         public void Close() => Open = false;
+
+        /// <summary>Esc: keep what was changed (like "Übernehmen &amp; fliegen") instead of silently dropping it.</summary>
+        public void CloseKeepingChanges()
+        {
+            if (!Open) return;
+            Open = false;
+            if (edit != null && original != null && JsonUtility.ToJson(edit) != JsonUtility.ToJson(original))
+                onApply?.Invoke(edit);
+        }
         public int Tab { get => tab; set => tab = value; }
 
         void OnGUI()
@@ -345,18 +354,20 @@ namespace FPVSim.Game
             if (rt.throttleLimitType != ThrottleLimitType.Off)
                 ThrottleRow("Limit %", "tl", ref rt.throttleLimitPercent, 25f, 100f, new Field("", 1f, "F0"), lab);
             GUILayout.Space(2);
+            // HOVER is the throttle the drone needs to hover; MID is where on the stick that should be
             float hoverOut = Mathf.Round(stats.hoverOutputPct);
-            bool onHover = Mathf.Abs(rt.thrMid - hoverOut) < 0.5f && Mathf.Abs(rt.thrHover - hoverOut) < 0.5f;
-            if (GUILayout.Button(onHover ? $"MID und HOVER sitzen am Schwebepunkt ({hoverOut / 100f:F2})"
-                                         : $"Schwebepunkt übernehmen: MID = HOVER = {hoverOut / 100f:F2}", cellBtn, GUILayout.Height(26)) && !onHover)
-            { rt.thrMid = rt.thrHover = hoverOut; statsDirty = true; typing.Clear(); }
+            bool onHover = Mathf.Abs(rt.thrHover - hoverOut) < 0.5f;
+            if (GUILayout.Button(onHover ? $"HOVER passt zur Drohne ({hoverOut / 100f:F2}) – sie schwebt bei MID"
+                                         : $"HOVER = Schwebegas der Drohne ({hoverOut / 100f:F2}), MID bleibt", cellBtn, GUILayout.Height(26)) && !onHover)
+            { rt.thrHover = hoverOut; statsDirty = true; typing.Clear(); }
             DrawThrottleGraph(rt);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
 
             GUILayout.Label("Felder, Wertebereiche und Formeln wie im Betaflight Configurator (PID-Tuning → Rateprofil). " +
-                            "Gaskurve wie in Betaflight 2025.12: sie läuft immer durch (MID, HOVER), Expo macht sie dort flacher. " +
-                            $"Liegen MID und HOVER am Schwebepunkt, bleibt der Schwebepunkt bei jedem Expo gleich (jetzt: Stick {stats.hoverThrottlePct:F0} %).", small);
+                            "Gaskurve wie in Betaflight 2025.12: MID = Stick-Stellung, bei der du schweben willst; HOVER = Gas, das die Drohne " +
+                            "dafür braucht. Die Kurve läuft durch (MID, HOVER), Expo macht sie dort flacher. " +
+                            $"Schwebepunkt jetzt: Stick {stats.hoverThrottlePct:F0} % (grüner Punkt; das OSD zeigt bei THR die Stick-Stellung).", small);
         }
 
         static readonly string[] ThrottleLimitNames = { "OFF", "SCALE", "CLIP" };

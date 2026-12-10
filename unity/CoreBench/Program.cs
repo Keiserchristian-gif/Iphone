@@ -58,6 +58,40 @@ static class Program
     static void Main()
     {
         foreach (var spec in Presets.All()) Bench(spec);
+        HoverSticks();
+    }
+
+    /// <summary>Measured hover stick in a full flight (Angle mode, height held), for several throttle curves.</summary>
+    static void HoverSticks()
+    {
+        Console.WriteLine("=== Schwebe-Stick (gemessen im Flug) ===");
+        foreach (var preset in Presets.All())
+        {
+            var p = SetupData.From(preset).Build();
+            Console.WriteLine($"{preset.displayName}: Werkseinstellung MID {p.rates.thrMid:F0} HOVER {p.rates.thrHover:F0} EXPO {p.rates.thrExpo:F0}" +
+                              $" -> Stick {100f * HoverStick(p):F1} %  (Schwebegas {100f * SetupStats.HoverThrottle(p):F1} %)");
+        }
+        foreach (float expo in new[] { 0f, 30f, 60f })
+        {
+            var s = SetupData.From(Presets.Nazgul5());
+            s.rates.thrMid = 50; s.rates.thrHover = 21; s.rates.thrExpo = expo;
+            var q = s.Build();
+            Console.WriteLine($"Nazgul MID 50 HOVER 21 EXPO {expo:F0}: Stick {100f * HoverStick(q):F1} %   Werkstatt-Anzeige {SetupStats.Of(q).hoverThrottlePct:F1} %");
+        }
+    }
+
+    static float HoverStick(QuadSpec s)
+    {
+        float lo = 0f, hi = 1f;
+        for (int it = 0; it < 18; it++)
+        {
+            float m = 0.5f * (lo + hi);
+            var b = new Body(s);
+            b.Fc.Mode = FlightMode.Angle;
+            for (int k = 0; k < 1500; k++) b.Step(new Sticks { Throttle = m }, true);
+            if (b.Vel.Y > 0f) hi = m; else lo = m;
+        }
+        return 0.5f * (lo + hi);
     }
 
     static void Bench(QuadSpec s)

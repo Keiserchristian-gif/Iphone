@@ -132,5 +132,41 @@ rateprofile 0
             Assert.AreEqual(70f, s.pids.p[2]);
             Assert.AreEqual(59f, s.pids.p[0]);
         }
-    }
+    
+        [Test]
+        public void Workshop_ThrottleEditReachesTheFlightController()
+        {
+            // what "Übernehmen & fliegen" does: the edited setup is built and the new drone flies with it
+            var preset = Presets.Nazgul5();
+            var edit = SetupData.From(preset).Clone();
+            edit.rates.thrMid = 50; edit.rates.thrHover = 21; edit.rates.thrExpo = 0;
+            var fc = new FlightController(edit.Build(), new float[] { 1, -1, 1, -1 }, new NVec[4]);
+            fc.SetArmed(true);
+            fc.Step(new Sticks { Throttle = 0.5f }, NVec.Zero, NVec.UnitY, 0.001f);
+            Assert.AreEqual(0.5f, fc.ThrottleStick, 1e-6f, "OSD THR shows the stick, like Betaflight");
+            Assert.AreEqual(Rates.Throttle(edit.rates, 0.5f), fc.ThrottleOut, 1e-6f, "the edited curve is flown");
+            Assert.AreEqual(0.236f, fc.ThrottleOut, 1e-3f);
+            Assert.AreNotEqual(Rates.Throttle(preset.rates, 0.5f), fc.ThrottleOut);
+        }
+
+        [Test]
+        public void Setup_CloneIsIndependent_IncludingDMin()
+        {
+            var a = SetupData.From(Presets.Nazgul5());
+            var b = a.Clone();
+            b.pids.dMin[0] = 1; b.rates.thrMid = 50; b.rates.thrHover = 21;
+            Assert.AreNotEqual(1f, a.pids.dMin[0], "Abbrechen must be able to restore D Min");
+            Assert.AreEqual(21f, a.rates.thrMid);
+        }
+
+        [Test]
+        public void Setup_OldSaveWithoutHover_KeepsMid()
+        {
+            var s = SetupData.From(Presets.Nazgul5());
+            s.rates.thrMid = 50; s.rates.thrHover = 33;
+            s.FillMissingThrHover();
+            Assert.AreEqual(50f, s.rates.thrMid);
+            Assert.AreEqual(50f, s.rates.thrHover);
+        }
+}
 }
