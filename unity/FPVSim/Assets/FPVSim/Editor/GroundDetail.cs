@@ -14,7 +14,7 @@ namespace FPVSim.EditorTools
         const int MapRes = 1024;          // alphamap: 2 m per pixel on a 2048 m terrain
         const float Paving = 0.38f, Grass = 0.42f, Asphalt = 0.30f;   // blend weights of the detail layers
 
-        public static void Apply(TerrainData data, TerrainLayer orthoLayer, Texture2D ortho, string folder)
+        public static float[,,] Apply(TerrainData data, TerrainLayer orthoLayer, Texture2D ortho, string folder)
         {
             var pave = Layer(folder, "Pflaster", PavingTex(folder), 3.2f);
             var grass = Layer(folder, "Gras", GrassTex(folder), 2.0f);
@@ -45,6 +45,27 @@ namespace FPVSim.EditorTools
             data.SetAlphamaps(0, 0, a);
             float tot = MapRes * MapRes / 100f;
             Debug.Log($"FPV Sim: Bodendetails – Pflaster {nPave / tot:F0} %, Gras {nGrass / tot:F0} %, Asphalt {nAsph / tot:F0} %");
+            return a;
+        }
+
+        /// <summary>
+        /// Call after the TerrainData has become an asset: writes the weights again and stores the splat
+        /// textures inside the asset. Otherwise they are lost when the scene is reopened.
+        /// </summary>
+        public static void Persist(TerrainData data, float[,,] weights)
+        {
+            data.SetAlphamaps(0, 0, weights);
+            int added = 0;
+            foreach (var tex in data.alphamapTextures)
+                if (tex != null && !AssetDatabase.Contains(tex))
+                {
+                    tex.name = "Splat" + added;
+                    AssetDatabase.AddObjectToAsset(tex, data);
+                    added++;
+                }
+            EditorUtility.SetDirty(data);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"FPV Sim: Bodendetails gespeichert ({data.alphamapTextures.Length} Splat-Texturen, {added} neu angehängt)");
         }
 
         static TerrainLayer Layer(string folder, string name, Texture2D tex, float tile)

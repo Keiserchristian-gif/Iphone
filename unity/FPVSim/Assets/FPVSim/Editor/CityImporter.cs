@@ -127,9 +127,9 @@ namespace FPVSim.EditorTools
             layer.metallic = 0f;
             AssetDatabase.CreateAsset(layer, Gen + "/Luftbild.terrainlayer");
             data.terrainLayers = new[] { layer };
-            // layers and alphamaps before the asset is created, so the splat textures are saved inside it
-            GroundDetail.Apply(data, layer, ortho, Gen);
+            var weights = GroundDetail.Apply(data, layer, ortho, Gen);
             AssetDatabase.CreateAsset(data, Gen + "/Gelaende.asset");
+            GroundDetail.Persist(data, weights);
 
             var go = Terrain.CreateTerrainGameObject(data);
             go.name = "Gelände";

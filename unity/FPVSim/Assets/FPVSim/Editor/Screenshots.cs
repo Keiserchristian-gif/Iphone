@@ -67,6 +67,16 @@ namespace FPVSim.EditorTools
                     var aw = td.GetAlphamaps(ax, az, 1, 1);
                     string ws = "";
                     for (int l = 0; l < td.alphamapLayers; l++) ws += aw[0, 0, l].ToString("F2") + " ";
+                    var all = td.GetAlphamaps(0, 0, td.alphamapWidth, td.alphamapHeight);
+                    string avg = "";
+                    for (int l = 0; l < td.alphamapLayers; l++)
+                    {
+                        double sum = 0;
+                        for (int yy = 0; yy < td.alphamapHeight; yy += 4)
+                            for (int xx = 0; xx < td.alphamapWidth; xx += 4) sum += all[yy, xx, l];
+                        avg += (sum / (td.alphamapHeight / 4 * (td.alphamapWidth / 4))).ToString("F3") + " ";
+                    }
+                    Debug.Log($"FPV Sim: Mittel über die Karte: {avg}");
                     Debug.Log($"FPV Sim: Terrain {td.terrainLayers.Length} Layer, Alphamap {td.alphamapWidth}px, Gewichte hier: {ws}, Material {(ter.materialTemplate ? ter.materialTemplate.shader.name : "-")}, basemap {ter.basemapDistance}");
                 }
                 pos.y += g;
