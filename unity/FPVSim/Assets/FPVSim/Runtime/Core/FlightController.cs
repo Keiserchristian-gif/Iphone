@@ -34,7 +34,9 @@ namespace FPVSim.Core
         public bool CrashFlipSwitch;
         /// <summary>Armed in turtle mode: latched when arming with the switch on, like Betaflight.</summary>
         public bool CrashFlipActive { get; private set; }
-        const float UprightCutoff = 0.2f;   // cos of the tilt from upright below which turtle motors may run (~78 deg)
+        const float UprightCutoffDeg = 78f;  // tilt from upright below which turtle motors stop
+        const float FlipLookahead = 0.09f;   // s: stop early when the quad is already rotating fast towards upright
+        bool flipDone;                        // righted once: motors stay off until the stick is released
         public bool AirmodeActive { get; private set; }
 
         public readonly float[] Setpoint = new float[3];
@@ -72,6 +74,7 @@ namespace FPVSim.Core
             if (armed == Armed) return;
             Armed = armed;
             CrashFlipActive = armed && CrashFlipSwitch;
+            flipDone = false;
             ResetIntegrators();
         }
 
@@ -82,9 +85,15 @@ namespace FPVSim.Core
         /// </summary>
         void CrashFlip(Sticks st, Vector3 upInBody)
         {
-            // like newer Betaflight: once the quad is (nearly) the right way up the motors stop,
-            // so a strong 5" does not throw itself over again
-            if (upInBody.Y > UprightCutoff)
+            // like newer Betaflight: once the quad is (nearly) the right way up the motors stop. A strong 5" carries a lot of
+            // rotation, so look a little ahead; and after one flip the motors stay off until the stick is let go,
+            // otherwise holding the stick would throw the quad over again and again.
+            float tilt = MathF.Acos(Math.Clamp(upInBody.Y, -1f, 1f)) * 180f / MathF.PI;
+            float rate = MathF.Sqrt(GyroRate[0] * GyroRate[0] + GyroRate[1] * GyroRate[1]);
+            float stickLen = MathF.Max(MathF.Max(MathF.Abs(st.Roll), MathF.Abs(st.Pitch)), MathF.Abs(st.Yaw));
+            if (tilt - rate * FlipLookahead < UprightCutoffDeg) flipDone = true;
+            else if (stickLen < 0.15f) flipDone = false;
+            if (flipDone)
             {
                 for (int i = 0; i < 4; i++) MotorOut[i] = 0f;
                 ThrottleOut = 0f;
