@@ -12,7 +12,14 @@
 //   _DetailNormalMapScale = strength of the plaster detail normal
 //   _ClearCoatMask        = rooms behind the glass (0 none, 1 flats and shops)
 //   _ClearCoatSmoothness  = weathering (stains, rain streaks, splash dirt at the foot of the wall)
+//   _SpecColor            = (window width, window height, sill above the floor line, 1 shop signs + 2 roller shutters), metres;
+//                           width 0 = the windows keep what the texture shows (churches, rubble walls)
 // _DetailAlbedoMap is the packed detail texture of tools/facadedetail (R grain, G roughness, B stains, A streaks).
+// _EmissionMap is the atlas of shop sign lettering (tools/facadedetail/build_signs.py): 2 x 16 cells of 8 : 1.
+//
+// What the texture cannot vary from window to window is added here, per window from a hash: roller shutters let
+// down part of the way, curtains and net curtains a hand behind the glass, and a sign in the band over a shop.
+// The albedo's alpha (smoothness) tells the parts apart: glass 0.93, frames 0.35, sign band 0.5, plaster 0.06.
 #ifndef FPVSIM_FACADE_INPUT_INCLUDED
 #define FPVSIM_FACADE_INPUT_INCLUDED
 
@@ -151,11 +158,49 @@ half3 FacadeRoom(float2 m, float seed)
     return c * light * sun;
 }
 
+// Lettering and colours of a shop sign. m = point on the wall in metres, gy = height in the 0.35 m band.
+void FacadeSign(float2 m, float2 mdx, float2 mdy, float gy, float bayW, float seed, half band, inout SurfaceData sd)
+{
+    float cx = floor(m.x / bayW);
+    half3 sh = FacadeHash3(float2(cx, 7.0) + seed + 91.0);
+    half3 sh2 = FacadeHash3(float2(cx, 13.0) + seed + 47.0);
+    // the wall texture runs right to left as seen from the street, so the lettering is laid the other way round
+    float bx = (0.5 - frac(m.x / bayW)) * bayW;
+    const float th = 0.24;                               // height of a lettering cell in metres; it is 8 times as wide
+    float2 st = float2(bx / (th * 8.0) + 0.5, (gy - 0.175) / th + 0.5);
+    float idx = floor(sh.x * 31.99);
+    float2 scale = float2(0.5 / (th * 8.0), 0.0625 / th);
+    float2 auv = (float2(fmod(idx, 2.0), floor(idx * 0.5)) + saturate(st)) * float2(0.5, 0.0625);
+    half text = SAMPLE_TEXTURE2D_GRAD(_EmissionMap, sampler_EmissionMap, auv, mdx * scale, mdy * scale).r;
+    text *= step(abs(st.x - 0.5), 0.5) * step(abs(st.y - 0.5), 0.5);
+    // a third of the shops have no board: the band stays plaster
+    if (sh2.z < 0.3)
+    {
+        sd.smoothness = lerp(sd.smoothness, 0.08, band);
+        return;
+    }
+    half3 dark = sh2.x < 0.25 ? half3(0.05, 0.12, 0.08) : (sh2.x < 0.5 ? half3(0.06, 0.08, 0.16)
+               : (sh2.x < 0.7 ? half3(0.22, 0.04, 0.05) : (sh2.x < 0.85 ? half3(0.04, 0.04, 0.045) : half3(0.20, 0.13, 0.07))));
+    half3 light = sh2.y < 0.6 ? half3(0.86, 0.83, 0.74) : (sh2.y < 0.85 ? half3(0.80, 0.63, 0.25) : half3(0.90, 0.90, 0.88));
+    bool lightBoard = sh.y < 0.3;                        // light board with dark letters, else the other way round
+    half3 col = lerp(lightBoard ? light : dark, lightBoard ? dark : light, text);
+    // a thin border line around the board
+    half border = abs(gy - 0.175) > 0.155 ? 1.0 : 0.0;
+    col = lerp(col, lightBoard ? dark : light, border * 0.6);
+    sd.albedo = lerp(sd.albedo, col, band);
+    sd.smoothness = lerp(sd.smoothness, 0.45, band);
+}
+
 void FacadeSurface(float2 uv, inout SurfaceData sd)
 {
     float2 m = uv / max(abs(_BaseMap_ST.xy), 1e-4);      // metres along the wall, metres above its foot
+    float2 mdx = ddx(m), mdy = ddy(m);
+    half rawSmooth = sd.smoothness;
     half glass = smoothstep(0.80, 0.90, sd.smoothness);
     half wall = 1.0 - smoothstep(0.10, 0.28, sd.smoothness);
+    float bayW = max(_DetailAlbedoMap_ST.x, 0.5), floorH = max(_DetailAlbedoMap_ST.y, 1.0);
+    float floor0 = _DetailAlbedoMap_ST.z;
+    float seed = dot(_BaseColor.rgb, float3(41.3, 17.9, 29.1));
 
     // plaster and stone: grain of a scanned plaster, large stains, rain streaks, splash dirt at the foot of the wall
     float2 duv = m * _DetailAlbedoMapScale;
@@ -173,20 +218,78 @@ void FacadeSurface(float2 uv, inout SurfaceData sd)
     sd.albedo *= tone * dirt;
     sd.smoothness *= lerp(1.0, 0.6 + 0.8 * fine.g, wall);
 
+    // shop sign in the band above a shop window
+    half band = smoothstep(0.42, 0.47, rawSmooth) * (1.0 - smoothstep(0.53, 0.58, rawSmooth));
+    float gy = m.y - (floor0 - 0.95);
+    bool signs = fmod(_SpecColor.w, 2.0) > 0.5, rollers = _SpecColor.w > 1.5;
+    if (signs && band > 0.01 && gy > 0.0 && gy < 0.35) FacadeSign(m, mdx, mdy, gy, bayW, seed, band, sd);
+
+    // windows of the upper floors: what hangs in and in front of each one
+    half fabric = 0.0;
+    half3 fabricCol = half3(0.8, 0.8, 0.8);
+    if (_SpecColor.x > 0.01 && m.y > floor0)
+    {
+        float cx = floor(m.x / bayW), fl = floor((m.y - floor0) / floorH);
+        half3 wh = FacadeHash3(float2(cx, fl) + seed + 23.0);
+        half3 wh2 = FacadeHash3(float2(cx, fl) + seed + 61.0);
+        float2 wsize = max(_SpecColor.xy, 0.1);
+        // from the bottom centre of the window opening
+        float2 q = float2((frac(m.x / bayW) - 0.5) * bayW, m.y - floor0 - fl * floorH - _SpecColor.z);
+        float2 uw = float2(q.x / wsize.x + 0.5, q.y / wsize.y);
+        bool inWin = uw.x > 0.0 && uw.x < 1.0 && uw.y > 0.0 && uw.y < 1.0;
+
+        // roller shutter in front of the glass: down part of the way on one window in four, closed on a few
+        half down = wh.x < 0.06 ? 1.0 : (wh.x < 0.27 ? 0.12 + 0.5 * wh.y : 0.0);
+        if (rollers && inWin && rawSmooth > 0.3 && uw.y > 1.0 - down)
+        {
+            float sl = frac(q.y / 0.055);
+            half3 tint = frac(seed * 7.31) < 0.65 ? half3(0.80, 0.79, 0.76) : half3(0.66, 0.60, 0.50);
+            half lowest = smoothstep(0.0, 0.04, uw.y - (1.0 - down)) * 0.25 + 0.75;   // the end bar is darker
+            sd.albedo = tint * (0.80 + 0.20 * smoothstep(0.0, 0.3, sl)) * lowest;
+            sd.smoothness = 0.25;
+            sd.normalTS = normalize(half3(sd.normalTS.x, sd.normalTS.y + (sl - 0.5) * 0.5, sd.normalTS.z));
+            glass = 0.0;
+        }
+        else if (glass > 0.01)
+        {
+            // curtains hang a hand behind the glass, so they shift against the frame as the camera moves
+            float3 d = -float3(g_FacadeViewTS);
+            d.z = min(d.z, -0.2);
+            float2 qc = q + d.xy * (0.12 / -d.z);
+            float2 uc = float2(qc.x / wsize.x + 0.5, qc.y / wsize.y);
+            half folds = 0.78 + 0.22 * sin(qc.x * (50.0 + 35.0 * wh2.z) + wh2.x * 6.28);
+            fabricCol = wh2.y < 0.55 ? half3(0.84, 0.82, 0.76) : (wh2.y < 0.8 ? half3(0.74, 0.66, 0.54)
+                      : 0.42 + 0.22 * cos(6.2832 * (wh.y + half3(0.0, 0.33, 0.67))));
+            if (wh.z < 0.42)
+            {
+                // a curtain at each side, some with a pelmet across the top
+                float cw = 0.12 + 0.20 * wh2.x;
+                fabric = smoothstep(0.5 - cw - 0.01, 0.5 - cw + 0.01, abs(uc.x - 0.5));
+                if (wh2.z < 0.4) fabric = max(fabric, step(0.88, uc.y));
+            }
+            else if (wh.z < 0.66)
+            {
+                // net curtain over the whole window, or over its lower half
+                fabric = (wh2.x < 0.35 ? step(uc.y, 0.5) : 1.0) * 0.62;
+                fabricCol = half3(0.86, 0.86, 0.84);
+            }
+            fabricCol *= folds * 0.7;                    // behind the glass, in the shade of the room
+        }
+    }
+
     if (glass > 0.01)
     {
         // light curtains are painted into the texture; everything else behind the glass is the room
         half curtain = smoothstep(0.24, 0.36, dot(sd.albedo, half3(0.3, 0.6, 0.1)));
-        half open = glass * (1.0 - curtain) * saturate(_ClearCoatMask);
-        float seed = dot(_BaseColor.rgb, float3(41.3, 17.9, 29.1));
-        float bayW = max(_DetailAlbedoMap_ST.x, 0.5), floorH = max(_DetailAlbedoMap_ST.y, 1.0);
+        half open = glass * (1.0 - curtain) * (1.0 - fabric) * saturate(_ClearCoatMask);
         // panes are never quite parallel: each one mirrors a slightly different piece of sky
         half3 ph = FacadeHash3(float2(floor(m.x / bayW * 2.0), floor(m.y / floorH * 2.0)) + seed + 5.0);
         sd.normalTS = normalize(half3(sd.normalTS.xy + (ph.xy - 0.5) * 0.07 * glass, sd.normalTS.z));
         if (open > 0.01) sd.emission += FacadeRoom(m, seed) * open;
         // double glazing mirrors about 15 % head-on
         sd.albedo = lerp(sd.albedo, half3(0.16, 0.17, 0.18), open);
-        sd.metallic = glass * lerp(0.25, 0.9, 1.0 - curtain);
+        sd.albedo = lerp(sd.albedo, fabricCol, fabric * glass);
+        sd.metallic = glass * lerp(0.25, 0.9, (1.0 - curtain) * (1.0 - fabric));
         sd.smoothness = lerp(sd.smoothness, 0.95, glass);
         // a mirror image going down or level shows the street and the houses opposite, not the sky
         half up = -g_FacadeViewTS.y + saturate((m.y - 5.0) / 25.0) * 0.25;

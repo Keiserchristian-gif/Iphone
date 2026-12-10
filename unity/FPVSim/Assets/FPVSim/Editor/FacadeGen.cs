@@ -27,6 +27,7 @@ namespace FPVSim.EditorTools
             public float winW, winH;       // m
             public bool shutters, lintel, floorBands, arches;
             public bool stoneTrim;         // window surrounds in grey stone instead of plaster (palace)
+            public float flowers;          // share of the windows with a flower box (0 = none)
             public int kind;               // 0 house, 1 church (ashlar, tall arched windows), 2 rubble stone
             public Color shutterColor;
             public int seed;
@@ -36,15 +37,15 @@ namespace FPVSim.EditorTools
         {
             // classic old-town house: narrow bays, green shutters
             new Style { name = "Altstadt", bays = 3, groundH = 4.0f, floorH = 3.2f, winW = 1.05f, winH = 1.55f,
-                        shutters = true, shutterColor = new Color(0.32f, 0.42f, 0.30f), seed = 1 },
+                        shutters = true, shutterColor = new Color(0.32f, 0.42f, 0.30f), flowers = 0.3f, seed = 1 },
             // Gründerzeit: tall floors, ornamented lintels, floor bands
             new Style { name = "Gruenderzeit", bays = 3, groundH = 4.4f, floorH = 3.7f, winW = 1.15f, winH = 2.0f,
-                        lintel = true, floorBands = true, seed = 2 },
+                        lintel = true, floorBands = true, flowers = 0.12f, seed = 2 },
             // post-war: wide windows, low floors, no ornament
             new Style { name = "Nachkrieg", bays = 2, groundH = 3.6f, floorH = 3.0f, winW = 2.2f, winH = 1.45f, seed = 3 },
             // baroque-ish: arched ground floor, grey shutters, bands
             new Style { name = "Barock", bays = 4, groundH = 4.2f, floorH = 3.4f, winW = 0.95f, winH = 1.7f,
-                        shutters = true, shutterColor = new Color(0.55f, 0.56f, 0.55f), floorBands = true, arches = true, seed = 4 },
+                        shutters = true, shutterColor = new Color(0.55f, 0.56f, 0.55f), floorBands = true, arches = true, flowers = 0.22f, seed = 4 },
             // churches (Liebfrauen, St. Kastor, St. Florin, ...): ashlar with tall round-arched windows
             new Style { name = "Kirche", bays = 2, groundH = 3.0f, floorH = 9.0f, winW = 1.5f, winH = 6.0f, kind = 1, seed = 5 },
             // the Electoral Palace: tall floors, grey stone surrounds, rusticated ground floor
@@ -55,6 +56,9 @@ namespace FPVSim.EditorTools
             // large flat-roofed blocks of the 1950s-70s: wide window bands with narrow piers and spandrel bands
             new Style { name = "Moderne", bays = 2, groundH = 4.2f, floorH = 3.1f, winW = 3.4f, winH = 1.35f, floorBands = true, seed = 8 },
         };
+
+        /// <summary>Smoothness that marks the sign band above a shop window in the albedo's alpha (FacadeInput.hlsl).</summary>
+        public const float SignSmoothness = 0.5f;
 
         /// <summary>Window depth behind the wall surface, metres (FPVSim/Facade shader, _Parallax).</summary>
         public const float WindowDepth = 0.24f;
@@ -68,7 +72,7 @@ namespace FPVSim.EditorTools
         /// <summary>Albedo and normal map of a style, created once in the folder and loaded afterwards.</summary>
         public static void Textures(Style s, string folder, out Texture2D albedo, out Texture2D normal, out Texture2D depth)
         {
-            string ap = $"{folder}/Fassade3_{s.name}.png", np = $"{folder}/Fassade3_{s.name}_N.png", dp = $"{folder}/Fassade3_{s.name}_D.png";
+            string ap = $"{folder}/Fassade4_{s.name}.png", np = $"{folder}/Fassade4_{s.name}_N.png", dp = $"{folder}/Fassade4_{s.name}_D.png";
             albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(ap);
             normal = AssetDatabase.LoadAssetAtPath<Texture2D>(np);
             depth = AssetDatabase.LoadAssetAtPath<Texture2D>(dp);
@@ -78,7 +82,8 @@ namespace FPVSim.EditorTools
             var height = new float[W * H];
             var rnd = new System.Random(s.seed * 7919);
             float bayW = WidthM / s.bays;
-            // per window variation: curtains, open/dark, blinds
+            // per window variation: how dark the glass is, and (from the second number) whether a flower box stands on
+            // the sill. Curtains and roller shutters are added per window by the shader (FacadeInput.hlsl).
             int floors = Mathf.CeilToInt((HeightM - s.groundH) / s.floorH) + 1;
             var winTone = new float[s.bays * floors];
             var winCurtain = new float[s.bays * floors];
@@ -152,7 +157,10 @@ namespace FPVSim.EditorTools
                         else if (inFrame) { c = new Color(0.82f, 0.81f, 0.78f) * p; smooth = 0.25f; hgt = 0.62f; }
                         // shop sign band above shop windows
                         if (kind == 0 && !inFrame && Mathf.Abs(bx) < halfW && my > top + 0.15f && my < top + 0.5f)
-                        { c = new Color(0.86f, 0.84f, 0.8f) * p; hgt = 0.56f; }
+                        {
+                            c = new Color(0.86f, 0.84f, 0.8f) * p; hgt = 0.56f;
+                            if (!s.arches) smooth = SignSmoothness;   // the shader finds the band by this value and letters it
+                        }
                         // rusticated ground floor joints
                         if (!inFrame && s.floorBands && ((my - 0.55f) % 0.45f) < 0.03f) hgt = 0.42f;
                     }
@@ -185,13 +193,6 @@ namespace FPVSim.EditorTools
                                 float t = (ly - sillY) / s.winH;
                                 float gl = (0.07f + 0.13f * t) * winTone[wi];
                                 c = new Color(gl * 0.92f, gl, gl * 1.12f);
-                                // curtains: light fabric in the upper part, falling at the sides
-                                float cu = winCurtain[wi];
-                                if (cu > 0f && (t > 1f - cu || Mathf.Abs(bx) > halfW - 0.08f - cu * 0.5f))
-                                {
-                                    float fold = 0.85f + 0.15f * Mathf.Sin(mx * 60f);
-                                    c = Color.Lerp(c, new Color(0.78f, 0.74f, 0.66f) * fold, 0.55f);
-                                }
                                 smooth = 0.94f; hgt = 0.2f;
                             }
                         }
@@ -227,6 +228,31 @@ namespace FPVSim.EditorTools
                         }
                         // floor band
                         if (s.floorBands && ly < 0.18f && !inWin) { c = new Color(0.9f, 0.89f, 0.86f) * p; hgt = 0.66f; smooth = 0.1f; }
+                        // flower box on the sill: a trough with geraniums hanging over its edge
+                        if (!aboveTop && s.flowers > 0f && (winCurtain[wi] - 0.25f) / 0.35f > 1f - s.flowers / 0.45f &&
+                            Mathf.Abs(bx) < halfW + 0.06f && ly > sillY - 0.16f)
+                        {
+                            float n1 = Fbm(mx * 9f, my * 9f, s.seed + 21 + wi, 72) + 0.5f;   // 0..1, leaves
+                            float leafTop = sillY + 0.22f + 0.16f * Fbm(mx * 5f, 0.3f, s.seed + 33 + wi, 40);
+                            float leafBottom = sillY - 0.10f - 0.10f * Fbm(mx * 7f, 0.7f, s.seed + 37 + wi, 56);
+                            bool trough = Mathf.Abs(bx) < halfW + 0.02f && ly > sillY - 0.01f && ly < sillY + 0.15f;
+                            if (ly > leafBottom && ly < leafTop)
+                            {
+                                float g = 0.16f + 0.22f * n1;
+                                c = new Color(g * 0.55f, g, g * 0.32f);
+                                // blossoms: one colour per window
+                                int fx = (int)(mx / 0.035f), fyc = (int)(my / 0.035f);
+                                if (Hash(fx, fyc, s.seed + 51) < 0.30f)
+                                {
+                                    float k = Hash(wi, 5, s.seed + 53);
+                                    c = k < 0.5f ? new Color(0.72f, 0.06f, 0.08f) : k < 0.75f ? new Color(0.82f, 0.30f, 0.46f)
+                                      : k < 0.9f ? new Color(0.90f, 0.88f, 0.84f) : new Color(0.52f, 0.22f, 0.62f);
+                                    c *= 0.85f + 0.3f * Hash(fx, fyc, s.seed + 57);
+                                }
+                                smooth = 0.12f; hgt = 0.92f - 0.1f * n1;
+                            }
+                            else if (trough) { c = new Color(0.42f, 0.24f, 0.17f) * (0.9f + grain * 2f); smooth = 0.15f; hgt = 0.88f; }
+                        }
                     }
                     int i = y * W + x;
                     col[i] = new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b), Mathf.Clamp01(smooth));
@@ -442,6 +468,29 @@ namespace FPVSim.EditorTools
             if (detail == null) Debug.LogWarning("FPV Sim: Textur fehlt: " + dp);
         }
 
+        /// <summary>The atlas of shop sign lettering (tools/facadedetail/build_signs.py): white on black, 2 x 16 cells.</summary>
+        public static Texture2D Signs()
+        {
+            const string sp = "Assets/FPVSim/Art/Facade/schilder.png";
+            var imp = AssetImporter.GetAtPath(sp) as TextureImporter;
+            if (imp != null && (imp.sRGBTexture || imp.wrapMode != TextureWrapMode.Clamp || imp.anisoLevel != 8 ||
+                                imp.textureCompression != TextureImporterCompression.CompressedHQ))
+            {
+                imp.textureType = TextureImporterType.Default;
+                imp.sRGBTexture = false;
+                imp.alphaIsTransparency = false;
+                imp.wrapMode = TextureWrapMode.Clamp;
+                imp.anisoLevel = 8;
+                imp.mipmapEnabled = true;
+                imp.maxTextureSize = 1024;
+                imp.textureCompression = TextureImporterCompression.CompressedHQ;
+                imp.SaveAndReimport();
+            }
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>(sp);
+            if (t == null) Debug.LogWarning("FPV Sim: Textur fehlt: " + sp);
+            return t;
+        }
+
         /// <summary>A URP Lit facade material: tint, albedo with smoothness in alpha, normal map; tiling in metres.</summary>
         public static Material Material(string name, Color tint, Style s, string folder)
         {
@@ -475,6 +524,11 @@ namespace FPVSim.EditorTools
                 m.SetFloat("_DetailNormalMapScale", s.kind == 0 ? 0.9f : 0.5f);
                 m.SetFloat("_ClearCoatMask", s.kind == 1 ? 0f : 1f);        // churches keep their leaded glass
                 m.SetFloat("_ClearCoatSmoothness", s.kind == 0 ? 1f : 0.6f);
+                // per window in the shader: curtains and, where the style has no hinged shutters, roller shutters;
+                // lettering on the sign bands of the shops
+                bool signs = s.kind == 0 && !s.arches, rollers = s.kind == 0 && !s.shutters && !s.stoneTrim;
+                m.SetVector("_SpecColor", s.kind == 0 ? new Vector4(s.winW, s.winH, 0.85f, (signs ? 1f : 0f) + (rollers ? 2f : 0f)) : Vector4.zero);
+                m.SetTexture("_EmissionMap", Signs());
             }
             AssetDatabase.CreateAsset(m, $"{folder}/{name}.mat");
             return m;

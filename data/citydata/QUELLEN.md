@@ -13,6 +13,9 @@ Erzeugt mit `tools/citypipeline/export_unity.py` aus:
   LeafSet023 und LeafSet024 von ambientCG, CC0 1.0; zu Blattbüscheln zusammengesetzt mit tools/treeatlas/build_atlas.py
 - Putzdetail der Fassaden (unity/FPVSim/Assets/FPVSim/Art/Facade/putz_detail.png): PaintedPlaster017 und Plaster005
   von ambientCG, CC0 1.0; gepackt mit tools/facadedetail/build_detail.py
+- Schriftzüge der Ladenschilder (unity/FPVSim/Assets/FPVSim/Art/Facade/schilder.png, tools/facadedetail/build_signs.py):
+  erfundene Gewerbebezeichnungen, kein echtes Koblenzer Geschäft ist gemeint. Gesetzt mit den freien Schriften
+  DejaVu (Bitstream-Vera-Lizenz), Liberation und Inter (SIL Open Font License 1.1).
 - Himmel (unity/FPVSim/Assets/FPVSim/Art/Sky/himmel_sommer_4k.hdr): Panorama „Kloofendal 48d Partly Cloudy (Pure Sky)“
   von Poly Haven (polyhaven.com), CC0 1.0
 - Fassaden, Fenster, Dachüberstände, Gauben, Schornsteine, Erker, Balkone, Autos und Straßenmöbel-Modelle:

@@ -12,7 +12,7 @@ Shader "FPVSim/Facade"
         _SmoothnessTextureChannel("Smoothness texture channel", Float) = 1
         _Metallic("Metallic", Range(0.0, 1.0)) = 0.0
         _MetallicGlossMap("Metallic", 2D) = "white" {}
-        _SpecColor("Specular", Color) = (0.2, 0.2, 0.2)
+        _SpecColor("Windows (width, height, sill above the floor line, 1 signs + 2 roller shutters)", Vector) = (0, 0, 0, 0)
         _SpecGlossMap("Specular", 2D) = "white" {}
         [ToggleOff] _SpecularHighlights("Specular Highlights", Float) = 1.0
         [ToggleOff] _EnvironmentReflections("Environment Reflections", Float) = 1.0
@@ -23,7 +23,7 @@ Shader "FPVSim/Facade"
         _OcclusionStrength("Strength", Range(0.0, 1.0)) = 1.0
         _OcclusionMap("Occlusion", 2D) = "white" {}
         [HDR] _EmissionColor("Color", Color) = (0,0,0)
-        _EmissionMap("Emission", 2D) = "white" {}
+        _EmissionMap("Shop sign lettering (atlas of 2 x 16 cells)", 2D) = "black" {}
         _DetailMask("Detail Mask", 2D) = "white" {}
         _DetailAlbedoMapScale("Plaster detail repeats per metre", Float) = 0.5
         _DetailAlbedoMap("Plaster detail (R grain, G roughness, B stains, A streaks); tiling = bay width, floor height; offset = upper floors start, room depth", 2D) = "grey" {}
