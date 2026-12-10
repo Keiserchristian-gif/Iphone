@@ -7,8 +7,14 @@ Erzeugt mit `tools/citypipeline/export_unity.py` aus:
   (dl-de/by-2-0, www.govdata.de/dl-de/by-2-0), www.lvermgeo.rlp.de
 - Straßen, Gehwege, Plätze, Parkplätze, Brücken, Straßenmöbel (Laternen, Bänke, Ampeln, Schilder …), Seilbahn:
   © OpenStreetMap-Mitwirkende, Open Database License (ODbL)
-- Fototexturen für Asphalt, Pflaster, Bordsteine, Beton, Naturstein und Schotter: ambientCG (ambientcg.com),
-  CC0 1.0 (gemeinfrei), siehe unity/FPVSim/Assets/FPVSim/Textures/CC0/LIZENZ.txt
+- Fototexturen für Asphalt, Pflaster, Bordsteine, Beton, Naturstein, Schotter, Rasen, Schieferfels und Putz:
+  ambientCG (ambientcg.com), CC0 1.0 (gemeinfrei), siehe unity/FPVSim/Assets/FPVSim/Textures/CC0/LIZENZ.txt
+- Laub der Bäume (unity/FPVSim/Assets/FPVSim/Art/Trees/laub_atlas*.png): Blattscans LeafSet018, LeafSet022,
+  LeafSet023 und LeafSet024 von ambientCG, CC0 1.0; zu Blattbüscheln zusammengesetzt mit tools/treeatlas/build_atlas.py
+- Putzdetail der Fassaden (unity/FPVSim/Assets/FPVSim/Art/Facade/putz_detail.png): PaintedPlaster017 und Plaster005
+  von ambientCG, CC0 1.0; gepackt mit tools/facadedetail/build_detail.py
+- Himmel (unity/FPVSim/Assets/FPVSim/Art/Sky/himmel_sommer_4k.hdr): Panorama „Kloofendal 48d Partly Cloudy (Pure Sky)“
+  von Poly Haven (polyhaven.com), CC0 1.0
 - Fassaden, Fenster, Dachüberstände, Gauben, Schornsteine, Erker, Balkone, Autos und Straßenmöbel-Modelle:
   eigene, prozedural erzeugte Inhalte (tools/citypipeline, Editor/FacadeGen.cs), frei verwendbar
 
