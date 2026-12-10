@@ -60,7 +60,7 @@ namespace FPVSim.Game
             Text(new Rect(W - m - 400, H - m - lh, 400, lh), $"ALT {quad.Altitude:F1} m   THR {quad.Fc.ThrottleOut * 100f:F0}%", right);
 
             string center = "";
-            if (quad.Crashed) center = "CRASH  -  R / Reset-Schalter";
+            if (quad.Crashed) center = "CRASH  -  R: hier aufstellen   2x R: Start";
             else if (!string.IsNullOrEmpty(quad.Warning)) center = quad.Warning;
             else if (!quad.Fc.Armed) center = "DISARMED";
             else if (cell < 3.3f) center = "<color=#ff4040>AKKU LEER</color>";

@@ -123,6 +123,24 @@ namespace FPVSim.Game
 
         void ResetQuad() => quad.ResetTo(SpawnPos(quad.Spec), SpawnRot);
 
+        const float DoublePressWindow = 0.35f;
+        float resetPendingUntil = -1f;
+
+        /// <summary>Upright on whatever is below the quad (ground, roof, plaza), keeping its heading.</summary>
+        void ResetHere()
+        {
+            var t = quad.transform;
+            var p = t.position;
+            float y = p.y;
+            if (Physics.Raycast(p + Vector3.up * 1.0f, Vector3.down, out var hit, 60f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                y = hit.point.y;
+            var fwd = Vector3.ProjectOnPlane(t.forward, Vector3.up);
+            if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.ProjectOnPlane(t.up, Vector3.up);
+            if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
+            var s = quad.Spec;
+            quad.ResetTo(new Vector3(p.x, y + s.frame.height * 0.5f + 0.03f, p.z), Quaternion.LookRotation(fwd.normalized, Vector3.up));
+        }
+
         void OpenWorkshop()
         {
             menuOpen = false;
@@ -177,7 +195,13 @@ namespace FPVSim.Game
                 if (kb.kKey.wasPressedThisFrame && SceneManager.GetActiveScene().name != "Koblenz" && Application.CanStreamedLevelBeLoaded("Koblenz"))
                     SceneManager.LoadScene("Koblenz");
             }
-            if (radio.ResetPressed) ResetQuad();
+            // R once: stand the quad up where it is; R twice quickly: back to the start
+            if (radio.ResetPressed)
+            {
+                if (resetPendingUntil > 0f) { resetPendingUntil = -1f; ResetQuad(); }
+                else resetPendingUntil = Time.unscaledTime + DoublePressWindow;
+            }
+            if (resetPendingUntil > 0f && Time.unscaledTime >= resetPendingUntil) { resetPendingUntil = -1f; ResetHere(); }
             if (!menuOpen) SaveCameraIfChanged();
             Time.timeScale = menuOpen || wizard.Open ? 0f : 1f;
         }
@@ -188,16 +212,18 @@ namespace FPVSim.Game
             if (helpOpen && !menuOpen)
             {
                 var st = new GUIStyle(GUI.skin.box) { fontSize = fs, alignment = TextAnchor.UpperLeft, wordWrap = true };
-                GUI.Box(new Rect(20, Screen.height * 0.25f, 520, fs * 16),
+                GUI.Box(new Rect(20, Screen.height * 0.2f, 520, fs * 19),
                     "Tasten\n" +
                     "Esc  Menü (Drohne, Funke, Kamera)\n" +
-                    "R  Reset    C  Kamera FPV/Chase/LOS\n" +
+                    "R  hier aufstellen   2x R  zum Start\n" +
+                    "C  Kamera FPV/Chase/LOS\n" +
                     "1 / 2 / 3  Drohne wechseln    G  Werkstatt\n" +
                     "K  Koblenz laden\n" +
                     "V  Video HD/Analog    O  OSD    H  Hilfe\n\n" +
                     "Ohne Funke:\n" +
                     "W/S Gas   A/D Yaw   Pfeile Roll/Pitch\n" +
-                    "Leertaste scharf/unscharf   M Angle/Acro", st);
+                    "Leertaste scharf/unscharf   M Angle/Acro\n" +
+                    "T Turtle (nach Crash umdrehen)", st);
             }
             if (!menuOpen || wizard.Open || workshop.Open) return;
 
@@ -255,10 +281,16 @@ namespace FPVSim.Game
             GUILayout.Space(10);
             string dev = radio.Device != null ? radio.Device.displayName : "keine";
             GUILayout.Label("Eingabe: " + (radio.UsingKeyboard ? "Tastatur (Gerät: " + dev + ")" : radio.Profile.deviceName), lab);
-            if (GUILayout.Button("Funke einrichten / kalibrieren", btn, GUILayout.Height(32))) { wizard.Begin(); }
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Funke einrichten", btn, GUILayout.Height(32))) { wizard.Begin(); }
+            GUI.enabled = !radio.UsingKeyboard;
+            if (GUILayout.Button("Turtle-Schalter festlegen", btn, GUILayout.Height(32))) { wizard.BeginTurtleOnly(); }
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
             GUILayout.Space(6);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Reset", btn, GUILayout.Height(30))) { ResetQuad(); menuOpen = false; }
+            if (GUILayout.Button("Hier aufstellen (R)", btn, GUILayout.Height(30))) { ResetHere(); menuOpen = false; }
+            if (GUILayout.Button("Zum Start (2x R)", btn, GUILayout.Height(30))) { ResetQuad(); menuOpen = false; }
             if (!Application.isEditor && GUILayout.Button(Screen.fullScreen ? "Fenster" : "Vollbild", btn, GUILayout.Height(30)))
                 Screen.fullScreen = !Screen.fullScreen;
             GUILayout.EndHorizontal();

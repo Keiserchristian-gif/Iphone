@@ -30,6 +30,10 @@ namespace FPVSim.Core
         public QuadSpec Spec;
         public FlightMode Mode = FlightMode.Acro;
         public bool Armed { get; private set; }
+        /// <summary>Position of the turtle ("flip over after crash") switch, set by the caller every step.</summary>
+        public bool CrashFlipSwitch;
+        /// <summary>Armed in turtle mode: latched when arming with the switch on, like Betaflight.</summary>
+        public bool CrashFlipActive { get; private set; }
         public bool AirmodeActive { get; private set; }
 
         public readonly float[] Setpoint = new float[3];
@@ -66,7 +70,43 @@ namespace FPVSim.Core
         {
             if (armed == Armed) return;
             Armed = armed;
+            CrashFlipActive = armed && CrashFlipSwitch;
             ResetIntegrators();
+        }
+
+        /// <summary>
+        /// Betaflight's flip-over-after-crash (mixer.c, applyFlipOverAfterCrashModeToMotors): the motors run backwards,
+        /// the stick direction picks the motors (roll or pitch exclusively unless near a diagonal, yaw if dominant),
+        /// stick deflection with crashflip_expo 35 % sets the power. Negative MotorOut = reversed motor.
+        /// </summary>
+        void CrashFlip(Sticks st)
+        {
+            const float expo = 0.35f, stickMin = 0.15f, deadband = 0.02f;
+            float flipPowerFactor = 1f - expo;
+            float Ex(float x) => flipPowerFactor * x + x * x * x * (1f - flipPowerFactor);
+            float pAbs = MathF.Abs(st.Pitch), rAbs = MathF.Abs(st.Roll), yAbs = MathF.Abs(st.Yaw);
+            float signPitch = st.Pitch < 0 ? 1f : -1f;
+            float signRoll = st.Roll < 0 ? 1f : -1f;
+            float signYaw = (st.Yaw < 0 ? 1f : -1f) * -1f;
+            float len = MathF.Sqrt(pAbs * pAbs + rAbs * rAbs);
+            float expoLen = MathF.Sqrt(Ex(pAbs) * Ex(pAbs) + Ex(rAbs) * Ex(rAbs));
+            if (yAbs > MathF.Max(pAbs, rAbs)) { len = yAbs; expoLen = Ex(yAbs); signRoll = 0f; signPitch = 0f; }
+            else signYaw = 0f;
+            float cosPhi = len > 0f ? (pAbs + rAbs) / (MathF.Sqrt(2f) * len) : 0f;
+            if (cosPhi < MathF.Sqrt(3f) / 2f)
+            {
+                if (rAbs > pAbs) signPitch = 0f; else signRoll = 0f;
+            }
+            float minExpo = Ex(stickMin);
+            float power = MathF.Max(0f, expoLen - minExpo) / (1f - minExpo);
+            for (int i = 0; i < 4; i++)
+            {
+                float m = signPitch * mix[i, 1] + signRoll * mix[i, 0] + signYaw * mix[i, 2];
+                if (m < 0f) m = 0f;
+                m = MathF.Min(1f, power * m);
+                MotorOut[i] = m < deadband ? 0f : -m;
+            }
+            ThrottleOut = 0f;
         }
 
         public void ResetIntegrators()
@@ -123,6 +163,12 @@ namespace FPVSim.Core
                 for (int i = 0; i < 4; i++) MotorOut[i] = 0f;
                 ThrottleOut = 0f;
                 for (int a = 0; a < 3; a++) prevSetpoint[a] = Setpoint[a];
+                return;
+            }
+
+            if (CrashFlipActive)
+            {
+                CrashFlip(sticks);
                 return;
             }
 

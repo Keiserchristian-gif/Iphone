@@ -21,6 +21,8 @@ namespace FPVSim.Core
         public readonly float[] Omega = new float[4];      // rad/s
         public readonly float[] Thrust = new float[4];     // N
         public readonly bool[] PropBroken = new bool[4];
+        public readonly bool[] Reversed = new bool[4];     // turtle mode: motor spins backwards (negative command)
+        const float ReverseThrustFactor = 0.55f;           // a prop running backwards is far less efficient
         public float PropwashLevel { get; private set; }   // 0..1, for camera shake / sound
 
         readonly SmoothNoise[] washNoise = new SmoothNoise[4];
@@ -55,7 +57,7 @@ namespace FPVSim.Core
         public void Reset()
         {
             Battery.Reset();
-            for (int i = 0; i < 4; i++) { Omega[i] = 0; Thrust[i] = 0; PropBroken[i] = false; }
+            for (int i = 0; i < 4; i++) { Omega[i] = 0; Thrust[i] = 0; PropBroken[i] = false; Reversed[i] = false; }
             Force = Vector3.Zero; Torque = Vector3.Zero;
         }
 
@@ -97,12 +99,17 @@ namespace FPVSim.Core
 
             for (int i = 0; i < 4; i++)
             {
-                float u = cmd == null ? 0f : Math.Clamp(cmd[i], 0f, 1f);
+                // negative command = spin backwards (turtle mode). The ESC can only reverse a (nearly) stopped motor.
+                float uSigned = cmd == null ? 0f : Math.Clamp(cmd[i], -1f, 1f);
+                bool wantRev = uSigned < 0f;
+                if (wantRev != Reversed[i] && Omega[i] < 60f) Reversed[i] = wantRev;
+                float u = wantRev == Reversed[i] ? MathF.Abs(uSigned) : 0f;
                 if (PropBroken[i]) u = MathF.Min(u, 0f);
+                float dir = Reversed[i] ? -1f : 1f;
 
                 // local air velocity through the prop disk (positive = flowing in from above, i.e. climbing)
                 Vector3 pv = velBody + Vector3.Cross(angVelBody, MotorPos[i]);
-                float vAxial = pv.Y;
+                float vAxial = pv.Y * dir;   // inflow as seen by the prop, whichever way it pushes
 
                 float w = Omega[i];
                 float n = MathF.Max(w, 1f) / (2f * MathF.PI);
@@ -130,10 +137,10 @@ namespace FPVSim.Core
 
                 totalCurrent += MathF.Max(0f, current * u);
 
-                float thrust = PropBroken[i] ? 0f : kT * ctScale * wNew * wNew;
+                float thrust = PropBroken[i] ? 0f : kT * ctScale * wNew * wNew * (Reversed[i] ? ReverseThrustFactor : 1f);
 
                 // ground effect (Cheeseman-Bennett), capped
-                if (heightAboveGround < 3f * D && heightAboveGround > 0.01f)
+                if (!Reversed[i] && heightAboveGround < 3f * D && heightAboveGround > 0.01f)
                 {
                     float r = D * 0.5f / (4f * heightAboveGround);
                     thrust *= MathF.Min(1f / MathF.Max(1f - r * r, 0.1f), 1.25f);
@@ -141,16 +148,16 @@ namespace FPVSim.Core
 
                 // propwash: descending into own wake -> unsteady, lossy thrust
                 float vi = MathF.Sqrt(MathF.Max(thrust, 0f) / (2f * AirDensity * diskArea));
-                float washAmt = vi > 0.1f ? Math.Clamp((-vAxial - 0.3f * vi) / (1.5f * vi), 0f, 1f) : 0f;
+                float washAmt = vi > 0.1f && !Reversed[i] ? Math.Clamp((-vAxial - 0.3f * vi) / (1.5f * vi), 0f, 1f) : 0f;
                 float noise = washNoise[i].Step(dt);
-                if (washAmt > 0f)
+                if (washAmt > 0f && !Reversed[i])
                 {
                     float loss = Spec.prop.ducted ? 0.22f : 0.35f;
                     thrust *= 1f - washAmt * loss * (0.6f + 0.4f * noise);
                 }
                 wash = MathF.Max(wash, washAmt);
 
-                Thrust[i] = thrust;
+                Thrust[i] = dir * thrust;
                 // momentum ("ram") drag: the prop pulls rho*A*vi of air per second through itself and has to drag
                 // it along sideways, so in-plane motion is braked by about T/(2*vi) = sqrt(T*rho*A/2) per m/s.
                 // This is what makes a real quad carve along its thrust axis instead of sliding. At high speed
@@ -159,11 +166,11 @@ namespace FPVSim.Core
                 float vIn = MathF.Sqrt(velBody.X * velBody.X + velBody.Z * velBody.Z);
                 float ramSat = 1f / (1f + vIn / RamDragSaturation);
                 force += new Vector3(-ramK * ramSat * velBody.X, 0f, -ramK * ramSat * velBody.Z);
-                var tf = new Vector3(0f, thrust, 0f);
+                var tf = new Vector3(0f, dir * thrust, 0f);
                 force += tf;
                 torque += Vector3.Cross(MotorPos[i], tf);
                 // reaction torque of the spinning prop: CW prop (spin +1) pushes the frame CCW (negative yaw in Unity)
-                torque += new Vector3(0f, -Spin[i] * (qAero + m.rotorInertia * alpha), 0f);
+                torque += new Vector3(0f, -Spin[i] * dir * (qAero + m.rotorInertia * alpha), 0f);
             }
 
             PropwashLevel = wash;

@@ -75,6 +75,37 @@ namespace FPVSim.Tests
         }
 
         [Test]
+        public void CrashFlip_RunsChosenMotorsBackwards()
+        {
+            var spec = Presets.Nazgul5();
+            var d = new QuadDynamics(spec);
+            var fc = new FlightController(spec, d.Spin, d.MotorPos) { CrashFlipSwitch = true };
+            fc.SetArmed(true);
+            Assert.IsTrue(fc.CrashFlipActive);
+            // no stick: motors stay off
+            fc.Step(new Sticks(), NVec.Zero, -NVec.UnitY, 0.001f);
+            for (int i = 0; i < 4; i++) Assert.AreEqual(0f, fc.MotorOut[i]);
+            // full roll right: the right motors (x > 0) run backwards, the left ones stay off
+            for (int k = 0; k < 400; k++)
+            {
+                fc.Step(new Sticks { Roll = 1f }, NVec.Zero, -NVec.UnitY, 0.001f);
+                d.Step(fc.MotorOut, NVec.Zero, NVec.Zero, 100f, 0.001f);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                if (d.MotorPos[i].X > 0) { Assert.Less(fc.MotorOut[i], -0.5f); Assert.Less(d.Thrust[i], -0.05f); Assert.IsTrue(d.Reversed[i]); }
+                else { Assert.AreEqual(0f, fc.MotorOut[i]); Assert.AreEqual(0f, d.Thrust[i], 1e-4f); }
+            }
+            // the reversed thrust on the right side rolls the frame (torque about the forward axis)
+            Assert.Greater(System.MathF.Abs(d.Torque.Z), 0.05f);
+            // disarm and arm with the switch off: normal flight again, motors forward
+            fc.SetArmed(false);
+            fc.CrashFlipSwitch = false;
+            fc.SetArmed(true);
+            Assert.IsFalse(fc.CrashFlipActive);
+        }
+
+        [Test]
         public void YawTorque_HasCorrectSign()
         {
             // speeding up the counter-clockwise props must yaw the quad right (positive Unity y)

@@ -89,7 +89,13 @@ namespace FPVSim.Game
                 if (sticks.Throttle < 0.05f) { armedLatch = true; Warning = ""; }
                 else Warning = "GAS RUNTER ZUM SCHARFSCHALTEN";
             }
+            // turtle: latched when arming with the switch on; switching it off ends it (re-arms normally if throttle is low)
+            bool turtleSwitch = radio != null && radio.TurtleSwitch;
+            if (Fc.CrashFlipActive && !turtleSwitch) { Fc.SetArmed(false); armedLatch = false; }
+            Fc.CrashFlipSwitch = turtleSwitch;
             Fc.SetArmed(armedLatch);
+            if (Fc.CrashFlipActive) Warning = "TURTLE  -  Stick in Kipprichtung";
+            else if (Warning.StartsWith("TURTLE")) Warning = "";
             Fc.Mode = radio != null && radio.AngleSwitch ? FlightMode.Angle : FlightMode.Acro;
 
             Vector3 vBody = transform.InverseTransformDirection(Body.linearVelocity);

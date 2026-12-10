@@ -33,7 +33,7 @@ namespace FPVSim.Game
         public string deviceKey = "";
         public string deviceName = "";
         public AxisCal throttle = new AxisCal(), roll = new AxisCal(), pitch = new AxisCal(), yaw = new AxisCal();
-        public SwitchCal arm = new SwitchCal(), angleMode = new SwitchCal(), reset = new SwitchCal();
+        public SwitchCal arm = new SwitchCal(), angleMode = new SwitchCal(), reset = new SwitchCal(), turtle = new SwitchCal();
         public float deadband = 0.01f;
     }
 
@@ -50,12 +50,13 @@ namespace FPVSim.Game
         public Sticks Sticks;
         public bool ArmSwitch;
         public bool AngleSwitch;
+        public bool TurtleSwitch;      // flip over after crash
         public bool ResetPressed;      // edge, consumed by the sim
         bool lastResetSwitch;
 
         // keyboard fallback state
         float kbThrottle;
-        bool kbArm, kbAngle;
+        bool kbArm, kbAngle, kbTurtle;
 
         public static string ProfileDir => Path.Combine(Application.persistentDataPath, "radios");
 
@@ -173,6 +174,7 @@ namespace FPVSim.Game
                 Sticks.Yaw = Centered(Device, p.yaw, p.deadband);
                 ArmSwitch = SwitchOn(Device, p.arm);
                 AngleSwitch = SwitchOn(Device, p.angleMode);
+                TurtleSwitch = p.turtle != null && SwitchOn(Device, p.turtle);
                 bool rs = SwitchOn(Device, p.reset);
                 if (rs && !lastResetSwitch) ResetPressed = true;
                 lastResetSwitch = rs;
@@ -199,8 +201,10 @@ namespace FPVSim.Game
             Sticks.Pitch = (kb.upArrowKey.isPressed ? 1f : 0f) - (kb.downArrowKey.isPressed ? 1f : 0f);
             if (kb.spaceKey.wasPressedThisFrame) kbArm = !kbArm;
             if (kb.mKey.wasPressedThisFrame) kbAngle = !kbAngle;
+            if (kb.tKey.wasPressedThisFrame) kbTurtle = !kbTurtle;
             ArmSwitch = kbArm;
             AngleSwitch = kbAngle;
+            TurtleSwitch = kbTurtle;
         }
 
         public void KeyboardDisarm() { kbArm = false; kbThrottle = 0f; }
