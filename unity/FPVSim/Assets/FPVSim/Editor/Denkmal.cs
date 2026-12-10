@@ -1,0 +1,451 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace FPVSim.EditorTools
+{
+    /// <summary>
+    /// The Kaiser-Wilhelm-Denkmal at the Deutsches Eck, built from simple shapes. Position, heights and orientation come
+    /// from the official surface model (DOM1, LVermGeo RP), which the terrain (DGM1) lacks:
+    ///   - terrace at 12 m (in the terrain already, as are the stairs down to the plaza at 5 m, heights relative to 60 m a.s.l.)
+    ///   - statue centre (-55.5, -56), top of the statue 39.7 m, its footprint is long along a yaw of about 20-30 deg
+    ///     (towards the stairs and the tip of the Eck), pedestal top about 25 m
+    ///   - a curved colonnade behind it on the terrace: circle centre (-56, -67.6), radius 28.5 m, from 118 to 242 deg,
+    ///     top about 18-19 m
+    /// The pedestal and the colonnade are granite ashlar, the statue is bronze with a green patina. One mesh collider.
+    /// </summary>
+    public static class Denkmal
+    {
+        static readonly Vector3 Centre = new Vector3(-55.5f, 0f, -56f);
+        const float Yaw = 24f;              // the horse looks towards the stairs and the Eck
+        const float Terrace = 12f;
+        const float PedestalTop = 25f;
+        static readonly Vector3 ArcCentre = new Vector3(-56f, 0f, -67.6f);
+        const float ArcR = 28.5f, ArcFrom = 118f, ArcTo = 242f;
+
+        public static void Build(string folder)
+        {
+            var stone = new MeshB(); var bronze = new MeshB();
+            var rot = Quaternion.Euler(0f, Yaw, 0f);
+            var basePos = new Vector3(Centre.x, 0f, Centre.z);
+
+            // ---------------- base: two stepped tiers on the terrace, reaching into the ground
+            stone.Box(basePos + Vector3.up * ((8f + Terrace + 1.4f) * 0.5f), rot, new Vector3(23f, Terrace + 1.4f - 8f, 23f));
+            stone.Box(basePos + Vector3.up * ((8f + Terrace + 2.8f) * 0.5f), rot, new Vector3(20.5f, Terrace + 2.8f - 8f, 20.5f));
+            stone.Box(basePos + Vector3.up * ((8f + 16f) * 0.5f), rot, new Vector3(17.5f, 16f - 8f, 17.5f));
+            // stair block on the front face up to the pedestal
+            for (int s = 0; s < 6; s++)
+            {
+                float h = 16f - (s + 1) * 0.43f;
+                var c = basePos + rot * new Vector3(0f, 0f, 8.75f + s * 0.45f + 0.225f);
+                stone.Box(new Vector3(c.x, (8f + h) * 0.5f, c.z), rot, new Vector3(7f, h - 8f, 0.45f));
+            }
+
+            // ---------------- pedestal: plinth, body with pilasters, cornice
+            const float W = 10.6f, L = 14.6f;   // pedestal body, across and along the horse
+            stone.Box(basePos + Vector3.up * 16.6f, rot, new Vector3(W + 1.8f, 1.2f, L + 1.8f));
+            stone.Box(basePos + Vector3.up * 20.1f, rot, new Vector3(W, 5.8f, L));
+            for (int k = 0; k < 4; k++)
+            {
+                var r2 = rot * Quaternion.Euler(0f, 90f * k, 0f);
+                float half = (k % 2 == 0 ? L : W) * 0.5f, span = (k % 2 == 0 ? W : L) * 0.5f - 0.7f;
+                foreach (float sx in new[] { -span, 0f, span })
+                {
+                    var p = basePos + r2 * new Vector3(sx, 0f, half + 0.25f) + Vector3.up * 20.1f;
+                    stone.Box(p, r2, new Vector3(sx == 0f ? 3.2f : 1.4f, 5.8f, 0.5f));
+                }
+            }
+            stone.Box(basePos + Vector3.up * 23.35f, rot, new Vector3(W + 1.2f, 0.7f, L + 1.2f));
+            stone.Box(basePos + Vector3.up * 24.0f, rot, new Vector3(W + 0.4f, 0.6f, L + 0.4f));
+            stone.Box(basePos + Vector3.up * 24.6f, rot, new Vector3(W - 1.0f, 0.6f, L - 1.0f));
+
+            // ---------------- equestrian statue (bronze), 14.5 m tall
+            Statue(bronze, basePos + Vector3.up * PedestalTop, rot, 1.2f);   // 1.2 x 11.5 m model + 25 m = 38.8 m (DOM: 39.7 with the spike)
+
+            // ---------------- colonnade behind the monument
+            Colonnade(stone);
+
+            var mesh = new Mesh { name = "Denkmal", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            int baseCount = stone.v.Count;
+            var verts = new List<Vector3>(stone.v); verts.AddRange(bronze.v);
+            var nrm = new List<Vector3>(stone.n); nrm.AddRange(bronze.n);
+            var uv = new List<Vector2>(stone.uv); uv.AddRange(bronze.uv);
+            var bt = new List<int>(bronze.t.Count);
+            foreach (int i in bronze.t) bt.Add(i + baseCount);
+            mesh.SetVertices(verts); mesh.SetNormals(nrm); mesh.SetUVs(0, uv);
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(stone.t, 0); mesh.SetTriangles(bt, 1);
+            mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
+            AssetDatabase.CreateAsset(mesh, folder + "/DenkmalMesh.asset");
+
+            var go = new GameObject("Deutsches Eck – Kaiser-Wilhelm-Denkmal");
+            go.isStatic = true;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { GraniteMaterial(folder), BronzeMaterial(folder) };
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            Debug.Log($"FPV Sim: Denkmal am Deutschen Eck – {verts.Count} Ecken, {(stone.t.Count + bt.Count) / 3} Dreiecke");
+        }
+
+        // ------------------------------------------------------------------ statue
+
+        /// <summary>Horse in walk with the emperor in a cloak, a winged genius striding beside it on the left.</summary>
+        static void Statue(MeshB m, Vector3 at, Quaternion rot, float s)
+        {
+            Vector3 P(float x, float y, float z) => at + rot * (new Vector3(x, y, z) * s);
+            Quaternion R(float pitch, float yaw = 0f, float roll = 0f) => rot * Quaternion.Euler(pitch, yaw, roll);
+            Vector3 S(float x, float y, float z) => new Vector3(x, y, z) * s;
+
+            // bronze base plate
+            m.Box(P(0f, 0.35f, 0f), rot, S(5.6f, 0.7f, 10.2f));
+            // horse: body, chest, croup
+            m.Ellipsoid(P(0f, 4.9f, 0.1f), R(-4f), S(1.45f, 1.75f, 3.4f));
+            m.Ellipsoid(P(0f, 5.1f, 2.1f), R(-15f), S(1.4f, 1.8f, 1.5f));
+            m.Ellipsoid(P(0f, 5.2f, -2.2f), R(5f), S(1.5f, 1.7f, 1.5f));
+            // neck and head, slightly bent down and to the side
+            m.Capsule(P(0f, 5.8f, 2.6f), P(0.1f, 8.0f, 3.9f), 0.95f * s, 0.62f * s);
+            m.Ellipsoid(P(0.15f, 8.15f, 4.7f), R(38f, 6f), S(0.5f, 0.62f, 1.35f));
+            m.Ellipsoid(P(0f, 7.4f, 3.05f), R(-55f), S(0.24f, 0.55f, 1.6f));     // mane
+            // ears
+            m.Capsule(P(-0.22f, 8.6f, 4.15f), P(-0.25f, 9.15f, 4.0f), 0.1f * s, 0.04f * s);
+            m.Capsule(P(0.32f, 8.6f, 4.15f), P(0.36f, 9.15f, 4.0f), 0.1f * s, 0.04f * s);
+            // legs: front left lifted in the walk, the others on the plate
+            Leg(m, P(-0.75f, 4.0f, 2.3f), P(-0.8f, 2.4f, 3.2f), P(-0.8f, 1.3f, 2.8f), s);
+            Leg(m, P(0.75f, 4.0f, 2.3f), P(0.8f, 2.2f, 2.4f), P(0.8f, 0.7f, 2.5f), s);
+            Leg(m, P(-0.75f, 4.2f, -2.5f), P(-0.8f, 2.2f, -2.9f), P(-0.8f, 0.7f, -2.4f), s);
+            Leg(m, P(0.75f, 4.2f, -2.5f), P(0.8f, 2.4f, -2.2f), P(0.8f, 0.7f, -1.6f), s);
+            // tail
+            m.Capsule(P(0f, 5.8f, -3.4f), P(0f, 3.0f, -4.2f), 0.42f * s, 0.25f * s);
+            m.Capsule(P(0f, 3.0f, -4.2f), P(0f, 1.5f, -4.0f), 0.25f * s, 0.12f * s);
+
+            // rider: saddle cloth, legs, torso, cloak, arms, head with helmet
+            m.Ellipsoid(P(0f, 6.45f, 0.2f), R(0f), S(1.6f, 0.35f, 1.5f));
+            m.Capsule(P(-0.9f, 6.9f, 0.5f), P(-1.55f, 5.3f, 0.9f), 0.42f * s, 0.32f * s);
+            m.Capsule(P(-1.55f, 5.3f, 0.9f), P(-1.6f, 3.8f, 0.55f), 0.32f * s, 0.24f * s);
+            m.Capsule(P(0.9f, 6.9f, 0.5f), P(1.55f, 5.3f, 0.9f), 0.42f * s, 0.32f * s);
+            m.Capsule(P(1.55f, 5.3f, 0.9f), P(1.6f, 3.8f, 0.55f), 0.32f * s, 0.24f * s);
+            m.Capsule(P(0f, 7.1f, 0.25f), P(0f, 9.4f, 0.1f), 0.85f * s, 0.7f * s);
+            m.Ellipsoid(P(0f, 8.0f, -0.5f), R(-12f), S(1.25f, 2.0f, 0.75f));   // cloak falling back over the croup
+            m.Ellipsoid(P(0f, 7.0f, -1.3f), R(-30f), S(1.35f, 0.9f, 1.1f));
+            m.Capsule(P(-0.75f, 9.3f, 0.2f), P(-0.95f, 8.2f, 1.1f), 0.28f * s, 0.24f * s);
+            m.Capsule(P(-0.95f, 8.2f, 1.1f), P(-0.5f, 7.9f, 1.9f), 0.24f * s, 0.2f * s);   // reins
+            m.Capsule(P(0.75f, 9.3f, 0.2f), P(1.25f, 8.3f, 0.7f), 0.28f * s, 0.24f * s);
+            m.Capsule(P(1.25f, 8.3f, 0.7f), P(1.35f, 7.4f, 1.1f), 0.24f * s, 0.2f * s);    // hand on the hip / sword
+            m.Capsule(P(0f, 9.6f, 0.15f), P(0f, 10.0f, 0.15f), 0.36f * s, 0.32f * s);       // neck
+            m.Ellipsoid(P(0f, 10.45f, 0.2f), R(0f), S(0.42f, 0.5f, 0.46f));                 // head
+            m.Ellipsoid(P(0f, 10.75f, 0.15f), R(0f), S(0.47f, 0.32f, 0.5f));                // helmet
+            m.Capsule(P(0f, 11.0f, 0.15f), P(0f, 11.45f, 0.15f), 0.07f * s, 0.02f * s);     // spike
+
+            // genius (winged woman with the imperial crown) walking along the horse's left side
+            var g = new Vector3(-2.35f, 0.7f, 1.0f);
+            m.Cone(P(g.x, g.y, g.z), P(g.x, g.y + 3.4f, g.z + 0.15f), 1.0f * s, 0.55f * s, 14);   // long robe
+            m.Capsule(P(g.x, g.y + 3.3f, g.z + 0.15f), P(g.x, g.y + 5.1f, g.z + 0.25f), 0.55f * s, 0.45f * s);
+            m.Ellipsoid(P(g.x, g.y + 5.75f, g.z + 0.3f), R(0f), S(0.34f, 0.42f, 0.38f));
+            m.Capsule(P(g.x + 0.35f, g.y + 4.9f, g.z + 0.3f), P(g.x + 0.7f, g.y + 6.2f, g.z + 1.0f), 0.18f * s, 0.15f * s);
+            m.Ellipsoid(P(g.x + 0.75f, g.y + 6.5f, g.z + 1.15f), R(0f), S(0.4f, 0.28f, 0.4f));    // crown held up
+            m.Capsule(P(g.x - 0.4f, g.y + 4.9f, g.z + 0.2f), P(g.x - 0.6f, g.y + 3.9f, g.z + 0.6f), 0.17f * s, 0.14f * s);
+            // wings: long flat ellipsoids swept up and back
+            m.Ellipsoid(P(g.x - 0.55f, g.y + 6.0f, g.z - 0.9f), R(-35f, -18f, 12f), S(0.18f, 2.3f, 0.95f));
+            m.Ellipsoid(P(g.x + 0.45f, g.y + 6.1f, g.z - 0.95f), R(-35f, 18f, -12f), S(0.18f, 2.3f, 0.95f));
+        }
+
+        static void Leg(MeshB m, Vector3 hip, Vector3 knee, Vector3 hoof, float s)
+        {
+            m.Capsule(hip, knee, 0.48f * s, 0.24f * s);
+            m.Capsule(knee, hoof, 0.22f * s, 0.18f * s);
+            m.Ellipsoid(hoof + Vector3.down * 0.05f * s, Quaternion.identity, new Vector3(0.26f, 0.2f, 0.3f) * s);
+        }
+
+        // ------------------------------------------------------------------ colonnade
+
+        static void Colonnade(MeshB m)
+        {
+            float top = 18.6f, colTop = 17.0f;
+            int segs = 40;
+            float a0 = ArcFrom * Mathf.Deg2Rad, a1 = ArcTo * Mathf.Deg2Rad;
+            Vector3 At(float a, float r, float y) => new Vector3(ArcCentre.x + Mathf.Sin(a) * r, y, ArcCentre.z + Mathf.Cos(a) * r);
+            // back wall, 1.2 m thick, as a ring of boxes
+            for (int i = 0; i < segs; i++)
+            {
+                float a = Mathf.Lerp(a0, a1, (i + 0.5f) / segs);
+                float len = (a1 - a0) / segs * (ArcR + 2.6f) + 0.05f;
+                var q = Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f);
+                m.Box(At(a, ArcR + 2.6f, (6f + top) * 0.5f), q, new Vector3(len, top - 6f, 1.2f));
+                // roof slab spanning wall and columns, and the entablature over the columns
+                float lenIn = (a1 - a0) / segs * (ArcR + 0.8f) + 0.05f;
+                m.Box(At(a, ArcR + 0.8f, top - 0.55f), q, new Vector3(lenIn, 1.1f, 4.6f));
+                m.Box(At(a, ArcR - 1.35f, colTop + 0.3f), q, new Vector3((a1 - a0) / segs * (ArcR - 1.35f) + 0.05f, 0.6f, 0.8f));
+            }
+            // floor of the hall, one step up
+            for (int i = 0; i < segs; i++)
+            {
+                float a = Mathf.Lerp(a0, a1, (i + 0.5f) / segs);
+                var q = Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f);
+                m.Box(At(a, ArcR + 0.6f, (6f + Terrace + 0.6f) * 0.5f), q,
+                      new Vector3((a1 - a0) / segs * (ArcR + 0.6f) + 0.05f, Terrace + 0.6f - 6f, 5.2f));
+            }
+            // columns on the inner edge, about every 3.2 m
+            int cols = Mathf.RoundToInt((a1 - a0) * (ArcR - 1.35f) / 3.2f);
+            for (int i = 0; i <= cols; i++)
+            {
+                float a = Mathf.Lerp(a0, a1, (float)i / cols);
+                var p = At(a, ArcR - 1.35f, Terrace + 0.6f);
+                m.Box(p + Vector3.up * 0.25f, Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f), new Vector3(1.0f, 0.5f, 1.0f));
+                m.Cone(p + Vector3.up * 0.5f, new Vector3(p.x, colTop - 0.35f, p.z), 0.38f, 0.32f, 12);
+                m.Box(new Vector3(p.x, colTop - 0.2f, p.z), Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f), new Vector3(0.95f, 0.4f, 0.95f));
+            }
+            // end piers
+            foreach (float a in new[] { a0, a1 })
+                m.Box(At(a, ArcR + 0.8f, (6f + top) * 0.5f), Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f), new Vector3(1.6f, top - 6f, 5.0f));
+        }
+
+        // ------------------------------------------------------------------ materials
+
+        static Material GraniteMaterial(string folder)
+        {
+            string ap = folder + "/Granit.png", np = folder + "/Granit_N.png";
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(ap) == null || AssetDatabase.LoadAssetAtPath<Texture2D>(np) == null)
+                AshlarTextures(ap, np);
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.SetColor("_BaseColor", new Color(0.62f, 0.58f, 0.52f));
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(ap));
+            m.SetTextureScale("_BaseMap", Vector2.one / MeshB.TexM);
+            m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(np));
+            m.SetFloat("_BumpScale", 1.2f);
+            m.EnableKeyword("_NORMALMAP");
+            m.SetFloat("_Smoothness", 0.18f);
+            AssetDatabase.CreateAsset(m, folder + "/Granit.mat");
+            return m;
+        }
+
+        static Material BronzeMaterial(string folder)
+        {
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.SetColor("_BaseColor", new Color(0.29f, 0.42f, 0.37f));   // verdigris green
+            m.SetFloat("_Metallic", 0.55f);
+            m.SetFloat("_Smoothness", 0.48f);
+            AssetDatabase.CreateAsset(m, folder + "/Bronze.mat");
+            return m;
+        }
+
+        /// <summary>Rusticated granite ashlar, 4 x 4 m: courses of 0.5 m, blocks of 0.9-1.7 m, sunken joints.</summary>
+        static void AshlarTextures(string ap, string np)
+        {
+            const int N = 512;
+            float ppm = N / MeshB.TexM;
+            var col = new Color32[N * N];
+            var hgt = new float[N * N];
+            int rows = Mathf.RoundToInt(MeshB.TexM / 0.5f);
+            // block boundaries per course (periodic within the 4 m)
+            var bounds = new List<float>[rows];
+            var rnd = new System.Random(11);
+            for (int r = 0; r < rows; r++)
+            {
+                bounds[r] = new List<float>();
+                float x = (float)rnd.NextDouble() * 0.8f;
+                float first = x;
+                while (x < MeshB.TexM + first - 0.85f)
+                {
+                    bounds[r].Add(x % MeshB.TexM);
+                    x += 0.9f + (float)rnd.NextDouble() * 0.8f;
+                }
+                bounds[r].Sort();
+            }
+            for (int y = 0; y < N; y++)
+            {
+                float my = y / ppm;
+                int r = Mathf.Min(rows - 1, (int)(my / 0.5f));
+                float ry = my - r * 0.5f;
+                var bl = bounds[r];
+                for (int x = 0; x < N; x++)
+                {
+                    float mx = x / ppm;
+                    // find the block and the distance to its vertical joints
+                    int bi = bl.Count - 1; float left = bl[bl.Count - 1] - MeshB.TexM;
+                    for (int k = 0; k < bl.Count; k++) if (bl[k] <= mx) { bi = k; left = bl[k]; }
+                    float right = mx < bl[0] ? bl[0] : bi + 1 < bl.Count ? bl[bi + 1] : bl[0] + MeshB.TexM;
+                    float dx = Mathf.Min(mx - left, right - mx);
+                    float dy = Mathf.Min(ry, 0.5f - ry);
+                    float edge = Mathf.Min(dx, dy);
+                    float joint = 0.018f;
+                    float n1 = Noise(x * 0.09f, y * 0.09f, 3) - 0.5f, n2 = Noise(x * 0.35f, y * 0.35f, 4) - 0.5f;
+                    float blockTone = Hash(bi + r * 31, r, 5);
+                    float tone = 0.78f + (blockTone - 0.5f) * 0.22f + n1 * 0.16f + n2 * 0.1f;
+                    float h;
+                    if (edge < joint) { tone *= 0.55f; h = 0f; }
+                    else
+                    {
+                        // rusticated face: bevelled edges, rough surface
+                        h = Mathf.Clamp01((edge - joint) / 0.06f) * 0.7f + n1 * 0.35f + n2 * 0.2f;
+                        tone *= 0.9f + 0.1f * Mathf.Clamp01((edge - joint) / 0.05f);
+                    }
+                    // a little warm and cool variation between blocks
+                    float warm = (Hash(bi, r, 9) - 0.5f) * 0.08f;
+                    col[y * N + x] = new Color(Mathf.Clamp01(tone * (1f + warm)), Mathf.Clamp01(tone), Mathf.Clamp01(tone * (1f - warm)), 1f);
+                    hgt[y * N + x] = h;
+                }
+            }
+            var a = new Texture2D(N, N, TextureFormat.RGBA32, false);
+            a.SetPixels32(col); a.Apply();
+            File.WriteAllBytes(ap, a.EncodeToPNG());
+            Object.DestroyImmediate(a);
+            var nc = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float hl = hgt[y * N + (x + N - 1) % N], hr = hgt[y * N + (x + 1) % N];
+                    float hd = hgt[((y + N - 1) % N) * N + x], hu = hgt[((y + 1) % N) * N + x];
+                    var v = new Vector3((hl - hr) * 3f, (hd - hu) * 3f, 1f).normalized;
+                    nc[y * N + x] = new Color32((byte)((v.x * 0.5f + 0.5f) * 255f), (byte)((v.y * 0.5f + 0.5f) * 255f), (byte)((v.z * 0.5f + 0.5f) * 255f), 255);
+                }
+            var nt = new Texture2D(N, N, TextureFormat.RGBA32, false);
+            nt.SetPixels32(nc); nt.Apply();
+            File.WriteAllBytes(np, nt.EncodeToPNG());
+            Object.DestroyImmediate(nt);
+            AssetDatabase.ImportAsset(ap); AssetDatabase.ImportAsset(np);
+            foreach (var (path, isN) in new[] { (ap, false), (np, true) })
+            {
+                var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+                imp.textureType = isN ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                imp.wrapMode = TextureWrapMode.Repeat;
+                imp.anisoLevel = 8;
+                imp.SaveAndReimport();
+            }
+        }
+
+        static float Hash(int x, int y, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)(x * 374761393 + y * 668265263 + seed * 1442695041);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                return ((h ^ (h >> 16)) & 0xFFFFFF) / 16777215f;
+            }
+        }
+
+        /// <summary>Value noise that wraps every 512 pixels' worth of cells at the given frequency.</summary>
+        static float Noise(float x, float y, int seed)
+        {
+            int xi = Mathf.FloorToInt(x), yi = Mathf.FloorToInt(y);
+            float fx = x - xi, fy = y - yi;
+            fx = fx * fx * (3f - 2f * fx); fy = fy * fy * (3f - 2f * fy);
+            float a = Hash(xi, yi, seed), b = Hash(xi + 1, yi, seed), c = Hash(xi, yi + 1, seed), d = Hash(xi + 1, yi + 1, seed);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+        }
+
+        // ------------------------------------------------------------------ mesh builder
+
+        /// <summary>Collects boxes, ellipsoids, capsules and cones; UVs are box-projected in world metres.</summary>
+        sealed class MeshB
+        {
+            public const float TexM = 4f;
+            public readonly List<Vector3> v = new List<Vector3>();
+            public readonly List<Vector3> n = new List<Vector3>();
+            public readonly List<Vector2> uv = new List<Vector2>();
+            public readonly List<int> t = new List<int>();
+
+            static Vector2 Project(Vector3 p, Vector3 nrm)
+            {
+                var a = new Vector3(Mathf.Abs(nrm.x), Mathf.Abs(nrm.y), Mathf.Abs(nrm.z));
+                if (a.y >= a.x && a.y >= a.z) return new Vector2(p.x, p.z);
+                return a.x >= a.z ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y);
+            }
+
+            public void Box(Vector3 c, Quaternion q, Vector3 size)
+            {
+                var h = size * 0.5f;
+                Vector3[] dirs = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+                foreach (var d in dirs)
+                {
+                    // two axes spanning the face, ordered so the triangles wind clockwise seen from outside
+                    var u = d.y != 0f ? Vector3.right : Vector3.up;
+                    var w = Vector3.Cross(d, u);
+                    var fc = Vector3.Scale(d, h);
+                    var hu = Vector3.Scale(u, h); var hw = Vector3.Scale(w, h);
+                    var wn = (q * d).normalized;
+                    int b = v.Count;
+                    foreach (var corner in new[] { fc - hu - hw, fc + hu - hw, fc + hu + hw, fc - hu + hw })
+                    {
+                        var p = c + q * corner;
+                        v.Add(p); n.Add(wn);
+                        // box faces get their own planar UVs along the face (keeps joints straight on rotated blocks)
+                        Vector2 uvp;
+                        if (d.y != 0f) uvp = Project(p, Vector3.up);
+                        else
+                        {
+                            var right = q * w; float along = Vector3.Dot(p, right.normalized);
+                            uvp = new Vector2(along, p.y);
+                        }
+                        uv.Add(uvp);
+                    }
+                    var tri = Vector3.Cross(q * (hu * 2f), q * (hw * 2f));
+                    // Unity's front face: Cross(b - a, c - a) points outwards
+                    if (Vector3.Dot(tri, wn) > 0f) { t.Add(b); t.Add(b + 1); t.Add(b + 2); t.Add(b); t.Add(b + 2); t.Add(b + 3); }
+                    else { t.Add(b); t.Add(b + 2); t.Add(b + 1); t.Add(b); t.Add(b + 3); t.Add(b + 2); }
+                }
+            }
+
+            public void Ellipsoid(Vector3 c, Quaternion q, Vector3 r, int seg = 18, int rings = 12)
+            {
+                int start = v.Count;
+                for (int i = 0; i <= rings; i++)
+                {
+                    float th = Mathf.PI * i / rings;
+                    for (int j = 0; j <= seg; j++)
+                    {
+                        float ph = Mathf.PI * 2f * j / seg;
+                        var s = new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Sin(ph));
+                        var p = c + q * Vector3.Scale(s, r);
+                        var nn = (q * new Vector3(s.x / r.x, s.y / r.y, s.z / r.z)).normalized;
+                        v.Add(p); n.Add(nn); uv.Add(Project(p, nn));
+                    }
+                }
+                Grid(start, rings, seg);
+            }
+
+            /// <summary>Capsule-like tube from a to b with radii ra and rb and rounded caps.</summary>
+            public void Capsule(Vector3 a, Vector3 b, float ra, float rb, int seg = 14)
+            {
+                Cone(a, b, ra, rb, seg);
+                Ellipsoid(a, Quaternion.identity, Vector3.one * ra, seg, 8);
+                Ellipsoid(b, Quaternion.identity, Vector3.one * rb, seg, 8);
+            }
+
+            public void Cone(Vector3 a, Vector3 b, float ra, float rb, int seg)
+            {
+                var axis = (b - a).normalized;
+                var side = Vector3.Cross(axis, Mathf.Abs(axis.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
+                var fwd = Vector3.Cross(side, axis);
+                float slope = (ra - rb) / Mathf.Max(0.001f, (b - a).magnitude);
+                int start = v.Count;
+                for (int i = 0; i <= 1; i++)
+                {
+                    var c = i == 0 ? a : b; float r = i == 0 ? ra : rb;
+                    for (int j = 0; j <= seg; j++)
+                    {
+                        float ph = Mathf.PI * 2f * j / seg;
+                        var d = side * Mathf.Cos(ph) + fwd * Mathf.Sin(ph);
+                        var p = c + d * r;
+                        var nn = (d + axis * slope).normalized;
+                        v.Add(p); n.Add(nn); uv.Add(new Vector2((float)j / seg * 2f * Mathf.PI * Mathf.Max(ra, rb), Vector3.Dot(p, axis)));
+                    }
+                }
+                Grid(start, 1, seg, true);
+            }
+
+            /// <summary>Quads of a (rows+1) x (cols+1) vertex grid; flip picks the winding that faces outwards.</summary>
+            void Grid(int start, int rows, int cols, bool flip = false)
+            {
+                int w = cols + 1;
+                for (int i = 0; i < rows; i++)
+                    for (int j = 0; j < cols; j++)
+                    {
+                        int a = start + i * w + j, b = a + 1, c = a + w, d = c + 1;
+                        if (!flip) { t.Add(a); t.Add(b); t.Add(c); t.Add(b); t.Add(d); t.Add(c); }
+                        else { t.Add(a); t.Add(c); t.Add(b); t.Add(b); t.Add(c); t.Add(d); }
+                    }
+            }
+        }
+    }
+}

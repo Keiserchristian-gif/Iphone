@@ -74,6 +74,7 @@ namespace FPVSim.EditorTools
             var treeSpots = BuildTrees(dir, tinfo, terrain);
             GroundDetail.UnderTrees(terrain.terrainData, treeSpots);
             BuildBuildings(dir, city, ortho);
+            Denkmal.Build(Gen);                // Kaiser-Wilhelm-Denkmal at the Deutsches Eck, see Denkmal.cs
             TrafficImporter.Build(dir, Gen); // car traffic ("Verkehr"), see TrafficImporter.cs
             BuildWater(riverSurface);
 
@@ -271,73 +272,25 @@ namespace FPVSim.EditorTools
             return result;
         }
 
-        /// <summary>Low-poly deciduous tree, 10 m tall, with a trunk collider.</summary>
+        /// <summary>
+        /// The terrain's tree prototype: the same generated tree TreeField draws in play mode (TreeMeshes, shape 0),
+        /// with bark, leaf and leaf-card materials, and a trunk collider.
+        /// </summary>
         static GameObject TreePrefab()
         {
             string path = Gen + "/Baum.prefab";
-            var mesh = new Mesh { name = "Baum" };
-            var v = new List<Vector3>(); var nrm = new List<Vector3>(); var tris0 = new List<int>(); var tris1 = new List<int>();
-            // trunk: hexagonal prism 0..4 m
-            for (int k = 0; k < 6; k++)
-            {
-                float a0 = k * Mathf.PI / 3f, a1 = (k + 1) * Mathf.PI / 3f;
-                var p0 = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0)) * 0.22f;
-                var p1 = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1)) * 0.22f;
-                int b = v.Count;
-                v.Add(p0); v.Add(p1); v.Add(p1 * 0.7f + Vector3.up * 4.5f); v.Add(p0 * 0.7f + Vector3.up * 4.5f);
-                var n = ((p0 + p1) * 0.5f).normalized;
-                for (int q = 0; q < 4; q++) nrm.Add(n);
-                tris0.AddRange(new[] { b, b + 2, b + 1, b, b + 3, b + 2 });
-            }
-            // crown: two stacked squashed icosahedra
-            AddIco(v, nrm, tris1, new Vector3(0, 6.6f, 0), new Vector3(3.0f, 2.8f, 3.0f));
-            AddIco(v, nrm, tris1, new Vector3(0.5f, 8.4f, -0.3f), new Vector3(2.1f, 1.7f, 2.1f));
-            mesh.SetVertices(v); mesh.SetNormals(nrm);
-            mesh.subMeshCount = 2;
-            mesh.SetTriangles(tris0, 0); mesh.SetTriangles(tris1, 1);
-            mesh.RecalculateBounds();
+            var mesh = FPVSim.Game.TreeMeshes.Near(0, 1000);
             AssetDatabase.CreateAsset(mesh, Gen + "/BaumMesh.asset");
-
-            var bark = SceneBuilder.SaveMat("City_Bark", new Color(0.3f, 0.23f, 0.17f), 0.1f, null, null, Gen);
-            var leaf = SceneBuilder.SaveMat("City_Leaves", new Color(0.21f, 0.33f, 0.14f), 0.08f, null, null, Gen);
+            var mats = TreeTextures.Materials(Gen);
 
             var go = new GameObject("Baum");
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { bark, leaf };
+            go.AddComponent<MeshRenderer>().sharedMaterials = mats;
             var cap = go.AddComponent<CapsuleCollider>();
             cap.center = new Vector3(0, 2.5f, 0); cap.height = 5f; cap.radius = 0.3f;
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
             UnityEngine.Object.DestroyImmediate(go);
             return prefab;
-        }
-
-        static void AddIco(List<Vector3> v, List<Vector3> nrm, List<int> tris, Vector3 c, Vector3 s)
-        {
-            float t = (1f + Mathf.Sqrt(5f)) / 2f;
-            var p = new[]
-            {
-                new Vector3(-1, t, 0), new Vector3(1, t, 0), new Vector3(-1, -t, 0), new Vector3(1, -t, 0),
-                new Vector3(0, -1, t), new Vector3(0, 1, t), new Vector3(0, -1, -t), new Vector3(0, 1, -t),
-                new Vector3(t, 0, -1), new Vector3(t, 0, 1), new Vector3(-t, 0, -1), new Vector3(-t, 0, 1),
-            };
-            int[] f =
-            {
-                0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
-                3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1,
-            };
-            for (int k = 0; k < f.Length; k += 3)
-            {
-                // flat shaded: own vertices per face; flip to Unity clockwise winding
-                var a = Vector3.Scale(p[f[k]].normalized, s) + c;
-                var b = Vector3.Scale(p[f[k + 2]].normalized, s) + c;
-                var d = Vector3.Scale(p[f[k + 1]].normalized, s) + c;
-                var n = Vector3.Cross(b - a, d - a).normalized;
-                if (Vector3.Dot(n, (a + b + d) / 3f - c) < 0) { var tmp = b; b = d; d = tmp; n = -n; }
-                int i0 = v.Count;
-                v.Add(a); v.Add(b); v.Add(d);
-                nrm.Add(n); nrm.Add(n); nrm.Add(n);
-                tris.Add(i0); tris.Add(i0 + 1); tris.Add(i0 + 2);
-            }
         }
 
         static void BuildBuildings(string dir, CityInfo city, Texture2D ortho)

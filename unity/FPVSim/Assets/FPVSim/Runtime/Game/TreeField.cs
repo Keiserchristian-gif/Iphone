@@ -18,6 +18,7 @@ namespace FPVSim.Game
         public float drawDistance = 450f;
         public float nearDistance = 120f;     // full tree inside, cheap crown outside
         public float shadowDistance = 140f;
+        public float cardDistance = 90f;      // leaf cards (alpha-cut sprays on the crown's outline) inside
 
         const float CellSize = 50f;
 
@@ -32,14 +33,18 @@ namespace FPVSim.Game
         Terrain terrain;
         readonly List<Cell> cells = new List<Cell>();
         Mesh[] nearMeshes, farMeshes;   // per variant: each variant is its own tree shape with its own leaf tint
-        Material[][] nearMats;   // per variant, per submesh
+        Material[][] nearMats;   // per variant, per submesh: bark, leaf clumps, leaf cards
         Material[] farMats;
         // leaf tints: lime, plane and chestnut look different in sun, shade and age; four greens break up the canopy
         static readonly Color[] LeafTint =
         {
             new Color(0.27f, 0.40f, 0.17f), new Color(0.22f, 0.36f, 0.16f), new Color(0.33f, 0.43f, 0.18f), new Color(0.25f, 0.38f, 0.21f),
         };
-        static readonly Color BarkColor = new Color(0.36f, 0.31f, 0.26f);
+        // the leaf textures are grey (mean about 0.85): the tint gives the colour
+        static readonly Color[] BarkColor =
+        {
+            new Color(0.40f, 0.35f, 0.30f), new Color(0.58f, 0.55f, 0.46f), new Color(0.36f, 0.30f, 0.25f), new Color(0.44f, 0.40f, 0.35f),
+        };
         readonly Plane[] planes = new Plane[6];
         bool ready;
 
@@ -53,6 +58,7 @@ namespace FPVSim.Game
                 f.drawDistance = drawDistance;
                 f.nearDistance = nearDistance;
                 f.shadowDistance = shadowDistance;
+                f.cardDistance = Mathf.Min(nearDistance, 90f);
             }
         }
 
@@ -81,25 +87,19 @@ namespace FPVSim.Game
 
             var src = mr.sharedMaterials;
             if (src.Length < 2) return false;
-            var barkMat = new Material(src[0]) { enableInstancing = true };
-            barkMat.SetColor("_BaseColor", BarkColor);
             nearMeshes = new Mesh[LeafTint.Length];
             farMeshes = new Mesh[LeafTint.Length];
             nearMats = new Material[LeafTint.Length][];
             farMats = new Material[LeafTint.Length];
             for (int v = 0; v < LeafTint.Length; v++)
             {
-                nearMeshes[v] = TreeMeshes.Near(1000 + v * 17);
-                farMeshes[v] = TreeMeshes.Far(1000 + v * 17);
-                var leaf = new Material(src[src.Length - 1]) { enableInstancing = true };
-                leaf.SetColor("_BaseColor", LeafTint[v]);
-                leaf.SetFloat("_Smoothness", 0.12f);
-                // a little self-light stands in for light shining through the leaves; without it the crowns'
-                // undersides are near black from below, where an FPV pilot mostly sees them
-                leaf.EnableKeyword("_EMISSION");
-                leaf.SetColor("_EmissionColor", LeafTint[v] * 0.32f);
-                leaf.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-                nearMats[v] = new[] { barkMat, leaf };
+                nearMeshes[v] = TreeMeshes.Near(v, 1000 + v * 17);   // each variant has its own shape
+                farMeshes[v] = TreeMeshes.Far(v, 1000 + v * 17);
+                var barkMat = new Material(src[0]) { enableInstancing = true };
+                barkMat.SetColor("_BaseColor", BarkColor[v]);
+                var leaf = LeafMaterial(src[1], LeafTint[v]);
+                var card = src.Length > 2 && src[2] != null ? LeafMaterial(src[2], LeafTint[v] * 1.08f) : null;
+                nearMats[v] = card != null ? new[] { barkMat, leaf, card } : new[] { barkMat, leaf };
                 farMats[v] = leaf;
             }
 
@@ -139,6 +139,19 @@ namespace FPVSim.Game
             return true;
         }
 
+        static Material LeafMaterial(Material src, Color tint)
+        {
+            var leaf = new Material(src) { enableInstancing = true };
+            leaf.SetColor("_BaseColor", tint * 1.15f);
+            leaf.SetFloat("_Smoothness", 0.12f);
+            // a little self-light stands in for light shining through the leaves; without it the crowns'
+            // undersides are near black from below, where an FPV pilot mostly sees them
+            leaf.EnableKeyword("_EMISSION");
+            leaf.SetColor("_EmissionColor", tint * 0.3f);
+            leaf.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            return leaf;
+        }
+
         void Update()
         {
             if (!ready) return;
@@ -162,7 +175,8 @@ namespace FPVSim.Game
                 {
                     var mesh = nearMeshes[c.variant];
                     var mats = nearMats[c.variant];
-                    for (int s = 0; s < mesh.subMeshCount && s < mats.Length; s++)
+                    int subs = d < cardDistance + CellSize ? mesh.subMeshCount : 2;
+                    for (int s = 0; s < subs && s < mats.Length; s++)
                         Draw(mesh, s, mats[s], c, mode);
                 }
                 else Draw(farMeshes[c.variant], 1, farMats[c.variant], c, mode);
