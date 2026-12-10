@@ -64,7 +64,7 @@ namespace FPVSim.Game
             new View("alte_burg",      new Vector3(-830, 10f, -195),  new Vector3(-873, 8, -236),  100, true),
             new View("deutschherren",  new Vector3(-60, 8f, -245),    new Vector3(-107, 6, -209),  100, true),
             // the Rheinseilbahn: valley station by St. Kastor, the span over the Rhine, the towers below the fortress
-            new View("seilbahn_tal",   new Vector3(-97.5f, 10.7f, -322.1f), new Vector3(-104, 10, -298), 100, false),
+            new View("seilbahn_tal",   new Vector3(-96.2f, 21.7f, -342.3f), new Vector3(-92, 11, -290), 100, false),
             new View("seilbahn_rhein", new Vector3(380, 45, -154),    new Vector3(250, 60, -10),   100, false),
             new View("seilbahn_berg",  new Vector3(595, 150, 215),    new Vector3(640, 124, 278),  100, false),
             new View("bruecke_rhein",  new Vector3(-360, 12f, -1150), new Vector3(0, 0, -1354),   100, false),
