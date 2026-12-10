@@ -1,0 +1,153 @@
+using FPVSim.Core;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace FPVSim.Game
+{
+    /// <summary>Entry point: spawns the drone, wires input, camera, OSD, and the pause menu.</summary>
+    public class SimManager : MonoBehaviour
+    {
+        public Transform spawnPoint;
+        public Vector3 losCameraPosition = new Vector3(-3f, 1.7f, -6f);
+
+        QuadSpec[] presets;
+        int current;
+        QuadController quad;
+        RadioInput radio;
+        CalibrationWizard wizard;
+        CameraRig rig;
+        Osd osd;
+        bool menuOpen, helpOpen;
+
+        void Awake()
+        {
+            Time.fixedDeltaTime = 0.001f;           // 1 kHz physics and flight controller
+            Time.maximumDeltaTime = 0.05f;
+            QualitySettings.vSyncCount = 1;
+            Application.targetFrameRate = -1;
+
+            presets = Presets.All();
+            current = Mathf.Clamp(PlayerPrefs.GetInt("fpvsim.drone", 2), 0, presets.Length - 1);
+
+            radio = gameObject.AddComponent<RadioInput>();
+            wizard = gameObject.AddComponent<CalibrationWizard>();
+            wizard.radio = radio;
+
+            var cam = Camera.main;
+            if (cam == null)
+            {
+                var go = new GameObject("Main Camera") { tag = "MainCamera" };
+                cam = go.AddComponent<Camera>();
+                go.AddComponent<AudioListener>();
+            }
+            rig = cam.gameObject.GetComponent<CameraRig>();
+            if (rig == null) rig = cam.gameObject.AddComponent<CameraRig>();
+            rig.cam = cam;
+            rig.losPosition = losCameraPosition;
+
+            osd = gameObject.AddComponent<Osd>();
+            osd.radio = radio;
+            osd.rig = rig;
+
+            Spawn(current);
+            if (radio.UsingKeyboard && RadioInput.CandidateDevices().Count > 0) wizard.Begin();
+        }
+
+        Vector3 SpawnPos(QuadSpec s) => (spawnPoint ? spawnPoint.position : transform.position) + Vector3.up * (s.frame.height * 0.5f + 0.03f);
+        Quaternion SpawnRot => spawnPoint ? Quaternion.Euler(0f, spawnPoint.eulerAngles.y, 0f) : Quaternion.identity;
+
+        void Spawn(int index)
+        {
+            current = index;
+            PlayerPrefs.SetInt("fpvsim.drone", index);
+            if (quad != null) Destroy(quad.gameObject);
+            var spec = presets[index];
+
+            var go = new GameObject("Quad " + spec.displayName) { layer = 2 }; // Ignore Raycast: own ground probe skips it
+            go.transform.SetPositionAndRotation(SpawnPos(spec), SpawnRot);
+            var rb = go.AddComponent<Rigidbody>();
+            var col = go.AddComponent<BoxCollider>();
+            float span = spec.frame.motorOffsetX * 2f + spec.prop.diameter;
+            col.size = new Vector3(span, spec.frame.height, spec.frame.motorOffsetZ * 2f + spec.prop.diameter);
+            col.center = new Vector3(0f, spec.frame.height * 0.3f, 0f);
+            col.material = new PhysicsMaterial("quad")
+            {
+                bounciness = spec.frame.bounciness,
+                dynamicFriction = 0.4f,
+                staticFriction = 0.5f,
+                bounceCombine = PhysicsMaterialCombine.Maximum,
+            };
+            quad = go.AddComponent<QuadController>();
+            quad.Init(spec, radio);
+            go.AddComponent<QuadVisual>().Build(quad);
+            rig.Attach(quad);
+            osd.quad = quad;
+        }
+
+        void ResetQuad() => quad.ResetTo(SpawnPos(quad.Spec), SpawnRot);
+
+        void Update()
+        {
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.escapeKey.wasPressedThisFrame && !wizard.Open) menuOpen = !menuOpen;
+                if (kb.hKey.wasPressedThisFrame) helpOpen = !helpOpen;
+                if (kb.oKey.wasPressedThisFrame) osd.visible = !osd.visible;
+                if (kb.digit1Key.wasPressedThisFrame) Spawn(0);
+                if (kb.digit2Key.wasPressedThisFrame) Spawn(1);
+                if (kb.digit3Key.wasPressedThisFrame) Spawn(2);
+            }
+            if (radio.ResetPressed) ResetQuad();
+            Time.timeScale = menuOpen || wizard.Open ? 0f : 1f;
+        }
+
+        void OnGUI()
+        {
+            int fs = Mathf.Max(14, Screen.height / 50);
+            if (helpOpen && !menuOpen)
+            {
+                var st = new GUIStyle(GUI.skin.box) { fontSize = fs, alignment = TextAnchor.UpperLeft, wordWrap = true };
+                GUI.Box(new Rect(20, Screen.height * 0.25f, 520, fs * 16),
+                    "Tasten\n" +
+                    "Esc  Menü (Drohne, Funke, Kamera)\n" +
+                    "R  Reset    C  Kamera FPV/Chase/LOS\n" +
+                    "1 / 2 / 3  Drohne wechseln    O  OSD    H  Hilfe\n\n" +
+                    "Ohne Funke:\n" +
+                    "W/S Gas   A/D Yaw   Pfeile Roll/Pitch\n" +
+                    "Leertaste scharf/unscharf   M Angle/Acro", st);
+            }
+            if (!menuOpen || wizard.Open) return;
+
+            float w = 460, h = 520;
+            var r = new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h);
+            GUI.Box(r, ""); GUI.Box(r, "");
+            GUILayout.BeginArea(new Rect(r.x + 18, r.y + 14, w - 36, h - 28));
+            var title = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold };
+            var lab = new GUIStyle(GUI.skin.label) { fontSize = 15 };
+            var btn = new GUIStyle(GUI.skin.button) { fontSize = 15 };
+            GUILayout.Label("FPV Sim – Testwiese", title);
+            GUILayout.Space(8);
+            GUILayout.Label("Drohne", lab);
+            for (int i = 0; i < presets.Length; i++)
+                if (GUILayout.Button((i == current ? "● " : "   ") + presets[i].displayName, btn, GUILayout.Height(30)))
+                { Spawn(i); menuOpen = false; }
+            GUILayout.Space(8);
+            GUILayout.Label($"Kamera-Winkel: {rig.tiltDeg:F0}°", lab);
+            rig.tiltDeg = Mathf.Round(GUILayout.HorizontalSlider(rig.tiltDeg, 0f, 60f));
+            GUILayout.Space(6);
+            GUILayout.Label($"Sichtfeld (FOV): {rig.horizontalFov:F0}°", lab);
+            rig.horizontalFov = Mathf.Round(GUILayout.HorizontalSlider(rig.horizontalFov, 70f, 140f));
+            GUILayout.Space(10);
+            string dev = radio.Device != null ? radio.Device.displayName : "keine";
+            GUILayout.Label("Eingabe: " + (radio.UsingKeyboard ? "Tastatur (Gerät: " + dev + ")" : radio.Profile.deviceName), lab);
+            if (GUILayout.Button("Funke einrichten / kalibrieren", btn, GUILayout.Height(32))) { wizard.Begin(); }
+            GUILayout.Space(6);
+            if (GUILayout.Button("Reset", btn, GUILayout.Height(30))) { ResetQuad(); menuOpen = false; }
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("Weiter fliegen", btn, GUILayout.Height(34))) menuOpen = false;
+            if (GUILayout.Button("Beenden", btn, GUILayout.Height(28))) Application.Quit();
+            GUILayout.EndArea();
+        }
+    }
+}

@@ -1,0 +1,204 @@
+using System;
+using System.Numerics;
+
+namespace FPVSim.Core
+{
+    public enum FlightMode { Acro, Angle }
+
+    public struct Sticks
+    {
+        public float Throttle; // 0..1
+        public float Roll;     // -1..1, right positive
+        public float Pitch;    // -1..1, forward (nose down) positive
+        public float Yaw;      // -1..1, right positive
+    }
+
+    /// <summary>
+    /// Betaflight-style flight controller: rates, RC smoothing, PID with Betaflight gain scaling,
+    /// feedforward, TPA, airmode mixer, angle mode.
+    /// Axis order 0 roll, 1 pitch, 2 yaw. Rates in deg/s with Betaflight sign:
+    /// roll right +, pitch nose-down +, yaw right +.
+    /// </summary>
+    public sealed class FlightController
+    {
+        const float PTermScale = 0.032029f;
+        const float ITermScale = 0.244381f;
+        const float DTermScale = 0.000529f;
+        const float FeedforwardScale = 0.013754f;
+        const float ItermLimit = 400f;
+
+        public QuadSpec Spec;
+        public FlightMode Mode = FlightMode.Acro;
+        public bool Armed { get; private set; }
+        public bool AirmodeActive { get; private set; }
+
+        public readonly float[] Setpoint = new float[3];
+        public readonly float[] GyroRate = new float[3];
+        public readonly float[] PTerm = new float[3], ITerm = new float[3], DTerm = new float[3], FTerm = new float[3];
+        public readonly float[] MotorOut = new float[4];
+        public float ThrottleOut { get; private set; }
+        public float RollAngle { get; private set; }   // deg, right down +
+        public float PitchAngle { get; private set; }  // deg, nose down +
+
+        readonly float[,] mix = new float[4, 3];
+        Pt1[] gyroLpf = new Pt1[3];
+        Pt1[] dLpf = new Pt1[3];
+        Pt2[] rcSmooth = new Pt2[3];
+        Pt1[] relaxLpf = new Pt1[3];
+        readonly float[] prevGyroD = new float[3];
+        readonly float[] prevSetpoint = new float[3];
+        readonly SmoothNoise[] gyroNoise = new SmoothNoise[3];
+        float lastMixRange;
+
+        public FlightController(QuadSpec spec, float[] spin, Vector3[] motorPos)
+        {
+            Spec = spec;
+            for (int i = 0; i < 4; i++)
+            {
+                mix[i, 0] = motorPos[i].X < 0 ? 1f : -1f;   // roll right: left motors up
+                mix[i, 1] = motorPos[i].Z < 0 ? 1f : -1f;   // nose down: rear motors up
+                mix[i, 2] = -spin[i];                        // yaw right: CCW props up
+            }
+            for (int a = 0; a < 3; a++) gyroNoise[a] = new SmoothNoise(97 + a, 120f);
+        }
+
+        public void SetArmed(bool armed)
+        {
+            if (armed == Armed) return;
+            Armed = armed;
+            ResetIntegrators();
+        }
+
+        public void ResetIntegrators()
+        {
+            for (int a = 0; a < 3; a++)
+            {
+                ITerm[a] = 0; PTerm[a] = 0; DTerm[a] = 0; FTerm[a] = 0;
+                prevGyroD[a] = 0; prevSetpoint[a] = 0;
+                dLpf[a].Reset(0); rcSmooth[a].Reset(0); gyroLpf[a].Reset(0); relaxLpf[a].Reset(0);
+            }
+            AirmodeActive = false;
+            lastMixRange = 0f;
+        }
+
+        /// <param name="angVelBody">body angular velocity, rad/s, Unity convention</param>
+        /// <param name="upInBody">world up direction expressed in the body frame (unit)</param>
+        public void Step(Sticks sticks, Vector3 angVelBody, Vector3 upInBody, float dt)
+        {
+            var pid = Spec.pids;
+
+            // gyro: Unity -> Betaflight axes, with a little sensor noise and the gyro lowpass
+            float rad2deg = 180f / MathF.PI;
+            float[] raw =
+            {
+                -angVelBody.Z * rad2deg,
+                angVelBody.X * rad2deg,
+                angVelBody.Y * rad2deg,
+            };
+            for (int a = 0; a < 3; a++)
+                GyroRate[a] = gyroLpf[a].Apply(raw[a] + gyroNoise[a].Step(dt) * 0.6f, pid.gyroLpfHz, dt);
+
+            // attitude (for angle mode and OSD)
+            RollAngle = MathF.Atan2(upInBody.X, upInBody.Y) * rad2deg;
+            PitchAngle = MathF.Atan2(-upInBody.Z, MathF.Sqrt(upInBody.X * upInBody.X + upInBody.Y * upInBody.Y)) * rad2deg;
+
+            // setpoints
+            float[] stick = { sticks.Roll, sticks.Pitch, sticks.Yaw };
+            for (int a = 0; a < 3; a++)
+            {
+                float sp = Rates.Apply(Spec.rates, a, stick[a]);
+                if (Mode == FlightMode.Angle && a < 2)
+                {
+                    float target = stick[a] * pid.angleLimit;
+                    float current = a == 0 ? RollAngle : PitchAngle;
+                    sp = (target - current) * pid.angleStrength / 10f;
+                    sp = Math.Clamp(sp, -600f, 600f);
+                }
+                Setpoint[a] = rcSmooth[a].Apply(sp, pid.rcSmoothingHz, dt);
+            }
+
+            float throttle = Rates.Throttle(Spec.rates, sticks.Throttle);
+            if (!Armed)
+            {
+                for (int i = 0; i < 4; i++) MotorOut[i] = 0f;
+                ThrottleOut = 0f;
+                for (int a = 0; a < 3; a++) prevSetpoint[a] = Setpoint[a];
+                return;
+            }
+
+            // airmode switches on once throttle was raised after arming (like Betaflight)
+            if (throttle > 0.25f) AirmodeActive = true;
+
+            // TPA on D (Betaflight 4.5 default mode)
+            float tpaBp = (pid.tpaBreakpoint - 1000f) / 1000f;
+            float tpa = 1f;
+            if (throttle > tpaBp)
+                tpa = 1f - (pid.tpaRate / 100f) * Math.Clamp((throttle - tpaBp) / (1f - tpaBp), 0f, 1f);
+
+            float[] pidSum = new float[3];
+            for (int a = 0; a < 3; a++)
+            {
+                float err = Setpoint[a] - GyroRate[a];
+                PTerm[a] = pid.p[a] * PTermScale * err;
+
+                bool iActive = AirmodeActive || throttle > 0.05f;
+                if (iActive)
+                {
+                    // iterm_relax (Betaflight SETPOINT mode, RPY, cutoff 15 Hz, threshold 40 deg/s)
+                    float spLow = relaxLpf[a].Apply(Setpoint[a], 15f, dt);
+                    float relax = MathF.Max(0f, 1f - MathF.Abs(Setpoint[a] - spLow) / 40f);
+                    // iterm_windup (Betaflight default 85%): stop integrating while the mixer is saturated
+                    float windup = lastMixRange > 0.85f ? 0f : 1f;
+                    ITerm[a] += pid.i[a] * ITermScale * err * dt * relax * windup;
+                    ITerm[a] = Math.Clamp(ITerm[a], -ItermLimit, ItermLimit);
+                }
+                else ITerm[a] = 0f;
+
+                float dGyro = dLpf[a].Apply(GyroRate[a], pid.dtermLpfHz, dt);
+                DTerm[a] = -pid.d[a] * DTermScale * tpa * (dGyro - prevGyroD[a]) / dt;
+                prevGyroD[a] = dGyro;
+
+                FTerm[a] = Mode == FlightMode.Angle && a < 2
+                    ? 0f
+                    : pid.f[a] * FeedforwardScale * (Setpoint[a] - prevSetpoint[a]) / dt * 0.01f;
+                prevSetpoint[a] = Setpoint[a];
+
+                float limit = a == 2 ? 400f : 500f;
+                pidSum[a] = Math.Clamp(PTerm[a] + ITerm[a] + DTerm[a] + FTerm[a], -limit, limit) / 1000f;
+            }
+
+            // mixer with airmode (Betaflight mixer.c logic)
+            float[] motorMix = new float[4];
+            float mixMax = float.MinValue, mixMin = float.MaxValue;
+            for (int i = 0; i < 4; i++)
+            {
+                float v = mix[i, 0] * pidSum[0] + mix[i, 1] * pidSum[1] + mix[i, 2] * pidSum[2];
+                motorMix[i] = v;
+                mixMax = MathF.Max(mixMax, v);
+                mixMin = MathF.Min(mixMin, v);
+            }
+            float range = mixMax - mixMin;
+            lastMixRange = range;
+            float thr = throttle;
+            if (range > 1f)
+            {
+                for (int i = 0; i < 4; i++) motorMix[i] /= range;
+                thr = AirmodeActive ? 0.5f : thr;
+                mixMax /= range; mixMin /= range;
+            }
+            if (AirmodeActive)
+            {
+                float lo = -mixMin, hi = 1f - mixMax;
+                thr = lo > hi ? 0.5f * (lo + hi) : MathF.Min(MathF.Max(thr, lo), hi);
+            }
+
+            float idle = pid.idle / 100f;
+            for (int i = 0; i < 4; i++)
+            {
+                float m = Math.Clamp(thr + motorMix[i], 0f, 1f);
+                MotorOut[i] = idle + (1f - idle) * m;
+            }
+            ThrottleOut = throttle;
+        }
+    }
+}

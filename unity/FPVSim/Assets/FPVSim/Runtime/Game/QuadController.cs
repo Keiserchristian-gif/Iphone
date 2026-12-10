@@ -1,0 +1,134 @@
+using FPVSim.Core;
+using UnityEngine;
+using NVec = System.Numerics.Vector3;
+
+namespace FPVSim.Game
+{
+    /// <summary>
+    /// Runs flight controller and quad physics every FixedUpdate (1 kHz) and feeds the forces
+    /// into a Unity Rigidbody, which handles collisions with the world.
+    /// </summary>
+    [RequireComponent(typeof(Rigidbody))]
+    public class QuadController : MonoBehaviour
+    {
+        public QuadSpec Spec { get; private set; }
+        public QuadDynamics Dyn { get; private set; }
+        public FlightController Fc { get; private set; }
+        public Rigidbody Body { get; private set; }
+
+        public RadioInput radio;
+        public bool Crashed { get; private set; }
+        public string Warning { get; private set; } = "";
+        public float FlightTime { get; private set; }
+        public float SpeedKmh { get; private set; }
+        public float Altitude => transform.position.y - groundRef;
+        public float LastImpact { get; private set; }
+
+        float groundRef;
+        float heightAboveGround = 100f;
+        int rayCounter;
+        bool armedLatch;
+        int layerMask;
+
+        public void Init(QuadSpec spec, RadioInput input)
+        {
+            Spec = spec;
+            radio = input;
+            Dyn = new QuadDynamics(spec, Random.Range(1, 9999));
+            Fc = new FlightController(spec, Dyn.Spin, Dyn.MotorPos);
+
+            Body = GetComponent<Rigidbody>();
+            Body.mass = spec.TotalMass;
+            Body.linearDamping = 0f;
+            Body.angularDamping = 0f;
+            Body.useGravity = true;
+            Body.maxAngularVelocity = 120f;
+            Body.maxDepenetrationVelocity = 3f;
+            Body.interpolation = RigidbodyInterpolation.Interpolate;
+            Body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            Body.centerOfMass = Vector3.zero;
+            var I = spec.frame.inertia;
+            Body.inertiaTensor = new Vector3(I.X, I.Y, I.Z);
+            Body.inertiaTensorRotation = Quaternion.identity;
+
+            layerMask = ~(1 << gameObject.layer);
+            groundRef = transform.position.y;
+        }
+
+        public void ResetTo(Vector3 pos, Quaternion rot)
+        {
+            Body.position = pos;
+            Body.rotation = rot;
+            transform.SetPositionAndRotation(pos, rot);
+            Body.linearVelocity = Vector3.zero;
+            Body.angularVelocity = Vector3.zero;
+            Dyn.Reset();
+            Fc.SetArmed(false);
+            Fc.ResetIntegrators();
+            Crashed = false;
+            FlightTime = 0f;
+            armedLatch = false;
+            groundRef = pos.y;
+            if (radio != null && radio.UsingKeyboard) radio.KeyboardDisarm();
+        }
+
+        static NVec N(Vector3 v) => new NVec(v.x, v.y, v.z);
+        static Vector3 U(NVec v) => new Vector3(v.X, v.Y, v.Z);
+
+        void FixedUpdate()
+        {
+            if (Dyn == null) return;
+            float dt = Time.fixedDeltaTime;
+
+            // arming: switch on + throttle low; switch off disarms immediately
+            var sticks = radio != null ? radio.Sticks : default;
+            bool armSwitch = radio != null && radio.ArmSwitch;
+            if (!armSwitch) { armedLatch = false; Warning = ""; }
+            else if (!armedLatch)
+            {
+                if (sticks.Throttle < 0.05f) { armedLatch = true; Warning = ""; }
+                else Warning = "GAS RUNTER ZUM SCHARFSCHALTEN";
+            }
+            Fc.SetArmed(armedLatch);
+            Fc.Mode = radio != null && radio.AngleSwitch ? FlightMode.Angle : FlightMode.Acro;
+
+            Vector3 vBody = transform.InverseTransformDirection(Body.linearVelocity);
+            Vector3 wBody = transform.InverseTransformDirection(Body.angularVelocity);
+            Vector3 upBody = transform.InverseTransformDirection(Vector3.up);
+
+            if (++rayCounter >= 4)
+            {
+                rayCounter = 0;
+                heightAboveGround = Physics.Raycast(transform.position, -transform.up, out var hit, 2f, layerMask, QueryTriggerInteraction.Ignore)
+                    ? hit.distance : 100f;
+            }
+
+            Fc.Step(sticks, N(wBody), N(upBody), dt);
+            Dyn.Step(Fc.Armed ? Fc.MotorOut : null, N(vBody), N(wBody), heightAboveGround, dt);
+
+            Body.AddRelativeForce(U(Dyn.Force), ForceMode.Force);
+            Body.AddRelativeTorque(U(Dyn.Torque), ForceMode.Force);
+
+            if (Fc.Armed) FlightTime += dt;
+            SpeedKmh = Body.linearVelocity.magnitude * 3.6f;
+        }
+
+        void OnCollisionEnter(Collision c)
+        {
+            float impact = c.relativeVelocity.magnitude;
+            LastImpact = impact;
+            if (!Spec.prop.breakable) return;
+            if (impact > Spec.frame.crashSpeed)
+            {
+                for (int i = 0; i < 4; i++) Dyn.PropBroken[i] = true;
+                Crashed = true;
+            }
+            else if (impact > Spec.frame.crashSpeed * 0.6f)
+            {
+                // a hard hit can take out a single prop, like in real life
+                int i = Random.Range(0, 4);
+                Dyn.PropBroken[i] = true;
+            }
+        }
+    }
+}
