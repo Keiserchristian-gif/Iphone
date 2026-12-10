@@ -128,6 +128,8 @@ CHURCH_WORDS = ('kirche', 'kapelle', 'basilika', 'kastor', 'florin', 'liebfrauen
 RUBBLE_NAMES = ('alte burg', 'deutschherren', 'altlöhrtor', 'teicherturm', 'wetterturm', 'heribertsturm',
                 'johannisturm', 'rheinburg', 'pegelhaus')
 PALACE_NAMES = ('kurfürstliches schloss', 'dikasterial')
+# names that only borrow a church's name (Grundschule St. Kastor, Pfarrheim ...) are not churches
+NOT_CHURCH_WORDS = ('schule', 'kita', 'kindergarten', 'gymnasium', 'heim', 'haus', 'zentrum', 'büro')
 
 
 def style_from_tags(tg):
@@ -135,7 +137,7 @@ def style_from_tags(tg):
     b = tg.get('building', '')
     hist = tg.get('historic', '')
     if b in ('church', 'chapel', 'cathedral') or tg.get('amenity') == 'place_of_worship' or hist == 'church' or \
-            any(w in name for w in CHURCH_WORDS):
+            (any(w in name for w in CHURCH_WORDS) and not any(w in name for w in NOT_CHURCH_WORDS)):
         return 'Kirche'
     if any(w in name for w in PALACE_NAMES):
         return 'Schloss'
