@@ -2987,6 +2987,8 @@ function startZone(id, at) {
   NMR = 0; NMA = []; DEEP = null;
   const Z = OWZ[id], seed = Object.keys(OWZ).indexOf(id) * 17 + 5, r = mulberry(seed * 7919 + 13), ix = actIdx(Z.act), lv = owLv(Z), pool = owPool(Z);
   ELV = lv; OWS.z = id; if (id !== 'lager') wgSet(id);
+  /* Bilder anderer Gebiete freigeben: Gegnerbögen und Bodenmuster werden bei Bedarf neu geladen (sonst wächst der Bildspeicher mit jedem Gebiet) */
+  for (const k in FS) if (k !== 'skel') delete FS[k]; for (const n in owPats) if (!Z.gnd.includes(n)) delete owPats[n];
   enemies = []; loot = []; shots = []; fx = []; decals = []; corpses = []; timers = []; parts = []; nums = []; ghosts = []; hazards = []; zones = [];
   const th = Object.assign({ out: 0 }, Z.th), def = { n: Z.n, b: Z.b, z: Z.act, lv, rooms: 0, pool, mini: { n: '' }, boss: { n: '' }, ow: 1 };
   const big = { x: -Z.size, y: -Z.size, w: Z.size * 2, h: Z.size * 2, cx: 0, cy: 0, room: true, type: 'entry', ord: 1, seen: true };
@@ -5296,16 +5298,12 @@ function wantPieces() {
   }
   PZL = out; return Promise.all(ps);
 }
-/* Schimmer über einem Rüstungsteil: Set-Teile (rote Klasse) glühen rot. Rechnet auf einer kleinen Zwischenfläche. */
-let pzA = null;
+/* Schimmer über einem Rüstungsteil: Set-Teile (rote Klasse) glühen. Das Teil wird mit pulsierender Stärke ein zweites Mal
+   aufaddiert: keine Zwischenfläche und keine Kopie pro Bild (beides war auf dem iPhone sehr teuer, die Bildrate brach ein). */
 function pzFx(c, im, sx, sy, sw, sh, dx, dy, dw, dh, col, myth, ph) {
-  if (!pzA) pzA = document.createElement('canvas'); const A = pzA, w = Math.ceil(sw), h = Math.ceil(sh); if (A.width < w || A.height < h) { A.width = Math.max(A.width, w); A.height = Math.max(A.height, h); }
-  const x = A.getContext('2d'), t = performance.now() / 1000; x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, w, h); x.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
-  x.globalCompositeOperation = 'source-in'; const u = ((t * .45 + ph) % 1.6) - .3, gr = x.createLinearGradient(u * w * 2 - w, 0, u * w * 2, h);
-  const base = myth ? .3 + .2 * Math.sin(t * 4 + ph * 6) : .22 + .1 * Math.sin(t * 3 + ph * 6);
-  const cb = 'rgba(' + col + ',' + base.toFixed(3) + ')'; gr.addColorStop(0, cb); gr.addColorStop(.38, cb); gr.addColorStop(.5, 'rgba(' + col + ',1)'); gr.addColorStop(.62, cb); gr.addColorStop(1, cb); x.fillStyle = gr; x.fillRect(0, 0, w, h);
-  const a0 = c.globalAlpha; c.globalCompositeOperation = myth ? 'lighter' : 'source-over'; c.globalAlpha = a0 * (myth ? .85 : .6);
-  c.drawImage(A, 0, 0, sw, sh, dx, dy, dw, dh); c.globalAlpha = a0; c.globalCompositeOperation = 'source-over';
+  const t = performance.now() / 1000, base = myth ? .3 + .2 * Math.sin(t * 4 + ph * 6) : .22 + .1 * Math.sin(t * 3 + ph * 6);
+  const a0 = c.globalAlpha; c.globalCompositeOperation = 'lighter'; c.globalAlpha = a0 * base * (myth ? 1.1 : .8);
+  c.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh); c.globalAlpha = a0; c.globalCompositeOperation = 'source-over';
 }
 function pieceDraw(c, an, col, r, idx, x0, y0, k) { if (PO.teile) return;
   for (const s of PZORD) {
@@ -5412,27 +5410,15 @@ function wfxMask(name, sp) {
   x.putImageData(d, 0, 0); return WFXM[name] = n > w * h * .004 ? m : null;
 }
 function wfxDraw(c, name, sp, gx, gy, L, h, col, gl, a0) {
-  const t = performance.now() / 1000, myth = gl === 5 || col === R[5].c, m = wfxMask(name, sp);
-  if (!wfxA) { wfxA = document.createElement('canvas'); wfxA.width = 300; wfxA.height = 512; } const A = wfxA, w = 300, hh = Math.min(512, Math.max(8, Math.round(w * h / L))); const x = A.getContext('2d');   // feste Größe: Safari legt die Fläche sonst bei jeder Größenänderung neu an (Laufen: fast jedes Bild)
-  c.globalCompositeOperation = 'lighter';
-  if (m) {   // Lichtwelle durch die Leuchtbahnen, dazu ein ruhiges Grundglühen
-    x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, hh); x.drawImage(m, 0, 0, w, hh); x.globalCompositeOperation = 'source-in';
-    const u = ((t * (myth ? .75 : .55)) % 1.5) - .25, gr = x.createLinearGradient(0, 0, w, 0), base = myth ? .35 + .25 * Math.sin(t * 5) : .06;
-    const cl = v => Math.min(1, Math.max(0, v)); gr.addColorStop(0, 'rgba(255,255,255,' + base + ')'); gr.addColorStop(cl(u - .18), 'rgba(255,255,255,' + base + ')'); gr.addColorStop(cl(u), 'rgba(255,255,255,1)'); gr.addColorStop(cl(u + .18), 'rgba(255,255,255,' + base + ')'); gr.addColorStop(1, 'rgba(255,255,255,' + base + ')');
-    x.fillStyle = gr; x.fillRect(0, 0, w, hh);
-    c.globalAlpha = a0 * (myth ? 1 : .5); c.drawImage(A, 0, 0, w, hh, gx, gy, L, h); if (myth) c.drawImage(A, 0, 0, w, hh, gx, gy, L, h);
-  }
-  const ph = (t % 2.4) / 2.4;   // Glanzstreifen über die ganze Waffe
-  if (ph < .45) { const u = ph / .45 * 1.6 - .3;
-    x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, hh); x.drawImage(sp.img, 0, 0, w, hh); x.globalCompositeOperation = 'source-in';
-    const gr = x.createLinearGradient(u * w - hh, 0, u * w + hh, hh); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, myth ? 'rgba(255,170,140,.9)' : 'rgba(255,240,190,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = gr; x.fillRect(0, 0, w, hh); c.globalAlpha = a0 * (myth ? .8 : wLum(sp) < .5 ? .55 : .28); c.drawImage(A, 0, 0, w, hh, gx, gy, L, h); }
+  const t = performance.now() / 1000, myth = gl === 5 || col === R[5].c, m = wfxMask(name, sp); if (!m) return;   // Leuchtbahnen direkt aufaddiert, ohne Zwischenfläche pro Bild
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = a0 * (myth ? .55 + .35 * Math.sin(t * 5) : .3 + .2 * Math.sin(t * 3.2)); c.drawImage(m, gx, gy, L, h);
   c.globalAlpha = a0; c.globalCompositeOperation = 'source-over';
 }
 /* Kantenlicht: warmer Lichtsaum auf der Seite der nächsten Flamme, kühler Saum gegenüber. Gerechnet wird auf einer kleinen
    Zwischenfläche in Sprite-Auflösung (drei kleine Bildkopien), das Ergebnis wird aufaddiert. */
-let RIM = null, rimA = null, rimB = null;
+let RIM = null, rimA = null, rimB = null; const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|CriOS|Android|Edg/.test(navigator.userAgent);
 function rimLight(c, draw, s, dx, dy, d) {
+  if (WEBKIT) return;   // auf dem iPhone zu teuer (Zwischenflächen in jedem Bild)
   if (!rimA) { rimA = document.createElement('canvas'); rimB = document.createElement('canvas'); }
   if (rimA.width < s || rimA.height < s) { const z = Math.ceil(s / 32) * 32; rimA.width = rimA.height = rimB.width = rimB.height = z; }   // nur wachsen: Neuanlegen kostet auf dem iPhone viel
   const A = rimA.getContext('2d'), B = rimB.getContext('2d'); A.globalCompositeOperation = 'source-over'; A.clearRect(0, 0, s, s); draw(A);
