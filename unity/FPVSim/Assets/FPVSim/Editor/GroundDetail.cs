@@ -41,9 +41,6 @@ namespace FPVSim.EditorTools
                     a[y, x, 3] = wAsph;
                 }
             data.SetAlphamaps(0, 0, a);
-            // the alphamaps live in the TerrainData asset; without this they are lost when the scene is reopened
-            EditorUtility.SetDirty(data);
-            AssetDatabase.SaveAssetIfDirty(data);
         }
 
         static TerrainLayer Layer(string folder, string name, Texture2D tex, float tile)
