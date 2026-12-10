@@ -71,6 +71,7 @@ namespace FPVSim.EditorTools
             var terrain = BuildTerrain(dir, tinfo, ortho);
             BuildTrees(dir, tinfo, terrain);
             BuildBuildings(dir, city, ortho);
+            TrafficImporter.Build(dir, Gen); // car traffic ("Verkehr"), see TrafficImporter.cs
             BuildWater(city.water_level);
 
             // spawn: on top of whatever is there (plaza, roof, ground)
