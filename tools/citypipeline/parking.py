@@ -33,7 +33,7 @@ from shapely.strtree import STRtree
 from shapely.ops import unary_union
 
 OX, OY, OZ = 400880.0, 5580100.0, 60.0
-RX0, RY0, SIZE, RES = 399736.0, 5578724.0, 2048.0, 0.25
+RX0, RY0, SIZE, RES = 399480.0, 5578696.0, 2304.0, 0.25    # as export_unity.py
 RX1, RY1 = RX0 + SIZE, RY0 + SIZE
 
 DRIVE = {'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'service', 'trunk'}

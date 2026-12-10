@@ -1,22 +1,22 @@
 {
  "summary": {
-  "interface_faces_dropped": 9262,
+  "interface_faces_dropped": 10664,
   "duplicate_faces_dropped": 11,
-  "caps": 40,
+  "caps": 43,
   "walls_rebuilt": 7,
-  "party_walls": 4300,
-  "degenerate": 103,
-  "triangulation_retried": 7,
+  "party_walls": 5153,
+  "degenerate": 117,
+  "triangulation_retried": 13,
   "triangulation_area_mismatch": 3,
   "triangulation_failed": 1,
-  "buildings": 3127,
-  "detail_tris": 337628,
+  "buildings": 3828,
+  "detail_tris": 403478,
   "buildings_open": 0,
   "bad_face_buildings": [
-   1682,
-   2106,
-   2162,
-   2457
+   2065,
+   2489,
+   2545,
+   2840
   ]
  },
  "open": []

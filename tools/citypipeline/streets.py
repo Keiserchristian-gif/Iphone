@@ -771,8 +771,10 @@ def build_bridges_info(bridges, dom, ground, half_width):
             pad = np.pad(d, k // 2, mode='edge')
             d = np.array([np.median(pad[i:i + k]) for i in range(len(d))])
         lerp = np.interp(ss, [0, ss[-1]], [g[0], g[-1]])
-        # tree crowns over a footbridge, a building next to it: keep the deck near the straight line
-        bad = (d - lerp) > 9.0
+        # tree crowns over a footbridge, a building next to it: keep the deck near the straight line. Only for
+        # footbridges: OSM splits long road and rail bridges mid-span (Europabrücke), where the 'ground' under the
+        # way's ends is the river, and their decks in the surface model are reliable
+        bad = ((d - lerp) > 9.0) & (kind == 'foot')
         d = np.where(bad, np.maximum(lerp, g + 0.3), d)
         d = np.maximum(d, g)
         items.append({'w': w, 'p': p, 'tg': tg, 'kind': kind, 'h': h, 'ln': ln, 'ss': ss, 'pts': pts, 'deck': d,

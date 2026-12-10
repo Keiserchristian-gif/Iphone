@@ -67,6 +67,9 @@ namespace FPVSim.Game
             new View("seilbahn_tal",   new Vector3(-96.2f, 21.7f, -342.3f), new Vector3(-92, 11, -290), 100, false),
             new View("seilbahn_rhein", new Vector3(380, 45, -154),    new Vector3(250, 60, -10),   100, false),
             new View("seilbahn_berg",  new Vector3(595, 150, 215),    new Vector3(640, 124, 278),  100, false),
+            // the Europabrücke (B9) over the Moselle, in the strip added in the west
+            new View("europabruecke",  new Vector3(-1205, 9, 215),     new Vector3(-1310, 11, 160), 100, false),
+            new View("europabruecke_deck", new Vector3(-1306, 3f, -120), new Vector3(-1306, 2.5f, 60), 100, true),
             new View("bruecke_rhein",  new Vector3(-360, 12f, -1150), new Vector3(0, 0, -1354),   100, false),
         };
 

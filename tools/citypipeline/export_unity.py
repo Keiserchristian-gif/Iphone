@@ -3,8 +3,8 @@
 Koblenz Altstadt -> Unity data (FPV Sim).
 
 Reads the raw open data (LVermGeo RLP LoD2, DGM1, DOM1, DOP20; OpenStreetMap) and writes:
-  terrain.raw / terrain.json   2049x2049 uint16 heightmap at 1 m, row 0 = south
-  ortho.jpg                    8192x8192 aerial image at 0.25 m, row 0 = north (image order)
+  terrain.raw / terrain.json   2305x2305 uint16 heightmap at 1 m, row 0 = south (Unity resamples it to 2049)
+  ortho.jpg                    9216x9216 aerial image at 0.25 m, row 0 = north (image order)
   tile_<i>_<j>.citymesh        buildings per 256 m tile (walls by plaster colour + roofs)
   features.json                trees, roads, cable car in Unity coordinates
   city.json                    region, origin, attribution
@@ -25,8 +25,9 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 OX, OY, OZ = 400880.0, 5580100.0, 60.0          # origin near the Deutsches Eck
-SIZE = 2048                                      # metres, square region
-RX0, RY0 = 399736.0, 5578724.0                   # south-west corner
+SIZE = 2304                                      # metres, square region (9 tiles of 256 m)
+RX0, RY0 = 399480.0, 5578696.0                   # south-west corner; west to the Europabrücke, north edge = the DGM tiles (5581000)
+OLD_RX0 = 399736.0                               # west edge of the first 2048 m region (its trees are kept as they are)
 RX1, RY1 = RX0 + SIZE, RY0 + SIZE
 TILE = 256
 NT = SIZE // TILE
@@ -118,15 +119,15 @@ else:
     tile_info = json.load(open(os.path.join(out, 'city.json')))['tiles']
 
 # ---------------------------------------------------------------- vegetation + OSM features
-def make_trees():
-    rng = np.random.default_rng(11)
+def make_trees(x_max=None, seed=11):
+    rng = np.random.default_rng(seed)
     dom = mosaic(os.path.join(geo, 'dom', 'dom1_32_*_*_1_rp_2024.tif'))
     nd = dom - dgm
     ortho_small = np.asarray(Image.open(ortho_path).resize((SIZE, SIZE)), np.float32)  # 1 m/px, row 0 = north
     trees = []
     step = 5
     for yy in range(int(RY0) + step, int(RY1) - step, step):
-        for xx in range(int(RX0) + step, int(RX1) - step, step):
+        for xx in range(int(RX0) + step, int(x_max if x_max else RX1) - step, step):
             jx = xx + rng.uniform(-2, 2); jy = yy + rng.uniform(-2, 2)
             r = int(5581000 - jy); c = int(jx - 399000)
             h = nd[r, c]
@@ -146,6 +147,10 @@ def make_trees():
 
 if ONLY is not None and 'trees' in ONLY:
     trees = make_trees()
+elif ONLY is not None and 'trees_west' in ONLY:
+    # the strip added in the west gets new trees; the ones in the first region stay exactly as they are
+    old = [t for t in json.load(open(os.path.join(out, 'features.json')))['trees'] if t[0] + OX >= OLD_RX0 - 2.5]
+    trees = old + [t for t in make_trees(x_max=OLD_RX0, seed=12) if t[0] + OX < OLD_RX0 - 2.5]
 else:   # trees stay exactly as they are (see TreeField); only an explicit --only trees remakes them
     trees = json.load(open(os.path.join(out, 'features.json')))['trees']
 

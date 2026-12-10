@@ -23,7 +23,7 @@ namespace FPVSim.EditorTools
         [Serializable] class TileInfo { public int i, j, verts, tris; }
         [Serializable] class CityInfo
         {
-            public float[] spawn; public float size = 2048f; public float water_level; public int wall_colours; public TileInfo[] tiles;
+            public float[] spawn; public float size = 2304f; public float water_level; public int wall_colours; public TileInfo[] tiles;
             public string attribution; public BuildingMat[] building_materials; public FacadeStyleInfo[] facade_styles;
         }
         /// <summary>One building submesh material (tools/citypipeline/facade_detail.py, materials()).</summary>
@@ -131,8 +131,20 @@ namespace FPVSim.EditorTools
 
         static Terrain BuildTerrain(string dir, TerrainInfo t, Texture2D ortho)
         {
-            int n = t.resolution;
+            // terrain.raw holds the elevation model at 1 m (t.resolution samples a side); Unity's heightmap must be
+            // 2^k+1 samples, so a region that is not 2^k metres is resampled (2304 m -> 2049 samples, 1.125 m)
+            int R = t.resolution;
+            int n = 33; while (n < 4097 && n < R) n = (n - 1) * 2 + 1;
+            if (n > R) n = (n - 1) / 2 + 1;
             var raw = File.ReadAllBytes(Path.Combine(dir, "terrain.raw"));
+            float RawAt(float fr, float fc)
+            {
+                int r0 = Mathf.Min((int)fr, R - 2), c0 = Mathf.Min((int)fc, R - 2);
+                float tr = fr - r0, tc = fc - c0;
+                float V(int r, int c) { int k = (r * R + c) * 2; return (raw[k] | (raw[k + 1] << 8)) / 65535f; }
+                return Mathf.Lerp(Mathf.Lerp(V(r0, c0), V(r0, c0 + 1), tc), Mathf.Lerp(V(r0 + 1, c0), V(r0 + 1, c0 + 1), tc), tr);
+            }
+            float step = (R - 1f) / (n - 1f);
             // the terrain reaches a few metres below the lowest data point, so the river bed can lie well under the
             // water plane: with only ~1 m of water the coarser terrain LOD in the distance poked through the surface
             const float BedDepth = 3.5f;
@@ -143,8 +155,7 @@ namespace FPVSim.EditorTools
             for (int r = 0; r < n; r++)
                 for (int c = 0; c < n; c++)
                 {
-                    int k = (r * n + c) * 2;
-                    h[r, c] = (t.hmin - wMin + (raw[k] | (raw[k + 1] << 8)) / 65535f * dataRange) / hRange;
+                    h[r, c] = (t.hmin - wMin + RawAt(r * step, c * step) * dataRange) / hRange;
                 }
             var data = new TerrainData { heightmapResolution = n };
             data.size = new Vector3(t.size, hRange, t.size);
@@ -158,11 +169,13 @@ namespace FPVSim.EditorTools
             if (File.Exists(maskPath))
             {
                 var mt = new Texture2D(2, 2);
-                if (mt.LoadImage(File.ReadAllBytes(maskPath)) && mt.width == n && mt.height == n)
+                if (mt.LoadImage(File.ReadAllBytes(maskPath)) && mt.width == R && mt.height == R)
                 {
-                    var px = mt.GetPixels32();   // row 0 = bottom = south = terrain row 0
+                    var px = mt.GetPixels32();   // row 0 = bottom = south = terrain row 0, 1 m per pixel
                     mask = new bool[n * n];
-                    for (int i = 0; i < px.Length; i++) mask[i] = px[i].r > 127;
+                    for (int r = 0; r < n; r++)
+                        for (int c = 0; c < n; c++)
+                            mask[r * n + c] = px[Mathf.RoundToInt(r * step) * R + Mathf.RoundToInt(c * step)].r > 127;
                 }
                 else Debug.LogWarning("FPV Sim: water_mask.png passt nicht zum Gelände, nehme nur die Höhen");
                 UnityEngine.Object.DestroyImmediate(mt);
