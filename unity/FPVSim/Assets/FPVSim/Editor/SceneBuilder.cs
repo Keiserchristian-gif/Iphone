@@ -114,6 +114,13 @@ namespace FPVSim.EditorTools
             Debug.Log("FPV Sim: Testwiese gebaut -> " + ScenePath);
         }
 
+        /// <summary>Used when the editor is started from the command line: opens the test meadow (building it first if needed).</summary>
+        public static void OpenWiese()
+        {
+            if (!File.Exists(ScenePath)) Build();
+            EditorSceneManager.OpenScene(ScenePath);
+        }
+
         public static void BuildFromCommandLine()
         {
             Build();
