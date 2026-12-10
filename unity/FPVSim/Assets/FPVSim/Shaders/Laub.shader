@@ -24,6 +24,8 @@ Shader "FPVSim/Laub"
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
 
         HLSLINCLUDE
+        // URP only declares its alpha-clip helpers (soft edges with MSAA) when this is defined
+        #define _ALPHATEST_ON 1
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
