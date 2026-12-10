@@ -135,7 +135,9 @@ Shader "FPVSim/Laub"
 
                 half3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
                 half3 n0 = normalize(input.normalWS);
-                half3 tg = normalize(input.tangentWS.xyz - n0 * dot(input.tangentWS.xyz, n0));
+                // (trunks and cores drawn with the leaves have no usable tangent: they keep the plain normal)
+                half3 tg = input.tangentWS.xyz - n0 * dot(input.tangentWS.xyz, n0);
+                tg *= rsqrt(max(dot(tg, tg), 1e-5));
                 half3 bt = cross(n0, tg) * input.tangentWS.w;
                 half3 N = normalize(nTS.x * tg + nTS.y * bt + nTS.z * n0);
                 half3 V = GetWorldSpaceNormalizeViewDir(input.positionWS);

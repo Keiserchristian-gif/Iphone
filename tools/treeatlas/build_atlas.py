@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 CELL = 1024
+CORE = 0.13   # radius of the closed middle of each spray, as a share of the cell's width
 # set, direction the leaves' tips point to in the source image (degrees, counter-clockwise from +x), leaf length px
 SETS = [
     ("023", 0.0, 118),     # lime: heart-shaped, tip to the right
@@ -162,11 +163,18 @@ def spray(leaves, tip_dir, leaf_len, seed):
 
 
 def fill_transparent(rgba):
-    """Gives transparent pixels the colour of the nearest leaf, so mip maps and filtering show no dark rim."""
+    """Gives transparent pixels the colour of the nearest leaf, so mip maps and filtering show no dark rim.
+    The spray's middle (CORE of the cell's width around the centre) is closed: gaps there become leaves in shade.
+    Far trees' cores and trunks take their colour from that middle (TreeMeshes.CoreUv)."""
     a = np.asarray(rgba).copy()
     solid = a[..., 3] > 40
     idx = ndimage.distance_transform_edt(~solid, return_distances=False, return_indices=True)
     a[..., :3] = a[..., :3][idx[0], idx[1]]
+    yy, xx = np.mgrid[0:CELL, 0:CELL]
+    core = np.hypot(xx - CELL / 2, yy - CELL / 2) < CELL * CORE
+    gaps = core & (a[..., 3] < 250)
+    a[..., :3][gaps] = (a[..., :3][gaps] * 0.5).astype(np.uint8)
+    a[..., 3][core] = 255
     return Image.fromarray(a, "RGBA")
 
 

@@ -27,6 +27,8 @@ namespace FPVSim.Game
         static readonly bool DebugNoShadows = Quality.DebugArg("-dbgTreeShadows") == 0;
 
         const float CellSize = 50f;
+        const int BlockCells = 4;             // far away, 4 x 4 cells are drawn as one block
+        const float BlockSize = CellSize * BlockCells;
 
         class Cell
         {
@@ -36,8 +38,19 @@ namespace FPVSim.Game
             public int variant;
         }
 
+        /// <summary>All trees of one variant in a 200 m square: one draw call when the whole square is far away.</summary>
+        class Block
+        {
+            public readonly List<Cell> cells = new List<Cell>();
+            public readonly List<Matrix4x4[]> chunks = new List<Matrix4x4[]>();   // all the cells' trees, at most 1000 each
+            public Bounds bounds;
+            public Vector3 center;
+            public int variant;
+        }
+
         Terrain terrain;
-        readonly List<Cell> cells = new List<Cell>();
+        readonly List<Block> blocks = new List<Block>();
+        bool[][][] hasSubmesh;   // per variant, per level, per submesh: anything to draw?
         Mesh[][] meshes;         // per variant, per level of detail: each variant is its own tree shape
         Material[][] mats;       // per variant, per submesh: bark, crown cores, leaf cards
         // the leaf atlas carries the leaves' own colour; these tints only set lime, plane, chestnut and the narrow
@@ -84,7 +97,7 @@ namespace FPVSim.Game
 
         bool Build()
         {
-            cells.Clear();
+            blocks.Clear();
             var data = terrain.terrainData;
             var protos = data.treePrototypes;
             if (protos.Length == 0 || protos[0].prefab == null) return false;
@@ -96,12 +109,19 @@ namespace FPVSim.Game
             var src = mr.sharedMaterials;
             if (src.Length < 3 || src[0] == null || src[1] == null || src[2] == null) return false;
             meshes = new Mesh[LeafTint.Length][];
+            hasSubmesh = new bool[LeafTint.Length][][];
             mats = new Material[LeafTint.Length][];
             for (int v = 0; v < LeafTint.Length; v++)
             {
                 meshes[v] = new Mesh[TreeMeshes.Levels];
                 for (int l = 0; l < TreeMeshes.Levels; l++) meshes[v][l] = TreeMeshes.Level(v, 1000 + v * 17, l);
                 mats[v] = new[] { Tinted(src[0], BarkColor[v]), Tinted(src[1], CoreColor * LeafTint[v]), Tinted(src[2], LeafTint[v]) };
+                hasSubmesh[v] = new bool[TreeMeshes.Levels][];
+                for (int l = 0; l < TreeMeshes.Levels; l++)
+                {
+                    hasSubmesh[v][l] = new bool[3];
+                    for (int sm = 0; sm < 3; sm++) hasSubmesh[v][l][sm] = meshes[v][l].GetIndexCount(sm) > 0;
+                }
             }
 
             var size = data.size;
@@ -120,8 +140,16 @@ namespace FPVSim.Game
             }
             var meshBounds = meshes[0][0].bounds;
             for (int v = 1; v < meshes.Length; v++) meshBounds.Encapsulate(meshes[v][0].bounds);
+            var blockOf = new Dictionary<Vector3Int, Block>();
+            int cellCount = 0;
             foreach (var kv in lists)
             {
+                var bkey = new Vector3Int(Mathf.FloorToInt((float)kv.Key.x / BlockCells), kv.Key.y, Mathf.FloorToInt((float)kv.Key.z / BlockCells));
+                if (!blockOf.TryGetValue(bkey, out var block))
+                {
+                    blockOf[bkey] = block = new Block { variant = kv.Key.y };
+                    blocks.Add(block);
+                }
                 // split very dense cells so a single call stays within the instancing limit
                 for (int start = 0; start < kv.Value.Count; start += 1000)
                 {
@@ -134,10 +162,20 @@ namespace FPVSim.Game
                         var e = Vector3.Scale(meshBounds.extents, m.lossyScale);
                         b.Encapsulate(new Bounds(c, e * 2f));
                     }
-                    cells.Add(new Cell { matrices = arr, bounds = b, center = b.center, variant = kv.Key.y });
+                    block.cells.Add(new Cell { matrices = arr, bounds = b, center = b.center, variant = kv.Key.y });
+                    cellCount++;
                 }
             }
-            Debug.Log($"FPV Sim: Bäume gebündelt – {data.treeInstanceCount} Bäume in {cells.Count} Zellen");
+            foreach (var block in blocks)
+            {
+                var all = new List<Matrix4x4>();
+                block.bounds = block.cells[0].bounds;
+                foreach (var c in block.cells) { all.AddRange(c.matrices); block.bounds.Encapsulate(c.bounds); }
+                block.center = block.bounds.center;
+                for (int start = 0; start < all.Count; start += 1000)
+                    block.chunks.Add(all.GetRange(start, Mathf.Min(1000, all.Count - start)).ToArray());
+            }
+            Debug.Log($"FPV Sim: Bäume gebündelt – {data.treeInstanceCount} Bäume in {cellCount} Zellen und {blocks.Count} Blöcken");
             return true;
         }
 
@@ -158,32 +196,48 @@ namespace FPVSim.Game
             float draw2 = (drawDistance + CellSize) * (drawDistance + CellSize);
             float shadow = shadowDistance + CellSize;
 
-            foreach (var c in cells)
+            int last = TreeMeshes.Levels - 1;
+            foreach (var block in blocks)
             {
-                float d2 = (c.center - camPos).sqrMagnitude;
-                if (d2 > draw2) continue;
-                float d = Mathf.Sqrt(d2);
-                bool visible = GeometryUtility.TestPlanesAABB(planes, c.bounds);
-                bool shadows = d < shadow && !DebugNoShadows;
-                if (!visible && !shadows) continue;
-                var mode = !shadows ? ShadowCastingMode.Off : visible ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
-                int level = d < cardDistance + CellSize ? 0 : d < nearDistance + CellSize ? 1 : d < midDistance + CellSize ? 2 : 3;
-                var mesh = meshes[c.variant][level];
-                var m = mats[c.variant];
-                for (int s = 0; s < 3; s++) Draw(mesh, s, m[s], c, mode);
+                // a block whose every tree is beyond the far level's start is one draw call with the cheapest tree
+                float bd = Mathf.Sqrt(block.bounds.SqrDistance(camPos));
+                if (bd > drawDistance + CellSize) continue;
+                if (bd > midDistance + CellSize && bd > shadow)
+                {
+                    if (!GeometryUtility.TestPlanesAABB(planes, block.bounds)) continue;
+                    foreach (var chunk in block.chunks)
+                        Draw(meshes[block.variant][last], 2, mats[block.variant][2], chunk, block.bounds, ShadowCastingMode.Off);
+                    continue;
+                }
+                foreach (var c in block.cells)
+                {
+                    float d2 = (c.center - camPos).sqrMagnitude;
+                    if (d2 > draw2) continue;
+                    float d = Mathf.Sqrt(d2);
+                    bool visible = GeometryUtility.TestPlanesAABB(planes, c.bounds);
+                    bool shadows = d < shadow && !DebugNoShadows;
+                    if (!visible && !shadows) continue;
+                    var mode = !shadows ? ShadowCastingMode.Off : visible ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
+                    int level = d < cardDistance + CellSize ? 0 : d < nearDistance + CellSize ? 1 : d < midDistance + CellSize ? 2 : last;
+                    var mesh = meshes[c.variant][level];
+                    var m = mats[c.variant];
+                    var has = hasSubmesh[c.variant][level];
+                    for (int s = 0; s < 3; s++)
+                        if (has[s]) Draw(mesh, s, m[s], c.matrices, c.bounds, mode);
+                }
             }
         }
 
-        static void Draw(Mesh mesh, int submesh, Material mat, Cell c, ShadowCastingMode mode)
+        static void Draw(Mesh mesh, int submesh, Material mat, Matrix4x4[] matrices, Bounds bounds, ShadowCastingMode mode)
         {
             var rp = new RenderParams(mat)
             {
-                worldBounds = c.bounds,
+                worldBounds = bounds,
                 shadowCastingMode = mode,
                 receiveShadows = true,
                 lightProbeUsage = LightProbeUsage.Off,
             };
-            Graphics.RenderMeshInstanced(rp, mesh, submesh, c.matrices);
+            Graphics.RenderMeshInstanced(rp, mesh, submesh, matrices);
         }
     }
 }

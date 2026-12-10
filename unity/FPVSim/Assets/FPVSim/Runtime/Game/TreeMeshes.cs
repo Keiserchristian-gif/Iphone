@@ -10,7 +10,9 @@ namespace FPVSim.Game
     /// (Art/Trees/laub_atlas.png, one cell per shape). Normals are bent towards the crown's outside, so the crown
     /// shades softly as one volume. Size at scale 1: about 10 m tall, the same box as the terrain's tree prefab
     /// (its colliders stay in use).
-    /// Submesh 0 = bark, 1 = cores, 2 = leaf cards. Vertex colour (for the shader FPVSim/Laub): r = open to the sky
+    /// Submesh 0 = bark, 1 = cores, 2 = leaf cards. Away from the camera fewer materials are worth their draw calls:
+    /// from level 1 on the cores, from level 2 on the trunk too, are part of submesh 2 and take a dark green from
+    /// the closed middle of the spray's picture (see <see cref="CoreUv"/>). Vertex colour (for the shader FPVSim/Laub): r = open to the sky
     /// (dark inside the crown), g = tint variation, b = flutter phase, a = flutter weight.
     /// </summary>
     public static class TreeMeshes
@@ -19,6 +21,9 @@ namespace FPVSim.Game
         public const int Levels = 4;          // 0 = close by, 1 = near, 2 = middle distance, 3 = far
         public const float LeafTexM = 1.6f;   // one repeat of the leaf texture on the cores
         public const float BarkTexM = 1.5f;   // one repeat of the bark texture up the trunk
+        /// <summary>Radius of the closed middle of each spray in the atlas that cores may sample, as a share of the
+        /// cell (tools/treeatlas/build_atlas.py closes 0.13).</summary>
+        const float CoreUv = 0.085f;
 
         public static Mesh Near(int shape, int seed) => Build(shape, seed, 0);
         public static Mesh Far(int shape, int seed) => Build(shape, seed, Levels - 1);
@@ -73,28 +78,33 @@ namespace FPVSim.Game
                 clumpC.Add(c); clumpS.Add(crownS * r);
             }
 
-            // trunk: a tapering, gently bent tube, its top hidden in the crown; fewer sides and rings further away
-            if (level == 0) Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.17f, 0.08f, 8, 6, bend, 0.1f);
-            else if (level == 1) Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.17f, 0.08f, 5, 3, bend, 0.06f);
-            else if (level == 2) Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.19f, 0.1f, 4, 1, Vector3.zero, 0f);
-            else Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.22f, 0.12f, 3, 1, Vector3.zero, 0f);
+            var cell = new Rect((shape % 2) * 0.5f, shape < 2 ? 0.5f : 0f, 0.5f, 0.5f);   // the atlas has cell 0 top left
+            Rect? none = null;
+            // trunk: a tapering, gently bent tube, its top hidden in the crown; fewer sides and rings further away,
+            // and from level 2 on just a dark line drawn with the leaves
+            if (level == 0) Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.17f, 0.08f, 8, 6, bend, 0.1f, none);
+            else if (level == 1) Tube(v, n, uv, col, bark, new Vector3(0f, -0.3f, 0f), top, 0.17f, 0.08f, 5, 3, bend, 0.06f, none);
+            else if (level == 2) Tube(v, n, uv, col, cards, new Vector3(0f, -0.3f, 0f), top, 0.2f, 0.11f, 4, 1, Vector3.zero, 0f, cell);
+            else Tube(v, n, uv, col, cards, new Vector3(0f, -0.3f, 0f), top, 0.24f, 0.13f, 3, 1, Vector3.zero, 0f, cell);
 
             // main branches from the upper trunk to the outer clumps' centres, so their ends are always in leaves
             if (level == 0)
                 for (int k = 1; k < clumps && k <= 5; k++)
                 {
                     var start = Vector3.Lerp(new Vector3(0f, top.y * 0.6f, 0f), top, R() * 0.7f);
-                    Tube(v, n, uv, col, bark, start, Vector3.Lerp(start, clumpC[k], 0.85f), 0.07f, 0.03f, 5, 1, Vector3.zero, 0f);
+                    Tube(v, n, uv, col, bark, start, Vector3.Lerp(start, clumpC[k], 0.85f), 0.07f, 0.03f, 5, 1, Vector3.zero, 0f, none);
                 }
 
             // dark cores: what one sees between the sprays of leaves. Far away one core for the whole crown.
-            if (level >= 2) Clump(v, n, uv, col, cores, crownC, crownS * CoreFill[level], crownC, crownS, seed * 31, 0.75f, level == 2);
+            if (level >= 2) Clump(v, n, uv, col, cards, crownC, crownS * CoreFill[level], crownC, crownS, seed * 31, 0.62f, level == 2, cell);
             else
                 for (int k = 0; k < clumps; k++)
-                    Clump(v, n, uv, col, cores, clumpC[k], clumpS[k] * CoreFill[level], crownC, crownS, seed * 31 + k, 0.75f, level == 0);
+                {
+                    if (level == 0) Clump(v, n, uv, col, cores, clumpC[k], clumpS[k] * CoreFill[0], crownC, crownS, seed * 31 + k, 0.75f, true, none);
+                    else Clump(v, n, uv, col, cards, clumpC[k], clumpS[k] * CoreFill[1], crownC, crownS, seed * 31 + k, 0.62f, false, cell);
+                }
 
             // leaf cards on and just outside the clumps, most of them on the crown's outside
-            var cell = new Rect((shape % 2) * 0.5f, shape < 2 ? 0.5f : 0f, 0.5f, 0.5f);   // the atlas has cell 0 top left
             for (int k = 0; k < clumps; k++)
             {
                 int count = CardsPerClump[level] + (k == 0 || level == 3 ? 0 : rndCards.Next(2));
@@ -148,7 +158,7 @@ namespace FPVSim.Game
         /// <summary>A tapering tube from a to b, its middle pushed sideways by <paramref name="bend"/> (a smooth arc),
         /// with a root flare of <paramref name="flare"/> metres at the bottom that fades out over the first metre.</summary>
         static void Tube(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color32> col, List<int> t, Vector3 a, Vector3 b,
-                         float r0, float r1, int sides, int rings, Vector3 bend, float flare)
+                         float r0, float r1, int sides, int rings, Vector3 bend, float flare, Rect? atlasCell)
         {
             var axis = (b - a).normalized;
             var side = Vector3.Cross(axis, Mathf.Abs(axis.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
@@ -167,8 +177,17 @@ namespace FPVSim.Game
                     float ang = s * Mathf.PI * 2f / sides;
                     var d = side * Mathf.Cos(ang) + fwd * Mathf.Sin(ang);
                     v.Add(c + d * r); n.Add(d);
-                    uv.Add(new Vector2((float)s / sides, len / BarkTexM + (a.x + a.z) * 0.37f));
-                    col.Add(new Color32(255, 128, 0, 0));
+                    if (atlasCell.HasValue)
+                    {
+                        // drawn with the leaves: a dark line, coloured from the closed middle of the spray's picture
+                        uv.Add(atlasCell.Value.center);
+                        col.Add(new Color32(70, 128, 0, 0));
+                    }
+                    else
+                    {
+                        uv.Add(new Vector2((float)s / sides, len / BarkTexM + (a.x + a.z) * 0.37f));
+                        col.Add(new Color32(255, 128, 0, 0));
+                    }
                 }
             }
             int w = sides + 1;
@@ -188,7 +207,7 @@ namespace FPVSim.Game
         /// metres); positions and normals are shared between faces, so the clump shades smoothly. Normals are blended towards the whole crown's outward direction.
         /// </summary>
         static void Clump(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color32> col, List<int> t, Vector3 c, Vector3 s,
-                          Vector3 crownC, Vector3 crownS, int seed, float dark, bool fine)
+                          Vector3 crownC, Vector3 crownS, int seed, float dark, bool fine, Rect? atlasCell)
         {
             float g = (1f + Mathf.Sqrt(5f)) / 2f;
             var pts = new List<Vector3>
@@ -250,7 +269,15 @@ namespace FPVSim.Game
                         var p = pos[i];
                         Vector2 q = axis == 1 ? new Vector2(p.x, p.z) : axis == 0 ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y);
                         vi = v.Count;
-                        v.Add(p); n.Add(nrm[i]); uv.Add(q / LeafTexM);
+                        v.Add(p); n.Add(nrm[i]);
+                        if (atlasCell.HasValue)
+                        {
+                            // drawn with the leaves: the box mapping folded into the closed middle of the spray's picture
+                            var c0 = atlasCell.Value;
+                            float fu = Mathf.PingPong(q.x / LeafTexM, 1f) * 2f - 1f, fv = Mathf.PingPong(q.y / LeafTexM, 1f) * 2f - 1f;
+                            uv.Add(c0.center + new Vector2(fu * c0.width, fv * c0.height) * (CoreUv * 0.7f));
+                        }
+                        else uv.Add(q / LeafTexM);
                         col.Add(new Color32((byte)(Open(p, crownC, crownS) * dark * 255f), (byte)((i * 53) % 256), (byte)((i * 97) % 256), 40));
                         made[key] = vi;
                     }
