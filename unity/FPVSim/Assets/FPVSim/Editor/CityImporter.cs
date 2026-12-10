@@ -364,7 +364,7 @@ namespace FPVSim.EditorTools
                 {
                     bool slate = d.kind == "roof";
                     // the aerial photo already carries sunlight and sky: darken it, slate roofs a lot more
-                    var m = SceneBuilder.SaveMat(d.name, slate ? new Color(0.62f, 0.64f, 0.68f) : new Color(0.86f, 0.86f, 0.85f),
+                    var m = SceneBuilder.SaveMat(d.name, slate ? new Color(0.62f, 0.64f, 0.68f) : new Color(0.60f, 0.60f, 0.60f),
                                                  slate ? 0.22f : 0.08f, ortho, Vector2.one, Gen);
                     FacadeGen.RoofDetail(Gen, out var roofDetail, out var roofDetailN);
                     float tiling = size / FacadeGen.RoofTileM;   // roof UV spans the whole map

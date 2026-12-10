@@ -50,9 +50,9 @@ TEX_W = 8.0   # metres per texture repeat along the wall (FacadeGen.WidthM)
 
 # plaster colours (sRGB tint of the near-white texture), typical for the Koblenz old town and its districts
 PALETTE = {
-    'Altstadt':     [(0.93, 0.76, 0.66), (0.94, 0.84, 0.60), (0.95, 0.93, 0.88)],
+    'Altstadt':     [(0.93, 0.76, 0.66), (0.94, 0.84, 0.60), (0.90, 0.87, 0.80)],
     'Gruenderzeit': [(0.87, 0.81, 0.69), (0.83, 0.83, 0.81), (0.91, 0.79, 0.57)],
-    'Nachkrieg':    [(0.94, 0.93, 0.90), (0.81, 0.81, 0.79), (0.89, 0.85, 0.75)],
+    'Nachkrieg':    [(0.88, 0.86, 0.80), (0.81, 0.81, 0.79), (0.89, 0.85, 0.75)],
     'Barock':       [(0.93, 0.81, 0.57), (0.91, 0.73, 0.67), (0.96, 0.94, 0.89)],
     'Kirche':       [(0.91, 0.86, 0.75), (0.85, 0.81, 0.69)],
     'Schloss':      [(0.96, 0.93, 0.85)],
