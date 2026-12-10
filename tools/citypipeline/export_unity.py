@@ -18,6 +18,7 @@ import glob, json, os, struct, sys
 import numpy as np
 import mapbox_earcut as ec
 import buildings
+import facade_detail
 import tifffile
 from lxml import etree
 from PIL import Image
@@ -109,7 +110,9 @@ if want('buildings'):
     for old in glob.glob(os.path.join(out, 'tile_*.citymesh')):
         os.remove(old)
     tile_info = buildings.export(sorted(glob.glob(os.path.join(geo, 'LoD2_32_*_2_RP.gml'))), (RX0, RY0, RX1, RY1),
-                                 dgm, U, out, wall_colours=WALL_COLOURS, tile=TILE, size=SIZE)
+                                 dgm, U, out, wall_colours=WALL_COLOURS, tile=TILE, size=SIZE,
+                                 osm_path=os.path.join(geo, 'osm_full.json'),
+                                 features_path=os.path.join(out, 'features.json'))
     print('tiles', len(tile_info), 'tris', sum(t['tris'] for t in tile_info))
 else:
     tile_info = json.load(open(os.path.join(out, 'city.json')))['tiles']
@@ -172,7 +175,8 @@ print('trees', len(trees), 'roads', len(roads), 'cable', len(cable))
 
 json.dump({
     'origin_epsg25832': [OX, OY, OZ], 'region_sw': [RX0, RY0], 'size': SIZE, 'tile': TILE,
-    'wall_colours': WALL_COLOURS, 'water_level': 0.75, 'tiles': tile_info,
+    'wall_colours': facade_detail.N_FACADE, 'water_level': 0.75, 'tiles': tile_info,
+    'building_materials': facade_detail.materials(), 'facade_styles': facade_detail.style_table(),
     'spawn': [-15.0, 0.0, 15.0, 217.0],   # on the plaza, looking at the monument (x, -, z, yaw)
     'landmarks': {'deutsches_eck': [-60.0, -45.0], 'spitze': [0.0, 30.0]},
     'attribution': '©GeoBasis-DE / LVermGeoRP (2026), dl-de/by-2-0, www.lvermgeo.rlp.de; © OpenStreetMap-Mitwirkende (ODbL)',

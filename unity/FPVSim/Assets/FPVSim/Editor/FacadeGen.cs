@@ -26,6 +26,8 @@ namespace FPVSim.EditorTools
             public float groundH, floorH;  // m
             public float winW, winH;       // m
             public bool shutters, lintel, floorBands, arches;
+            public bool stoneTrim;         // window surrounds in grey stone instead of plaster (palace)
+            public int kind;               // 0 house, 1 church (ashlar, tall arched windows), 2 rubble stone
             public Color shutterColor;
             public int seed;
         }
@@ -43,15 +45,32 @@ namespace FPVSim.EditorTools
             // baroque-ish: arched ground floor, grey shutters, bands
             new Style { name = "Barock", bays = 4, groundH = 4.2f, floorH = 3.4f, winW = 0.95f, winH = 1.7f,
                         shutters = true, shutterColor = new Color(0.55f, 0.56f, 0.55f), floorBands = true, arches = true, seed = 4 },
+            // churches (Liebfrauen, St. Kastor, St. Florin, ...): ashlar with tall round-arched windows
+            new Style { name = "Kirche", bays = 2, groundH = 3.0f, floorH = 9.0f, winW = 1.5f, winH = 6.0f, kind = 1, seed = 5 },
+            // the Electoral Palace: tall floors, grey stone surrounds, rusticated ground floor
+            new Style { name = "Schloss", bays = 3, groundH = 4.6f, floorH = 4.4f, winW = 1.3f, winH = 2.6f,
+                        lintel = true, floorBands = true, stoneTrim = true, seed = 6 },
+            // Alte Burg, Deutschherrenhaus, towers and the fortress: rubble masonry with small sandstone-framed windows
+            new Style { name = "Bruchstein", bays = 2, groundH = 3.5f, floorH = 3.6f, winW = 0.8f, winH = 1.2f, kind = 2, seed = 7 },
         };
 
-        /// <summary>Albedo and normal map of a style, created once in the folder and loaded afterwards.</summary>
-        public static void Textures(Style s, string folder, out Texture2D albedo, out Texture2D normal)
+        /// <summary>Window depth behind the wall surface, metres (FPVSim/Facade shader, _Parallax).</summary>
+        public const float WindowDepth = 0.24f;
+
+        public static Style Find(string name)
         {
-            string ap = $"{folder}/Fassade_{s.name}.png", np = $"{folder}/Fassade_{s.name}_N.png";
+            foreach (var st in Styles) if (st.name == name) return st;
+            return Styles[0];
+        }
+
+        /// <summary>Albedo and normal map of a style, created once in the folder and loaded afterwards.</summary>
+        public static void Textures(Style s, string folder, out Texture2D albedo, out Texture2D normal, out Texture2D depth)
+        {
+            string ap = $"{folder}/Fassade2_{s.name}.png", np = $"{folder}/Fassade2_{s.name}_N.png", dp = $"{folder}/Fassade2_{s.name}_D.png";
             albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(ap);
             normal = AssetDatabase.LoadAssetAtPath<Texture2D>(np);
-            if (albedo != null && normal != null) return;
+            depth = AssetDatabase.LoadAssetAtPath<Texture2D>(dp);
+            if (albedo != null && normal != null && depth != null) return;
 
             var col = new Color32[W * H];
             var height = new float[W * H];
@@ -70,6 +89,9 @@ namespace FPVSim.EditorTools
             for (int b = 0; b < s.bays; b++) shopKind[b] = b == s.bays / 2 ? 1 : (rnd.NextDouble() < 0.7 ? 0 : 2);
             int topFloorRow = Mathf.FloorToInt((HeightM - 1.5f - s.groundH) / s.floorH);
 
+            if (s.kind == 1) PaintChurch(s, col, height);
+            else if (s.kind == 2) PaintRubble(s, col, height);
+            else
             for (int y = 0; y < H; y++)
             {
                 float my = (y + 0.5f) / Ppm;
@@ -181,7 +203,7 @@ namespace FPVSim.EditorTools
                                 c *= 1f - 0.035f * (1f - (sillY - 0.12f - ly) / 0.78f);
                             // window surround (plaster band)
                             else if (Mathf.Abs(bx) < halfW + 0.16f && ly > sillY && ly < topY + 0.16f)
-                            { c = c * 1.03f; hgt = 0.56f; }
+                            { c = s.stoneTrim ? new Color(0.80f, 0.79f, 0.76f) * (0.97f + grain) : c * 1.03f; hgt = 0.56f; }
                             // lintel with keystone
                             if (s.lintel && Mathf.Abs(bx) < halfW + 0.22f && ly > topY + 0.16f && ly < topY + 0.42f)
                             {
@@ -232,24 +254,158 @@ namespace FPVSim.EditorTools
             File.WriteAllBytes(np, nt.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(nt);
 
+            // depth map for the window depth (FPVSim/Facade): 0 = wall surface (sills, cornices, shutters), 1 = glass
+            var dc = new Color32[W * H];
+            for (int i = 0; i < W * H; i++)
+            {
+                byte dv = (byte)(Mathf.Clamp01((0.62f - height[i]) / 0.42f) * 255f);
+                dc[i] = new Color32(dv, dv, dv, 255);
+            }
+            var dt = new Texture2D(W, H, TextureFormat.RGBA32, false);
+            dt.SetPixels32(dc); dt.Apply();
+            File.WriteAllBytes(dp, dt.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(dt);
+
             AssetDatabase.ImportAsset(ap);
             AssetDatabase.ImportAsset(np);
+            AssetDatabase.ImportAsset(dp);
             Configure(ap, false);
             Configure(np, true);
+            Configure(dp, false, linear: true);
             albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(ap);
             normal = AssetDatabase.LoadAssetAtPath<Texture2D>(np);
+            depth = AssetDatabase.LoadAssetAtPath<Texture2D>(dp);
         }
 
-        static void Configure(string path, bool isNormal)
+        // ---------------- church and rubble painters (same conventions as the house painter: hgt 0.5 = wall) ----
+
+        static void PaintChurch(Style s, Color32[] col, float[] height)
+        {
+            float bayW = WidthM / s.bays;
+            for (int y = 0; y < H; y++)
+            {
+                float my = (y + 0.5f) / Ppm;
+                for (int x = 0; x < W; x++)
+                {
+                    float mx = (x + 0.5f) / Ppm;
+                    // ashlar: 0.55 m courses, staggered blocks of 0.9-1.4 m
+                    int row = (int)(my / 0.55f);
+                    float ry = my - row * 0.55f;
+                    float off = Hash(row, 0, s.seed) * 1.3f;
+                    float bl = 0.9f + 0.5f * Hash(row, 1, s.seed);
+                    float fx = (mx + off) / bl;
+                    int blk = Mathf.FloorToInt(fx);
+                    float rx = (fx - blk) * bl;
+                    int bk = ((blk % 64) + 64) % 64;
+                    float tone = 0.80f + (Hash(bk, row, s.seed + 3) - 0.5f) * 0.12f + Fbm(mx * 1.5f, my * 1.5f, s.seed, 12) * 0.10f;
+                    float grain = (Hash(x, y, s.seed + 9) - 0.5f) * 0.05f;
+                    bool mortar = ry < 0.025f || rx < 0.025f;
+                    Color c = mortar ? new Color(0.62f, 0.60f, 0.56f) : new Color(tone + grain, (tone + grain) * 0.97f, (tone + grain) * 0.90f);
+                    float smooth = 0.06f, hgt = mortar ? 0.44f : 0.5f + (Hash(bk, row, s.seed + 4) - 0.5f) * 0.05f;
+                    // plinth
+                    if (my < 0.9f) { c *= 0.85f; hgt = 0.58f; }
+                    // tall round-arched windows per bay, two tiers (nave and tower)
+                    int bay = Mathf.Min(s.bays - 1, (int)(mx / bayW));
+                    float bx = mx - bay * bayW - bayW * 0.5f;
+                    float halfW = s.winW * 0.5f;
+                    float tier = my < s.groundH + s.floorH + 1f ? 0 : 1;
+                    float y0 = tier == 0 ? s.groundH : s.groundH + s.floorH + 3f;
+                    float y1 = y0 + (tier == 0 ? s.winH : 4.5f);
+                    float hw = tier == 0 ? halfW : halfW * 0.8f;
+                    float archY = y1 - hw;
+                    float ax = Mathf.Abs(bx);
+                    bool inWin = ax < hw && my > y0 && (my < archY || (my - archY) * (my - archY) + ax * ax < hw * hw);
+                    bool inSurround = !inWin && ax < hw + 0.22f && my > y0 - 0.15f &&
+                                      (my < archY || (my - archY) * (my - archY) + ax * ax < (hw + 0.22f) * (hw + 0.22f));
+                    if (inWin)
+                    {
+                        // leaded glass: diamond panes, slightly coloured
+                        float d1 = Mathf.Repeat((mx + my) * 4.2f, 1f), d2 = Mathf.Repeat((mx - my) * 4.2f, 1f);
+                        bool lead = d1 < 0.07f || d2 < 0.07f;
+                        float tint = Hash((int)(mx * 4f), (int)(my * 4f), s.seed + 11);
+                        c = lead ? new Color(0.12f, 0.12f, 0.13f) : new Color(0.10f + tint * 0.06f, 0.12f + tint * 0.04f, 0.16f + (1 - tint) * 0.06f);
+                        smooth = lead ? 0.3f : 0.9f; hgt = lead ? 0.25f : 0.2f;
+                    }
+                    else if (inSurround) { c = new Color(0.86f, 0.80f, 0.70f) * (0.97f + grain); hgt = 0.6f; smooth = 0.08f; }
+                    // a cornice band between the tiers
+                    if (Mathf.Abs(my - (s.groundH + s.floorH + 1.5f)) < 0.18f) { c = new Color(0.84f, 0.80f, 0.72f); hgt = 0.68f; }
+                    int i = y * W + x;
+                    col[i] = new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b), Mathf.Clamp01(smooth));
+                    height[i] = hgt;
+                }
+            }
+        }
+
+        static void PaintRubble(Style s, Color32[] col, float[] height)
+        {
+            float bayW = WidthM / s.bays;
+            const float Cell = 0.32f;
+            int cellsX = Mathf.RoundToInt(WidthM / Cell);
+            for (int y = 0; y < H; y++)
+            {
+                float my = (y + 0.5f) / Ppm;
+                for (int x = 0; x < W; x++)
+                {
+                    float mx = (x + 0.5f) / Ppm;
+                    // irregular stones: nearest and second-nearest jittered cell centres (periodic along the wall)
+                    float gx = mx / Cell, gy = my / (Cell * 0.75f);
+                    int cx0 = Mathf.FloorToInt(gx), cy0 = Mathf.FloorToInt(gy);
+                    float d1 = 9f, d2 = 9f; int best = 0;
+                    for (int j = -1; j <= 1; j++)
+                        for (int k = -1; k <= 1; k++)
+                        {
+                            int cxk = cx0 + k, cyj = cy0 + j;
+                            int wx = ((cxk % cellsX) + cellsX) % cellsX;
+                            float px = cxk + 0.15f + 0.7f * Hash(wx, cyj, s.seed), py = cyj + 0.15f + 0.7f * Hash(wx, cyj, s.seed + 1);
+                            float dd = (gx - px) * (gx - px) + (gy - py) * (gy - py) * 1.6f;
+                            if (dd < d1) { d2 = d1; d1 = dd; best = wx * 7919 + cyj; }
+                            else if (dd < d2) d2 = dd;
+                        }
+                    float edge = Mathf.Sqrt(d2) - Mathf.Sqrt(d1);
+                    float hv = Hash(best, 3, s.seed + 2);
+                    float grain = (Hash(x, y, s.seed + 9) - 0.5f) * 0.06f;
+                    float tone = 0.50f + hv * 0.22f + grain;
+                    Color c = new Color(tone * 1.04f, tone * 0.98f, tone * 0.88f);
+                    if (Hash(best, 5, s.seed) < 0.18f) c = new Color(tone * 1.1f, tone * 0.82f, tone * 0.72f);   // reddish greywacke
+                    float smooth = 0.05f, hgt = 0.5f + Mathf.Min(edge, 0.3f) * 0.4f;
+                    if (edge < 0.08f) { c = new Color(0.60f, 0.58f, 0.54f); hgt = 0.4f; }
+                    // small windows in sandstone frames
+                    int bay = Mathf.Min(s.bays - 1, (int)(mx / bayW));
+                    float bx = mx - bay * bayW - bayW * 0.5f;
+                    if (my > s.groundH)
+                    {
+                        float fy = my - s.groundH;
+                        float ly = fy - Mathf.Floor(fy / s.floorH) * s.floorH;
+                        float halfW = s.winW * 0.5f;
+                        bool inWin = Mathf.Abs(bx) < halfW && ly > 0.9f && ly < 0.9f + s.winH;
+                        bool inFrame = !inWin && Mathf.Abs(bx) < halfW + 0.14f && ly > 0.78f && ly < 1.04f + s.winH;
+                        if (inWin)
+                        {
+                            float t = (ly - 0.9f) / s.winH;
+                            float gl = 0.08f + 0.1f * t;
+                            c = new Color(gl * 0.92f, gl, gl * 1.1f); smooth = 0.9f; hgt = 0.2f;
+                            if (Mathf.Abs(bx) < 0.03f || Mathf.Abs(ly - 0.9f - s.winH * 0.55f) < 0.03f) { c = new Color(0.35f, 0.3f, 0.26f); hgt = 0.32f; }
+                        }
+                        else if (inFrame) { c = new Color(0.66f, 0.45f, 0.38f) * (0.95f + grain); hgt = 0.6f; smooth = 0.1f; }
+                    }
+                    int i = y * W + x;
+                    col[i] = new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b), Mathf.Clamp01(smooth));
+                    height[i] = hgt;
+                }
+            }
+        }
+
+        static void Configure(string path, bool isNormal, bool linear = false)
         {
             var imp = (TextureImporter)AssetImporter.GetAtPath(path);
             imp.textureType = isNormal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            if (linear) imp.textureCompression = TextureImporterCompression.CompressedHQ;
             imp.wrapModeU = TextureWrapMode.Repeat;
             imp.wrapModeV = TextureWrapMode.Clamp;
             imp.anisoLevel = 8;
             imp.mipmapEnabled = true;
             imp.alphaIsTransparency = false;
-            imp.sRGBTexture = !isNormal;
+            imp.sRGBTexture = !isNormal && !linear;
             imp.maxTextureSize = 2048;
             imp.SaveAndReimport();
         }
@@ -257,8 +413,9 @@ namespace FPVSim.EditorTools
         /// <summary>A URP Lit facade material: tint, albedo with smoothness in alpha, normal map; tiling in metres.</summary>
         public static Material Material(string name, Color tint, Style s, string folder)
         {
-            Textures(s, folder, out var albedo, out var normal);
-            var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            Textures(s, folder, out var albedo, out var normal, out var depth);
+            var facade = Shader.Find("FPVSim/Facade");
+            var m = new Material(facade != null ? facade : Shader.Find("Universal Render Pipeline/Lit"));
             m.SetColor("_BaseColor", tint);
             m.SetTexture("_BaseMap", albedo);
             m.SetTextureScale("_BaseMap", new Vector2(1f / WidthM, 1f / HeightM));
@@ -269,6 +426,13 @@ namespace FPVSim.EditorTools
             m.SetFloat("_BumpScale", 1f);
             m.EnableKeyword("_NORMALMAP");
             m.SetFloat("_EnvironmentReflections", 1f);
+            if (facade != null)
+            {
+                // window depth: parallax occlusion against the depth map, in metres (Shaders/FacadeInput.hlsl)
+                m.SetTexture("_ParallaxMap", depth);
+                m.SetFloat("_Parallax", WindowDepth);
+                m.EnableKeyword("_PARALLAXMAP");
+            }
             AssetDatabase.CreateAsset(m, $"{folder}/{name}.mat");
             return m;
         }

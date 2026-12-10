@@ -43,6 +43,8 @@ for f in sorted(glob.glob(os.path.join(d, 'tile_*.citymesh'))):
         bad_winding += int(((np.einsum('ij,ij->i', cr, nrm[I[:, 0]]) < 0) & (np.linalg.norm(cr, axis=1) > 2e-3)).sum())
         keys = np.round(pos * 50).astype(np.int64)
         for t in I:
+            if uv2[t[0], 1] > 4.5:      # details (eaves, dormers, ...): separate small solids, not the hull
+                continue
             bid = int(uv2[t[0], 0])
             for k in range(3):
                 p, q = t[k], t[(k + 1) % 3]

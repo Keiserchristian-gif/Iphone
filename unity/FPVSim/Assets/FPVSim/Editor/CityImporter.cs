@@ -21,7 +21,23 @@ namespace FPVSim.EditorTools
 
         [Serializable] class TerrainInfo { public int resolution; public float size, x0, z0, hmin, hmax; }
         [Serializable] class TileInfo { public int i, j, verts, tris; }
-        [Serializable] class CityInfo { public float[] spawn; public float size = 2048f; public float water_level; public int wall_colours; public TileInfo[] tiles; public string attribution; }
+        [Serializable] class CityInfo
+        {
+            public float[] spawn; public float size = 2048f; public float water_level; public int wall_colours; public TileInfo[] tiles;
+            public string attribution; public BuildingMat[] building_materials; public FacadeStyleInfo[] facade_styles;
+        }
+        /// <summary>One building submesh material (tools/citypipeline/facade_detail.py, materials()).</summary>
+        [Serializable] public class BuildingMat { public string name, kind, style; public float[] tint; }
+        /// <summary>Window layout of a facade style as the pipeline places dormers and oriels (must match FacadeGen.Styles).</summary>
+        [Serializable] public class FacadeStyleInfo { public string name; public int bays; public float groundH, floorH, winW, winH; }
+
+        /// <summary>The facade styles city.json was exported with (for the tests).</summary>
+        public static FacadeStyleInfo[] ExportedFacadeStyles()
+        {
+            var path = Path.Combine(DataDir, "city.json");
+            if (!File.Exists(path)) return null;
+            return JsonUtility.FromJson<CityInfo>(File.ReadAllText(path)).facade_styles;
+        }
         [Serializable] class Features { public float[][] trees; }
 
         public static string DataDir
@@ -297,36 +313,13 @@ namespace FPVSim.EditorTools
 
         static void BuildBuildings(string dir, CityInfo city, Texture2D ortho)
         {
-            // plaster colours typical for the Koblenz old town
-            Color[] plaster =
-            {
-                new Color(0.93f, 0.88f, 0.76f), new Color(0.90f, 0.78f, 0.55f), new Color(0.95f, 0.93f, 0.88f),
-                new Color(0.80f, 0.80f, 0.78f), new Color(0.92f, 0.74f, 0.64f), new Color(0.86f, 0.82f, 0.70f),
-                new Color(0.95f, 0.86f, 0.66f), new Color(0.88f, 0.70f, 0.62f),
-            };
             int nsub = 0;
             foreach (var t in city.tiles) { nsub = Math.Max(nsub, SubmeshCount(Path.Combine(dir, $"tile_{t.i}_{t.j}.citymesh"))); break; }
-            var mats = new Material[Math.Max(city.wall_colours + 1, nsub)];
-            for (int i = 0; i < city.wall_colours; i++)
-            {
-                // colours and facade styles combined so neighbours rarely look alike
-                var style = FacadeGen.Styles[(i * 3) % FacadeGen.Styles.Length];
-                mats[i] = FacadeGen.Material("Fassade_" + i, plaster[i % plaster.Length], style, Gen);
-            }
-            var roofs = SceneBuilder.SaveMat("Daecher", Color.white, 0.15f, ortho, Vector2.one, Gen);
-            FacadeGen.RoofDetail(Gen, out var roofDetail, out var roofDetailN);
-            float roofTiling = city.size / FacadeGen.RoofTileM;    // roof UV spans the whole map
-            roofs.SetTexture("_DetailAlbedoMap", roofDetail);
-            roofs.SetTextureScale("_DetailAlbedoMap", new Vector2(roofTiling, roofTiling));
-            roofs.SetFloat("_DetailAlbedoMapScale", 1f);
-            roofs.SetTexture("_DetailNormalMap", roofDetailN);
-            roofs.SetFloat("_DetailNormalMapScale", 0.6f);
-            roofs.EnableKeyword("_DETAIL_MULX2");
-            EditorUtility.SetDirty(roofs);
-            mats[city.wall_colours] = roofs;
-            // party walls (Brandwände): plain plaster without windows, slightly darker and weathered
-            if (mats.Length > city.wall_colours + 1)
-                mats[city.wall_colours + 1] = FacadeGen.PartyWallMaterial(Gen);
+            var defs = city.building_materials;
+            if (defs == null || defs.Length == 0) throw new Exception("city.json ohne building_materials: Pipeline neu exportieren");
+            var mats = new Material[Math.Max(defs.Length, nsub)];
+            for (int i = 0; i < defs.Length; i++) mats[i] = BuildingMaterial(defs[i], ortho, city.size);
+            for (int i = defs.Length; i < mats.Length; i++) mats[i] = mats[0];
 
             var root = new GameObject("Gebäude").transform;
             var meshes = new List<Mesh>();
@@ -353,6 +346,78 @@ namespace FPVSim.EditorTools
             File.WriteAllText(Path.Combine(Gen, "building_check.txt"), res.ToString() + "\n");
             if (res.openBuildings > 0 || res.invertedFaces > 0) Debug.LogWarning("FPV Sim: Gebäudeprüfung: " + res);
             else Debug.Log("FPV Sim: Gebäudeprüfung: " + res);
+        }
+
+        /// <summary>
+        /// Materials of the building submeshes: facades by style and plaster colour (FacadeGen, FPVSim/Facade shader),
+        /// slate and flat roofs (aerial photo with a slate or gravel detail), party walls, stone trim, zinc, chimneys.
+        /// </summary>
+        static Material BuildingMaterial(BuildingMat d, Texture2D ortho, float size)
+        {
+            Color tint = d.tint != null && d.tint.Length >= 3 ? new Color(d.tint[0], d.tint[1], d.tint[2]) : Color.white;
+            switch (d.kind)
+            {
+                case "facade":
+                    return FacadeGen.Material(d.name, tint, FacadeGen.Find(d.style), Gen);
+                case "roof":
+                case "roof_flat":
+                {
+                    bool slate = d.kind == "roof";
+                    // the aerial photo already carries sunlight and sky: darken it, slate roofs a lot more
+                    var m = SceneBuilder.SaveMat(d.name, slate ? new Color(0.62f, 0.64f, 0.68f) : new Color(0.86f, 0.86f, 0.85f),
+                                                 slate ? 0.22f : 0.08f, ortho, Vector2.one, Gen);
+                    FacadeGen.RoofDetail(Gen, out var roofDetail, out var roofDetailN);
+                    float tiling = size / FacadeGen.RoofTileM;   // roof UV spans the whole map
+                    if (slate)
+                    {
+                        m.SetTexture("_DetailAlbedoMap", roofDetail);
+                        m.SetTextureScale("_DetailAlbedoMap", new Vector2(tiling, tiling));
+                        m.SetFloat("_DetailAlbedoMapScale", 1f);
+                        m.SetTexture("_DetailNormalMap", roofDetailN);
+                        m.SetFloat("_DetailNormalMapScale", 0.8f);
+                        m.EnableKeyword("_DETAIL_MULX2");
+                    }
+                    else
+                    {
+                        var g = StreetImporter.LoadCc0("Gravel022_Color.jpg", false);
+                        var gn = StreetImporter.LoadCc0("Gravel022_Normal.jpg", true);
+                        float gt = size / 3f;
+                        m.SetTexture("_DetailAlbedoMap", g);
+                        m.SetTextureScale("_DetailAlbedoMap", new Vector2(gt, gt));
+                        m.SetFloat("_DetailAlbedoMapScale", 0.35f);
+                        m.SetTexture("_DetailNormalMap", gn);
+                        m.SetFloat("_DetailNormalMapScale", 0.5f);
+                        m.EnableKeyword("_DETAIL_SCALED");
+                    }
+                    EditorUtility.SetDirty(m);
+                    return m;
+                }
+                case "party":
+                    return FacadeGen.PartyWallMaterial(Gen);
+                case "trim":
+                case "chimney":
+                {
+                    bool chim = d.kind == "chimney";
+                    var tex = StreetImporter.LoadCc0("Concrete034_Color.jpg", false);
+                    var nrm = StreetImporter.LoadCc0("Concrete034_Normal.jpg", true);
+                    var m = SceneBuilder.SaveMat(d.name, chim ? new Color(0.50f, 0.33f, 0.27f) : new Color(0.93f, 0.91f, 0.86f),
+                                                 0.12f, tex, new Vector2(0.5f, 0.5f), Gen);
+                    m.SetTexture("_BumpMap", nrm);
+                    m.SetFloat("_BumpScale", 0.6f);
+                    m.EnableKeyword("_NORMALMAP");
+                    EditorUtility.SetDirty(m);
+                    return m;
+                }
+                case "metal":
+                {
+                    var m = SceneBuilder.SaveMat(d.name, new Color(0.52f, 0.54f, 0.55f), 0.5f, null, null, Gen);
+                    m.SetFloat("_Metallic", 0.55f);
+                    EditorUtility.SetDirty(m);
+                    return m;
+                }
+                default:
+                    return SceneBuilder.SaveMat(d.name, Color.grey, 0.1f, null, null, Gen);
+            }
         }
 
         static int SubmeshCount(string path)

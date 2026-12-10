@@ -17,14 +17,17 @@ What it fixes compared with the first export:
 Output per 256 m tile: tile_<i>_<j>.citymesh, version 2:
   'FPVC', int version=2, int nverts, int nsub, nsub x int index count,
   float3 pos[n], float3 nrm[n], float2 uv[n], float2 uv2[n] (building index, kind), uint32 indices per submesh.
-  Submeshes: 0..WALL_COLOURS-1 facades by plaster colour, WALL_COLOURS roofs, WALL_COLOURS+1 party walls.
-  kind: 0 facade, 1 roof, 2 closure surface (facade between parts), 3 party wall, 4 cap.
+  Submeshes: see facade_detail.materials(): facades by style and plaster colour, slate roofs, flat roofs, party walls,
+  trim (cornices, soffits, balcony slabs), zinc (gutters, pipes, railings), chimneys.
+  kind: 0 facade, 1 roof, 2 closure surface (facade between parts), 3 party wall, 4 cap,
+  5 detail (eaves, dormers, chimneys, oriels, balconies: small solids on the building, not part of its closed hull).
 Also buildings.json (index, gml id, function, roof type, height, centroid, tile, flags) and buildings_check.json.
 """
 import glob, json, os, struct
 from collections import Counter, defaultdict
 import numpy as np
 import mapbox_earcut as ec
+import facade_detail as FD
 from lxml import etree
 
 G = '{http://www.opengis.net/gml}'
@@ -307,7 +310,8 @@ def cap_loops(excess, pts):
     return [np.array([pts[k] for k in l]) for l in loops if len(l) >= 3]
 
 
-def export(files, region, dgm, U, out, wall_colours=8, tile=256, size=2048, seed=11, log=print):
+def export(files, region, dgm, U, out, wall_colours=8, tile=256, size=2048, seed=11, log=print, osm_path=None,
+           features_path=None, detail=True):
     RX0, RY0, RX1, RY1 = region
     terrain = Terrain(dgm)
     # the Unity importer carves the mapped rivers (water_mask.png) 3.5 m under the water surface: walls standing in
@@ -327,6 +331,24 @@ def export(files, region, dgm, U, out, wall_colours=8, tile=256, size=2048, seed
     # pass 1: read everything (needed for party-wall detection across buildings)
     blds = list(read_buildings(files, region))
     log('buildings read', len(blds))
+    # footprints (ground surfaces) for matching OpenStreetMap, then a facade style and colour per building
+    from shapely.geometry import Polygon as _Poly, MultiPoint as _MP
+    from shapely.ops import unary_union as _union
+    for b in blds:
+        gs = [ext for ps in b['parts'] for tag, ext, holes in ps if tag == 'GroundSurface']
+        polys = []
+        for ext in gs:
+            try:
+                pg = _Poly(ext[:, :2])
+                polys.append(pg if pg.is_valid else pg.buffer(0))
+            except Exception:
+                pass
+        fp = _union(polys) if polys else None
+        if fp is None or fp.is_empty:
+            fp = _MP([tuple(p[:2]) for ps in b['parts'] for _, ext, _ in ps for p in ext]).convex_hull
+        b['footprint'] = fp
+    FD.assign_styles(blds, osm_path, U.ox, U.oy, log=log)
+    street = FD.street_index(features_path, U.ox, U.oy) if features_path else None
 
     for bi, b in enumerate(blds):
         polys = []    # (kind, ext, holes)
@@ -498,11 +520,31 @@ def export(files, region, dgm, U, out, wall_colours=8, tile=256, size=2048, seed
     check['party_walls'] = len(party)
 
     # meshes
+    party_of = defaultdict(set)
+    for (bi_, fi_) in party:
+        party_of[bi_].add(fi_)
+    ctx = {'terrain': terrain, 'roof_uv': FD.roof_uv(region, size), 'ox': U.ox, 'oy': U.oy, 'street': street,
+           'dormers': True, 'region': region, 'size': size}
+
+    def emit(tm, sub, P, I, n, uv, bi, kind):
+        L = U(P)
+        nu = np.array([n[0], n[2], n[1]])
+        # CityGML is right-handed (x east, y north, z up); Unity is left-handed (x east, y up, z north).
+        # Swapping y and z mirrors, so a triangle that is CCW about n in CityGML is CW about nu in Unity,
+        # which is exactly Unity's front face (clockwise). Check it instead of trusting it:
+        a, bb, c = L[I[:, 0]], L[I[:, 1]], L[I[:, 2]]
+        front = np.einsum('ij,j->i', np.cross(bb - a, c - a), nu)
+        I = I.copy()
+        I[front < 0] = I[front < 0][:, [0, 2, 1]]
+        tm.add(sub, L, I, nu, uv, bi, kind)
+        return len(I)
+
+    attach_tris = 0
     for bi, b in enumerate(blds):
         cx, cy = b['cx'], b['cy']
         ti, tj = int((cx - RX0) // tile), int((cy - RY0) // tile)
-        tm = tiles.setdefault((ti, tj), TileMesh(wall_colours))
-        colour = int(rng.integers(0, wall_colours))
+        tm = tiles.setdefault((ti, tj), TileMesh(FD.N_SUBS))
+        colour = b['facade_sub']
         base_z = b['base_z']
         tris = 0
         for fi, (tag, ext, holes) in enumerate(b['faces']):
@@ -554,27 +596,30 @@ def export(files, region, dgm, U, out, wall_colours=8, tile=256, size=2048, seed
             L = U(P)
             nu = np.array([n[0], n[2], n[1]])
             if tag == 'RoofSurface' or (tag == 'Cap' and nu[1] > 0.5):
-                kind, sub = KIND_ROOF, wall_colours
+                kind, sub = KIND_ROOF, (FD.SUB_FLAT if nu[1] > 0.97 else FD.SUB_ROOF)
                 uv = np.stack([(P[:, 0] - RX0) / size, (P[:, 1] - RY0) / size], 1)
             else:
                 if (bi, fi) in party:
-                    kind, sub = KIND_PARTY, wall_colours + 1
+                    kind, sub = KIND_PARTY, FD.SUB_PARTY
                 else:
                     kind = {'ClosureSurface': KIND_CLOSURE, 'Cap': KIND_CAP, 'Under': KIND_CAP}.get(tag, KIND_FACADE)
                     sub = colour
                 h = np.array([nu[2], 0.0, -nu[0]]); hl = np.linalg.norm(h)
                 h = h / hl if hl > 1e-6 else np.array([1.0, 0, 0])
                 uv = np.stack([L @ h, P[:, 2] - base_z], 1)
-            # CityGML is right-handed (x east, y north, z up); Unity is left-handed (x east, y up, z north).
-            # Swapping y and z mirrors, so a triangle that is CCW about n in CityGML is CW about nu in Unity,
-            # which is exactly Unity's front face (clockwise). Check it instead of trusting it:
-            a, bb, c = L[I[:, 0]], L[I[:, 1]], L[I[:, 2]]
-            front = np.einsum('ij,j->i', np.cross(bb - a, c - a), nu)
-            I = I.copy()
-            I[front < 0] = I[front < 0][:, [0, 2, 1]]
-            tm.add(sub, L, I, nu, uv, bi, kind)
-            tris += len(I)
+            tris += emit(tm, sub, P, I, n, uv, bi, kind)
+        # details: eaves, gutters, chimneys, dormers, oriels, balconies (separate small solids, kind 5)
+        if detail:
+            try:
+                items = FD.details(b, b['faces'], party_of[bi], ctx)
+            except Exception as ex:   # a detail must never cost the building
+                check['detail_errors'] += 1
+                items = []
+            for sub, P, I, n, uv in items:
+                k = emit(tm, sub, P, I, n, uv, bi, FD.KIND_ATTACH)
+                tris += k; attach_tris += k
         meta.append({'index': bi, 'gml': b['gml'], 'function': b['function'], 'roofType': b['roofType'],
+                     'style': b['style'], 'name': b.get('osm_name', ''),
                      'height': b['height'], 'x': round(cx - U.ox, 2), 'z': round(cy - U.oy, 2),
                      'base': round(base_z - U.oz, 2), 'tile': [ti, tj], 'tris': tris})
 
@@ -584,6 +629,8 @@ def export(files, region, dgm, U, out, wall_colours=8, tile=256, size=2048, seed
         tile_info.append({'i': i, 'j': j, 'verts': v, 'tris': t})
     json.dump(meta, open(os.path.join(out, 'buildings.json'), 'w'))
     check['buildings'] = len(blds)
+    check['detail_tris'] = attach_tris
+    log('details', dict(FD.STATS))
     check['buildings_open'] = len(open_buildings)
     check['bad_face_buildings'] = sorted(set(bad_faces))
     json.dump({'summary': dict(check), 'open': open_buildings}, open(os.path.join(out, 'buildings_check.json'), 'w'), indent=1)
@@ -592,9 +639,9 @@ def export(files, region, dgm, U, out, wall_colours=8, tile=256, size=2048, seed
 
 
 class TileMesh:
-    def __init__(self, wall_colours):
+    def __init__(self, nsub):
         self.pos, self.nrm, self.uv, self.uv2 = [], [], [], []
-        self.sub = [[] for _ in range(wall_colours + 2)]
+        self.sub = [[] for _ in range(nsub)]
         self.count = 0
 
     def add(self, sub, P, I, n, uv, bid, kind):

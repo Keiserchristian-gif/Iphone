@@ -10,284 +10,284 @@
  ],
  "size": 2048,
  "tile": 256,
- "wall_colours": 8,
+ "wall_colours": 16,
  "water_level": 0.75,
  "tiles": [
   {
    "i": 0,
    "j": 0,
-   "verts": 10473,
-   "tris": 5765
+   "verts": 43271,
+   "tris": 22151
   },
   {
    "i": 0,
    "j": 1,
-   "verts": 10123,
-   "tris": 5627
+   "verts": 40867,
+   "tris": 20987
   },
   {
    "i": 0,
    "j": 2,
-   "verts": 9579,
-   "tris": 5287
+   "verts": 32763,
+   "tris": 16871
   },
   {
    "i": 0,
    "j": 3,
-   "verts": 7970,
-   "tris": 4392
+   "verts": 33788,
+   "tris": 17292
   },
   {
    "i": 0,
    "j": 4,
-   "verts": 4305,
-   "tris": 2377
+   "verts": 15813,
+   "tris": 8109
   },
   {
    "i": 0,
    "j": 5,
-   "verts": 939,
-   "tris": 487
+   "verts": 3343,
+   "tris": 1689
   },
   {
    "i": 0,
    "j": 6,
-   "verts": 6663,
-   "tris": 3567
+   "verts": 28115,
+   "tris": 14289
   },
   {
    "i": 0,
    "j": 7,
-   "verts": 505,
-   "tris": 259
+   "verts": 1951,
+   "tris": 965
   },
   {
    "i": 1,
    "j": 0,
-   "verts": 7629,
-   "tris": 4109
+   "verts": 37659,
+   "tris": 19097
   },
   {
    "i": 1,
    "j": 1,
-   "verts": 8676,
-   "tris": 4772
+   "verts": 37008,
+   "tris": 18912
   },
   {
    "i": 1,
    "j": 2,
-   "verts": 5216,
-   "tris": 2870
+   "verts": 24226,
+   "tris": 12340
   },
   {
    "i": 1,
    "j": 3,
-   "verts": 15692,
-   "tris": 8574
+   "verts": 51376,
+   "tris": 26384
   },
   {
    "i": 1,
    "j": 4,
-   "verts": 10820,
-   "tris": 5795
+   "verts": 33144,
+   "tris": 16933
   },
   {
    "i": 1,
    "j": 5,
-   "verts": 3781,
-   "tris": 2045
+   "verts": 18839,
+   "tris": 9565
   },
   {
    "i": 1,
    "j": 6,
-   "verts": 8584,
-   "tris": 4564
+   "verts": 33654,
+   "tris": 17088
   },
   {
    "i": 1,
    "j": 7,
-   "verts": 3897,
-   "tris": 2055
+   "verts": 13581,
+   "tris": 6897
   },
   {
    "i": 2,
    "j": 0,
-   "verts": 2477,
-   "tris": 1385
+   "verts": 9223,
+   "tris": 4757
   },
   {
    "i": 2,
    "j": 1,
-   "verts": 3428,
-   "tris": 1854
+   "verts": 13680,
+   "tris": 6974
   },
   {
    "i": 2,
    "j": 2,
-   "verts": 8538,
-   "tris": 4774
+   "verts": 34636,
+   "tris": 17806
   },
   {
    "i": 2,
    "j": 3,
-   "verts": 17242,
-   "tris": 9514
+   "verts": 59642,
+   "tris": 30682
   },
   {
    "i": 2,
    "j": 4,
-   "verts": 8235,
-   "tris": 4342
+   "verts": 29215,
+   "tris": 14824
   },
   {
    "i": 2,
    "j": 5,
-   "verts": 831,
-   "tris": 443
+   "verts": 3119,
+   "tris": 1587
   },
   {
    "i": 2,
    "j": 6,
-   "verts": 4247,
-   "tris": 2193
+   "verts": 14823,
+   "tris": 7473
   },
   {
    "i": 2,
    "j": 7,
-   "verts": 5328,
-   "tris": 2830
+   "verts": 28766,
+   "tris": 14532
   },
   {
    "i": 3,
    "j": 0,
-   "verts": 887,
-   "tris": 483
+   "verts": 3561,
+   "tris": 1811
   },
   {
    "i": 3,
    "j": 1,
-   "verts": 770,
-   "tris": 414
+   "verts": 3646,
+   "tris": 1826
   },
   {
    "i": 3,
    "j": 2,
-   "verts": 6583,
-   "tris": 3731
+   "verts": 25323,
+   "tris": 13071
   },
   {
    "i": 3,
    "j": 3,
-   "verts": 5589,
-   "tris": 3035
+   "verts": 27647,
+   "tris": 14039
   },
   {
    "i": 3,
    "j": 4,
-   "verts": 4525,
-   "tris": 2419
+   "verts": 13185,
+   "tris": 6747
   },
   {
    "i": 3,
    "j": 5,
-   "verts": 609,
-   "tris": 323
+   "verts": 2125,
+   "tris": 1081
   },
   {
    "i": 3,
    "j": 6,
-   "verts": 574,
-   "tris": 290
+   "verts": 2350,
+   "tris": 1178
   },
   {
    "i": 3,
    "j": 7,
-   "verts": 4729,
-   "tris": 2447
+   "verts": 18557,
+   "tris": 9359
   },
   {
    "i": 4,
    "j": 0,
-   "verts": 741,
-   "tris": 395
+   "verts": 2061,
+   "tris": 1055
   },
   {
    "i": 4,
    "j": 3,
-   "verts": 40,
-   "tris": 20
+   "verts": 152,
+   "tris": 76
   },
   {
    "i": 4,
    "j": 4,
-   "verts": 243,
-   "tris": 135
+   "verts": 435,
+   "tris": 231
   },
   {
    "i": 5,
    "j": 0,
-   "verts": 3630,
-   "tris": 1942
+   "verts": 15126,
+   "tris": 7686
   },
   {
    "i": 5,
    "j": 1,
-   "verts": 1819,
-   "tris": 975
+   "verts": 7397,
+   "tris": 3761
   },
   {
    "i": 5,
    "j": 2,
-   "verts": 3743,
-   "tris": 1987
+   "verts": 14431,
+   "tris": 7329
   },
   {
    "i": 5,
    "j": 3,
-   "verts": 7012,
-   "tris": 3672
+   "verts": 27490,
+   "tris": 13874
   },
   {
    "i": 5,
    "j": 4,
-   "verts": 2294,
-   "tris": 1286
+   "verts": 6476,
+   "tris": 3368
   },
   {
    "i": 6,
    "j": 0,
-   "verts": 557,
-   "tris": 277
+   "verts": 1901,
+   "tris": 949
   },
   {
    "i": 6,
    "j": 1,
-   "verts": 1569,
-   "tris": 883
+   "verts": 4881,
+   "tris": 2537
   },
   {
    "i": 6,
    "j": 2,
-   "verts": 4409,
-   "tris": 2327
+   "verts": 15825,
+   "tris": 8027
   },
   {
    "i": 6,
    "j": 3,
-   "verts": 11628,
-   "tris": 6258
+   "verts": 31002,
+   "tris": 15928
   },
   {
    "i": 6,
    "j": 4,
-   "verts": 927,
-   "tris": 479
+   "verts": 4649,
+   "tris": 2337
   },
   {
    "i": 6,
    "j": 5,
-   "verts": 1080,
-   "tris": 602
+   "verts": 1928,
+   "tris": 1026
   },
   {
    "i": 6,
@@ -298,58 +298,302 @@
   {
    "i": 6,
    "j": 7,
-   "verts": 60,
-   "tris": 34
+   "verts": 180,
+   "tris": 94
   },
   {
    "i": 7,
    "j": 0,
-   "verts": 334,
-   "tris": 162
+   "verts": 1254,
+   "tris": 622
   },
   {
    "i": 7,
    "j": 1,
-   "verts": 1751,
-   "tris": 873
+   "verts": 8483,
+   "tris": 4239
   },
   {
    "i": 7,
    "j": 2,
-   "verts": 3578,
-   "tris": 1892
+   "verts": 13842,
+   "tris": 7022
   },
   {
    "i": 7,
    "j": 3,
-   "verts": 7524,
-   "tris": 4002
+   "verts": 28982,
+   "tris": 14704
   },
   {
    "i": 7,
    "j": 4,
-   "verts": 2027,
-   "tris": 1081
+   "verts": 6327,
+   "tris": 3225
   },
   {
    "i": 7,
    "j": 5,
-   "verts": 657,
-   "tris": 367
+   "verts": 1169,
+   "tris": 623
   },
   {
    "i": 7,
    "j": 6,
-   "verts": 1069,
-   "tris": 539
+   "verts": 3893,
+   "tris": 1951
   },
   {
    "i": 7,
    "j": 7,
-   "verts": 483,
-   "tris": 251
+   "verts": 2583,
+   "tris": 1301
   }
  ],
+ "building_materials": [
+  {
+   "name": "Fassade_Altstadt_0",
+   "kind": "facade",
+   "style": "Altstadt",
+   "tint": [
+    0.93,
+    0.76,
+    0.66
+   ]
+  },
+  {
+   "name": "Fassade_Altstadt_1",
+   "kind": "facade",
+   "style": "Altstadt",
+   "tint": [
+    0.94,
+    0.84,
+    0.6
+   ]
+  },
+  {
+   "name": "Fassade_Altstadt_2",
+   "kind": "facade",
+   "style": "Altstadt",
+   "tint": [
+    0.95,
+    0.93,
+    0.88
+   ]
+  },
+  {
+   "name": "Fassade_Gruenderzeit_0",
+   "kind": "facade",
+   "style": "Gruenderzeit",
+   "tint": [
+    0.87,
+    0.81,
+    0.69
+   ]
+  },
+  {
+   "name": "Fassade_Gruenderzeit_1",
+   "kind": "facade",
+   "style": "Gruenderzeit",
+   "tint": [
+    0.83,
+    0.83,
+    0.81
+   ]
+  },
+  {
+   "name": "Fassade_Gruenderzeit_2",
+   "kind": "facade",
+   "style": "Gruenderzeit",
+   "tint": [
+    0.91,
+    0.79,
+    0.57
+   ]
+  },
+  {
+   "name": "Fassade_Nachkrieg_0",
+   "kind": "facade",
+   "style": "Nachkrieg",
+   "tint": [
+    0.94,
+    0.93,
+    0.9
+   ]
+  },
+  {
+   "name": "Fassade_Nachkrieg_1",
+   "kind": "facade",
+   "style": "Nachkrieg",
+   "tint": [
+    0.81,
+    0.81,
+    0.79
+   ]
+  },
+  {
+   "name": "Fassade_Nachkrieg_2",
+   "kind": "facade",
+   "style": "Nachkrieg",
+   "tint": [
+    0.89,
+    0.85,
+    0.75
+   ]
+  },
+  {
+   "name": "Fassade_Barock_0",
+   "kind": "facade",
+   "style": "Barock",
+   "tint": [
+    0.93,
+    0.81,
+    0.57
+   ]
+  },
+  {
+   "name": "Fassade_Barock_1",
+   "kind": "facade",
+   "style": "Barock",
+   "tint": [
+    0.91,
+    0.73,
+    0.67
+   ]
+  },
+  {
+   "name": "Fassade_Barock_2",
+   "kind": "facade",
+   "style": "Barock",
+   "tint": [
+    0.96,
+    0.94,
+    0.89
+   ]
+  },
+  {
+   "name": "Fassade_Kirche_0",
+   "kind": "facade",
+   "style": "Kirche",
+   "tint": [
+    0.91,
+    0.86,
+    0.75
+   ]
+  },
+  {
+   "name": "Fassade_Kirche_1",
+   "kind": "facade",
+   "style": "Kirche",
+   "tint": [
+    0.85,
+    0.81,
+    0.69
+   ]
+  },
+  {
+   "name": "Fassade_Schloss_0",
+   "kind": "facade",
+   "style": "Schloss",
+   "tint": [
+    0.96,
+    0.93,
+    0.85
+   ]
+  },
+  {
+   "name": "Fassade_Bruchstein_0",
+   "kind": "facade",
+   "style": "Bruchstein",
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Dach_Schiefer",
+   "kind": "roof"
+  },
+  {
+   "name": "Dach_Flach",
+   "kind": "roof_flat"
+  },
+  {
+   "name": "Brandwand",
+   "kind": "party"
+  },
+  {
+   "name": "Gesims",
+   "kind": "trim"
+  },
+  {
+   "name": "Zink",
+   "kind": "metal"
+  },
+  {
+   "name": "Schornstein",
+   "kind": "chimney"
+  }
+ ],
+ "facade_styles": {
+  "Altstadt": {
+   "bays": 3,
+   "groundH": 4.0,
+   "floorH": 3.2,
+   "winW": 1.05,
+   "winH": 1.55,
+   "shutters": true
+  },
+  "Gruenderzeit": {
+   "bays": 3,
+   "groundH": 4.4,
+   "floorH": 3.7,
+   "winW": 1.15,
+   "winH": 2.0,
+   "shutters": false
+  },
+  "Nachkrieg": {
+   "bays": 2,
+   "groundH": 3.6,
+   "floorH": 3.0,
+   "winW": 2.2,
+   "winH": 1.45,
+   "shutters": false
+  },
+  "Barock": {
+   "bays": 4,
+   "groundH": 4.2,
+   "floorH": 3.4,
+   "winW": 0.95,
+   "winH": 1.7,
+   "shutters": true
+  },
+  "Schloss": {
+   "bays": 3,
+   "groundH": 4.6,
+   "floorH": 4.4,
+   "winW": 1.3,
+   "winH": 2.6,
+   "shutters": false
+  },
+  "Kirche": {
+   "bays": 2,
+   "groundH": 3.0,
+   "floorH": 9.0,
+   "winW": 1.5,
+   "winH": 6.0,
+   "shutters": false
+  },
+  "Bruchstein": {
+   "bays": 2,
+   "groundH": 3.5,
+   "floorH": 3.6,
+   "winW": 0.8,
+   "winH": 1.2,
+   "shutters": false
+  }
+ },
  "spawn": [
   -15.0,
   0.0,

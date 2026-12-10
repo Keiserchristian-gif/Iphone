@@ -3,6 +3,7 @@
     "rootNamespace": "FPVSim.Tests",
     "references": [
         "FPVSim.Runtime",
+        "FPVSim.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

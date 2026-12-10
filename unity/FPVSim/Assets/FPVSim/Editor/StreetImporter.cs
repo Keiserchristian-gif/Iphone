@@ -254,7 +254,7 @@ namespace FPVSim.EditorTools
             return m;
         }
 
-        static Texture2D LoadCc0(string file, bool normal)
+        internal static Texture2D LoadCc0(string file, bool normal)
         {
             string p = $"{Tex}/{file}";
             var imp = AssetImporter.GetAtPath(p) as TextureImporter;

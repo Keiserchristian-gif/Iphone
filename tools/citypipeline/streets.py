@@ -128,7 +128,7 @@ class Out:
     """Collects triangles per tile (ground) or per bridge, written as citymesh v2 files."""
 
     def __init__(self):
-        self.tiles = defaultdict(lambda: TileMesh(len(SUBS) - 2))   # TileMesh makes wall_colours + 2 sub-meshes
+        self.tiles = defaultdict(lambda: TileMesh(len(SUBS)))
         self.tris = 0
 
     def tile(self, x, z):
@@ -565,7 +565,7 @@ def main(geo, cd):
     bridge_meshes = []
     BM = union_all(bridge_marks) if bridge_marks else MultiPolygon()
     for k, c in enumerate(bridge_info):
-        tm = TileMesh(len(SUBS) - 2)
+        tm = TileMesh(len(SUBS))
         n = build_bridge(c, tm, ground, gvec, BM)
         bridge_meshes.append((c, tm, n))
 

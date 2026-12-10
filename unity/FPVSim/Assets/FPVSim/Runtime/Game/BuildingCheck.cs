@@ -16,6 +16,8 @@ namespace FPVSim.Game
     {
         public const int UvChannel = 3;
         public const float MinHoleArea = 0.01f;
+        /// <summary>Face kind of the building details (eaves, gutters, chimneys, dormers, oriels, balconies).</summary>
+        public const int KindDetail = 5;
 
         public struct Result
         {
@@ -40,6 +42,7 @@ namespace FPVSim.Game
         /// <param name="ground">ground height at a world position</param>
         public static Result Run(IEnumerable<Mesh> meshes, Func<Vector3, float> ground)
         {
+            // inverted faces are counted on the hull and on the details; open edges only on the hull
             var per = new Dictionary<int, Dictionary<(Key, Key), int>>();
             int inverted = 0;
             var uv = new List<Vector2>();
@@ -59,6 +62,7 @@ namespace FPVSim.Game
                         var cr = Vector3.Cross(pos[b] - pos[a], pos[c] - pos[a]);
                         // Unity's front face is clockwise, and then Cross(b - a, c - a) points along the normal
                         if (Vector3.Dot(cr, nrm[a]) < 0f && cr.magnitude > 2e-3f) inverted++;
+                        if (uv[a].y > KindDetail - 0.5f) continue;   // details (eaves, dormers, ...): not the hull
                         int bid = Mathf.RoundToInt(uv[a].x);
                         if (!per.TryGetValue(bid, out var e)) per[bid] = e = new Dictionary<(Key, Key), int>();
                         Add(e, keys[a], keys[b]); Add(e, keys[b], keys[c]); Add(e, keys[c], keys[a]);
