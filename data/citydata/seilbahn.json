@@ -1,0 +1,46 @@
+{
+ "name": "Rheinseilbahn",
+ "points": [
+  {
+   "kind": "station",
+   "x": -101.64,
+   "z": -299.56,
+   "ground": 5.2,
+   "rope": 13.2,
+   "top": 16.2
+  },
+  {
+   "kind": "pylon",
+   "x": -58.55,
+   "z": -266.09,
+   "ground": 3.79,
+   "rope": 26.63,
+   "top": 27.63
+  },
+  {
+   "kind": "pylon",
+   "x": 595.91,
+   "z": 242.25,
+   "ground": 113.82,
+   "rope": 135.97,
+   "top": 136.97
+  },
+  {
+   "kind": "pylon",
+   "x": 622.77,
+   "z": 263.12,
+   "ground": 118.81,
+   "rope": 128.97,
+   "top": 129.97
+  },
+  {
+   "kind": "station",
+   "x": 638.42,
+   "z": 275.28,
+   "ground": 119.48,
+   "rope": 127.48,
+   "top": 130.48
+  }
+ ],
+ "source": "OpenStreetMap (aerialway), DOM1/DGM1 LVermGeo RP"
+}

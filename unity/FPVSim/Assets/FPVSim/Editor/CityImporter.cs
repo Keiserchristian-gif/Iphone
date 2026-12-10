@@ -93,6 +93,7 @@ namespace FPVSim.EditorTools
             Denkmal.Build(Gen);                // Kaiser-Wilhelm-Denkmal at the Deutsches Eck, see Denkmal.cs
             StreetImporter.Build(dir, Gen);  // streets, pavements, markings, bridges, street furniture
             TrafficImporter.Build(dir, Gen); // car traffic ("Verkehr"), see TrafficImporter.cs
+            SeilbahnBuilder.Build(dir, Gen, terrain);   // Rheinseilbahn to the Festung Ehrenbreitstein
             BuildWater(riverSurface);
 
             // spawn: on top of whatever is there (plaza, roof, ground)

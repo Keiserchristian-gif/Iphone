@@ -334,7 +334,7 @@ namespace FPVSim.EditorTools
         // ------------------------------------------------------------------ mesh builder
 
         /// <summary>Collects boxes, ellipsoids, capsules and cones; UVs are box-projected in world metres.</summary>
-        sealed class MeshB
+        internal sealed class MeshB
         {
             public const float TexM = 4f;
             public readonly List<Vector3> v = new List<Vector3>();
