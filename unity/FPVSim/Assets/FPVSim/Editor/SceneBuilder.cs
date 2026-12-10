@@ -121,6 +121,20 @@ namespace FPVSim.EditorTools
             EditorSceneManager.OpenScene(ScenePath);
         }
 
+        /// <summary>Opens the Koblenz scene in the editor (menu, and when the editor is started from the command line).</summary>
+        [MenuItem("FPV Sim/Koblenz öffnen")]
+        public static void OpenKoblenz()
+        {
+            const string p = "Assets/FPVSim/Scenes/Koblenz.unity";
+            if (File.Exists(p) && EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(p);
+        }
+
+        [MenuItem("FPV Sim/Testwiese öffnen")]
+        public static void OpenWieseMenu()
+        {
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) OpenWiese();
+        }
+
         public static void BuildFromCommandLine()
         {
             Build();
