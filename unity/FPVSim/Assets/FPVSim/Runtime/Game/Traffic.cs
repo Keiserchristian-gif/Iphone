@@ -83,7 +83,7 @@ namespace FPVSim.Game
             public int[] next;
         }
 
-        struct CarType
+        internal struct CarType
         {
             public Mesh mesh;
             public float width, height, length;
@@ -857,7 +857,7 @@ namespace FPVSim.Game
             if (tyre == null) tyre = MakeMaterial(TyreColour, 0.2f);
         }
 
-        static Material MakeMaterial(Color colour, float smoothness)
+        internal static Material MakeMaterial(Color colour, float smoothness)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
@@ -873,7 +873,15 @@ namespace FPVSim.Game
         /// One mesh per car type with three sub-meshes: paint, glass, tyres. Origin on the road under the
         /// middle of the car, +z is forward. style: 0 hatchback, 1 saloon, 2 van, 3 bus.
         /// </summary>
-        static CarType CarMesh(string name, float length, float width, float height, int style)
+        /// <summary>The traffic's car models (0 small car, 1 saloon, 2 van), for the parked cars.</summary>
+        internal static CarType ParkedModel(int type) => type switch
+        {
+            0 => CarMesh("Kleinwagen", 3.9f, 1.74f, 1.46f, 0),
+            1 => CarMesh("Limousine", 4.65f, 1.82f, 1.44f, 1),
+            _ => CarMesh("Transporter", 5.3f, 1.98f, 2.2f, 2),
+        };
+
+        internal static CarType CarMesh(string name, float length, float width, float height, int style)
         {
             var v = new List<Vector3>(512);
             var nrm = new List<Vector3>(512);
