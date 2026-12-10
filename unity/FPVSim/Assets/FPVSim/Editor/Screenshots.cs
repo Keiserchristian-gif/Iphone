@@ -63,10 +63,16 @@ namespace FPVSim.EditorTools
             for (int y = 0; y < 2 * r; y++) for (int x = 0; x < 2 * r; x++) a[y, x, 1] = 1f;
             td.SetAlphamaps(cx - r, cz - r, a);
             Render(shot, Path.Combine(dir, "probe_a_instanced.png"));
+            ter.basemapDistance = 0f;
+            Render(shot, Path.Combine(dir, "probe_b_basemap_forced.png"));
+            ter.basemapDistance = 20000f;
             ter.drawInstanced = false;
-            Render(shot, Path.Combine(dir, "probe_b_noinst.png"));
-            ter.materialTemplate = null;
-            Render(shot, Path.Combine(dir, "probe_c_defaultmat.png"));
+            Render(shot, Path.Combine(dir, "probe_c_noinst.png"));
+            foreach (var tl in td.terrainLayers) Debug.Log($"FPV Sim: {tl.name} tileSize={tl.tileSize} offset={tl.tileOffset}");
+            var mpb = new MaterialPropertyBlock();
+            ter.GetSplatMaterialPropertyBlock(mpb);
+            Debug.Log($"FPV Sim: _Splat1_ST={mpb.GetVector("_Splat1_ST")} _Splat0_ST={mpb.GetVector("_Splat0_ST")}");
+            Debug.Log($"FPV Sim: Material _Splat1_ST={ter.materialTemplate.GetVector("_Splat1_ST")}");
             Debug.Log("FPV Sim: Probe fertig, Shader " + (ter.materialTemplate ? ter.materialTemplate.shader.name : "Standard der Pipeline"));
             EditorApplication.Exit(0);
         }
