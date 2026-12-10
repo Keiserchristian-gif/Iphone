@@ -32,7 +32,7 @@ namespace FPVSim.Game
             Time.maximumDeltaTime = 0.05f;
             QualitySettings.vSyncCount = 1;
             Application.targetFrameRate = -1;
-            if (Benchmark.Requested && Benchmark.RedirectToCity()) { enabled = false; return; }   // benchmark runs in Koblenz
+            if ((Benchmark.Requested || PhotoTour.Requested) && Benchmark.RedirectToCity()) { enabled = false; return; }   // benchmark and photos run in Koblenz
 
             presets = Presets.All();
             setups = new SetupData[presets.Length];
@@ -80,6 +80,11 @@ namespace FPVSim.Game
             osd.feed = feed;
 
             Spawn(current);
+            if (PhotoTour.Requested)
+            {
+                gameObject.AddComponent<PhotoTour>().cam = rig.cam;
+                return;
+            }
             if (Benchmark.Requested)
             {
                 var b = gameObject.AddComponent<Benchmark>();

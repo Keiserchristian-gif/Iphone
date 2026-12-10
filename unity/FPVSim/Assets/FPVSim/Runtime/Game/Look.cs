@@ -30,9 +30,14 @@ namespace FPVSim.Game
             var tm = Get<Tonemapping>(p);
             tm.mode.Override(TonemappingMode.ACES);
             var ca = Get<ColorAdjustments>(p);
-            ca.postExposure.Override(-0.15f);
-            ca.contrast.Override(8f);
-            ca.saturation.Override(10f);
+            ca.postExposure.Override(0f);
+            ca.contrast.Override(10f);
+            ca.saturation.Override(8f);
+            var wb = Get<WhiteBalance>(p);
+            wb.temperature.Override(6f);
+            // lift the deepest shadows a touch: on a laptop screen pure black under trees and cliffs reads as holes
+            var lgg = Get<LiftGammaGain>(p);
+            lgg.lift.Override(new Vector4(1f, 1f, 1f, 0.04f));
             var bloom = Get<Bloom>(p);
             bloom.threshold.Override(1.1f);
             bloom.intensity.Override(0.25f);
@@ -49,8 +54,40 @@ namespace FPVSim.Game
         /// <summary>Ambient light from the sky is only computed when asked; without it shadows turn black-blue.</summary>
         public static void RefreshAmbient()
         {
+            Atmosphere();
             DynamicGI.UpdateEnvironment();
             SkyReflection();
+            Water.Setup();
+        }
+
+        /// <summary>
+        /// Light and sky at runtime, so the look can be tuned without re-importing the maps: a paler, hazier summer
+        /// sky instead of the deep navy of the default procedural sky, warmer sun, haze matched to the horizon.
+        /// </summary>
+        static void Atmosphere()
+        {
+            var sky = RenderSettings.skybox;
+            if (sky != null && sky.shader != null && sky.shader.name == "Skybox/Procedural")
+            {
+                sky = new Material(sky) { name = "Himmel (Laufzeit)" };
+                sky.SetFloat("_AtmosphereThickness", 1.15f);
+                sky.SetFloat("_Exposure", 1.25f);
+                sky.SetColor("_SkyTint", new Color(0.52f, 0.56f, 0.62f));
+                sky.SetFloat("_SunSize", 0.04f);
+                RenderSettings.skybox = sky;
+            }
+            var sun = RenderSettings.sun;
+            if (sun != null)
+            {
+                sun.color = new Color(1f, 0.93f, 0.83f);
+                sun.intensity = 1.45f;
+                sun.shadowStrength = 0.8f;
+            }
+            RenderSettings.ambientIntensity = 1.2f;
+            RenderSettings.fogColor = new Color(0.74f, 0.81f, 0.88f);
+            // colour grading from code too (v.profile is a per-scene copy, the asset stays untouched)
+            foreach (var v in Object.FindObjectsByType<Volume>(FindObjectsSortMode.None))
+                if (v.isGlobal && v.sharedProfile != null) Apply(v.profile);
         }
 
         /// <summary>

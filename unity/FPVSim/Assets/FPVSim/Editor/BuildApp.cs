@@ -43,6 +43,7 @@ namespace FPVSim.EditorTools
         {
             ProjectSettingsSetup.Apply();
             SceneBuilder.RegisterScenes();
+            KeepRuntimeShaderVariants();
 
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, "de.fpvsim.koblenz");
             PlayerSettings.productName = AppName;
@@ -122,6 +123,20 @@ namespace FPVSim.EditorTools
             imp.textureCompression = TextureImporterCompression.Uncompressed;
             imp.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
+        }
+    
+        /// <summary>
+        /// The water gets ripple normal maps at runtime (Water.cs). Unity strips shader variants no material uses, so
+        /// the water material asset must carry the normal-map keywords already, or the built app shows it flat.
+        /// </summary>
+        static void KeepRuntimeShaderVariants()
+        {
+            var water = AssetDatabase.LoadAssetAtPath<Material>("Assets/FPVSim/Generated/City/Wasser.mat");
+            if (water == null) return;
+            water.EnableKeyword("_NORMALMAP");
+            water.EnableKeyword("_DETAIL_MULX2");
+            EditorUtility.SetDirty(water);
+            AssetDatabase.SaveAssets();
         }
     }
 }
