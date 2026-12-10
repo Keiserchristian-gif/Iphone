@@ -176,9 +176,9 @@ namespace FPVSim.EditorTools
                             // window sill
                             if (Mathf.Abs(bx) < halfW + 0.1f && ly > sillY - 0.12f && ly <= sillY)
                             { c = new Color(0.8f, 0.79f, 0.76f); smooth = 0.2f; hgt = 0.78f; }
-                            // dirt streaks under the sill ends
-                            else if (ly < sillY - 0.12f && ly > sillY - 1.1f && Mathf.Abs(Mathf.Abs(bx) - halfW + 0.05f) < 0.06f)
-                                c *= 0.94f + 0.05f * (sillY - 0.12f - ly);
+                            // soft weathering below the sill
+                            else if (ly < sillY - 0.12f && ly > sillY - 0.9f && Mathf.Abs(bx) < halfW)
+                                c *= 1f - 0.035f * (1f - (sillY - 0.12f - ly) / 0.78f);
                             // window surround (plaster band)
                             else if (Mathf.Abs(bx) < halfW + 0.16f && ly > sillY && ly < topY + 0.16f)
                             { c = c * 1.03f; hgt = 0.56f; }
