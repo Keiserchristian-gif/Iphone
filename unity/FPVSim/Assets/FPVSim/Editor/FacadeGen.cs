@@ -52,6 +52,8 @@ namespace FPVSim.EditorTools
                         lintel = true, floorBands = true, stoneTrim = true, seed = 6 },
             // Alte Burg, Deutschherrenhaus, towers and the fortress: rubble masonry with small sandstone-framed windows
             new Style { name = "Bruchstein", bays = 2, groundH = 3.5f, floorH = 3.6f, winW = 0.8f, winH = 1.2f, kind = 2, seed = 7 },
+            // large flat-roofed blocks of the 1950s-70s: wide window bands with narrow piers and spandrel bands
+            new Style { name = "Moderne", bays = 2, groundH = 4.2f, floorH = 3.1f, winW = 3.4f, winH = 1.35f, floorBands = true, seed = 8 },
         };
 
         /// <summary>Window depth behind the wall surface, metres (FPVSim/Facade shader, _Parallax).</summary>

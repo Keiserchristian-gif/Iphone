@@ -45,6 +45,7 @@ STYLE_GEOM = {
     'Schloss':      dict(bays=3, groundH=4.6, floorH=4.4, winW=1.3, winH=2.6, shutters=False),
     'Kirche':       dict(bays=2, groundH=3.0, floorH=9.0, winW=1.5, winH=6.0, shutters=False),
     'Bruchstein':   dict(bays=2, groundH=3.5, floorH=3.6, winW=0.8, winH=1.2, shutters=False),
+    'Moderne':      dict(bays=2, groundH=4.2, floorH=3.1, winW=3.4, winH=1.35, shutters=False),
 }
 TEX_W = 8.0   # metres per texture repeat along the wall (FacadeGen.WidthM)
 
@@ -52,13 +53,14 @@ TEX_W = 8.0   # metres per texture repeat along the wall (FacadeGen.WidthM)
 PALETTE = {
     'Altstadt':     [(0.93, 0.76, 0.66), (0.94, 0.84, 0.60), (0.90, 0.87, 0.80)],
     'Gruenderzeit': [(0.87, 0.81, 0.69), (0.83, 0.83, 0.81), (0.91, 0.79, 0.57)],
-    'Nachkrieg':    [(0.88, 0.86, 0.80), (0.81, 0.81, 0.79), (0.89, 0.85, 0.75)],
+    'Nachkrieg':    [(0.88, 0.86, 0.80), (0.81, 0.81, 0.79), (0.89, 0.85, 0.75), (0.87, 0.80, 0.69), (0.80, 0.84, 0.81)],
     'Barock':       [(0.93, 0.81, 0.57), (0.91, 0.73, 0.67), (0.96, 0.94, 0.89)],
     'Kirche':       [(0.91, 0.86, 0.75), (0.85, 0.81, 0.69)],
     'Schloss':      [(0.96, 0.93, 0.85)],
     'Bruchstein':   [(1.0, 1.0, 1.0)],
+    'Moderne':      [(0.84, 0.84, 0.83), (0.90, 0.86, 0.78), (0.78, 0.76, 0.72)],
 }
-ORDER = ['Altstadt', 'Gruenderzeit', 'Nachkrieg', 'Barock', 'Kirche', 'Schloss', 'Bruchstein']
+ORDER = ['Altstadt', 'Gruenderzeit', 'Nachkrieg', 'Barock', 'Kirche', 'Schloss', 'Bruchstein', 'Moderne']
 FACADE_SUBS = [(s, c) for s in ORDER for c in range(len(PALETTE[s]))]
 SUB_OF = {k: i for i, k in enumerate(FACADE_SUBS)}
 N_FACADE = len(FACADE_SUBS)
@@ -202,7 +204,9 @@ def assign_styles(blds, osm_path, ox, oy, log=print):
             h = 0.0
         flat = b.get('roofType') == '1000'
         if style is None:
-            if h > 21 or (flat and h > 7):
+            if h > 21 or (flat and h > 13):
+                style = 'Moderne'          # big flat-roofed blocks of the 1950s-70s: window bands
+            elif flat and h > 7:
                 style = 'Nachkrieg'
             else:
                 style = district_style(b['cx'], b['cy'], h, bi, ox, oy)
@@ -353,7 +357,7 @@ def details(b, faces, party_idx, ctx):
     except ValueError:
         height = 0.0
     residential = (b.get('function') or '').startswith('31001_1') and 7 < height < 35
-    if style in ('Gruenderzeit', 'Nachkrieg', 'Schloss') and ctx['street'] is not None:
+    if style in ('Gruenderzeit', 'Nachkrieg', 'Moderne', 'Schloss', 'Kirche') and ctx['street'] is not None:
         for fi, (tag, ext, holes) in enumerate(faces):
             n, area = info[fi]
             if n is None or tag != 'WallSurface' or fi in party_idx or abs(n[2]) > 0.03 or area < 25:
@@ -362,7 +366,10 @@ def details(b, faces, party_idx, ctx):
             street = faces_street(ext, w, ctx['street'])
             if style == 'Gruenderzeit' and street and hsh(rng_key, 'erker', fi) < 0.45:
                 oriel(out, ext, w, g, base_z, fsub, ox, oy)
-            if style == 'Nachkrieg' and residential and area > 40 and hsh(rng_key, 'balc', fi) < (0.25 if street else 0.45):
+            if style == 'Kirche' and area > 40:
+                buttresses(out, ext, w, g, base_z, ox, oy)
+                continue
+            if style in ('Nachkrieg', 'Moderne') and residential and area > 40 and hsh(rng_key, 'balc', fi) < (0.25 if street else 0.45):
                 balconies(out, ext, w, g, base_z, ox, oy, rng_key + str(fi))
             if style == 'Gruenderzeit' and not street and hsh(rng_key, 'balcg', fi) < 0.3:
                 balconies(out, ext, w, g, base_z, ox, oy, rng_key + str(fi), iron=True)
@@ -383,7 +390,7 @@ def faces_street(ext, w, street):
 @_counted
 def eave(out, p, q, w, n, style, terrain, ruv, r):
     """Roof overhang beyond the wall top edge p-q (the roof plane continued), fascia, soffit, gutter, downpipe."""
-    o = {'Nachkrieg': 0.3, 'Schloss': 0.35, 'Barock': 0.4}.get(style, 0.5)
+    o = {'Nachkrieg': 0.3, 'Moderne': 0.25, 'Schloss': 0.35, 'Barock': 0.4}.get(style, 0.5)
     t = 0.14
     drop = o * (n @ w) / max(n[2], 0.2)                    # the roof keeps falling outwards
     dz = np.array([0, 0, 1.0])
@@ -419,7 +426,7 @@ def eave(out, p, q, w, n, style, terrain, ruv, r):
 def cornice(out, p, q, w, style):
     """Top of a flat-roofed wall: a stone cornice on old houses, a metal coping on post-war ones."""
     dz = np.array([0, 0, 1.0])
-    if style == 'Nachkrieg':
+    if style in ('Nachkrieg', 'Moderne'):
         if np.linalg.norm(q - p) > 3.0:
             out.box(SUB_METAL, p - dz * 0.12, q - p, w * 0.06, dz * 0.14, skip=('-y', '-z'))
     elif style in ('Kirche', 'Bruchstein'):
@@ -597,6 +604,35 @@ def oriel(out, ext, w, g, base_z, fsub, ox, oy):
     rt = z1
     o = at(uc - We / 2 - 0.08, rt)
     out.box(SUB_METAL, o, e * (We + 0.16), w * (De + 0.12), dz * 0.16, skip=('-y',))
+
+
+@_counted
+def buttresses(out, ext, w, g, base_z, ox, oy):
+    """Stepped stone buttresses between the tall windows of a church wall."""
+    poly, at, e = wall_frame(ext, w, ox, oy)
+    u = facade_u(ext, w, ox, oy)
+    bay = TEX_W / g['bays']
+    dz = np.array([0, 0, 1.0])
+    for c, _ in bay_centres(u.min() + 1.0, u.max() - 1.0, g):
+        ub = c + bay / 2                                   # between two windows
+        if not (u.min() + 1.2 < ub < u.max() - 1.2):
+            continue
+        cut = poly.intersection(LineString([(ub, base_z - 50), (ub, base_z + 200)]))
+        if cut.is_empty:
+            continue
+        top = cut.bounds[3] - 2.5
+        if top - base_z < 6:
+            continue
+        if not poly.contains(sbox(ub - 0.6, base_z + 0.2, ub + 0.6, top)):
+            continue
+        h1 = base_z + (top - base_z) * 0.55
+        o = at(ub - 0.55, base_z - 0.5)
+        out.box(SUB_TRIM, o, e * 1.1, w * 1.15, dz * (h1 - base_z + 0.5), skip=('-y',))
+        o2 = at(ub - 0.45, h1)
+        out.box(SUB_TRIM, o2, e * 0.9, w * 0.75, dz * (top - h1), skip=('-y',))
+        # weathering slopes as thin caps
+        out.box(SUB_TRIM, at(ub - 0.6, h1) - dz * 0.05, e * 1.2, w * 1.25, dz * 0.12, skip=('-y',))
+        out.box(SUB_TRIM, at(ub - 0.5, top) - dz * 0.02, e * 1.0, w * 0.85, dz * 0.3, skip=('-y',))
 
 
 @_counted

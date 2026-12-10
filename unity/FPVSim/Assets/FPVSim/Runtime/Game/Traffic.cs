@@ -926,6 +926,8 @@ namespace FPVSim.Game
                 }
             }
 
+            Details(v, nrm, tris, hl, hw, floor, style, height);
+
             float wx = hw - wheelW * 0.5f + 0.02f;
             Wheel(v, nrm, tris[2], new Vector3(wx, wheelR, axleF), wheelR, wheelW);
             Wheel(v, nrm, tris[2], new Vector3(-wx, wheelR, axleF), wheelR, wheelW);
@@ -939,6 +941,51 @@ namespace FPVSim.Game
             for (int i = 0; i < 3; i++) mesh.SetTriangles(tris[i], i);
             mesh.RecalculateBounds();
             return new CarType { mesh = mesh, width = width, height = height, length = length };
+        }
+
+        /// <summary>
+        /// Bumpers, sills, grille and lights in dark plastic or glass, door pillars and mirrors in the paint: the bits
+        /// that make a box read as a car from a few metres away. Submeshes: 0 paint, 1 glass, 2 rubber and plastic.
+        /// </summary>
+        static void Details(List<Vector3> v, List<Vector3> nrm, List<int>[] tris, float hl, float hw, float floor, int style, float height)
+        {
+            bool bus = style == 3;
+            float bumperTop = floor + (bus ? 0.45f : 0.3f);
+            // bumpers, a little proud of the body, and the dark sills between the wheels
+            Box(v, nrm, tris[2], hl - 0.05f, hl + 0.05f, floor - 0.02f, bumperTop, hw + 0.01f, 0f, 0f, 0f);
+            Box(v, nrm, tris[2], -hl - 0.05f, -hl + 0.05f, floor - 0.02f, bumperTop, hw + 0.01f, 0f, 0f, 0f);
+            Box(v, nrm, tris[2], -hl + 0.5f, hl - 0.5f, floor - 0.02f, floor + 0.12f, hw + 0.015f, 0f, 0f, 0f);
+            // head and tail lights: glass at the corners, a dark grille between the headlights
+            float lampY0 = bumperTop + 0.06f, lampY1 = bumperTop + (bus ? 0.3f : 0.2f);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float x0 = side * (hw - 0.06f), x1 = side * (hw - (bus ? 0.4f : 0.36f));
+                float a = Mathf.Min(x0, x1), b = Mathf.Max(x0, x1);
+                BoxX(v, nrm, tris[1], a, b, lampY0, lampY1, hl - 0.02f, hl + 0.02f);
+                BoxX(v, nrm, tris[1], a, b, lampY0, lampY1, -hl - 0.02f, -hl + 0.02f);
+            }
+            BoxX(v, nrm, tris[2], -(hw - 0.42f), hw - 0.42f, lampY0, lampY1 - 0.02f, hl - 0.015f, hl + 0.025f);
+            if (bus) return;
+            // door pillars across the glass house and mirrors at the front of the side windows
+            float belt = style == 2 ? 1.12f : style == 0 ? 0.86f : 0.84f;
+            float roof = height - 0.06f;
+            float bZ = style == 0 ? 0.05f : style == 1 ? -0.05f : hl - 1.9f;
+            Box(v, nrm, tris[0], bZ - 0.06f, bZ + 0.06f, belt, roof, hw - 0.01f, 0f, 0f, 0.13f);
+            float mirrorZ = style == 2 ? hl - 1.05f : style == 0 ? hl - 1.15f : hl - 1.45f;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float a = side > 0 ? hw - 0.02f : -hw - 0.14f, b = a + 0.16f;
+                BoxX(v, nrm, tris[0], a, b, belt + 0.02f, belt + 0.16f, mirrorZ - 0.09f, mirrorZ + 0.09f);
+            }
+        }
+
+        /// <summary>Plain box between x0..x1, y0..y1, z0..z1.</summary>
+        static void BoxX(List<Vector3> v, List<Vector3> nrm, List<int> tris, float x0, float x1, float y0, float y1, float z0, float z1)
+        {
+            float cx = (x0 + x1) * 0.5f, hw = (x1 - x0) * 0.5f;
+            int start = v.Count;
+            Box(v, nrm, tris, z0, z1, y0, y1, hw, 0f, 0f, 0f);
+            for (int i = start; i < v.Count; i++) v[i] += new Vector3(cx, 0f, 0f);
         }
 
         /// <summary>Box whose top face can be pulled in at the front, at the back and on the sides.</summary>

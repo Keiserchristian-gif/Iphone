@@ -10,38 +10,38 @@
  ],
  "size": 2048,
  "tile": 256,
- "wall_colours": 16,
+ "wall_colours": 21,
  "water_level": 0.75,
  "tiles": [
   {
    "i": 0,
    "j": 0,
-   "verts": 43271,
-   "tris": 22151
+   "verts": 41479,
+   "tris": 21255
   },
   {
    "i": 0,
    "j": 1,
-   "verts": 40867,
-   "tris": 20987
+   "verts": 40787,
+   "tris": 20947
   },
   {
    "i": 0,
    "j": 2,
-   "verts": 32763,
-   "tris": 16871
+   "verts": 33339,
+   "tris": 17159
   },
   {
    "i": 0,
    "j": 3,
-   "verts": 33788,
-   "tris": 17292
+   "verts": 31484,
+   "tris": 16140
   },
   {
    "i": 0,
    "j": 4,
-   "verts": 15813,
-   "tris": 8109
+   "verts": 15941,
+   "tris": 8173
   },
   {
    "i": 0,
@@ -52,8 +52,8 @@
   {
    "i": 0,
    "j": 6,
-   "verts": 28115,
-   "tris": 14289
+   "verts": 27347,
+   "tris": 13905
   },
   {
    "i": 0,
@@ -70,38 +70,38 @@
   {
    "i": 1,
    "j": 1,
-   "verts": 37008,
-   "tris": 18912
+   "verts": 35728,
+   "tris": 18272
   },
   {
    "i": 1,
    "j": 2,
-   "verts": 24226,
-   "tris": 12340
+   "verts": 23586,
+   "tris": 12020
   },
   {
    "i": 1,
    "j": 3,
-   "verts": 51376,
-   "tris": 26384
+   "verts": 51328,
+   "tris": 26360
   },
   {
    "i": 1,
    "j": 4,
-   "verts": 33144,
-   "tris": 16933
+   "verts": 33256,
+   "tris": 16989
   },
   {
    "i": 1,
    "j": 5,
-   "verts": 18839,
-   "tris": 9565
+   "verts": 17815,
+   "tris": 9053
   },
   {
    "i": 1,
    "j": 6,
-   "verts": 33654,
-   "tris": 17088
+   "verts": 32438,
+   "tris": 16480
   },
   {
    "i": 1,
@@ -130,14 +130,14 @@
   {
    "i": 2,
    "j": 3,
-   "verts": 59642,
-   "tris": 30682
+   "verts": 56282,
+   "tris": 29002
   },
   {
    "i": 2,
    "j": 4,
-   "verts": 29215,
-   "tris": 14824
+   "verts": 28383,
+   "tris": 14408
   },
   {
    "i": 2,
@@ -154,8 +154,8 @@
   {
    "i": 2,
    "j": 7,
-   "verts": 28766,
-   "tris": 14532
+   "verts": 27550,
+   "tris": 13924
   },
   {
    "i": 3,
@@ -178,14 +178,14 @@
   {
    "i": 3,
    "j": 3,
-   "verts": 27647,
-   "tris": 14039
+   "verts": 25807,
+   "tris": 13119
   },
   {
    "i": 3,
    "j": 4,
-   "verts": 13185,
-   "tris": 6747
+   "verts": 13665,
+   "tris": 6987
   },
   {
    "i": 3,
@@ -226,8 +226,8 @@
   {
    "i": 5,
    "j": 0,
-   "verts": 15126,
-   "tris": 7686
+   "verts": 15286,
+   "tris": 7766
   },
   {
    "i": 5,
@@ -238,14 +238,14 @@
   {
    "i": 5,
    "j": 2,
-   "verts": 14431,
-   "tris": 7329
+   "verts": 14143,
+   "tris": 7185
   },
   {
    "i": 5,
    "j": 3,
-   "verts": 27490,
-   "tris": 13874
+   "verts": 26466,
+   "tris": 13362
   },
   {
    "i": 5,
@@ -274,8 +274,8 @@
   {
    "i": 6,
    "j": 3,
-   "verts": 31002,
-   "tris": 15928
+   "verts": 30570,
+   "tris": 15712
   },
   {
    "i": 6,
@@ -442,6 +442,26 @@
    ]
   },
   {
+   "name": "Fassade_Nachkrieg_3",
+   "kind": "facade",
+   "style": "Nachkrieg",
+   "tint": [
+    0.87,
+    0.8,
+    0.69
+   ]
+  },
+  {
+   "name": "Fassade_Nachkrieg_4",
+   "kind": "facade",
+   "style": "Nachkrieg",
+   "tint": [
+    0.8,
+    0.84,
+    0.81
+   ]
+  },
+  {
    "name": "Fassade_Barock_0",
    "kind": "facade",
    "style": "Barock",
@@ -509,6 +529,36 @@
     1.0,
     1.0,
     1.0
+   ]
+  },
+  {
+   "name": "Fassade_Moderne_0",
+   "kind": "facade",
+   "style": "Moderne",
+   "tint": [
+    0.84,
+    0.84,
+    0.83
+   ]
+  },
+  {
+   "name": "Fassade_Moderne_1",
+   "kind": "facade",
+   "style": "Moderne",
+   "tint": [
+    0.9,
+    0.86,
+    0.78
+   ]
+  },
+  {
+   "name": "Fassade_Moderne_2",
+   "kind": "facade",
+   "style": "Moderne",
+   "tint": [
+    0.78,
+    0.76,
+    0.72
    ]
   },
   {
@@ -592,6 +642,14 @@
    "floorH": 3.6,
    "winW": 0.8,
    "winH": 1.2
+  },
+  {
+   "name": "Moderne",
+   "bays": 2,
+   "groundH": 4.2,
+   "floorH": 3.1,
+   "winW": 3.4,
+   "winH": 1.35
   }
  ],
  "spawn": [

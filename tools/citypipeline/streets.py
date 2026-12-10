@@ -326,7 +326,8 @@ def main(geo, cd):
             p = upts(w)
             if len(p) >= 4:
                 pg = make_valid(Polygon(p))
-                if pg.area > 2:
+                # kiosks and sheds that only OpenStreetMap knows (no LoD2 model) would leave a hole in the paving
+                if pg.area > 60:
                     blds.append(pg)
     B = union_all(blds)
     print('buildings', len(blds))
