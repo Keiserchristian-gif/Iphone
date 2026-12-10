@@ -8,8 +8,8 @@ Ein FPV-Drohnen-Simulator für den Mac, der sich so realistisch fliegt wie Lifto
 aber in einer **echten, realistisch wirkenden Stadt**: der **Koblenzer Altstadt mit dem Deutschen Eck**,
 mit fahrenden Autos, einem Park und echtem Stadtgefühl. Geflogen wird mit der **eigenen Funke
 (RadioMaster Pocket)** über USB, nicht mit einem Gamepad. Die Drohne ist in einer Werkstatt
-konfigurierbar; als Startmodelle gibt es einen Tiny Whoop (Vorbild: BetaFPV Meteor75 Pro) und
-einen 5-Zoll-Freestyler.
+konfigurierbar; als Startmodelle gibt es die Drohnen, die der Nutzer selbst besitzt: Tiny Whoop
+(Vorbild: BetaFPV Meteor75 Pro 2), BetaFPV Pavo20 und seinen selbstgebauten 5-Zoll-Freestyler.
 
 Zielgruppe zuerst: der Nutzer selbst (FPV-Pilot). Später ggf. Veröffentlichung – deshalb wird von
 Anfang an so gebaut, dass Lizenzen eine Veröffentlichung nicht blockieren.
@@ -21,9 +21,12 @@ Anfang an so gebaut, dass Lizenzen eine Veröffentlichung nicht blockieren.
 - **Echte Funke als Eingabe:** RadioMaster Pocket (EdgeTX, USB-Joystick-Modus) per USB-C; weitere
   EdgeTX/OpenTX-Funken über Kalibrierung + Kanalzuordnung + gespeicherte Profile.
 - **Konfigurierbare Drohnen:** Werkstatt mit Rahmen, Motoren, Props, Akku, Gewicht, Kamerawinkel, FOV,
-  Rates, PIDs. Zwei fertige Presets (Whoop, 5-Zoll).
-- **Realistische Stadt:** Koblenz Altstadt + Deutsches Eck, maßstabsgetreu aus amtlichen Geodaten,
-  mit Rhein/Mosel-Ufer, Park (Rheinanlagen), fahrenden Autos.
+  Rates, PIDs. Drei fertige Presets nach den echten Drohnen des Nutzers (Meteor75 Pro 2, Pavo20, 5-Zoll).
+- **Wiedererkennbare, realistische Stadt:** Koblenz Altstadt + Deutsches Eck, maßstabsgetreu aus amtlichen
+  Geodaten, mit Rhein/Mosel-Ufer, Park (Rheinanlagen), fahrenden Autos. Maßstab des Nutzers: „Wenn ich durch
+  Straßen oder am Deutschen Eck vorbei fliege, die ich in echt kenne, weiß ich, dass ich wirklich da bin.“
+  Nicht alles fotorealistisch, aber nichts frei Erfundenes.
+- **Erst ein fertiges, gut aussehendes Produkt ohne Kosten**, das zeigt, was möglich ist; Kaufpakete erst später.
 - **Läuft flüssig auf Apple-Silicon-Macs.**
 
 ## 3. Nicht-Ziele (vorerst)
@@ -44,8 +47,14 @@ Anfang an so gebaut, dass Lizenzen eine Veröffentlichung nicht blockieren.
 
 ## 5. Rahmenbedingungen
 
-- **Plattform:** macOS auf Apple Silicon, Grafik über Metal.
-- **Engine:** Unity 6 (aktuelle LTS) mit **HDRP** – vom Nutzer gewählt.
+- **Plattform:** macOS auf Apple Silicon, Grafik über Metal. **Zielgerät: MacBook Air (M2 oder M3, 2023/24,
+  ohne Lüfter, Basis-GPU).** Arbeitsspeicher noch offen (8 oder 16 GB). Ziel: stabil ≥ 60 fps auch nach
+  thermischem Heruntertakten.
+- **Budget: 0 €.** Nur kostenlose Quellen (CC0-Bibliotheken, freie Unity-Pakete, Modelle mit passender freier
+  Lizenz), eigene Fotos des Nutzers und KI-Erzeugung über das Higgsfield-Konto des Nutzers (verbraucht dessen
+  Credits; sparsam einsetzen; Nutzungsrechte für eine spätere Veröffentlichung vorher prüfen).
+- **Engine:** Unity 6 (aktuelle LTS). Render-Pipeline: vom Nutzer zuerst **HDRP** gewählt; wegen des
+  lüfterlosen MacBook Air schlägt Claude **URP** vor (offen, siehe Abschnitt 10).
   - Hinweis: Unity hat HDRP 2026 in den **Wartungsmodus** gesetzt (weiter gepflegt, Fehlerbehebungen,
     aber keine neuen Features). Für dieses Projekt akzeptabel; ein späterer Wechsel der Render-Pipeline
     wäre aufwendig (Materialien), daher bewusst entschieden.
@@ -106,8 +115,13 @@ Eigenes Modell, nicht PhysX-„Fake-Flug“. Rigidbody nur für Masse/Kollision,
 - Parameter: Rahmen (Größe, Gewicht, Ducts ja/nein), Motoren (Statorgröße, KV), Props (Durchmesser,
   Steigung, Blätter), Akku (Zellen, mAh, Gewicht), Gesamtgewicht, Kamera-Uptilt, FOV, Rates, PIDs.
 - Presets als Daten (ScriptableObject/JSON):
-  - **Whoop (Vorbild Meteor75 Pro):** 75 mm, 1S, Ducts. Exakte Werte aus dem BetaFPV-Datenblatt eintragen.
-  - **5-Zoll-Freestyler:** 6S, ~2207-Motoren um 1800–1950 KV, 5,1"-Dreiblattprops, ca. 650 g mit Akku.
+  - **Meteor75 Pro 2 (Whoop):** 75 mm, Ducts. Werte aus BetaFPV-Datenblatt + Betaflight-Dump des Nutzers.
+  - **Pavo20:** 2"-Cinewhoop mit Ducts. Werte aus Datenblatt + Dump des Nutzers.
+  - **5-Zoll-Freestyler (Eigenbau des Nutzers):** Teileliste + Betaflight-Dump vom Nutzer; bis dahin
+    Platzhalter 6S, 2207 ~1850 KV, 5,1"-Dreiblattprops, ca. 650 g mit Akku.
+  - Optional später: DJI Neo 2 (GPS-stabilisiertes Flugverhalten, eigener Flugmodus).
+- **Abstimmung an echten Daten:** Der Nutzer liefert auf Anfrage Betaflight-`diff all` und Blackbox-Logs
+  seiner Drohnen; Rates/PIDs werden übernommen, Physik gegen die Logs abgeglichen.
 - Eigene Setups speicherbar.
 
 ### 7.4 Kamera und Darstellung
@@ -135,10 +149,19 @@ Eigenes Modell, nicht PhysX-„Fake-Flug“. Rigidbody nur für Masse/Kollision,
   Linux-Umgebung; erzeugte Meshes/Texturen kommen per Git LFS ins Repo, der Nutzer muss kein Python/Blender
   installieren. *(Entscheidung Claude)*
 - **Optik:**
-  - Fassaden: realistische Fassaden-Materialien (Putz, Fenster, Ladenzeilen im Erdgeschoss), regelbasiert
-    nach Gebäudetyp/Höhe zugewiesen.
-  - Wahrzeichen (Deutsches-Eck-Denkmal, St. Kastor, Seilbahn, Schloss) als Einzelmodelle; optional
-    Fotogrammetrie aus eigenen Fotos (RealityScan). Fotoflüge nur nach Prüfung der Drohnenregeln vor Ort.
+  - **Wiedererkennbarkeit ohne Geld – Fassaden aus Fotos des Nutzers:** Entlang der wichtigsten Flugrouten
+    (Deutsches Eck, Rheinufer, ausgewählte Altstadtgassen/Plätze) fotografiert der Nutzer die Fassaden
+    frontal (iPhone, vom Boden). Die Fotos werden entzerrt, bereinigt (Autos/Personen entfernen, ggf. per
+    Higgsfield) und als Texturen auf die LoD2-Wände gelegt. Claude liefert dafür eine Foto-Anleitung und
+    eine Liste der Gebäude je Route.
+  - Übrige Gebäude: passende Fassaden-Materialien (Putz, Fenster, Ladenzeilen) in den echten Farben,
+    abgeleitet aus Orthofoto/Dachfarben und Referenzbildern; regelbasiert nach Gebäudetyp/Höhe.
+  - Wahrzeichen (Deutsches-Eck-Denkmal, St. Kastor, Seilbahn, Schloss): Grundform aus LoD2 + Fotos des
+    Nutzers; kleinere Objekte per Fotogrammetrie (kostenlose RealityScan-App auf dem iPhone) oder
+    Bild-zu-3D (Higgsfield). Fotoflüge mit der DJI Neo 2 nur nach Prüfung der Drohnenregeln vor Ort
+    (u. a. Wohngebiete, Menschenansammlungen, Bundeswasserstraßen Rhein/Mosel) – Bodenfotos sind der Standard.
+  - Stadtmöbel (Bänke, Poller, Schilder, Geländer) und Autos: kostenlose Modelle mit passender Lizenz
+    oder Higgsfield-Bild-zu-3D.
   - Vegetation/Bodenmaterialien zuerst aus kostenlosen CC0-Bibliotheken (Poly Haven, ambientCG);
     kostenpflichtige Pakete (Megascans auf Fab sind inzwischen kostenpflichtig, Asset Store) nur gezielt. *(Entscheidung Claude)*
   - Wasser für Rhein/Mosel, Tag/Nacht-Zyklus, Straßenbeleuchtung nachts.
@@ -172,3 +195,9 @@ Eigenes Modell, nicht PhysX-„Fake-Flug“. Rigidbody nur für Masse/Kollision,
 - Wahl einzelner Assets (sofern Lizenz passt).
 - Werkzeuge der Geodaten-Pipeline (Python-Bibliotheken, Blender-Einsatz).
 - Grafik-Qualitätsstufen für verschiedene Mac-Leistungsklassen.
+
+## 10. Offen
+
+- Render-Pipeline: URP (Claudes Vorschlag wegen MacBook Air) oder HDRP (ursprüngliche Wahl).
+- Arbeitsspeicher des Macs (8 oder 16 GB) → Größe des gleichzeitig geladenen Stadtgebiets.
+- Welche Straßen/Routen dem Nutzer am wichtigsten sind (bestimmt, wo Foto-Fassaden zuerst hinkommen).
