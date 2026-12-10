@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>iPhone-Test</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07080c; color: #e8e2d4; font: 600 15px/1.4 system-ui, sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #box { position: fixed; left: 14px; right: 14px; top: max(16px, env(safe-area-inset-top)); background: rgba(12, 14, 20, .94); border: 1px solid #f2b632; border-radius: 14px; padding: 12px 14px; }
+  #box b { display: block; font-size: 18px; color: #f2b632; }
+  #box small { display: block; opacity: .75; margin-bottom: 6px; }
+  #rows div { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid rgba(255, 255, 255, .08); }
+  #rows div.on { color: #8fd0ff; }
+  a { display: block; margin-top: 12px; text-align: center; padding: 13px; border-radius: 12px; background: linear-gradient(180deg, #7bd465, #489a39); color: #06210b; text-decoration: none; font-weight: 800; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="box"><b>iPhone-Test ohne Spiel</b><small id="info">Das Spiel ist dafür geschlossen. Bitte das iPhone etwa 25 Sekunden liegen lassen.</small><div id="rows"></div><a href="index.html">Zurück zum Spiel</a></div>
+<script>
+const cv = document.getElementById('c'), x = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+function size() { cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); }
+size(); addEventListener('resize', size);
+/* ein kleines Bild zum Zeichnen: leuchtende Kugel */
+const spr = document.createElement('canvas'); spr.width = spr.height = 160; { const s = spr.getContext('2d'), g = s.createRadialGradient(80, 80, 4, 80, 80, 78); g.addColorStop(0, 'rgba(255,220,150,1)'); g.addColorStop(.4, 'rgba(255,140,40,.7)'); g.addColorStop(1, 'rgba(255,80,0,0)'); s.fillStyle = g; s.fillRect(0, 0, 160, 160); }
+const light = document.createElement('canvas'), big = new Image(); big.src = 'assets/df11.jpg';
+const STEPS = [
+  ['Leeres Bild', t => {}],
+  ['150 kleine Bilder', t => { for (let i = 0; i < 150; i++) x.drawImage(spr, (i * 97 + t * 60) % cv.width, (i * 53) % cv.height, 120 * dpr, 120 * dpr); }],
+  ['150 Bilder aufaddiert', t => { x.globalCompositeOperation = 'lighter'; for (let i = 0; i < 150; i++) x.drawImage(spr, (i * 97 + t * 60) % cv.width, (i * 53) % cv.height, 120 * dpr, 120 * dpr); x.globalCompositeOperation = 'source-over'; }],
+  ['20 große Bilder', t => { if (!big.complete) return; for (let i = 0; i < 20; i++) x.drawImage(big, ((i % 4) - 1) * cv.width / 2 + (t * 30) % 60, ((i >> 2) - 1) * cv.height / 4, cv.width / 1.5, cv.width / 1.5); }],
+  ['Zwischenflächen (wie Licht)', t => { const w = cv.width >> 1, h = cv.height >> 1; if (light.width !== w) { light.width = w; light.height = h; } const l = light.getContext('2d');
+    for (let k = 0; k < 6; k++) { l.globalCompositeOperation = 'source-over'; l.fillStyle = 'rgba(0,0,0,.9)'; l.fillRect(0, 0, w, h); l.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 8; i++) l.drawImage(spr, (i * 70 + t * 40 + k * 9) % w, (i * 110) % h, 200, 200); x.drawImage(light, 0, 0, cv.width, cv.height); } }],
+  ['Leeres Bild', t => {}]
+];
+const rows = document.getElementById('rows'), out = [];
+let i = -1, t0 = 0, n = 0, f = 0, last = 0;
+function next() { i++; t0 = 0; n = 0; f = 0; }
+function show() { rows.innerHTML = STEPS.map((s, k) => '<div class="' + (k === i ? 'on' : '') + '"><span>' + s[0] + '</span><span>' + (out[k] ? Math.round(out[k]) + ' Bilder/s' : k === i ? 'läuft …' : '') + '</span></div>').join(''); }
+next(); show();
+function tick(ts) {
+  const raw = (ts - last) / 1000; last = ts; const t = ts / 1000;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#10121a'; x.fillRect(0, 0, cv.width, cv.height);
+  if (i < STEPS.length) { STEPS[i][1](t); if (raw > 0 && raw < 1) { t0 += raw; if (t0 > .6) { n++; f += raw; } } if (t0 > 3.6) { out[i] = n / f; next(); show(); } }
+  else if (!tick.done) { tick.done = 1; document.getElementById('info').textContent = navigator.userAgent.match(/OS [0-9_]+|Version\/[0-9.]+/g) + ' · ' + cv.width + '×' + cv.height + ' · Bitte ein Bildschirmfoto schicken.'; }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

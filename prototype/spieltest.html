@@ -5819,6 +5819,7 @@ function drawTele(e) {
   else if (tl.type === 'glow') { glow(e.x + Math.cos(e.aim || 0) * 14, e.y - 44 * e.vs, (22 + 40 * p) * (e.kind === 'boss' ? 1.8 : 1), tl.col || '#c77dff', .9); if (tl.sum) { ctx.strokeStyle = 'rgba(155,92,255,' + (.3 + .5 * p) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(e.x, e.y, 70 * p + 20, (70 * p + 20) * .6, 0, 0, TAU); ctx.stroke(); } }
 }
 function render() {
+  if (PO.ruhe) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height); return; }   // Leistungstest: Spiel zeichnet gar nichts
   const S = view.s * view.dpr * (1 + zp), W = cv.width, Hh = cv.height;
   const th = LV.th, r3w = th.r3d && opt.gfx > 0 && opt.r3d !== false && window.R3D && !R3D.err;
   if (r3w && R3D.lv !== LV) R3D.enter(LV, { ver, PDEF, TORCH, SPR, CAP, torch: th.torch, lc: th.lc, cls: H.cls, foes: [...new Set(enemies.map(e => base3(e.spr)))] });
@@ -6171,7 +6172,7 @@ function optHtml() {
   h += '<span class="lbl">Steuerung</span><div class="rows">' + sw('one', 'Einhand-Steuerung', 'Für den Daumen: Lege den Daumen irgendwo hin und schiebe, um zu laufen. Lässt du los, geht der Held selbst zum nächsten Gegner und greift an. Kurz tippen schlägt zu. Menü und Tasche liegen unten.') + sw('auto', 'Automatisch angreifen', 'Der Held schlägt von selbst zu, sobald ein Gegner in Reichweite ist. In der Einhand-Steuerung immer an.') + sw('guide', 'Wegweiser', 'Goldene Pfeile zeigen den Weg zum nächsten unerforschten Raum. Aus: du erkundest die Dungeons auf eigene Faust.') + sw('left', 'Linkshänder', 'Tauscht die Seiten: Laufen rechts, Angriffe links.') + '</div>';
   h += '<span class="lbl">Beute</span><div class="rows"><div class="opt col"><div class="rt"><b>Automatisch zerlegen</b><small>Schwache Beute wird beim Aufheben sofort zu Runensplittern. Verbesserungen und Set-Teile bleiben immer erhalten.</small></div>' + seg('salv', ['Aus', 'Ungewöhnlich', '+ Selten'], [0, 2, 3]) + '</div></div>';
   h += '<span class="lbl">Spielstand</span>' + bkHtml();
-  h += confirmReset ? '<div class="btns"><button class="btn" type="button" data-a="reset2">Wirklich alles löschen</button><button class="btn go" type="button" data-a="reset0">Doch nicht</button></div>' : '<div class="btns"><button class="btn" type="button" data-a="perf">Leistung messen (40 s)</button><button class="btn" type="button" data-a="reset">Neu anfangen</button></div>';
+  h += confirmReset ? '<div class="btns"><button class="btn" type="button" data-a="reset2">Wirklich alles löschen</button><button class="btn go" type="button" data-a="reset0">Doch nicht</button></div>' : '<div class="btns"><button class="btn" type="button" data-a="perf">Leistung messen (45 s)</button><button class="btn" type="button" data-a="geraet">iPhone-Test ohne Spiel</button><button class="btn" type="button" data-a="reset">Neu anfangen</button></div>';
   return h + '<p class="hint">Stand ' + (window.BUILD || 'Vorschau') + ' · ' + CLS[H.cls].n + ' Stufe ' + H.lv + ' · ' + prog.max + ' von ' + LEVELS.length + ' Dungeons geschafft. Dein Fortschritt und deine Einstellungen werden nur auf diesem Gerät gespeichert.</p>';
 }
 let talTab = 0, talSel = null, talAsk = false, talNews = false;
@@ -6242,6 +6243,7 @@ $('inv').addEventListener('click', ev => {
   if (a === 'reset') confirmReset = true;
   if (a === 'reset0') confirmReset = false;
   if (a === 'perf') { closeInv(); setTimeout(perfStart, 600); return; }
+  if (a === 'geraet') { save(); location.href = 'geraet.html'; return; }
   if (a === 'bkout') { bkExport(); return; }
   if (a === 'bkpick') { const f = $('bkfile'); f.value = ''; f.click(); return; }
   if (a === 'bkno') bkIn = null;
@@ -6558,7 +6560,7 @@ loadAssets().then(() => { const b = $('start'); b.disabled = false; b.textConten
 let last = 0, fpsA = 60, fpsT = 0, lowT = 0, audT = 0;
 /* Leistungstest (Optionen): schaltet nacheinander einzelne Teile der Grafik ab und misst jeweils die Bildrate auf dem Gerät */
 const PO = {}; let perfRun = null, pcLast = null, pcT = 0;
-const PERF_STEPS = [['Normal', []], ['ohne Lichtschein', ['licht']], ['ohne Lichtkarte/Dunkel', ['karte']], ['ohne Boden', ['boden']], ['ohne Figuren und Dinge', ['figuren']], ['ohne Held', ['held']], ['ohne Rüstungsteile', ['teile']], ['ohne Kantenlicht', ['rand']], ['ohne Schatten', ['schatten']], ['ohne Funken/Partikel', ['partikel']], ['ohne Anzeigen', ['hud']], ['ohne Menü-Animationen', ['anim']], ['alles aus', ['licht', 'karte', 'boden', 'figuren', 'held', 'teile', 'rand', 'schatten', 'partikel', 'hud', 'anim']], ['Normal', []]];
+const PERF_STEPS = [['Normal', []], ['ohne Lichtschein', ['licht']], ['ohne Lichtkarte/Dunkel', ['karte']], ['ohne Boden', ['boden']], ['ohne Figuren und Dinge', ['figuren']], ['ohne Held', ['held']], ['ohne Rüstungsteile', ['teile']], ['ohne Kantenlicht', ['rand']], ['ohne Schatten', ['schatten']], ['ohne Funken/Partikel', ['partikel']], ['ohne Anzeigen', ['hud']], ['ohne Menü-Animationen', ['anim']], ['alles aus', ['licht', 'karte', 'boden', 'figuren', 'held', 'teile', 'rand', 'schatten', 'partikel', 'hud', 'anim']], ['Spiel zeichnet nichts', ['ruhe', 'hud', 'anim']], ['Normal', []]];
 function perfStart() { if (perfRun) return; perfRun = { i: -1, out: [] }; perfNext(); }
 function perfNext() {
   const R = perfRun; for (const k in PO) delete PO[k]; document.body.classList.remove('pfnoanim');
@@ -6569,7 +6571,7 @@ function perfNext() {
 function perfShow(out) {
   let d = $('perfRes'); if (!d) { d = document.createElement('div'); d.id = 'perfRes'; document.body.appendChild(d); }
   const base = out[0] ? out[0][1] : 1;
-  d.innerHTML = '<b>Leistungstest</b><small>' + (navigator.userAgent.match(/OS [0-9_]+|Version\/[0-9.]+/g) || []).join(' ') + ' · Grafik ' + opt.gfx + ' · ' + cv.width + '×' + cv.height + ' · dpr ' + (window.devicePixelRatio || 1) + '</small>' + out.map(([n, f, ms, ms2]) => '<div><span>' + n + '</span><span>' + f.toFixed(0) + ' B/s · ' + ms.toFixed(1) + ' + ' + ms2.toFixed(1) + ' ms · ' + (1000 / Math.max(1, f)).toFixed(0) + (f > base * 1.4 ? ' ◀' : '') + '</span></div>').join('') + '<button type="button" class="btn go">Schließen</button>';
+  d.innerHTML = '<b>Leistungstest</b><small>' + (navigator.userAgent.match(/OS [0-9_]+|Version\/[0-9.]+/g) || []).join(' ') + ' · Grafik ' + opt.gfx + ' · ' + cv.width + '×' + cv.height + ' · dpr ' + (window.devicePixelRatio || 1) + '<br>seit Start ' + Math.round(performance.now() / 1000) + ' s · Bilder ' + document.images.length + ' · 3D ' + (window.R3D && R3D.on ? 'an' : 'aus') + (window.H3D && H3D.ready ? ' · Held 3D geladen' : '') + '</small>' + out.map(([n, f, ms, ms2]) => '<div><span>' + n + '</span><span>' + f.toFixed(0) + ' B/s · ' + ms.toFixed(1) + ' + ' + ms2.toFixed(1) + ' ms · ' + (1000 / Math.max(1, f)).toFixed(0) + (f > base * 1.4 ? ' ◀' : '') + '</span></div>').join('') + '<button type="button" class="btn go">Schließen</button>';
   d.hidden = false; d.querySelector('button').onclick = () => { d.hidden = true; };
 }
 function tick(ts) {
