@@ -56,6 +56,11 @@ namespace FPVSim.EditorTools
         [MenuItem("FPV Sim/Koblenz importieren")]
         public static void Import()
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("FPV Sim: Koblenz kann nicht importiert werden, während das Spiel läuft (erst ▶ beenden).");
+                return;
+            }
             string dir = DataDir;
             if (!File.Exists(Path.Combine(dir, "city.json")))
             {
@@ -128,6 +133,19 @@ namespace FPVSim.EditorTools
         {
             Import();
             EditorApplication.Exit(0);
+        }
+
+        /// <summary>
+        /// For opening the editor from the command line with a fresh Koblenz: imports once and leaves the scene open.
+        /// Unity calls an -executeMethod target again after every script reload (also when Play is pressed), so the
+        /// import is done only once per editor session.
+        /// </summary>
+        public static void ImportAndOpenFromCommandLine()
+        {
+            const string key = "FPVSim.ImportAndOpen.done";
+            if (SessionState.GetBool(key, false)) return;
+            SessionState.SetBool(key, true);
+            Import();
         }
 
         static float riverSurface;

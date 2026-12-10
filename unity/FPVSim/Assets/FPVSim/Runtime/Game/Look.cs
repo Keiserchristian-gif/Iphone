@@ -88,7 +88,14 @@ namespace FPVSim.Game
             RenderSettings.fogColor = new Color(0.74f, 0.81f, 0.88f);
             // colour grading from code too (v.profile is a per-scene copy, the asset stays untouched)
             foreach (var v in Object.FindObjectsByType<Volume>(FindObjectsSortMode.None))
-                if (v.isGlobal && v.sharedProfile != null) Apply(v.profile);
+            {
+                if (!v.isGlobal || v.sharedProfile == null) continue;
+                // a profile rebuilt earlier in the same editor session can still list destroyed overrides;
+                // cloning those throws, and that must never stop the sim from starting
+                v.sharedProfile.components.RemoveAll(c => c == null);
+                try { Apply(v.profile); }
+                catch (System.Exception e) { Debug.LogWarning("FPV Sim: Farbkorrektur übersprungen – " + e.Message); }
+            }
         }
 
         /// <summary>
