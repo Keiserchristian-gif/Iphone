@@ -34,7 +34,7 @@ namespace FPVSim.Game
             ca.contrast.Override(10f);
             ca.saturation.Override(8f);
             var wb = Get<WhiteBalance>(p);
-            wb.temperature.Override(6f);
+            wb.temperature.Override(2f);
             // lift the deepest shadows a touch: on a laptop screen pure black under trees and cliffs reads as holes
             var lgg = Get<LiftGammaGain>(p);
             lgg.lift.Override(new Vector4(1f, 1f, 1f, 0.04f));
@@ -70,9 +70,9 @@ namespace FPVSim.Game
             if (sky != null && sky.shader != null && sky.shader.name == "Skybox/Procedural")
             {
                 sky = new Material(sky) { name = "Himmel (Laufzeit)" };
-                sky.SetFloat("_AtmosphereThickness", 1.15f);
+                sky.SetFloat("_AtmosphereThickness", 1.05f);
                 sky.SetFloat("_Exposure", 1.25f);
-                sky.SetColor("_SkyTint", new Color(0.52f, 0.56f, 0.62f));
+                sky.SetColor("_SkyTint", new Color(0.46f, 0.52f, 0.62f));
                 sky.SetFloat("_SunSize", 0.04f);
                 RenderSettings.skybox = sky;
             }

@@ -9,8 +9,8 @@ namespace FPVSim.Game
     /// </summary>
     public class Water : MonoBehaviour
     {
-        const float RippleMetres = 9f;     // one repeat of the main ripple texture
-        const float DetailMetres = 3.2f;
+        const float RippleMetres = 23f;     // one repeat of the main ripple texture
+        const float DetailMetres = 5.3f;
 
         Material mat;
         Vector2 scale;
@@ -35,14 +35,14 @@ namespace FPVSim.Game
             mat.SetColor("_BaseColor", new Color(0.12f, 0.19f, 0.2f));
             mat.SetFloat("_Smoothness", 0.9f);
             mat.SetTexture("_BumpMap", normal);
-            mat.SetFloat("_BumpScale", 0.45f);
+            mat.SetFloat("_BumpScale", 0.3f);
             mat.EnableKeyword("_NORMALMAP");
             mat.SetTextureScale("_BaseMap", scale);
             var grey = new Texture2D(1, 1, TextureFormat.RGBA32, false, true);
             grey.SetPixel(0, 0, new Color(0.5f, 0.5f, 0.5f, 1f)); grey.Apply();
             mat.SetTexture("_DetailAlbedoMap", grey);
             mat.SetTexture("_DetailNormalMap", detail);
-            mat.SetFloat("_DetailNormalMapScale", 0.35f);
+            mat.SetFloat("_DetailNormalMapScale", 0.25f);
             mat.SetTextureScale("_DetailAlbedoMap", new Vector2(size / DetailMetres, size / DetailMetres));
             mat.EnableKeyword("_DETAIL_MULX2");
             r.sharedMaterial = mat;

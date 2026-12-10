@@ -31,11 +31,15 @@ namespace FPVSim.Game
 
         Terrain terrain;
         readonly List<Cell> cells = new List<Cell>();
-        Mesh nearMesh, farMesh;
-        Material[][] nearMats;   // per colour variant, per submesh
+        Mesh[] nearMeshes, farMeshes;   // per variant: each variant is its own tree shape with its own leaf tint
+        Material[][] nearMats;   // per variant, per submesh
         Material[] farMats;
-        // leaf tints: the same species looks different in sun, shade and age, so three greens break up the canopy
-        static readonly Color[] LeafTint = { new Color(1f, 1f, 1f), new Color(0.82f, 0.95f, 0.78f), new Color(1.18f, 1.12f, 0.85f) };
+        // leaf tints: lime, plane and chestnut look different in sun, shade and age; four greens break up the canopy
+        static readonly Color[] LeafTint =
+        {
+            new Color(0.27f, 0.40f, 0.17f), new Color(0.22f, 0.36f, 0.16f), new Color(0.33f, 0.43f, 0.18f), new Color(0.25f, 0.38f, 0.21f),
+        };
+        static readonly Color BarkColor = new Color(0.36f, 0.31f, 0.26f);
         readonly Plane[] planes = new Plane[6];
         bool ready;
 
@@ -75,27 +79,30 @@ namespace FPVSim.Game
             var mr = prefab.GetComponentInChildren<MeshRenderer>();
             if (mf == null || mr == null || mf.sharedMesh == null) return false;
 
-            nearMesh = mf.sharedMesh;
             var src = mr.sharedMaterials;
+            if (src.Length < 2) return false;
+            var barkMat = new Material(src[0]) { enableInstancing = true };
+            barkMat.SetColor("_BaseColor", BarkColor);
+            nearMeshes = new Mesh[LeafTint.Length];
+            farMeshes = new Mesh[LeafTint.Length];
             nearMats = new Material[LeafTint.Length][];
             farMats = new Material[LeafTint.Length];
             for (int v = 0; v < LeafTint.Length; v++)
             {
-                nearMats[v] = new Material[src.Length];
-                for (int i = 0; i < src.Length; i++)
-                {
-                    // the last material is the crown; the trunk is shared
-                    if (i < src.Length - 1 && v > 0) { nearMats[v][i] = nearMats[0][i]; continue; }
-                    var m = new Material(src[i]) { enableInstancing = true };
-                    if (i == src.Length - 1 && m.HasProperty("_BaseColor"))
-                        m.SetColor("_BaseColor", m.GetColor("_BaseColor") * LeafTint[v]);
-                    nearMats[v][i] = m;
-                }
-                farMats[v] = nearMats[v][src.Length - 1];
+                nearMeshes[v] = TreeMeshes.Near(1000 + v * 17);
+                farMeshes[v] = TreeMeshes.Far(1000 + v * 17);
+                var leaf = new Material(src[src.Length - 1]) { enableInstancing = true };
+                leaf.SetColor("_BaseColor", LeafTint[v]);
+                leaf.SetFloat("_Smoothness", 0.12f);
+                // a little self-light stands in for light shining through the leaves; without it the crowns'
+                // undersides are near black from below, where an FPV pilot mostly sees them
+                leaf.EnableKeyword("_EMISSION");
+                leaf.SetColor("_EmissionColor", LeafTint[v] * 0.22f);
+                leaf.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                nearMats[v] = new[] { barkMat, leaf };
+                farMats[v] = leaf;
             }
-            farMesh = CrownMesh(nearMesh.subMeshCount > 1 ? nearMesh.GetSubMesh(nearMesh.subMeshCount - 1).bounds : nearMesh.bounds);
 
-            var prefabMatrix = mf.transform.localToWorldMatrix;
             var size = data.size;
             var origin = terrain.transform.position;
             var lists = new Dictionary<Vector3Int, List<Matrix4x4>>();
@@ -105,12 +112,12 @@ namespace FPVSim.Game
                 int variant = (int)((uint)(idx++ * 2654435761u) >> 28) % LeafTint.Length;
                 var p = origin + Vector3.Scale(inst.position, size);
                 var m = Matrix4x4.TRS(p, Quaternion.Euler(0f, inst.rotation * Mathf.Rad2Deg, 0f),
-                                      new Vector3(inst.widthScale, inst.heightScale, inst.widthScale)) * prefabMatrix;
+                                      new Vector3(inst.widthScale, inst.heightScale, inst.widthScale));
                 var key = new Vector3Int(Mathf.FloorToInt(p.x / CellSize), variant, Mathf.FloorToInt(p.z / CellSize));
                 if (!lists.TryGetValue(key, out var l)) lists[key] = l = new List<Matrix4x4>();
                 l.Add(m);
             }
-            var meshBounds = nearMesh.bounds;
+            var meshBounds = nearMeshes[0].bounds;
             foreach (var kv in lists)
             {
                 // split very dense cells so a single call stays within the instancing limit
@@ -153,11 +160,12 @@ namespace FPVSim.Game
                 var mode = !shadows ? ShadowCastingMode.Off : visible ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
                 if (d < nearDistance + CellSize)
                 {
+                    var mesh = nearMeshes[c.variant];
                     var mats = nearMats[c.variant];
-                    for (int s = 0; s < nearMesh.subMeshCount && s < mats.Length; s++)
-                        Draw(nearMesh, s, mats[s], c, mode);
+                    for (int s = 0; s < mesh.subMeshCount && s < mats.Length; s++)
+                        Draw(mesh, s, mats[s], c, mode);
                 }
-                else Draw(farMesh, 0, farMats[c.variant], c, mode);
+                else Draw(farMeshes[c.variant], 1, farMats[c.variant], c, mode);
             }
         }
 
@@ -171,36 +179,6 @@ namespace FPVSim.Game
                 lightProbeUsage = LightProbeUsage.Off,
             };
             Graphics.RenderMeshInstanced(rp, mesh, submesh, c.matrices);
-        }
-
-        /// <summary>A 12-triangle crown (squashed octahedron with a waist) that fills the same box as the real crown.</summary>
-        static Mesh CrownMesh(Bounds b)
-        {
-            var c = b.center; var e = b.extents;
-            var top = c + Vector3.up * e.y;
-            var bottom = c - Vector3.up * e.y;
-            var ring = new Vector3[6];
-            for (int k = 0; k < 6; k++)
-            {
-                float a = k * Mathf.PI / 3f;
-                ring[k] = c + new Vector3(Mathf.Cos(a) * e.x, -0.1f * e.y, Mathf.Sin(a) * e.z);
-            }
-            var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>();
-            void Tri(Vector3 a0, Vector3 a1, Vector3 a2)
-            {
-                var nn = Vector3.Cross(a1 - a0, a2 - a0).normalized;
-                if (Vector3.Dot(nn, (a0 + a1 + a2) / 3f - c) < 0f) { var tmp = a1; a1 = a2; a2 = tmp; nn = -nn; }
-                int i = v.Count; v.Add(a0); v.Add(a1); v.Add(a2); n.Add(nn); n.Add(nn); n.Add(nn); t.Add(i); t.Add(i + 1); t.Add(i + 2);
-            }
-            for (int k = 0; k < 6; k++)
-            {
-                Tri(top, ring[k], ring[(k + 1) % 6]);
-                Tri(bottom, ring[(k + 1) % 6], ring[k]);
-            }
-            var m = new Mesh { name = "BaumFern" };
-            m.SetVertices(v); m.SetNormals(n); m.SetTriangles(t, 0);
-            m.RecalculateBounds();
-            return m;
         }
     }
 }
