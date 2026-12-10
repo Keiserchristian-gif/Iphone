@@ -19,6 +19,7 @@ namespace FPVSim.Game
         QuadSpec preset;
         string cls;
         int tab;
+        static Texture2D selectedBg;
         Vector2 scroll;
         string cliText = "", cliResult = "";
         SetupStats stats;
@@ -117,6 +118,15 @@ namespace FPVSim.Game
             var lab = new GUIStyle(GUI.skin.label) { fontSize = 14 };
             var small = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = true };
             var btn = new GUIStyle(GUI.skin.button) { fontSize = 14 };
+            // the chosen entry of a toolbar (tab, rates type, slider mode) must stand out clearly
+            if (selectedBg == null)
+            {
+                selectedBg = new Texture2D(1, 1);
+                selectedBg.SetPixel(0, 0, new Color(0.95f, 0.55f, 0.12f));
+                selectedBg.Apply();
+            }
+            btn.onNormal.background = btn.onHover.background = btn.onActive.background = selectedBg;
+            btn.onNormal.textColor = btn.onHover.textColor = btn.onActive.textColor = Color.white;
             EnsureStyles(lab);
 
             GUILayout.BeginArea(new Rect(r.x + 16, r.y + 12, w - 32, h - 24));

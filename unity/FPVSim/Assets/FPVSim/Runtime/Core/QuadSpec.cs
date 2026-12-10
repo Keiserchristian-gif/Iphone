@@ -133,7 +133,7 @@ namespace FPVSim.Core
 
         /// <summary>
         /// For a setup saved before d_min and the sliders existed: the saved D stays the D Max and the base D gets the
-        /// same ratio to it as in the drone's factory setting (or 3/4 without one). Slider values that are missing become 1.0.
+        /// same ratio to it as in the drone's factory setting (or 3/4 without one); the sliders get the drone's own positions.
         /// </summary>
         public void MigrateFromOldSave(PidSpec factory)
         {
@@ -151,14 +151,17 @@ namespace FPVSim.Core
             if (dMaxGain <= 0f) dMaxGain = 37;
             if (dMaxAdvance <= 0f) dMaxAdvance = 20;
             simplifiedMode = SimplifiedPidsMode.Off;
-            if (simplifiedMaster <= 0f) simplifiedMaster = 100;
-            if (simplifiedPiGain <= 0f) simplifiedPiGain = 100;
-            if (simplifiedIGain <= 0f) simplifiedIGain = 100;
-            if (simplifiedDGain <= 0f) simplifiedDGain = 100;
-            if (simplifiedDMaxGain <= 0f) simplifiedDMaxGain = 100;
-            if (simplifiedFeedforwardGain <= 0f) simplifiedFeedforwardGain = 100;
-            if (simplifiedPitchDGain <= 0f) simplifiedPitchDGain = 100;
-            if (simplifiedPitchPiGain <= 0f) simplifiedPitchPiGain = 100;
+            // an old save had no sliders (JSON leaves the class defaults of 100 in place): show the drone's own
+            // slider positions, e.g. the Nazgul's from its Betaflight backup; the PID table itself stays as saved
+            var f = factory ?? new PidSpec();
+            simplifiedMaster = f.simplifiedMaster;
+            simplifiedPiGain = f.simplifiedPiGain;
+            simplifiedIGain = f.simplifiedIGain;
+            simplifiedDGain = f.simplifiedDGain;
+            simplifiedDMaxGain = f.simplifiedDMaxGain;
+            simplifiedFeedforwardGain = f.simplifiedFeedforwardGain;
+            simplifiedPitchDGain = f.simplifiedPitchDGain;
+            simplifiedPitchPiGain = f.simplifiedPitchPiGain;
         }
     }
 
