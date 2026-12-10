@@ -5413,21 +5413,20 @@ function wfxMask(name, sp) {
 }
 function wfxDraw(c, name, sp, gx, gy, L, h, col, gl, a0) {
   const t = performance.now() / 1000, myth = gl === 5 || col === R[5].c, m = wfxMask(name, sp);
-  if (!wfxA) wfxA = document.createElement('canvas'); const A = wfxA, w = 300, hh = Math.max(8, Math.round(w * h / L));
-  if (A.width !== w || A.height !== hh) { A.width = w; A.height = hh; } const x = A.getContext('2d');
+  if (!wfxA) { wfxA = document.createElement('canvas'); wfxA.width = 300; wfxA.height = 512; } const A = wfxA, w = 300, hh = Math.min(512, Math.max(8, Math.round(w * h / L))); const x = A.getContext('2d');   // feste Größe: Safari legt die Fläche sonst bei jeder Größenänderung neu an (Laufen: fast jedes Bild)
   c.globalCompositeOperation = 'lighter';
   if (m) {   // Lichtwelle durch die Leuchtbahnen, dazu ein ruhiges Grundglühen
     x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, hh); x.drawImage(m, 0, 0, w, hh); x.globalCompositeOperation = 'source-in';
     const u = ((t * (myth ? .75 : .55)) % 1.5) - .25, gr = x.createLinearGradient(0, 0, w, 0), base = myth ? .35 + .25 * Math.sin(t * 5) : .06;
     const cl = v => Math.min(1, Math.max(0, v)); gr.addColorStop(0, 'rgba(255,255,255,' + base + ')'); gr.addColorStop(cl(u - .18), 'rgba(255,255,255,' + base + ')'); gr.addColorStop(cl(u), 'rgba(255,255,255,1)'); gr.addColorStop(cl(u + .18), 'rgba(255,255,255,' + base + ')'); gr.addColorStop(1, 'rgba(255,255,255,' + base + ')');
     x.fillStyle = gr; x.fillRect(0, 0, w, hh);
-    c.globalAlpha = a0 * (myth ? 1 : .5); c.drawImage(A, gx, gy, L, h); if (myth) c.drawImage(A, gx, gy, L, h);
+    c.globalAlpha = a0 * (myth ? 1 : .5); c.drawImage(A, 0, 0, w, hh, gx, gy, L, h); if (myth) c.drawImage(A, 0, 0, w, hh, gx, gy, L, h);
   }
   const ph = (t % 2.4) / 2.4;   // Glanzstreifen über die ganze Waffe
   if (ph < .45) { const u = ph / .45 * 1.6 - .3;
     x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, hh); x.drawImage(sp.img, 0, 0, w, hh); x.globalCompositeOperation = 'source-in';
     const gr = x.createLinearGradient(u * w - hh, 0, u * w + hh, hh); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, myth ? 'rgba(255,170,140,.9)' : 'rgba(255,240,190,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = gr; x.fillRect(0, 0, w, hh); c.globalAlpha = a0 * (myth ? .8 : wLum(sp) < .5 ? .55 : .28); c.drawImage(A, gx, gy, L, h); }
+    x.fillStyle = gr; x.fillRect(0, 0, w, hh); c.globalAlpha = a0 * (myth ? .8 : wLum(sp) < .5 ? .55 : .28); c.drawImage(A, 0, 0, w, hh, gx, gy, L, h); }
   c.globalAlpha = a0; c.globalCompositeOperation = 'source-over';
 }
 /* Kantenlicht: warmer Lichtsaum auf der Seite der nächsten Flamme, kühler Saum gegenüber. Gerechnet wird auf einer kleinen
@@ -5435,14 +5434,14 @@ function wfxDraw(c, name, sp, gx, gy, L, h, col, gl, a0) {
 let RIM = null, rimA = null, rimB = null;
 function rimLight(c, draw, s, dx, dy, d) {
   if (!rimA) { rimA = document.createElement('canvas'); rimB = document.createElement('canvas'); }
-  if (rimA.width !== s || rimA.height !== s) { rimA.width = rimA.height = rimB.width = rimB.height = s; }
+  if (rimA.width < s || rimA.height < s) { const z = Math.ceil(s / 32) * 32; rimA.width = rimA.height = rimB.width = rimB.height = z; }   // nur wachsen: Neuanlegen kostet auf dem iPhone viel
   const A = rimA.getContext('2d'), B = rimB.getContext('2d'); A.globalCompositeOperation = 'source-over'; A.clearRect(0, 0, s, s); draw(A);
   const a0 = c.globalAlpha; c.globalCompositeOperation = 'lighter';
   for (const [ax, ay, col, al] of RIM) { if (al < .05) continue;
     const o = Math.max(2, s * .016); B.globalCompositeOperation = 'source-over'; B.globalAlpha = 1; B.clearRect(0, 0, s, s); B.drawImage(rimA, 0, 0);
     B.globalCompositeOperation = 'destination-out'; B.drawImage(rimA, -ax * o, -ay * o); B.globalAlpha = .55; B.drawImage(rimA, -ax * o * 2.1, -ay * o * 2.1); B.globalAlpha = 1;
     B.globalCompositeOperation = 'source-in'; B.fillStyle = col; B.fillRect(0, 0, s, s);
-    c.globalAlpha = a0 * al; c.drawImage(rimB, dx, dy, d, d);
+    c.globalAlpha = a0 * al; c.drawImage(rimB, 0, 0, s, s, dx, dy, d, d);
   }
   c.globalCompositeOperation = 'source-over'; c.globalAlpha = a0;
 }
