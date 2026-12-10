@@ -366,7 +366,7 @@ namespace FPVSim.EditorTools
             }
             return new Mats
             {
-                steel = Make("Seilbahn_Stahl", new Color(0.50f, 0.52f, 0.55f), 0.45f, 0.7f),
+                steel = Make("Seilbahn_Stahl", new Color(0.66f, 0.68f, 0.70f), 0.4f, 0.45f),
                 glass = Make("Seilbahn_Glas", new Color(0.10f, 0.13f, 0.15f), 0.93f, 0.25f),
                 concrete = Make("Seilbahn_Beton", new Color(0.60f, 0.60f, 0.58f), 0.15f, 0f),
                 rope = Make("Seilbahn_Seil", new Color(0.16f, 0.16f, 0.17f), 0.5f, 0.6f),
