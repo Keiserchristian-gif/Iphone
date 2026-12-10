@@ -9,6 +9,7 @@ namespace FPVSim.Game
         public QuadController quad;
         public RadioInput radio;
         public CameraRig rig;
+        public VideoFeed feed;
         public bool visible = true;
         GUIStyle style, big;
 
@@ -43,6 +44,13 @@ namespace FPVSim.Game
 
             int sec = Mathf.FloorToInt(quad.FlightTime);
             Text(new Rect(W - m - 200, m, 200, lh), $"{sec / 60:00}:{sec % 60:00}", new GUIStyle(style) { alignment = TextAnchor.UpperRight });
+            if (feed != null)
+            {
+                int lq = Mathf.RoundToInt(feed.Quality * 100f);
+                string lcol = lq < 30 ? "#ff4040" : lq < 60 ? "#ffc040" : "#ffffff";
+                string kind = feed.mode == VideoMode.HD ? "HD" : "ANA";
+                Text(new Rect(W - m - 300, m + lh, 300, lh), $"<color={lcol}>{kind} LQ {lq}%</color>", new GUIStyle(style) { alignment = TextAnchor.UpperRight });
+            }
 
             Text(new Rect(m, H - m - 2 * lh, 600, lh), $"<color={vcol}>{cell:F2}V</color>  {b.Voltage:F1}V  {b.Current:F1}A", style);
             Text(new Rect(m, H - m - lh, 600, lh), $"{b.UsedMah:F0} mAh", style);
@@ -56,6 +64,7 @@ namespace FPVSim.Game
             else if (!string.IsNullOrEmpty(quad.Warning)) center = quad.Warning;
             else if (!quad.Fc.Armed) center = "DISARMED";
             else if (cell < 3.3f) center = "<color=#ff4040>AKKU LEER</color>";
+            else if (feed != null && feed.Quality < 0.15f) center = "<color=#ff4040>SIGNAL SCHWACH – umkehren!</color>";
             if (center != "") Text(new Rect(0, H * 0.62f, W, fs * 3), center, big);
 
             // crosshair

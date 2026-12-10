@@ -17,6 +17,7 @@ namespace FPVSim.Game
         QuadSpec[] specs;       // what actually flies: preset + setup
         int current;
         Workshop workshop;
+        VideoFeed feed;
         bool cameraDirty;
         QuadController quad;
         RadioInput radio;
@@ -71,6 +72,10 @@ namespace FPVSim.Game
             osd = gameObject.AddComponent<Osd>();
             osd.radio = radio;
             osd.rig = rig;
+            feed = gameObject.AddComponent<VideoFeed>();
+            feed.rig = rig;
+            feed.pilotPosition = losCameraPosition;
+            osd.feed = feed;
 
             Spawn(current);
             if (radio.UsingKeyboard && RadioInput.CandidateDevices().Count > 0) wizard.Begin();
@@ -105,6 +110,7 @@ namespace FPVSim.Game
             go.AddComponent<QuadVisual>().Build(quad);
             rig.Attach(quad);
             osd.quad = quad;
+            feed.quad = quad;
         }
 
         void ResetQuad() => quad.ResetTo(SpawnPos(quad.Spec), SpawnRot);
@@ -154,6 +160,7 @@ namespace FPVSim.Game
             {
                 if (kb.escapeKey.wasPressedThisFrame && !wizard.Open) menuOpen = !menuOpen;
                 if (kb.gKey.wasPressedThisFrame && !wizard.Open) OpenWorkshop();
+                if (kb.vKey.wasPressedThisFrame) feed.SetMode(feed.mode == VideoMode.HD ? VideoMode.Analog : VideoMode.HD);
                 if (kb.hKey.wasPressedThisFrame) helpOpen = !helpOpen;
                 if (kb.oKey.wasPressedThisFrame) osd.visible = !osd.visible;
                 if (kb.digit1Key.wasPressedThisFrame) Spawn(0);
@@ -176,14 +183,14 @@ namespace FPVSim.Game
                     "Esc  Menü (Drohne, Funke, Kamera)\n" +
                     "R  Reset    C  Kamera FPV/Chase/LOS\n" +
                     "1 / 2 / 3  Drohne wechseln    G  Werkstatt\n" +
-                    "O  OSD    H  Hilfe\n\n" +
+                    "V  Video HD/Analog    O  OSD    H  Hilfe\n\n" +
                     "Ohne Funke:\n" +
                     "W/S Gas   A/D Yaw   Pfeile Roll/Pitch\n" +
                     "Leertaste scharf/unscharf   M Angle/Acro", st);
             }
             if (!menuOpen || wizard.Open || workshop.Open) return;
 
-            float w = 480, h = 700;
+            float w = 480, h = 770;
             var r = new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h);
             GUI.Box(r, ""); GUI.Box(r, "");
             GUILayout.BeginArea(new Rect(r.x + 18, r.y + 14, w - 36, h - 28));
@@ -217,6 +224,14 @@ namespace FPVSim.Game
             GUILayout.Label($"Sichtfeld (FOV): {rig.horizontalFov:F0}°", lab);
             float fov = Mathf.Round(GUILayout.HorizontalSlider(rig.horizontalFov, 60f, 160f));
             if (fov != rig.horizontalFov) { rig.horizontalFov = fov; cameraDirty = true; }
+            GUILayout.Space(6);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Video (V):", lab, GUILayout.Width(90));
+            int vm = GUILayout.Toolbar((int)feed.mode, new[] { "HD digital", "Analog" }, btn, GUILayout.Height(28));
+            if (vm != (int)feed.mode) feed.SetMode((VideoMode)vm);
+            GUILayout.EndHorizontal();
+            bool sl = GUILayout.Toggle(feed.signalLoss, " Signalverlust durch Entfernung und Gebäude", new GUIStyle(GUI.skin.toggle) { fontSize = 14 });
+            if (sl != feed.signalLoss) feed.SetSignalLoss(sl);
             GUILayout.Space(10);
             string dev = radio.Device != null ? radio.Device.displayName : "keine";
             GUILayout.Label("Eingabe: " + (radio.UsingKeyboard ? "Tastatur (Gerät: " + dev + ")" : radio.Profile.deviceName), lab);
