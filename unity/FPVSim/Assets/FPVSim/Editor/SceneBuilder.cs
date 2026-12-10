@@ -144,6 +144,7 @@ namespace FPVSim.EditorTools
             sun.intensity = 1.25f;
             sun.color = new Color(1f, 0.96f, 0.9f);
             sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.82f;   // full-strength shadows read as black holes under trees on a small screen
             sun.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
             var sky = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Sky.mat");
             if (sky == null)
@@ -157,7 +158,7 @@ namespace FPVSim.EditorTools
             RenderSettings.skybox = sky;
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Skybox;
-            RenderSettings.ambientIntensity = 1.15f;
+            RenderSettings.ambientIntensity = 1.3f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = fogDensity;
