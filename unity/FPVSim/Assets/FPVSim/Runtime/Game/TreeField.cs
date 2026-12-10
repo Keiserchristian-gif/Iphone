@@ -98,7 +98,7 @@ namespace FPVSim.Game
                 var barkMat = new Material(src[0]) { enableInstancing = true };
                 barkMat.SetColor("_BaseColor", BarkColor[v]);
                 var leaf = LeafMaterial(src[1], LeafTint[v]);
-                var card = src.Length > 2 && src[2] != null ? LeafMaterial(src[2], LeafTint[v] * 1.08f) : null;
+                var card = src.Length > 2 && src[2] != null ? LeafMaterial(src[2], LeafTint[v] * 0.95f) : null;
                 nearMats[v] = card != null ? new[] { barkMat, leaf, card } : new[] { barkMat, leaf };
                 farMats[v] = leaf;
             }

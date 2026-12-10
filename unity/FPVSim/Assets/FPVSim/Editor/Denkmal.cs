@@ -41,8 +41,9 @@ namespace FPVSim.EditorTools
             var basePos = new Vector3(Centre.x, 0f, Centre.z);
 
             // ---------------- base: round platform in two steps, then the square plinth, reaching into the ground
-            stone.Cylinder(basePos + Vector3.up * 8f, 13.4f, Terrace + 1.3f - 8f, 64);
-            stone.Cylinder(basePos + Vector3.up * 8f, 12.7f, Terrace + 2.3f - 8f, 64);
+            // (high enough to cover the terrain's mound of 13-16 m under the monument)
+            stone.Cylinder(basePos + Vector3.up * 8f, 13.4f, 14.6f - 8f, 64);
+            stone.Cylinder(basePos + Vector3.up * 8f, 12.7f, 15.4f - 8f, 64);
             stone.Box(basePos + Vector3.up * ((8f + 16f) * 0.5f), rot, new Vector3(17.5f, 16f - 8f, 17.5f));
             // stair block on the front face up to the pedestal
             for (int s = 0; s < 6; s++)

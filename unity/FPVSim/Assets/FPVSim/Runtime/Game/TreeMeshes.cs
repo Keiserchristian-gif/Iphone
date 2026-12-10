@@ -92,19 +92,12 @@ namespace FPVSim.Game
                         var dir = Random3(rnd);
                         var outward = clumpC[k] - crownC; outward.y *= 0.5f;
                         if (Vector3.Dot(dir, outward) < 0f) dir = -dir;
-                        var p = clumpC[k] + Vector3.Scale(dir, clumpS[k]) * 0.86f;
+                        var p = clumpC[k] + Vector3.Scale(dir, clumpS[k]) * 0.78f;
                         var crownN = Vector3.Scale(p - crownC, new Vector3(1f / crownS.x, 1f / crownS.y, 1f / crownS.z)).normalized;
                         // tilted away from the surface a little, so the cards do not all stand like shields
-                        var facing = (crownN + Random3(rnd) * 0.7f).normalized;
-                        Card(v, n, uv, cards, p, facing, crownN, 0.9f + R() * 0.6f, R() * 360f);
+                        var facing = (crownN + Random3(rnd) * 1.1f).normalized;
+                        Card(v, n, uv, cards, p, facing, crownN, 0.8f + R() * 0.5f, R() * 360f);
                     }
-                }
-                // a few on top
-                for (int i = 0; i < 3; i++)
-                {
-                    float a = R() * Mathf.PI * 2f;
-                    var p = crownC + new Vector3(Mathf.Cos(a) * crownS.x * 0.3f, crownS.y * 0.92f, Mathf.Sin(a) * crownS.z * 0.3f);
-                    Card(v, n, uv, cards, p, (Vector3.up + Random3(rnd) * 0.5f).normalized, Vector3.up, 1.1f + R() * 0.5f, R() * 360f);
                 }
             }
 
