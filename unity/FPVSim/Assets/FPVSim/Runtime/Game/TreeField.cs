@@ -26,13 +26,16 @@ namespace FPVSim.Game
             public Matrix4x4[] matrices;
             public Bounds bounds;
             public Vector3 center;
+            public int variant;
         }
 
         Terrain terrain;
         readonly List<Cell> cells = new List<Cell>();
         Mesh nearMesh, farMesh;
-        Material[] nearMats;
-        Material farMat;
+        Material[][] nearMats;   // per colour variant, per submesh
+        Material[] farMats;
+        // leaf tints: the same species looks different in sun, shade and age, so three greens break up the canopy
+        static readonly Color[] LeafTint = { new Color(1f, 1f, 1f), new Color(0.82f, 0.95f, 0.78f), new Color(1.18f, 1.12f, 0.85f) };
         readonly Plane[] planes = new Plane[6];
         bool ready;
 
@@ -73,23 +76,37 @@ namespace FPVSim.Game
             if (mf == null || mr == null || mf.sharedMesh == null) return false;
 
             nearMesh = mf.sharedMesh;
-            nearMats = new Material[mr.sharedMaterials.Length];
-            for (int i = 0; i < nearMats.Length; i++)
-                nearMats[i] = new Material(mr.sharedMaterials[i]) { enableInstancing = true };
-            var leaf = nearMats[nearMats.Length - 1];
-            farMat = leaf;
+            var src = mr.sharedMaterials;
+            nearMats = new Material[LeafTint.Length][];
+            farMats = new Material[LeafTint.Length];
+            for (int v = 0; v < LeafTint.Length; v++)
+            {
+                nearMats[v] = new Material[src.Length];
+                for (int i = 0; i < src.Length; i++)
+                {
+                    // the last material is the crown; the trunk is shared
+                    if (i < src.Length - 1 && v > 0) { nearMats[v][i] = nearMats[0][i]; continue; }
+                    var m = new Material(src[i]) { enableInstancing = true };
+                    if (i == src.Length - 1 && m.HasProperty("_BaseColor"))
+                        m.SetColor("_BaseColor", m.GetColor("_BaseColor") * LeafTint[v]);
+                    nearMats[v][i] = m;
+                }
+                farMats[v] = nearMats[v][src.Length - 1];
+            }
             farMesh = CrownMesh(nearMesh.subMeshCount > 1 ? nearMesh.GetSubMesh(nearMesh.subMeshCount - 1).bounds : nearMesh.bounds);
 
             var prefabMatrix = mf.transform.localToWorldMatrix;
             var size = data.size;
             var origin = terrain.transform.position;
-            var lists = new Dictionary<Vector2Int, List<Matrix4x4>>();
+            var lists = new Dictionary<Vector3Int, List<Matrix4x4>>();
+            int idx = 0;
             foreach (var inst in data.treeInstances)
             {
+                int variant = (int)((uint)(idx++ * 2654435761u) >> 28) % LeafTint.Length;
                 var p = origin + Vector3.Scale(inst.position, size);
                 var m = Matrix4x4.TRS(p, Quaternion.Euler(0f, inst.rotation * Mathf.Rad2Deg, 0f),
                                       new Vector3(inst.widthScale, inst.heightScale, inst.widthScale)) * prefabMatrix;
-                var key = new Vector2Int(Mathf.FloorToInt(p.x / CellSize), Mathf.FloorToInt(p.z / CellSize));
+                var key = new Vector3Int(Mathf.FloorToInt(p.x / CellSize), variant, Mathf.FloorToInt(p.z / CellSize));
                 if (!lists.TryGetValue(key, out var l)) lists[key] = l = new List<Matrix4x4>();
                 l.Add(m);
             }
@@ -108,7 +125,7 @@ namespace FPVSim.Game
                         var e = Vector3.Scale(meshBounds.extents, m.lossyScale);
                         b.Encapsulate(new Bounds(c, e * 2f));
                     }
-                    cells.Add(new Cell { matrices = arr, bounds = b, center = b.center });
+                    cells.Add(new Cell { matrices = arr, bounds = b, center = b.center, variant = kv.Key.y });
                 }
             }
             Debug.Log($"FPV Sim: Bäume gebündelt – {data.treeInstanceCount} Bäume in {cells.Count} Zellen");
@@ -136,10 +153,11 @@ namespace FPVSim.Game
                 var mode = !shadows ? ShadowCastingMode.Off : visible ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
                 if (d < nearDistance + CellSize)
                 {
-                    for (int s = 0; s < nearMesh.subMeshCount && s < nearMats.Length; s++)
-                        Draw(nearMesh, s, nearMats[s], c, mode);
+                    var mats = nearMats[c.variant];
+                    for (int s = 0; s < nearMesh.subMeshCount && s < mats.Length; s++)
+                        Draw(nearMesh, s, mats[s], c, mode);
                 }
-                else Draw(farMesh, 0, farMat, c, mode);
+                else Draw(farMesh, 0, farMats[c.variant], c, mode);
             }
         }
 

@@ -90,6 +90,12 @@ namespace FPVSim.Game
                 points[i] = new Vector3(p.x, ground + p.y, p.z);
             }
             if (quad != null) quad.Body.isKinematic = true;
+            // measure the picture, not the pilot: ignore the radio (a plugged-in Pocket would arm the quad) and
+            // keep the video clean (a black "no signal" frame is cheap and would flatter the numbers)
+            var radio = FindAnyObjectByType<RadioInput>();
+            if (radio != null) { radio.enabled = false; radio.Sticks = default; radio.ArmSwitch = false; radio.TurtleSwitch = false; }
+            var feed = FindAnyObjectByType<VideoFeed>();
+            if (feed != null) feed.signalLoss = false;
             if (rig != null) rig.mode = CamMode.Fpv;
         }
 

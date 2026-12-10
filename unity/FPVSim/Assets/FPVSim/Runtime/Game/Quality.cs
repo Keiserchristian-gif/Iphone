@@ -26,8 +26,8 @@ namespace FPVSim.Game
         static readonly Preset[] Presets =
         {
             new Preset { renderScale = 0.67f, shadowDistance = 70f,  cascades = 1, shadowRes = 1024, ssao = false, smaa = false, treeDistance = 250f, treeNear = 70f, lodBias = 0.7f, pixelError = 6f },
-            new Preset { renderScale = 0.8f,  shadowDistance = 140f, cascades = 2, shadowRes = 2048, ssao = true,  smaa = true,  treeDistance = 450f, treeNear = 110f, lodBias = 1.0f, pixelError = 3f },
-            new Preset { renderScale = 1.0f,  shadowDistance = 220f, cascades = 3, shadowRes = 2048, ssao = true,  smaa = true,  treeDistance = 700f, treeNear = 170f, lodBias = 1.6f, pixelError = 2f },
+            new Preset { renderScale = 0.85f, shadowDistance = 160f, cascades = 2, shadowRes = 2048, ssao = true,  smaa = true,  treeDistance = 600f, treeNear = 120f, lodBias = 1.2f, pixelError = 3f },
+            new Preset { renderScale = 1.0f,  shadowDistance = 260f, cascades = 4, shadowRes = 4096, ssao = true,  smaa = true,  treeDistance = 900f, treeNear = 200f, lodBias = 2.0f, pixelError = 1.5f },
         };
 
         public static int Level { get; private set; } = 1;
@@ -77,6 +77,7 @@ namespace FPVSim.Game
             a.shadowCascadeCount = p.cascades;
             if (p.cascades == 2) a.cascade2Split = 0.3f;
             if (p.cascades == 3) a.cascade3Split = new Vector2(0.12f, 0.4f);
+            if (p.cascades == 4) a.cascade4Split = new Vector3(0.06f, 0.18f, 0.45f);
             a.mainLightShadowmapResolution = p.shadowRes;
             foreach (var rd in a.rendererDataList)
             {
