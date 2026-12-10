@@ -78,6 +78,9 @@ namespace FPVSim.EditorTools
                         avg += (sum / (td.alphamapHeight / 4 * (td.alphamapWidth / 4))).ToString("F3") + " ";
                     }
                     Debug.Log($"FPV Sim: Mittel über die Karte: {avg}");
+                    foreach (var tl in td.terrainLayers)
+                        Debug.Log($"FPV Sim: Layer '{(tl ? tl.name : "null")}' tex={(tl && tl.diffuseTexture ? tl.diffuseTexture.name + " " + tl.diffuseTexture.width + "px" : "KEINE")} tile={(tl ? tl.tileSize.x : 0)} pfad={(tl ? AssetDatabase.GetAssetPath(tl) : "")}");
+                    Debug.Log($"FPV Sim: Splat-Texturen {td.alphamapTextureCount}, drawInstanced={ter.drawInstanced}, Kamera-Abstand basemap={ter.basemapDistance}, QualitySettings.terrainBasemapDistance? lod={QualitySettings.GetQualityLevel()}");
                     Debug.Log($"FPV Sim: Terrain {td.terrainLayers.Length} Layer, Alphamap {td.alphamapWidth}px, Gewichte hier: {ws}, Material {(ter.materialTemplate ? ter.materialTemplate.shader.name : "-")}, basemap {ter.basemapDistance}");
                 }
                 pos.y += g;
