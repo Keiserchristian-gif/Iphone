@@ -24,6 +24,7 @@ namespace FPVSim.EditorTools
 
             var px = ReadSmall(ortho, MapRes);
             var a = new float[MapRes, MapRes, 4];
+            int nPave = 0, nGrass = 0, nAsph = 0;
             for (int y = 0; y < MapRes; y++)
                 for (int x = 0; x < MapRes; x++)
                 {
@@ -35,12 +36,15 @@ namespace FPVSim.EditorTools
                     if (green && !waterish) wGrass = Grass;
                     else if (s < 0.16f && v > 0.52f) wPave = Paving;
                     else if (s < 0.18f && v > 0.18f && v <= 0.52f) wAsph = Asphalt;
+                    if (wPave > 0) nPave++; else if (wGrass > 0) nGrass++; else if (wAsph > 0) nAsph++;
                     a[y, x, 0] = 1f - wPave - wGrass - wAsph;
                     a[y, x, 1] = wPave;
                     a[y, x, 2] = wGrass;
                     a[y, x, 3] = wAsph;
                 }
             data.SetAlphamaps(0, 0, a);
+            float tot = MapRes * MapRes / 100f;
+            Debug.Log($"FPV Sim: Bodendetails – Pflaster {nPave / tot:F0} %, Gras {nGrass / tot:F0} %, Asphalt {nAsph / tot:F0} %");
         }
 
         static TerrainLayer Layer(string folder, string name, Texture2D tex, float tile)
@@ -59,20 +63,44 @@ namespace FPVSim.EditorTools
             return l;
         }
 
-        /// <summary>The aerial image scaled down on the GPU and read back (the imported texture is not CPU-readable).</summary>
+        /// <summary>
+        /// The aerial image, box-averaged down to n x n on the CPU. Read from the image file itself,
+        /// because a GPU readback returns black when Unity runs without graphics (batch mode).
+        /// Row 0 is the south edge, as in the texture.
+        /// </summary>
         static Color[] ReadSmall(Texture2D src, int n)
         {
-            var rt = RenderTexture.GetTemporary(n, n, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            Graphics.Blit(src, rt);
-            var prev = RenderTexture.active;
-            RenderTexture.active = rt;
-            var t = new Texture2D(n, n, TextureFormat.RGBA32, false, false);
-            t.ReadPixels(new Rect(0, 0, n, n), 0, 0);
-            t.Apply();
-            RenderTexture.active = prev;
-            RenderTexture.ReleaseTemporary(rt);
-            var px = t.GetPixels();
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false, false);
+            string path = AssetDatabase.GetAssetPath(src);
+            if (string.IsNullOrEmpty(path) || !t.LoadImage(File.ReadAllBytes(path)))
+            {
+                Object.DestroyImmediate(t);
+                Debug.LogWarning("FPV Sim: Luftbild nicht lesbar, keine Bodendetails");
+                return new Color[n * n];
+            }
+            int w = t.width, h = t.height;
+            var src32 = t.GetPixels32();
             Object.DestroyImmediate(t);
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+            {
+                int y0 = y * h / n, y1 = Mathf.Max(y0 + 1, (y + 1) * h / n);
+                for (int x = 0; x < n; x++)
+                {
+                    int x0 = x * w / n, x1 = Mathf.Max(x0 + 1, (x + 1) * w / n);
+                    int r = 0, g = 0, b = 0, cnt = 0;
+                    for (int yy = y0; yy < y1; yy++)
+                    {
+                        int row = yy * w;
+                        for (int xx = x0; xx < x1; xx++)
+                        {
+                            var c = src32[row + xx];
+                            r += c.r; g += c.g; b += c.b; cnt++;
+                        }
+                    }
+                    px[y * n + x] = new Color(r / (255f * cnt), g / (255f * cnt), b / (255f * cnt), 1f);
+                }
+            }
             return px;
         }
 
