@@ -1,6 +1,7 @@
 using FPVSim.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 namespace FPVSim.Game
 {
@@ -9,6 +10,7 @@ namespace FPVSim.Game
     {
         public Transform spawnPoint;
         public Vector3 losCameraPosition = new Vector3(-3f, 1.7f, -6f);
+        [TextArea] public string attribution = "";
 
         QuadSpec[] presets;
         int current;
@@ -119,15 +121,26 @@ namespace FPVSim.Game
             }
             if (!menuOpen || wizard.Open) return;
 
-            float w = 460, h = 520;
+            float w = 460, h = 640;
             var r = new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h);
             GUI.Box(r, ""); GUI.Box(r, "");
             GUILayout.BeginArea(new Rect(r.x + 18, r.y + 14, w - 36, h - 28));
             var title = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold };
             var lab = new GUIStyle(GUI.skin.label) { fontSize = 15 };
             var btn = new GUIStyle(GUI.skin.button) { fontSize = 15 };
-            GUILayout.Label("FPV Sim – Testwiese", title);
-            GUILayout.Space(8);
+            GUILayout.Label("FPV Sim – " + SceneManager.GetActiveScene().name, title);
+            GUILayout.Space(4);
+            GUILayout.BeginHorizontal();
+            foreach (var map in new[] { "Wiese", "Koblenz" })
+            {
+                bool can = Application.CanStreamedLevelBeLoaded(map);
+                GUI.enabled = can && SceneManager.GetActiveScene().name != map;
+                if (GUILayout.Button(map == "Wiese" ? "Testwiese" : "Koblenz Altstadt", btn, GUILayout.Height(30)))
+                { Time.timeScale = 1f; SceneManager.LoadScene(map); }
+                GUI.enabled = true;
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.Space(6);
             GUILayout.Label("Drohne", lab);
             for (int i = 0; i < presets.Length; i++)
                 if (GUILayout.Button((i == current ? "● " : "   ") + presets[i].displayName, btn, GUILayout.Height(30)))
@@ -147,6 +160,8 @@ namespace FPVSim.Game
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("Weiter fliegen", btn, GUILayout.Height(34))) menuOpen = false;
             if (GUILayout.Button("Beenden", btn, GUILayout.Height(28))) Application.Quit();
+            if (!string.IsNullOrEmpty(attribution))
+                GUILayout.Label(attribution, new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true });
             GUILayout.EndArea();
         }
     }

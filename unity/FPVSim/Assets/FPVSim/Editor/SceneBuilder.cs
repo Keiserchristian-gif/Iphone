@@ -39,25 +39,7 @@ namespace FPVSim.EditorTools
             var pad = SaveMat("LaunchPad", new Color(0.12f, 0.12f, 0.13f), 0.3f);
             var wood = SaveMat("Wood", new Color(0.55f, 0.42f, 0.28f), 0.2f);
 
-            // --- light and sky
-            var sun = new GameObject("Sonne").AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.intensity = 1.6f;
-            sun.color = new Color(1f, 0.96f, 0.9f);
-            sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
-            var sky = new Material(Shader.Find("Skybox/Procedural"));
-            sky.SetFloat("_SunSize", 0.035f);
-            sky.SetFloat("_AtmosphereThickness", 0.9f);
-            sky.SetColor("_GroundColor", new Color(0.45f, 0.48f, 0.4f));
-            AssetDatabase.CreateAsset(sky, Root + "/Sky.mat");
-            RenderSettings.skybox = sky;
-            RenderSettings.sun = sun;
-            RenderSettings.ambientMode = AmbientMode.Skybox;
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.0022f;
-            RenderSettings.fogColor = new Color(0.72f, 0.8f, 0.88f);
+            Environment(0.0022f);
 
             // --- ground (1 x 1 km)
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -126,7 +108,7 @@ namespace FPVSim.EditorTools
             sim.spawnPoint = spawn;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            RegisterScenes();
             AssetDatabase.SaveAssets();
             Debug.Log("FPV Sim: Testwiese gebaut -> " + ScenePath);
         }
@@ -135,6 +117,93 @@ namespace FPVSim.EditorTools
         {
             Build();
             EditorApplication.Exit(0);
+        }
+
+        public static void RegisterScenes()
+        {
+            var list = new System.Collections.Generic.List<EditorBuildSettingsScene>();
+            foreach (var p in new[] { ScenePath, "Assets/FPVSim/Scenes/Koblenz.unity" })
+                if (File.Exists(p)) list.Add(new EditorBuildSettingsScene(p, true));
+            EditorBuildSettings.scenes = list.ToArray();
+        }
+
+        /// <summary>Sun, procedural sky, ambient light and haze shared by all maps.</summary>
+        public static void Environment(float fogDensity)
+        {
+            Directory.CreateDirectory(Root);
+            var sun = new GameObject("Sonne").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.6f;
+            sun.color = new Color(1f, 0.96f, 0.9f);
+            sun.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
+            var sky = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Sky.mat");
+            if (sky == null)
+            {
+                sky = new Material(Shader.Find("Skybox/Procedural"));
+                sky.SetFloat("_SunSize", 0.035f);
+                sky.SetFloat("_AtmosphereThickness", 0.9f);
+                sky.SetColor("_GroundColor", new Color(0.45f, 0.48f, 0.4f));
+                AssetDatabase.CreateAsset(sky, Root + "/Sky.mat");
+            }
+            RenderSettings.skybox = sky;
+            RenderSettings.sun = sun;
+            RenderSettings.ambientMode = AmbientMode.Skybox;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = fogDensity;
+            RenderSettings.fogColor = new Color(0.72f, 0.8f, 0.88f);
+        }
+
+        /// <summary>Plaster facade with a window grid. One texture repeat = 6 m x 6 m (2 storeys, 2 window axes).</summary>
+        public static Texture2D FacadeTexture(string folder)
+        {
+            string path = folder + "/FassadeTex.png";
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (existing != null) return existing;
+            const int n = 512;
+            var t = new Texture2D(n, n, TextureFormat.RGB24, true);
+            var rnd = new System.Random(9);
+            float px = n / 6f; // pixels per metre
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float mx = x / px, my = y / px;
+                    float lx = mx % 3f, ly = my % 3f;
+                    bool window = lx > 0.95f && lx < 2.05f && ly > 0.85f && ly < 2.45f;
+                    bool frame = window && (lx < 1.03f || lx > 1.97f || ly < 0.93f || ly > 2.37f || Mathf.Abs(lx - 1.5f) < 0.03f);
+                    bool sill = !window && lx > 0.85f && lx < 2.15f && ly > 0.72f && ly < 0.85f;
+                    float noise = 0.94f + 0.06f * (float)rnd.NextDouble();
+                    Color c;
+                    if (frame) c = new Color(0.95f, 0.95f, 0.93f);
+                    else if (window) { float g = 0.13f + 0.12f * (ly - 0.85f) / 1.6f; c = new Color(g * 0.9f, g, g * 1.15f); }
+                    else if (sill) c = new Color(0.78f, 0.76f, 0.72f);
+                    else c = new Color(noise, noise, noise);
+                    t.SetPixel(x, y, c);
+                }
+            t.Apply();
+            File.WriteAllBytes(path, t.EncodeToPNG());
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.wrapMode = TextureWrapMode.Repeat;
+            imp.anisoLevel = 8;
+            imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        public static Material SaveMat(string name, Color c, float smooth, Texture2D tex, Vector2? tiling, string folder)
+        {
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_Smoothness", smooth);
+            if (tex != null)
+            {
+                m.SetTexture("_BaseMap", tex);
+                m.SetTextureScale("_BaseMap", tiling ?? Vector2.one);
+            }
+            m.enableGPUInstancing = true;
+            AssetDatabase.CreateAsset(m, $"{folder}/{name}.mat");
+            return m;
         }
 
         static Material SaveMat(string name, Color c, float smooth, Texture2D tex = null, Vector2? tiling = null)
