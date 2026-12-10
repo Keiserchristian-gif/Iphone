@@ -22,7 +22,10 @@ namespace FPVSim.Game
         void OnEnable()
         {
             var sun = GetComponent<Light>();
-            if (cookie == null) cookie = Pattern(256, 4711);
+            // -wolkentest: small, pitch-black clouds, to see at a glance whether the cookie reaches the shaders
+            bool test = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-wolkentest") >= 0;
+            if (test) size = 500f;
+            if (cookie == null) cookie = Pattern(256, 4711, test ? 0f : Darkest);
             sun.cookie = cookie;
             data = sun.GetUniversalAdditionalLightData();
             data.lightCookieSize = new Vector2(size, size);
@@ -44,7 +47,7 @@ namespace FPVSim.Game
         }
 
         /// <summary>Tiling cloud pattern: 1 = full sun, <see cref="Darkest"/> under the middle of a cloud.</summary>
-        static Texture2D Pattern(int n, int seed)
+        static Texture2D Pattern(int n, int seed, float darkest)
         {
             var h = new float[n * n];
             float min = float.MaxValue, max = float.MinValue;
@@ -67,7 +70,7 @@ namespace FPVSim.Game
             for (int i = 0; i < px.Length; i++)
             {
                 float c = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(edge - soft * 0.4f, edge + soft, h[i]));
-                byte b = (byte)Mathf.RoundToInt(Mathf.Lerp(1f, Darkest, c) * 255f);
+                byte b = (byte)Mathf.RoundToInt(Mathf.Lerp(1f, darkest, c) * 255f);
                 px[i] = new Color32(b, b, b, 255);
             }
             // a single-channel format: URP then reads the red channel as the light's strength
