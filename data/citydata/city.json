@@ -536,64 +536,64 @@
    "kind": "chimney"
   }
  ],
- "facade_styles": {
-  "Altstadt": {
+ "facade_styles": [
+  {
+   "name": "Altstadt",
    "bays": 3,
    "groundH": 4.0,
    "floorH": 3.2,
    "winW": 1.05,
-   "winH": 1.55,
-   "shutters": true
+   "winH": 1.55
   },
-  "Gruenderzeit": {
+  {
+   "name": "Gruenderzeit",
    "bays": 3,
    "groundH": 4.4,
    "floorH": 3.7,
    "winW": 1.15,
-   "winH": 2.0,
-   "shutters": false
+   "winH": 2.0
   },
-  "Nachkrieg": {
+  {
+   "name": "Nachkrieg",
    "bays": 2,
    "groundH": 3.6,
    "floorH": 3.0,
    "winW": 2.2,
-   "winH": 1.45,
-   "shutters": false
+   "winH": 1.45
   },
-  "Barock": {
+  {
+   "name": "Barock",
    "bays": 4,
    "groundH": 4.2,
    "floorH": 3.4,
    "winW": 0.95,
-   "winH": 1.7,
-   "shutters": true
+   "winH": 1.7
   },
-  "Schloss": {
+  {
+   "name": "Schloss",
    "bays": 3,
    "groundH": 4.6,
    "floorH": 4.4,
    "winW": 1.3,
-   "winH": 2.6,
-   "shutters": false
+   "winH": 2.6
   },
-  "Kirche": {
+  {
+   "name": "Kirche",
    "bays": 2,
    "groundH": 3.0,
    "floorH": 9.0,
    "winW": 1.5,
-   "winH": 6.0,
-   "shutters": false
+   "winH": 6.0
   },
-  "Bruchstein": {
+  {
+   "name": "Bruchstein",
    "bays": 2,
    "groundH": 3.5,
    "floorH": 3.6,
    "winW": 0.8,
-   "winH": 1.2,
-   "shutters": false
+   "winH": 1.2
   }
- },
+ ],
  "spawn": [
   -15.0,
   0.0,
