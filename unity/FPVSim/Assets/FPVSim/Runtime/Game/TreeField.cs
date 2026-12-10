@@ -80,6 +80,9 @@ namespace FPVSim.Game
                 f.shadowDistance = shadowDistance;
                 f.cardDistance = Mathf.Min(nearDistance * 0.5f, 70f);
                 f.midDistance = Mathf.Max(nearDistance * 2.2f, 300f);
+                // test switches: -dbgTreeCard m, -dbgTreeNear m
+                if (Quality.DebugArg("-dbgTreeCard") >= 0) f.cardDistance = Quality.DebugArg("-dbgTreeCard");
+                if (Quality.DebugArg("-dbgTreeNear") >= 0) f.nearDistance = Quality.DebugArg("-dbgTreeNear");
             }
         }
 
