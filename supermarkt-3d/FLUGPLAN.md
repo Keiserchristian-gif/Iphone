@@ -104,8 +104,16 @@ Die Aufnahme kann zwischen den Bahnen einfach weiterlaufen. Stillstand-Bilder so
 Vorsicht vor Laternen, Einkaufswagen-Häuschen und Bäumen. Hinderniserkennung an lassen.
 
 ### Ladung 3 und 4: Parkplatz-Detail (je ~5 min)
-**B: Raster 15 m:** Höhe **15 m**, Kamera **−90°**, **Bahnabstand ~12 m**, Tempo **~2,5 m/s**.
+**B: Raster 15 m:** Höhe **15 m**, Kamera **−60°** (schräg nach vorn, nicht senkrecht),
+**Bahnabstand ~12 m**, Tempo **~2,5 m/s**.
+Die Drohne zeigt immer in Flugrichtung, also bei der Hin-Bahn nach Norden und bei der Rück-Bahn nach Süden.
+So sieht jede Stelle aus zwei Richtungen aus. Das macht das Modell beim Drehen und Zoomen viel schöner
+als reine Senkrecht-Bilder.
 Erste Hälfte des Geländes mit Ladung 3, zweite Hälfte mit Ladung 4.
+
+**Wichtig für das Zusammenfügen:** Jede neue Ladung soll ein Stück dessen **überlappen**, was vorher schon
+gefilmt wurde. Zum Beispiel beginnt Ladung 4 eine Bahn vor dem Ende von Ladung 3.
+Nur so kann die Software die Flüge zu einem Modell verbinden.
 
 Glasfronten werden nie perfekt, weil sie spiegeln. Das ist normal.
 
@@ -114,11 +122,7 @@ Glasfronten werden nie perfekt, weil sie spiegeln. Das ist normal.
 ## 6. Nach dem Flug
 - [ ] Videos **unverändert** vom Handy oder der Drohne auf den Rechner kopieren (nicht über WhatsApp o. Ä.,
       das komprimiert).
-- [ ] Bilder herausziehen:
-      ```
-      python3 tools/video_zu_bildern.py VIDEO_ORDNER --ziel bilder/
-      ```
-- [ ] Optional prüfen: `python3 tools/bilder_pruefen.py bilder/`
+- [ ] Rechnen: `./ablauf.sh VIDEO_ORDNER projektname`, danach Brush (siehe README.md).
 
 ## Alternative: Timed Shot (Intervallfotos)
 Die Neo 2 kann auch selbstständig alle 2 s ein Foto machen (Timed Shot).

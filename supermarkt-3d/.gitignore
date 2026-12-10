@@ -1,0 +1,4 @@
+projekte/
+.venv/
+.bildgroesse
+__pycache__/
