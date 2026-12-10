@@ -7,22 +7,32 @@ namespace FPVSim.EditorTools
 {
     /// <summary>
     /// The Kaiser-Wilhelm-Denkmal at the Deutsches Eck, built from simple shapes. Position, heights and orientation come
-    /// from the official surface model (DOM1, LVermGeo RP), which the terrain (DGM1) lacks:
+    /// from the official surface model (DOM1) and the aerial image (DOP20, both LVermGeo RP); the terrain (DGM1) lacks it:
     ///   - terrace at 12 m (in the terrain already, as are the stairs down to the plaza at 5 m, heights relative to 60 m a.s.l.)
-    ///   - statue centre (-55.5, -56), top of the statue 39.7 m, its footprint is long along a yaw of about 20-30 deg
-    ///     (towards the stairs and the tip of the Eck), pedestal top about 25 m
-    ///   - a curved colonnade behind it on the terrace: circle centre (-56, -67.6), radius 28.5 m, from 118 to 242 deg,
-    ///     top about 18-19 m
-    /// The pedestal and the colonnade are granite ashlar, the statue is bronze with a green patina. One mesh collider.
+    ///   - statue centre (-55.5, -56), top of the statue 39.7 m, pedestal top about 25 m; the pedestal stands on a round
+    ///     platform of about 13.4 m radius, its axis points north-east towards the forecourt and the tip (about 35 deg)
+    ///   - the terrace ends to the south-west in a half-round retaining wall: centre (-59, -58), radius 33 m,
+    ///     from 128 to 290 deg, top about 16.5 m
+    /// The stone is granite ashlar, the statue is bronze with a green patina. One mesh collider.
     /// </summary>
     public static class Denkmal
     {
         static readonly Vector3 Centre = new Vector3(-55.5f, 0f, -56f);
-        const float Yaw = 24f;              // the horse looks towards the stairs and the Eck
+        const float Yaw = 35f;              // the horse looks towards the forecourt and the Eck
         const float Terrace = 12f;
         const float PedestalTop = 25f;
-        static readonly Vector3 ArcCentre = new Vector3(-56f, 0f, -67.6f);
-        const float ArcR = 28.5f, ArcFrom = 118f, ArcTo = 242f;
+        static readonly Vector3 ArcCentre = new Vector3(-59f, 0f, -58f);
+        const float ArcR = 33f, ArcFrom = 128f, ArcTo = 290f;
+
+        /// <summary>True where a tree trunk would stand inside the monument (the importer leaves those trees out).</summary>
+        public static bool Covers(float x, float z)
+        {
+            float dc = new Vector2(x - Centre.x, z - Centre.z).magnitude;
+            if (dc < 14f) return true;
+            float da = new Vector2(x - ArcCentre.x, z - ArcCentre.z).magnitude;
+            float ang = Mathf.Repeat(Mathf.Atan2(x - ArcCentre.x, z - ArcCentre.z) * Mathf.Rad2Deg, 360f);
+            return Mathf.Abs(da - ArcR) < 2.5f && ang > ArcFrom - 3f && ang < ArcTo + 3f;
+        }
 
         public static void Build(string folder)
         {
@@ -30,9 +40,9 @@ namespace FPVSim.EditorTools
             var rot = Quaternion.Euler(0f, Yaw, 0f);
             var basePos = new Vector3(Centre.x, 0f, Centre.z);
 
-            // ---------------- base: two stepped tiers on the terrace, reaching into the ground
-            stone.Box(basePos + Vector3.up * ((8f + Terrace + 1.4f) * 0.5f), rot, new Vector3(23f, Terrace + 1.4f - 8f, 23f));
-            stone.Box(basePos + Vector3.up * ((8f + Terrace + 2.8f) * 0.5f), rot, new Vector3(20.5f, Terrace + 2.8f - 8f, 20.5f));
+            // ---------------- base: round platform in two steps, then the square plinth, reaching into the ground
+            stone.Cylinder(basePos + Vector3.up * 8f, 13.4f, Terrace + 1.3f - 8f, 64);
+            stone.Cylinder(basePos + Vector3.up * 8f, 12.7f, Terrace + 2.3f - 8f, 64);
             stone.Box(basePos + Vector3.up * ((8f + 16f) * 0.5f), rot, new Vector3(17.5f, 16f - 8f, 17.5f));
             // stair block on the front face up to the pedestal
             for (int s = 0; s < 6; s++)
@@ -60,11 +70,12 @@ namespace FPVSim.EditorTools
             stone.Box(basePos + Vector3.up * 24.0f, rot, new Vector3(W + 0.4f, 0.6f, L + 0.4f));
             stone.Box(basePos + Vector3.up * 24.6f, rot, new Vector3(W - 1.0f, 0.6f, L - 1.0f));
 
-            // ---------------- equestrian statue (bronze), 14.5 m tall
+            // ---------------- equestrian statue (bronze), 14.5 m tall, on a stone slab
+            stone.Box(basePos + rot * new Vector3(0f, 0f, 0f) + Vector3.up * (PedestalTop + 0.42f), rot, new Vector3(5.6f, 0.84f, 10.2f) * 1.2f);
             Statue(bronze, basePos + Vector3.up * PedestalTop, rot, 1.2f);   // 1.2 x 11.5 m model + 25 m = 38.8 m (DOM: 39.7 with the spike)
 
-            // ---------------- colonnade behind the monument
-            Colonnade(stone);
+            // ---------------- the terrace's half-round wall to the south-west
+            TerraceWall(stone);
 
             var mesh = new Mesh { name = "Denkmal", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             int baseCount = stone.v.Count;
@@ -97,15 +108,13 @@ namespace FPVSim.EditorTools
             Quaternion R(float pitch, float yaw = 0f, float roll = 0f) => rot * Quaternion.Euler(pitch, yaw, roll);
             Vector3 S(float x, float y, float z) => new Vector3(x, y, z) * s;
 
-            // bronze base plate
-            m.Box(P(0f, 0.35f, 0f), rot, S(5.6f, 0.7f, 10.2f));
             // horse: body, chest, croup
-            m.Ellipsoid(P(0f, 4.9f, 0.1f), R(-4f), S(1.45f, 1.75f, 3.4f));
-            m.Ellipsoid(P(0f, 5.1f, 2.1f), R(-15f), S(1.4f, 1.8f, 1.5f));
-            m.Ellipsoid(P(0f, 5.2f, -2.2f), R(5f), S(1.5f, 1.7f, 1.5f));
+            m.Ellipsoid(P(0f, 4.9f, 0.1f), R(-4f), S(1.6f, 1.85f, 3.4f));
+            m.Ellipsoid(P(0f, 5.1f, 2.1f), R(-15f), S(1.55f, 1.95f, 1.6f));
+            m.Ellipsoid(P(0f, 5.2f, -2.2f), R(5f), S(1.65f, 1.8f, 1.6f));
             // neck and head, slightly bent down and to the side
-            m.Capsule(P(0f, 5.8f, 2.6f), P(0.1f, 8.0f, 3.9f), 0.95f * s, 0.62f * s);
-            m.Ellipsoid(P(0.15f, 8.15f, 4.7f), R(38f, 6f), S(0.5f, 0.62f, 1.35f));
+            m.Capsule(P(0f, 5.6f, 2.5f), P(0.1f, 8.0f, 3.9f), 1.15f * s, 0.68f * s);
+            m.Ellipsoid(P(0.15f, 8.05f, 4.65f), R(42f, 6f), S(0.52f, 0.66f, 1.4f));
             m.Ellipsoid(P(0f, 7.4f, 3.05f), R(-55f), S(0.24f, 0.55f, 1.6f));     // mane
             // ears
             m.Capsule(P(-0.22f, 8.6f, 4.15f), P(-0.25f, 9.15f, 4.0f), 0.1f * s, 0.04f * s);
@@ -152,52 +161,39 @@ namespace FPVSim.EditorTools
 
         static void Leg(MeshB m, Vector3 hip, Vector3 knee, Vector3 hoof, float s)
         {
-            m.Capsule(hip, knee, 0.48f * s, 0.24f * s);
-            m.Capsule(knee, hoof, 0.22f * s, 0.18f * s);
-            m.Ellipsoid(hoof + Vector3.down * 0.05f * s, Quaternion.identity, new Vector3(0.26f, 0.2f, 0.3f) * s);
+            m.Capsule(hip, knee, 0.6f * s, 0.3f * s);
+            m.Capsule(knee, hoof, 0.28f * s, 0.22f * s);
+            m.Ellipsoid(hoof + Vector3.down * 0.05f * s, Quaternion.identity, new Vector3(0.32f, 0.24f, 0.36f) * s);
         }
 
         // ------------------------------------------------------------------ colonnade
 
-        static void Colonnade(MeshB m)
+        /// <summary>Retaining wall with a coping and buttresses, rising about 4.5 m above the terrace.</summary>
+        static void TerraceWall(MeshB m)
         {
-            float top = 18.6f, colTop = 17.0f;
-            int segs = 40;
+            const float top = 16.5f, bottom = 3.5f, thick = 2.2f;
             float a0 = ArcFrom * Mathf.Deg2Rad, a1 = ArcTo * Mathf.Deg2Rad;
             Vector3 At(float a, float r, float y) => new Vector3(ArcCentre.x + Mathf.Sin(a) * r, y, ArcCentre.z + Mathf.Cos(a) * r);
-            // back wall, 1.2 m thick, as a ring of boxes
-            for (int i = 0; i < segs; i++)
-            {
-                float a = Mathf.Lerp(a0, a1, (i + 0.5f) / segs);
-                float len = (a1 - a0) / segs * (ArcR + 2.6f) + 0.05f;
-                var q = Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f);
-                m.Box(At(a, ArcR + 2.6f, (6f + top) * 0.5f), q, new Vector3(len, top - 6f, 1.2f));
-                // roof slab spanning wall and columns, and the entablature over the columns
-                float lenIn = (a1 - a0) / segs * (ArcR + 0.8f) + 0.05f;
-                m.Box(At(a, ArcR + 0.8f, top - 0.55f), q, new Vector3(lenIn, 1.1f, 4.6f));
-                m.Box(At(a, ArcR - 1.35f, colTop + 0.3f), q, new Vector3((a1 - a0) / segs * (ArcR - 1.35f) + 0.05f, 0.6f, 0.8f));
-            }
-            // floor of the hall, one step up
+            int segs = 48;
             for (int i = 0; i < segs; i++)
             {
                 float a = Mathf.Lerp(a0, a1, (i + 0.5f) / segs);
                 var q = Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f);
-                m.Box(At(a, ArcR + 0.6f, (6f + Terrace + 0.6f) * 0.5f), q,
-                      new Vector3((a1 - a0) / segs * (ArcR + 0.6f) + 0.05f, Terrace + 0.6f - 6f, 5.2f));
+                float step = (a1 - a0) / segs;
+                m.Box(At(a, ArcR, (bottom + top) * 0.5f), q, new Vector3(step * ArcR + 0.08f, top - bottom, thick));
+                m.Box(At(a, ArcR, top + 0.2f), q, new Vector3(step * (ArcR + 0.3f) + 0.08f, 0.4f, thick + 0.6f));   // coping
             }
-            // columns on the inner edge, about every 3.2 m
-            int cols = Mathf.RoundToInt((a1 - a0) * (ArcR - 1.35f) / 3.2f);
-            for (int i = 0; i <= cols; i++)
+            // buttresses on the outside, about every 8 m
+            int n = Mathf.RoundToInt((a1 - a0) * ArcR / 8f);
+            for (int i = 0; i <= n; i++)
             {
-                float a = Mathf.Lerp(a0, a1, (float)i / cols);
-                var p = At(a, ArcR - 1.35f, Terrace + 0.6f);
-                m.Box(p + Vector3.up * 0.25f, Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f), new Vector3(1.0f, 0.5f, 1.0f));
-                m.Cone(p + Vector3.up * 0.5f, new Vector3(p.x, colTop - 0.35f, p.z), 0.38f, 0.32f, 12);
-                m.Box(new Vector3(p.x, colTop - 0.2f, p.z), Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f), new Vector3(0.95f, 0.4f, 0.95f));
+                float a = Mathf.Lerp(a0, a1, (float)i / n);
+                var q = Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f);
+                m.Box(At(a, ArcR + thick * 0.5f + 0.5f, (bottom + top - 1f) * 0.5f), q, new Vector3(1.6f, top - 1f - bottom, 1.0f));
             }
-            // end piers
+            // end blocks
             foreach (float a in new[] { a0, a1 })
-                m.Box(At(a, ArcR + 0.8f, (6f + top) * 0.5f), Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f), new Vector3(1.6f, top - 6f, 5.0f));
+                m.Box(At(a, ArcR, (bottom + top + 1.2f) * 0.5f), Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f), new Vector3(2.4f, top + 1.2f - bottom, 3.2f));
         }
 
         // ------------------------------------------------------------------ materials
@@ -410,6 +406,28 @@ namespace FPVSim.EditorTools
                 Cone(a, b, ra, rb, seg);
                 Ellipsoid(a, Quaternion.identity, Vector3.one * ra, seg, 8);
                 Ellipsoid(b, Quaternion.identity, Vector3.one * rb, seg, 8);
+            }
+
+            /// <summary>Upright cylinder standing on <paramref name="bottom"/>, with a top cap.</summary>
+            public void Cylinder(Vector3 bottom, float r, float h, int seg)
+            {
+                var top = bottom + Vector3.up * h;
+                Cone(bottom, top, r, r, seg);
+                int c = v.Count;
+                v.Add(top); n.Add(Vector3.up); uv.Add(new Vector2(top.x, top.z));
+                for (int j = 0; j <= seg; j++)
+                {
+                    float ph = Mathf.PI * 2f * j / seg;
+                    var p = top + new Vector3(Mathf.Cos(ph), 0f, Mathf.Sin(ph)) * r;
+                    v.Add(p); n.Add(Vector3.up); uv.Add(new Vector2(p.x, p.z));
+                }
+                for (int j = 0; j < seg; j++)
+                {
+                    // Cross(b - a, c - a) must point up: going round clockwise seen from above
+                    int i0 = c + 1 + j, i1 = c + 2 + j;
+                    var cr = Vector3.Cross(v[i1] - v[c], v[i0] - v[c]);
+                    if (cr.y > 0f) { t.Add(c); t.Add(i1); t.Add(i0); } else { t.Add(c); t.Add(i0); t.Add(i1); }
+                }
             }
 
             public void Cone(Vector3 a, Vector3 b, float ra, float rb, int seg)

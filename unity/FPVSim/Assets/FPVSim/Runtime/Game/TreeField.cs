@@ -43,7 +43,7 @@ namespace FPVSim.Game
         // the leaf textures are grey (mean about 0.85): the tint gives the colour
         static readonly Color[] BarkColor =
         {
-            new Color(0.40f, 0.35f, 0.30f), new Color(0.58f, 0.55f, 0.46f), new Color(0.36f, 0.30f, 0.25f), new Color(0.44f, 0.40f, 0.35f),
+            new Color(0.32f, 0.28f, 0.24f), new Color(0.50f, 0.48f, 0.40f), new Color(0.29f, 0.24f, 0.20f), new Color(0.35f, 0.32f, 0.28f),
         };
         readonly Plane[] planes = new Plane[6];
         bool ready;
