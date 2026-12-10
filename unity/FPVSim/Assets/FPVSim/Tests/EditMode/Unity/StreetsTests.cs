@@ -76,8 +76,11 @@ namespace FPVSim.Tests
                 var mid = r.pts[r.pts.Length / 2];
                 float g = terrain.SampleHeight(mid) + terrain.transform.position.y;
                 if (mid.y - g > 4f) bridges++;
-                GroundProbe.SurfaceHeight(mid.x, mid.z, true, out float deck);
-                Assert.Less(Mathf.Abs(deck - mid.y), 0.8f, "Fahrspur nicht auf der Brücke");
+                // the deck surface nearest to the lane (the highest hit can be a parapet next to a footway)
+                float best = float.MaxValue;
+                foreach (var h in Physics.RaycastAll(new Vector3(mid.x, mid.y + 30f, mid.z), Vector3.down, 80f))
+                    if (GroundProbe.IsStreet(h.collider)) best = Mathf.Min(best, Mathf.Abs(h.point.y - mid.y));
+                Assert.Less(best, 0.8f, $"Fahrspur ({r.kind}) bei {mid.x:F0}/{mid.z:F0} nicht auf der Brücke");
             }
             Assert.Greater(bridges, 2, "keine Straße auf einer Brücke");
         }
