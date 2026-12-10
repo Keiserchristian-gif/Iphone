@@ -70,7 +70,11 @@ namespace FPVSim.Game
             // the Europabrücke (B9) over the Moselle, in the strip added in the west
             new View("europabruecke",  new Vector3(-1175, 8, 35),      new Vector3(-1305, 13, 80),  100, false),
             new View("europabruecke_deck", new Vector3(-1300, 17.6f, -120), new Vector3(-1300, 18.5f, 60), 100, false),
-            new View("bruecke_rhein",  new Vector3(-360, 12f, -1150), new Vector3(0, 0, -1354),   100, false),
+            new View("bruecke_rhein",  new Vector3(-60, 9f, -1080),   new Vector3(-170, 13, -1270), 100, false),
+            // the country around the city (Umland): from high above the Eck, and low along the western edge
+            new View("umland_hoch",    new Vector3(-200, 320, -300),  new Vector3(900, 60, 900),   100, false),
+            new View("umland_sued",    new Vector3(-300, 260, -200),  new Vector3(-900, 40, -2600), 100, false),
+            new View("umland_rand",    new Vector3(-1330, 28, -700),  new Vector3(-1700, 20, -760), 100, false),
         };
 
         public Camera cam;
@@ -101,7 +105,7 @@ namespace FPVSim.Game
                 cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos, Vector3.up));
                 cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(v.hfov, cam.aspect);
                 cam.nearClipPlane = 0.05f;
-                cam.farClipPlane = 4000f;
+                cam.farClipPlane = 7000f;
                 for (int k = 0; k < 20; k++) yield return null;   // shadows, LOD and auto-exposure settle
                 ScreenCapture.CaptureScreenshot(Path.Combine(dir, v.name + ".png"));
                 yield return null;

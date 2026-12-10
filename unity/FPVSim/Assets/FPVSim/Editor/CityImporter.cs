@@ -70,7 +70,8 @@ namespace FPVSim.EditorTools
             var tinfo = JsonUtility.FromJson<TerrainInfo>(File.ReadAllText(Path.Combine(dir, "terrain.json")));
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            SceneBuilder.Environment(0.0009f);
+            // with the Umland around the city the view reaches further: thinner haze (was 0.0009 over open water)
+            SceneBuilder.Environment(File.Exists(Path.Combine(dir, "umland.json")) ? 0.00055f : 0.0009f);
 
             // aerial image
             string orthoAsset = Gen + "/ortho.jpg";
@@ -94,7 +95,9 @@ namespace FPVSim.EditorTools
             StreetImporter.Build(dir, Gen);  // streets, pavements, markings, bridges, street furniture
             TrafficImporter.Build(dir, Gen); // car traffic ("Verkehr"), see TrafficImporter.cs
             SeilbahnBuilder.Build(dir, Gen, terrain);   // Rheinseilbahn to the Festung Ehrenbreitstein
-            BuildWater(riverSurface);
+            // the country around the city, and the rivers running on through it (see UmlandBuilder.cs)
+            var umland = UmlandBuilder.Build(dir, Gen, terrain, riverSurface);
+            BuildWater(riverSurface, umland);
 
             // spawn: on top of whatever is there (plaza, roof, ground)
             var spawn = new GameObject("Spawn").transform;
@@ -107,7 +110,7 @@ namespace FPVSim.EditorTools
 
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             var cam = camGo.AddComponent<Camera>();
-            cam.farClipPlane = 4000f;
+            cam.farClipPlane = 7000f;
             Look.Setup(cam);
             camGo.AddComponent<AudioListener>();
             var sim = new GameObject("FPV Sim").AddComponent<SimManager>();
@@ -484,12 +487,14 @@ namespace FPVSim.EditorTools
             return mesh;
         }
 
-        static void BuildWater(float level)
+        static void BuildWater(float level, Rect? area)
         {
             var water = GameObject.CreatePrimitive(PrimitiveType.Plane);
             water.name = "Rhein und Mosel";
-            water.transform.position = new Vector3(0f, level, 0f);
-            water.transform.localScale = new Vector3(400f, 1f, 400f);
+            // one plane at the Rhine's level under everything; with the Umland it reaches as far as that does
+            Rect r = area ?? new Rect(-2000f, -2000f, 4000f, 4000f);
+            water.transform.position = new Vector3(r.center.x, level, r.center.y);
+            water.transform.localScale = new Vector3(r.width / 10f, 1f, r.height / 10f);
             UnityEngine.Object.DestroyImmediate(water.GetComponent<MeshCollider>());
             var m = SceneBuilder.SaveMat("Wasser", new Color(0.16f, 0.22f, 0.21f), 0.93f, null, null, Gen);
             water.GetComponent<Renderer>().sharedMaterial = m;

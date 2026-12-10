@@ -770,6 +770,22 @@ def build_bridges_info(bridges, dom, ground, half_width):
         if len(d) > k:
             pad = np.pad(d, k // 2, mode='edge')
             d = np.array([np.median(pad[i:i + k]) for i in range(len(d))])
+        # the last metres of a way often catch what stands next to the bridge head (a building, the deck above
+        # in a car park's ramp): where an end departs from the line of the deck behind it, follow that line
+        e = min(8, len(d) // 4)
+        if kind != 'foot' and e >= 2 and len(d) >= 4 * e:
+            m = min(15, len(d) - 2 * e)
+            for end in (0, 1):
+                inner = d[e:e + m] if end == 0 else d[len(d) - e - m:len(d) - e]
+                xs = ss[e:e + m] if end == 0 else ss[len(d) - e - m:len(d) - e]
+                k1, k0 = np.polyfit(xs, inner, 1) if m >= 3 else (0.0, float(np.mean(inner)))
+                k1 = float(np.clip(k1, -0.12, 0.12))
+                k0 = float(np.mean(inner) - k1 * np.mean(xs))
+                rng_ = range(0, e) if end == 0 else range(len(d) - e, len(d))
+                for i in rng_:
+                    pred = k0 + k1 * ss[i]
+                    if abs(d[i] - pred) > 1.5:
+                        d[i] = pred
         lerp = np.interp(ss, [0, ss[-1]], [g[0], g[-1]])
         # tree crowns over a footbridge, a building next to it: keep the deck near the straight line. Only for
         # footbridges: OSM splits long road and rail bridges mid-span (Europabrücke), where the 'ground' under the

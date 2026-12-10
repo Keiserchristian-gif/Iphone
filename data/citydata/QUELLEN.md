@@ -12,4 +12,7 @@ Erzeugt mit `tools/citypipeline/export_unity.py` aus:
 - Fassaden, Fenster, Dachüberstände, Gauben, Schornsteine, Erker, Balkone, Autos und Straßenmöbel-Modelle:
   eigene, prozedural erzeugte Inhalte (tools/citypipeline, Editor/FacadeGen.cs), frei verwendbar
 
-Die Daten wurden verändert (Ausschnitt 2 × 2 km, Umrechnung in lokale Koordinaten, Kachelung, Baumerkennung).
+- Umland (Gelände und Luftbild 8 × 8 km um die Stadt, umland.raw / umland.jpg): DGM1 und DOP20,
+  ©GeoBasis-DE / LVermGeoRP (2026), dl-de/by-2-0, auf 16 m bzw. etwa 1 m pro Pixel verkleinert
+
+Die Daten wurden verändert (Ausschnitt 2,3 × 2,3 km, Umrechnung in lokale Koordinaten, Kachelung, Baumerkennung).
