@@ -71,7 +71,8 @@ namespace FPVSim.EditorTools
             var ortho = AssetDatabase.LoadAssetAtPath<Texture2D>(orthoAsset);
 
             var terrain = BuildTerrain(dir, tinfo, ortho);
-            BuildTrees(dir, tinfo, terrain);
+            var treeSpots = BuildTrees(dir, tinfo, terrain);
+            GroundDetail.UnderTrees(terrain.terrainData, treeSpots);
             BuildBuildings(dir, city, ortho);
             TrafficImporter.Build(dir, Gen); // car traffic ("Verkehr"), see TrafficImporter.cs
             BuildWater(city.water_level);
@@ -154,10 +155,12 @@ namespace FPVSim.EditorTools
             return terrain;
         }
 
-        static void BuildTrees(string dir, TerrainInfo t, Terrain terrain)
+        /// <returns>Each tree as (x, z normalised on the terrain, crown radius in metres).</returns>
+        static List<Vector3> BuildTrees(string dir, TerrainInfo t, Terrain terrain)
         {
+            var spots = new List<Vector3>();
             var path = Path.Combine(dir, "features.json");
-            if (!File.Exists(path)) return;
+            if (!File.Exists(path)) return spots;
             // JsonUtility cannot read jagged arrays: parse the "trees" list by hand
             string json = File.ReadAllText(path);
             var trees = ParseTreeArray(json);
@@ -172,6 +175,7 @@ namespace FPVSim.EditorTools
                 if (nx < 0 || nx > 1 || nz < 0 || nz > 1) continue;
                 float s = Mathf.Clamp(tr[3] / 10f, 0.35f, 3f);
                 float g = 0.8f + 0.2f * (float)rnd.NextDouble();
+                spots.Add(new Vector3(nx, nz, 2.6f * s));
                 list.Add(new TreeInstance
                 {
                     position = new Vector3(nx, 0f, nz),
@@ -185,6 +189,7 @@ namespace FPVSim.EditorTools
             }
             data.SetTreeInstances(list.ToArray(), true);
             Debug.Log($"FPV Sim: {list.Count} Bäume");
+            return spots;
         }
 
         static List<float[]> ParseTreeArray(string json)

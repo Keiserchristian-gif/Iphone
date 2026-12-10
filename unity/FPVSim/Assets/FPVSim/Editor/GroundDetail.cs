@@ -13,6 +13,7 @@ namespace FPVSim.EditorTools
     {
         const int MapRes = 1024;          // alphamap: 2 m per pixel on a 2048 m terrain
         const float Paving = 0.38f, Grass = 0.42f, Asphalt = 0.30f;   // blend weights of the detail layers
+        const float UnderTreeGrass = 0.8f;
 
         public static float[,,] Apply(TerrainData data, TerrainLayer orthoLayer, Texture2D ortho, string folder)
         {
@@ -46,6 +47,40 @@ namespace FPVSim.EditorTools
             float tot = MapRes * MapRes / 100f;
             Debug.Log($"FPV Sim: Bodendetails – Pflaster {nPave / tot:F0} %, Gras {nGrass / tot:F0} %, Asphalt {nAsph / tot:F0} %");
             return a;
+        }
+
+        /// <summary>
+        /// Under tree crowns the aerial image shows the crowns from above (dark green), which looks like a
+        /// black hole once our own trees stand there and cast shadow. Those spots get mostly grass instead.
+        /// Paving under trees (alleys on plazas) stays paving. Spots: x, z normalised, crown radius in metres.
+        /// </summary>
+        public static void UnderTrees(TerrainData data, System.Collections.Generic.List<Vector3> spots)
+        {
+            if (spots == null || spots.Count == 0 || data.alphamapLayers < 4) return;
+            int n = data.alphamapWidth;
+            var a = data.GetAlphamaps(0, 0, n, n);
+            float mPerPx = data.size.x / n;
+            int changed = 0;
+            foreach (var sp in spots)
+            {
+                float cx = sp.x * n, cz = sp.y * n, rad = sp.z / mPerPx;
+                int x0 = Mathf.Max(0, (int)(cx - rad)), x1 = Mathf.Min(n - 1, (int)(cx + rad));
+                int z0 = Mathf.Max(0, (int)(cz - rad)), z1 = Mathf.Min(n - 1, (int)(cz + rad));
+                for (int z = z0; z <= z1; z++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        float dx = x + 0.5f - cx, dz = z + 0.5f - cz;
+                        if (dx * dx + dz * dz > rad * rad) continue;
+                        if (a[z, x, 1] > 0f || a[z, x, 2] >= UnderTreeGrass) continue;   // paving, or already done
+                        a[z, x, 0] = 1f - UnderTreeGrass;
+                        a[z, x, 1] = 0f;
+                        a[z, x, 2] = UnderTreeGrass;
+                        a[z, x, 3] = 0f;
+                        changed++;
+                    }
+            }
+            Persist(data, a);
+            Debug.Log($"FPV Sim: Rasen unter Baumkronen: {changed * 100f / (n * n):F1} % der Fläche");
         }
 
         /// <summary>
