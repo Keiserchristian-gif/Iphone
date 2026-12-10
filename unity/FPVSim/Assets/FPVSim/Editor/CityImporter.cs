@@ -127,6 +127,7 @@ namespace FPVSim.EditorTools
             AssetDatabase.CreateAsset(layer, Gen + "/Luftbild.terrainlayer");
             data.terrainLayers = new[] { layer };
             AssetDatabase.CreateAsset(data, Gen + "/Gelaende.asset");
+            GroundDetail.Apply(data, layer, ortho, Gen);
 
             var go = Terrain.CreateTerrainGameObject(data);
             go.name = "Gelände";
