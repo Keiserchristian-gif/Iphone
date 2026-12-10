@@ -160,9 +160,8 @@ namespace FPVSim.Game
         }
 
         /// <summary>
-        /// A lumpy, once subdivided icosphere. Every face has its own three vertices so each face can take the texture
-        /// from the side it faces (box mapping, in metres); positions and normals are still shared, so the clump shades
-        /// smoothly. Normals are blended towards the whole crown's outward direction.
+        /// A lumpy, once subdivided icosphere. Each face takes the texture from the side it faces (box mapping, in
+        /// metres); positions and normals are shared between faces, so the clump shades smoothly. Normals are blended towards the whole crown's outward direction.
         /// </summary>
         static void Clump(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 c, Vector3 s,
                           Vector3 crownC, Vector3 crownS, int seed)
@@ -207,20 +206,28 @@ namespace FPVSim.Game
                 var crownN = Vector3.Scale(pos[i] - crownC, new Vector3(1f / crownS.x, 1f / crownS.y, 1f / crownS.z)).normalized;
                 nrm[i] = (pts[i] * 0.45f + crownN * 0.55f).normalized;
             }
-            // in this face list Cross(b - a, c - a) points outwards, which is Unity's front face
+            // in this face list Cross(b - a, c - a) points outwards, which is Unity's front face.
+            // A point gets one vertex per projection axis it is used with (faces of the same axis share it).
+            var made = new Dictionary<int, int>();
             for (int f = 0; f < faces.Count; f += 3)
             {
                 int ia = faces[f], ib = faces[f + 1], ic = faces[f + 2];
                 var fn = Vector3.Cross(pos[ib] - pos[ia], pos[ic] - pos[ia]);
                 var an = new Vector3(Mathf.Abs(fn.x), Mathf.Abs(fn.y), Mathf.Abs(fn.z));
-                int start = v.Count;
+                int axis = an.y >= an.x && an.y >= an.z ? 1 : an.x >= an.z ? 0 : 2;
                 foreach (int i in new[] { ia, ib, ic })
                 {
-                    var p = pos[i];
-                    Vector2 q = an.y >= an.x && an.y >= an.z ? new Vector2(p.x, p.z) : an.x >= an.z ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y);
-                    v.Add(p); n.Add(nrm[i]); uv.Add(q / LeafTexM);
+                    int key = i * 3 + axis;
+                    if (!made.TryGetValue(key, out int vi))
+                    {
+                        var p = pos[i];
+                        Vector2 q = axis == 1 ? new Vector2(p.x, p.z) : axis == 0 ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y);
+                        vi = v.Count;
+                        v.Add(p); n.Add(nrm[i]); uv.Add(q / LeafTexM);
+                        made[key] = vi;
+                    }
+                    t.Add(vi);
                 }
-                t.Add(start); t.Add(start + 1); t.Add(start + 2);
             }
         }
 
