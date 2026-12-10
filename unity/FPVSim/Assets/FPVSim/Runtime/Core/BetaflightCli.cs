@@ -75,10 +75,35 @@ namespace FPVSim.Core
             // rates
             if (r.TryGetValue("rates_type", out var rt))
             {
-                if (rt.Equals("ACTUAL", StringComparison.OrdinalIgnoreCase)) { setup.rates.type = RatesType.Actual; res.applied++; }
-                else if (rt.Equals("BETAFLIGHT", StringComparison.OrdinalIgnoreCase)) { setup.rates.type = RatesType.Betaflight; res.applied++; }
-                else res.notes.Add($"Rate-Typ {rt} wird noch nicht unterstützt, bitte ACTUAL oder BETAFLIGHT nutzen.");
+                if (TryRatesType(rt, out var type)) { setup.rates.type = type; res.applied++; }
+                else res.notes.Add($"Rate-Typ {rt} ist unbekannt (BETAFLIGHT, RACEFLIGHT, KISS, ACTUAL oder QUICK).");
             }
+
+            // simplified tuning sliders first: with the sliders active they give the PID table, values listed
+            // explicitly below (p_roll ...) still win
+            if (setup.pids.dMin == null || setup.pids.dMin.Length != 3) setup.pids.dMin = new float[3];
+            int sliders = 0;
+            if (p.TryGetValue("simplified_pids_mode", out var sm))
+            {
+                if (TryPidsMode(sm, out var mode)) { setup.pids.simplifiedMode = mode; sliders++; }
+                else res.notes.Add($"simplified_pids_mode {sm} ist unbekannt (OFF, RP oder RPY).");
+            }
+            sliders += Set(p, "simplified_master_multiplier", v => setup.pids.simplifiedMaster = v);
+            sliders += Set(p, "simplified_pi_gain", v => setup.pids.simplifiedPiGain = v);
+            sliders += Set(p, "simplified_i_gain", v => setup.pids.simplifiedIGain = v);
+            sliders += Set(p, "simplified_d_gain", v => setup.pids.simplifiedDGain = v);
+            sliders += Set(p, "simplified_dmax_gain", v => setup.pids.simplifiedDMaxGain = v);
+            sliders += Set(p, "simplified_feedforward_gain", v => setup.pids.simplifiedFeedforwardGain = v);
+            sliders += Set(p, "simplified_pitch_d_gain", v => setup.pids.simplifiedPitchDGain = v);
+            sliders += Set(p, "simplified_pitch_pi_gain", v => setup.pids.simplifiedPitchPiGain = v);
+            res.applied += sliders;
+            if (setup.pids.simplifiedMode != SimplifiedPidsMode.Off && sliders > 0)
+            {
+                SimplifiedTuning.Apply(setup.pids);
+                res.notes.Add($"PID-Slider aktiv ({setup.pids.simplifiedMode}): PID-Tabelle aus den Slidern berechnet.");
+            }
+            else if (sliders > 0)
+                res.notes.Add("PID-Slider sind aus (simplified_pids_mode OFF): es zählt die PID-Tabelle.");
             for (int a = 0; a < 3; a++)
             {
                 res.applied += Set(r, Axes[a] + "_rc_rate", v => setup.rates.rcRate[a] = v);
@@ -86,7 +111,8 @@ namespace FPVSim.Core
                 res.applied += Set(r, Axes[a] + "_expo", v => setup.rates.expo[a] = v);
                 res.applied += Set(p, "p_" + Axes[a], v => setup.pids.p[a] = v);
                 res.applied += Set(p, "i_" + Axes[a], v => setup.pids.i[a] = v);
-                res.applied += Set(p, "d_" + Axes[a], v => setup.pids.d[a] = v);
+                res.applied += Set(p, "d_" + Axes[a], v => setup.pids.d[a] = v);          // D Max
+                res.applied += Set(p, "d_min_" + Axes[a], v => setup.pids.dMin[a] = v);   // base D
                 res.applied += Set(p, "f_" + Axes[a], v => setup.pids.f[a] = v);
             }
             res.applied += Set(r, "thr_mid", v => setup.rates.thrMid = v);
@@ -96,6 +122,8 @@ namespace FPVSim.Core
             res.applied += Set(p, "angle_strength", v => setup.pids.angleStrength = v);
             res.applied += Set(p, "tpa_rate", v => setup.pids.tpaRate = v);
             res.applied += Set(p, "tpa_breakpoint", v => setup.pids.tpaBreakpoint = v);
+            res.applied += Set(p, "d_max_gain", v => setup.pids.dMaxGain = v);
+            res.applied += Set(p, "d_max_advance", v => setup.pids.dMaxAdvance = v);
 
             // hardware (master section)
             res.applied += Set(master, "dshot_idle_value", v => setup.pids.idle = v / 100f);
@@ -126,7 +154,33 @@ namespace FPVSim.Core
         {
             foreach (var a in Axes)
                 if (k == "p_" + a || k == "i_" + a || k == "d_" + a || k == "f_" + a || k == "d_min_" + a) return true;
+            if (k == "d_max_gain" || k == "d_max_advance") return true;
+            if (k.StartsWith("simplified_")) return !k.Contains("gyro_filter"); // the gyro filter slider is not per profile
             return k.StartsWith("angle_") || k.StartsWith("tpa_");
+        }
+
+        static bool TryRatesType(string s, out RatesType type)
+        {
+            switch (s.Trim().ToUpperInvariant())
+            {
+                case "BETAFLIGHT": type = RatesType.Betaflight; return true;
+                case "RACEFLIGHT": type = RatesType.Raceflight; return true;
+                case "KISS": type = RatesType.Kiss; return true;
+                case "ACTUAL": type = RatesType.Actual; return true;
+                case "QUICK": type = RatesType.Quick; return true;
+                default: type = RatesType.Actual; return false;
+            }
+        }
+
+        static bool TryPidsMode(string s, out SimplifiedPidsMode mode)
+        {
+            switch (s.Trim().ToUpperInvariant())
+            {
+                case "OFF": mode = SimplifiedPidsMode.Off; return true;
+                case "RP": mode = SimplifiedPidsMode.RP; return true;
+                case "RPY": mode = SimplifiedPidsMode.RPY; return true;
+                default: mode = SimplifiedPidsMode.Off; return false;
+            }
         }
 
         static Dictionary<string, string> Get(Dictionary<int, Dictionary<string, string>> d, int k)
@@ -147,7 +201,12 @@ namespace FPVSim.Core
         static PidSpec WithDefaults(PidSpec old)
         {
             // Betaflight 4.5 defaults; filter values are not part of the flight feel the diff describes, keep them
-            return new PidSpec { gyroLpfHz = old.gyroLpfHz, dtermLpfHz = old.dtermLpfHz, rcSmoothingHz = old.rcSmoothingHz };
+            // (in Betaflight the sliders are on by default: RPY with every slider at 1.0, which gives exactly the default table)
+            return new PidSpec
+            {
+                gyroLpfHz = old.gyroLpfHz, dtermLpfHz = old.dtermLpfHz, rcSmoothingHz = old.rcSmoothingHz,
+                simplifiedMode = SimplifiedPidsMode.RPY,
+            };
         }
     }
 }

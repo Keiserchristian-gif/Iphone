@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using FPVSim.Core;
 using UnityEngine;
 
@@ -26,6 +27,61 @@ namespace FPVSim.Game
         static readonly string[] Tabs = { "Teile", "Rates", "PIDs", "Kamera", "Betaflight-Import" };
         static readonly string[] AxisNames = { "Roll", "Pitch", "Yaw" };
 
+        // two-column layout of the Rates and PID tabs (the content area is about 770 wide)
+        const float ColL = 410f, ColR = 340f, ColGap = 10f;
+        const float CellW = 52f;
+
+        // rates: order and field labels as in the Betaflight Configurator
+        static readonly string[] RateTypeNames = { "Betaflight", "Raceflight", "KISS", "Actual", "Quick" };
+        static readonly RatesType[] RateTypeOrder =
+            { RatesType.Betaflight, RatesType.Raceflight, RatesType.Kiss, RatesType.Actual, RatesType.Quick };
+        static readonly Func<float, string> Hundredths = v => (v / 100f).ToString("F2");
+        static readonly Func<float, string> TimesTenDeg = v => (v * 10f).ToString("F0") + " °/s";
+        static readonly Func<float, string> Percent = v => v.ToString("F0") + " %";
+        static readonly Func<float, string> Whole = v => v.ToString("F0");
+        static readonly Func<float, string> OneDecimalPercent = v => v.ToString("F1") + " %";
+        static readonly Func<float, string> Degrees = v => v.ToString("F0") + "°";
+        static readonly Color32[] AxisColors =
+            { new Color32(255, 90, 90, 255), new Color32(90, 220, 110, 255), new Color32(100, 150, 255, 255) };
+        static readonly Color32 ThrottleColor = new Color32(255, 200, 80, 255);
+
+        static readonly string[] SliderModeNames = { "Sliders aus", "RP", "RPY" };
+        static readonly string[] PidColumns = { "P", "I", "D Max", "D", "F" };
+
+        // graphs: drawn into textures at twice the layout size, redrawn only when the values change
+        const int RateGraphW = 336, RateGraphH = 190, ThrGraphW = 336, ThrGraphH = 96;
+        CurveGraph rateGraph, thrGraph;
+        float rateGraphMax = 1f;
+
+        // styles that only the two tuning tabs need, created once
+        GUIStyle bold, cellRo, cellEdit, cellHead, graphLabel, graphLabelRight;
+        GUIStyle[] axisBold;
+
+        void OnDestroy()
+        {
+            rateGraph?.Dispose();
+            thrGraph?.Dispose();
+        }
+
+        void EnsureStyles(GUIStyle lab)
+        {
+            if (bold != null) return;
+            bold = new GUIStyle(lab) { fontStyle = FontStyle.Bold };
+            axisBold = new GUIStyle[3];
+            for (int a = 0; a < 3; a++)
+            {
+                axisBold[a] = new GUIStyle(bold);
+                axisBold[a].normal.textColor = AxisColors[a];
+            }
+            cellHead = new GUIStyle(lab) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            cellRo = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
+            cellRo.normal.textColor = Color.white;
+            cellEdit = new GUIStyle(GUI.skin.textField) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
+            graphLabel = new GUIStyle(GUI.skin.label) { fontSize = 11 };
+            graphLabel.normal.textColor = new Color(0.8f, 0.82f, 0.86f);
+            graphLabelRight = new GUIStyle(graphLabel) { alignment = TextAnchor.UpperRight };
+        }
+
         public void Begin(QuadSpec presetSpec, SetupData current)
         {
             preset = presetSpec;
@@ -38,6 +94,7 @@ namespace FPVSim.Game
         }
 
         public void Close() => Open = false;
+        public int Tab { get => tab; set => tab = value; }
 
         void OnGUI()
         {
@@ -60,6 +117,7 @@ namespace FPVSim.Game
             var lab = new GUIStyle(GUI.skin.label) { fontSize = 14 };
             var small = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = true };
             var btn = new GUIStyle(GUI.skin.button) { fontSize = 14 };
+            EnsureStyles(lab);
 
             GUILayout.BeginArea(new Rect(r.x + 16, r.y + 12, w - 32, h - 24));
             GUILayout.Label("Werkstatt – " + preset.displayName, title);
@@ -137,84 +195,238 @@ namespace FPVSim.Game
             GUILayout.Space(4);
         }
 
+        // ---------------- rates ----------------
+
+        static void RateFields(RatesType type, out string rcLabel, out string srateLabel, out string expoLabel,
+            out Func<float, string> rcShow, out Func<float, string> srateShow, out Func<float, string> expoShow)
+        {
+            switch (type)
+            {
+                case RatesType.Raceflight:
+                    rcLabel = "Rate"; srateLabel = "Acro+"; expoLabel = "Expo";
+                    rcShow = TimesTenDeg; srateShow = Percent; expoShow = Percent; break;
+                case RatesType.Kiss:
+                    rcLabel = "RC Rate"; srateLabel = "Rate"; expoLabel = "RC Curve";
+                    rcShow = Hundredths; srateShow = Hundredths; expoShow = Hundredths; break;
+                case RatesType.Actual:
+                    rcLabel = "Center Sensitivity"; srateLabel = "Max Rate"; expoLabel = "Expo";
+                    rcShow = TimesTenDeg; srateShow = TimesTenDeg; expoShow = Hundredths; break;
+                case RatesType.Quick:
+                    rcLabel = "RC Rate"; srateLabel = "Max Rate"; expoLabel = "Expo";
+                    rcShow = Hundredths; srateShow = TimesTenDeg; expoShow = Hundredths; break;
+                default:
+                    rcLabel = "RC Rate"; srateLabel = "Super Rate"; expoLabel = "RC Expo";
+                    rcShow = Hundredths; srateShow = Hundredths; expoShow = Hundredths; break;
+            }
+        }
+
         void RatesTab(GUIStyle lab, GUIStyle btn, GUIStyle small)
         {
             var rt = edit.rates;
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Rate-Typ", lab, GUILayout.Width(150));
-            int t = GUILayout.Toolbar(rt.type == RatesType.Actual ? 0 : 1, new[] { "Actual", "Betaflight" }, btn, GUILayout.Width(260), GUILayout.Height(26));
-            var nt = t == 0 ? RatesType.Actual : RatesType.Betaflight;
-            if (nt != rt.type) { ConvertRates(rt, nt); statsDirty = true; }
+            GUILayout.Label("Rate-Typ", bold, GUILayout.Width(90));
+            int cur = Array.IndexOf(RateTypeOrder, rt.type);
+            int t = GUILayout.Toolbar(cur, RateTypeNames, btn, GUILayout.Width(560), GUILayout.Height(26));
+            if (t != cur && t >= 0) { Rates.Convert(rt, RateTypeOrder[t]); statsDirty = true; }
             GUILayout.EndHorizontal();
             GUILayout.Space(6);
-            bool actual = rt.type == RatesType.Actual;
+
+            RateFields(rt.type, out string rcLabel, out string srLabel, out string exLabel,
+                out var rcShow, out var srShow, out var exShow);
+            Rates.Limits(rt.type, out float rcMin, out float rcMax, out float srMin, out float srMax, out float exMax);
+
+            GUILayout.BeginHorizontal();
+
+            // left: the three fields per axis
+            GUILayout.BeginVertical(GUILayout.Width(ColL));
             for (int a = 0; a < 3; a++)
             {
-                GUILayout.Label($"{AxisNames[a]}  →  max {Rates.Apply(rt, a, 1f):F0} °/s", new GUIStyle(lab) { fontStyle = FontStyle.Bold });
-                if (actual)
-                {
-                    rt.rcRate[a] = Row("Center Sensitivity", rt.rcRate[a], 1f, 100f, 1f, "F0", lab, btn, v => $"{v * 10:F0} °/s");
-                    rt.srate[a] = Row("Max Rate", rt.srate[a], 1f, 199f, 1f, "F0", lab, btn, v => $"{v * 10:F0} °/s");
-                }
-                else
-                {
-                    rt.rcRate[a] = Row("RC Rate", rt.rcRate[a], 1f, 255f, 1f, "F0", lab, btn, v => (v / 100f).ToString("F2"));
-                    rt.srate[a] = Row("Super Rate", rt.srate[a], 0f, 100f, 1f, "F0", lab, btn, v => (v / 100f).ToString("F2"));
-                }
-                rt.expo[a] = Row("Expo", rt.expo[a], 0f, 100f, 1f, "F0", lab, btn, v => (v / 100f).ToString("F2"));
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(AxisNames[a], axisBold[a], GUILayout.Width(138));
+                GUILayout.Label("Max Vel [deg/s]: " + Rates.Apply(rt, a, 1f).ToString("F0"), lab);
+                GUILayout.EndHorizontal();
+                rt.rcRate[a] = Row(rcLabel, rt.rcRate[a], rcMin, rcMax, 1f, "F0", lab, btn, rcShow, 138f, 120f, 66f, true);
+                rt.srate[a] = Row(srLabel, rt.srate[a], srMin, srMax, 1f, "F0", lab, btn, srShow, 138f, 120f, 66f, true);
+                rt.expo[a] = Row(exLabel, rt.expo[a], 0f, exMax, 1f, "F0", lab, btn, exShow, 138f, 120f, 66f, true);
+                GUILayout.Space(4);
             }
+            GUILayout.EndVertical();
+            GUILayout.Space(ColGap);
+
+            // right: curve preview, throttle
+            GUILayout.BeginVertical(GUILayout.Width(ColR));
+            GUILayout.Label("Rate-Kurve", bold);
+            DrawRateGraph(rt);
             GUILayout.Space(6);
-            GUILayout.Label("Gas", new GUIStyle(lab) { fontStyle = FontStyle.Bold });
-            rt.thrMid = Row("Throttle Mid", rt.thrMid, 0f, 100f, 1f, "F0", lab, btn, v => (v / 100f).ToString("F2"));
-            rt.thrExpo = Row("Throttle Expo", rt.thrExpo, 0f, 100f, 1f, "F0", lab, btn, v => (v / 100f).ToString("F2"));
-            GUILayout.Label("Werte wie im Betaflight Configurator (Reiter „PID-Tuning → Rateprofile“).", small);
+            GUILayout.Label("Gas", bold);
+            rt.thrMid = Row("Throttle MID", rt.thrMid, 0f, 100f, 1f, "F0", lab, btn, Hundredths, 106f, 96f, 44f, true);
+            rt.thrExpo = Row("Throttle EXPO", rt.thrExpo, 0f, 100f, 1f, "F0", lab, btn, Hundredths, 106f, 96f, 44f, true);
+            DrawThrottleGraph(rt);
+            GUILayout.EndVertical();
+
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Werte und Formeln wie im Betaflight Configurator (Reiter „PID-Tuning → Rateprofil-Einstellungen“). " +
+                            "Beim Wechsel des Rate-Typs werden die Werte so umgerechnet, dass sich die Kurve möglichst nicht ändert.", small);
         }
 
-        /// <summary>Keep roughly the same feel when switching rate type: match centre and max rate.</summary>
-        static void ConvertRates(RateSpec rt, RatesType to)
+        static int Key(int h, float v) => unchecked(h * 31 + v.GetHashCode());
+
+        void DrawRateGraph(RateSpec rt)
         {
-            for (int a = 0; a < 3; a++)
+            if (rateGraph == null) rateGraph = new CurveGraph(RateGraphW * 2, RateGraphH * 2);
+            int key = (int)rt.type;
+            for (int a = 0; a < 3; a++) key = Key(Key(Key(key, rt.rcRate[a]), rt.srate[a]), rt.expo[a]);
+            if (rateGraph.NeedsRedraw(key))
             {
-                float max = Rates.Apply(rt, a, 1f);
-                float center = Rates.Apply(rt, a, 0.05f) / 0.05f;
-                if (to == RatesType.Actual)
+                float max = 0f;
+                for (int a = 0; a < 3; a++) max = Mathf.Max(max, Rates.Apply(rt, a, 1f));
+                rateGraphMax = Mathf.Max(200f, Mathf.Ceil(max / 200f) * 200f);
+                float scale = rateGraphMax;
+                rateGraph.Clear(4, Mathf.RoundToInt(scale / 200f));
+                for (int a = 2; a >= 0; a--)   // roll last, on top
                 {
-                    rt.rcRate[a] = Mathf.Clamp(Mathf.Round(center / 10f), 1f, 100f);
-                    rt.srate[a] = Mathf.Clamp(Mathf.Round(max / 10f), 1f, 199f);
-                    rt.expo[a] = 0f;
+                    int axis = a;
+                    rateGraph.Plot(x => Rates.Apply(rt, axis, x) / scale, AxisColors[a], 3);
                 }
-                else
-                {
-                    float rc = Mathf.Clamp(center / 200f, 0.01f, 2f);
-                    rt.rcRate[a] = Mathf.Round(rc * 100f);
-                    // max = 200*rc / (1 - srate)
-                    float s = 1f - 200f * rc / Mathf.Max(max, 1f);
-                    rt.srate[a] = Mathf.Clamp(Mathf.Round(s * 100f), 0f, 99f);
-                    rt.expo[a] = 0f;
-                }
+                rateGraph.Upload();
             }
-            rt.type = to;
+            Rect r = GUILayoutUtility.GetRect(RateGraphW, RateGraphH, GUILayout.Width(RateGraphW), GUILayout.Height(RateGraphH));
+            GUI.DrawTexture(r, rateGraph.Texture);
+            GUI.Label(new Rect(r.x + 5, r.y + 2, 160, 18), rateGraphMax.ToString("F0") + " °/s", graphLabel);
+            GUI.Label(new Rect(r.x + 5, r.yMax - 18, 160, 18), "Stick Mitte", graphLabel);
+            GUI.Label(new Rect(r.xMax - 165, r.yMax - 18, 160, 18), "Vollausschlag", graphLabelRight);
         }
+
+        void DrawThrottleGraph(RateSpec rt)
+        {
+            if (thrGraph == null) thrGraph = new CurveGraph(ThrGraphW * 2, ThrGraphH * 2);
+            if (thrGraph.NeedsRedraw(Key(Key(17, rt.thrMid), rt.thrExpo)))
+            {
+                thrGraph.Clear(4, 2);
+                thrGraph.Plot(x => Rates.Throttle(rt, x), ThrottleColor, 3);
+                float mid = rt.thrMid / 100f;
+                thrGraph.Marker(mid, Rates.Throttle(rt, mid), new Color32(255, 255, 255, 255), 9);
+                thrGraph.Upload();
+            }
+            Rect r = GUILayoutUtility.GetRect(ThrGraphW, ThrGraphH, GUILayout.Width(ThrGraphW), GUILayout.Height(ThrGraphH));
+            GUI.DrawTexture(r, thrGraph.Texture);
+            GUI.Label(new Rect(r.x + 5, r.y + 2, 160, 18), "Gas 100 %", graphLabel);
+            GUI.Label(new Rect(r.xMax - 165, r.yMax - 18, 160, 18), "Gas-Stick", graphLabelRight);
+        }
+
+        // ---------------- PIDs ----------------
 
         void PidTab(GUIStyle lab, GUIStyle btn, GUIStyle small)
         {
             var p = edit.pids;
+            if (p.dMin == null || p.dMin.Length != 3) p.MigrateFromOldSave(preset.pids);
+            bool slidersOn = p.simplifiedMode != SimplifiedPidsMode.Off;
+
+            GUILayout.BeginHorizontal();
+
+            // left: Betaflight simplified tuning sliders
+            GUILayout.BeginVertical(GUILayout.Width(ColL));
+            GUILayout.Label("PID-Slider (Betaflight „Simplified Tuning“)", bold);
+            int mode = GUILayout.Toolbar((int)p.simplifiedMode, SliderModeNames, btn, GUILayout.Width(300), GUILayout.Height(26));
+            bool recalc = false;
+            if (mode != (int)p.simplifiedMode)
+            {
+                p.simplifiedMode = (SimplifiedPidsMode)mode;
+                slidersOn = p.simplifiedMode != SimplifiedPidsMode.Off;
+                recalc = true;
+            }
+            GUILayout.Space(4);
+            bool wasEnabled = GUI.enabled;
+            GUI.enabled = wasEnabled && slidersOn;
+            recalc |= Slider("Dämpfung (D)", ref p.simplifiedDGain, lab, btn);
+            recalc |= Slider("Tracking (P & I)", ref p.simplifiedPiGain, lab, btn);
+            recalc |= Slider("Steuer-Reaktion (FF)", ref p.simplifiedFeedforwardGain, lab, btn);
+            recalc |= Slider("Dyn. Dämpfung (D Max)", ref p.simplifiedDMaxGain, lab, btn);
+            recalc |= Slider("Drift – Wackeln (I)", ref p.simplifiedIGain, lab, btn);
+            recalc |= Slider("Nick-Dämpfung (D)", ref p.simplifiedPitchDGain, lab, btn);
+            recalc |= Slider("Nick-Tracking (P, I, FF)", ref p.simplifiedPitchPiGain, lab, btn);
+            recalc |= Slider("Master Multiplier", ref p.simplifiedMaster, lab, btn);
+            GUI.enabled = wasEnabled;
+            if (recalc && slidersOn) { SimplifiedTuning.Apply(p); statsDirty = true; }
+            GUILayout.EndVertical();
+            GUILayout.Space(ColGap);
+
+            // right: the PID table (read-only for the axes the sliders set)
+            GUILayout.BeginVertical(GUILayout.Width(ColR));
+            GUILayout.Label(slidersOn ? "PID-Tabelle (aus den Slidern berechnet)" : "PID-Tabelle", bold);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("", lab, GUILayout.Width(44));
+            for (int c = 0; c < PidColumns.Length; c++) GUILayout.Label(PidColumns[c], cellHead, GUILayout.Width(CellW));
+            GUILayout.EndHorizontal();
             for (int a = 0; a < 3; a++)
             {
-                GUILayout.Label(AxisNames[a], new GUIStyle(lab) { fontStyle = FontStyle.Bold });
-                p.p[a] = Row("P", p.p[a], 0f, 250f, 1f, "F0", lab, btn);
-                p.i[a] = Row("I", p.i[a], 0f, 250f, 1f, "F0", lab, btn);
-                p.d[a] = Row("D", p.d[a], 0f, 250f, 1f, "F0", lab, btn);
-                p.f[a] = Row("Feedforward", p.f[a], 0f, 1000f, 1f, "F0", lab, btn);
+                bool editable = !SimplifiedTuning.Covers(p.simplifiedMode, a);
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(AxisNames[a], axisBold[a], GUILayout.Width(44));
+                p.p[a] = Cell(p.p[a], 250f, editable);
+                p.i[a] = Cell(p.i[a], 250f, editable);
+                p.d[a] = Cell(p.d[a], 250f, editable);        // D Max = d_roll ...
+                p.dMin[a] = Cell(p.dMin[a], 250f, editable);  // D = d_min_roll ...
+                p.f[a] = Cell(p.f[a], 1000f, editable);
+                GUILayout.EndHorizontal();
             }
-            GUILayout.Space(6);
-            GUILayout.Label("Sonstiges", new GUIStyle(lab) { fontStyle = FontStyle.Bold });
-            p.idle = Row("Motor Idle (%)", p.idle, 0f, 15f, 0.1f, "F1", lab, btn);
-            p.tpaRate = Row("TPA Rate (%)", p.tpaRate, 0f, 100f, 1f, "F0", lab, btn);
-            p.tpaBreakpoint = Row("TPA Breakpoint", p.tpaBreakpoint, 1000f, 2000f, 10f, "F0", lab, btn);
-            p.angleStrength = Row("Angle Strength", p.angleStrength, 0f, 200f, 1f, "F0", lab, btn);
-            p.angleLimit = Row("Angle Limit (°)", p.angleLimit, 10f, 85f, 1f, "F0", lab, btn);
-            GUILayout.Label("Gleiche Skala wie Betaflight 4.5. Zu hohes D oder P lässt die Drohne schwingen – wie in echt.", small);
+            GUILayout.Label(slidersOn
+                ? "Zum freien Bearbeiten der Tabelle „Sliders aus“ wählen" + (p.simplifiedMode == SimplifiedPidsMode.RP ? " (Yaw ist bei RP frei)." : ".")
+                : "D ist die Grund-Dämpfung (d_min), D Max die Dämpfung bei schnellen Bewegungen. Ist D 0 oder nicht kleiner als D Max, gilt immer D Max.", small);
+            GUILayout.Space(4);
+            GUILayout.Label("Dynamische Dämpfung", bold);
+            p.dMaxGain = Row("D Max Gain", p.dMaxGain, 0f, 100f, 1f, "F0", lab, btn, Whole, 106f, 96f, 44f, true);
+            p.dMaxAdvance = Row("D Max Advance", p.dMaxAdvance, 0f, 200f, 1f, "F0", lab, btn, Whole, 106f, 96f, 44f, true);
+            GUILayout.EndVertical();
+
+            GUILayout.EndHorizontal();
+            GUILayout.Space(8);
+
+            // below: the other values of the flight controller that the simulation models
+            GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical(GUILayout.Width(ColL));
+            GUILayout.Label("TPA und Leerlauf", bold);
+            p.tpaRate = Row("TPA Rate (wirkt auf D)", p.tpaRate, 0f, 100f, 1f, "F0", lab, btn, Percent, 170f, 100f, 58f, true);
+            p.tpaBreakpoint = Row("TPA Breakpoint", p.tpaBreakpoint, 1000f, 2000f, 10f, "F0", lab, btn, Whole, 170f, 100f, 58f, true);
+            p.idle = Row("Motor Idle", p.idle, 0f, 15f, 0.1f, "F1", lab, btn, OneDecimalPercent, 170f, 100f, 58f, true);
+            GUILayout.EndVertical();
+            GUILayout.Space(ColGap);
+            GUILayout.BeginVertical(GUILayout.Width(ColR));
+            GUILayout.Label("Angle-Modus", bold);
+            p.angleStrength = Row("Angle Strength", p.angleStrength, 0f, 200f, 1f, "F0", lab, btn, Whole, 106f, 96f, 44f, true);
+            p.angleLimit = Row("Angle Limit", p.angleLimit, 10f, 85f, 1f, "F0", lab, btn, Degrees, 106f, 96f, 44f, true);
+            GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
+
+            GUILayout.Label("Gleiche Skala und gleiche Slider-Formeln wie Betaflight 4.5. Zu hohes D oder P lässt die Drohne schwingen – wie in echt.", small);
+        }
+
+        /// <summary>One tuning slider, shown like in the Configurator (1.00 = 100). True when it was moved.</summary>
+        bool Slider(string label, ref float value, GUIStyle lab, GUIStyle btn)
+        {
+            float nv = Row(label, value, 0f, 200f, 5f, "F0", lab, btn, Hundredths, 200f, 92f, 38f, true);
+            if (nv == value) return false;
+            value = nv;
+            return true;
+        }
+
+        /// <summary>One number of the PID table: a text field, or a plain box when the sliders own the value.</summary>
+        float Cell(float v, float max, bool editable)
+        {
+            string text = v.ToString("F0", CultureInfo.InvariantCulture);
+            if (!editable)
+            {
+                GUILayout.Label(text, cellRo, GUILayout.Width(CellW), GUILayout.Height(24));
+                return v;
+            }
+            string s = GUILayout.TextField(text, 4, cellEdit, GUILayout.Width(CellW), GUILayout.Height(24));
+            if (s == text) return v;
+            float nv;
+            if (s.Trim().Length == 0) nv = 0f;
+            else if (!float.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out nv)) return v;
+            nv = Mathf.Clamp(nv, 0f, max);
+            if (nv != v) statsDirty = true;
+            return nv;
         }
 
         void CameraTab(GUIStyle lab, GUIStyle btn)
@@ -245,18 +457,22 @@ namespace FPVSim.Game
 
         // ---------------- controls ----------------
 
-        /// <summary>Label, slider, value, − and + buttons. Returns the new value.</summary>
+        /// <summary>
+        /// Label, slider, value, − and + buttons. Returns the new value. The widths are for the narrow rows of the
+        /// two-column tabs; showOnly prints just the Configurator-style value instead of "raw (shown)".
+        /// </summary>
         float Row(string label, float v, float min, float max, float step, string fmt, GUIStyle lab, GUIStyle btn,
-            Func<float, string> show = null)
+            Func<float, string> show = null, float labelW = 190f, float sliderW = 280f, float valueW = 150f, bool showOnly = false)
         {
             float before = v;
             GUILayout.BeginHorizontal();
-            GUILayout.Label(label, lab, GUILayout.Width(190));
-            float nv = GUILayout.HorizontalSlider(v, min, max, GUILayout.Width(280));
+            GUILayout.Label(label, lab, GUILayout.Width(labelW));
+            float nv = GUILayout.HorizontalSlider(v, min, max, GUILayout.Width(sliderW));
             if (Mathf.Abs(nv - v) > 1e-6f) v = Mathf.Round(nv / step) * step;
-            GUILayout.Label(v.ToString(fmt) + (show != null ? "  (" + show(v) + ")" : ""), lab, GUILayout.Width(150));
-            if (GUILayout.Button("−", btn, GUILayout.Width(30))) v -= step;
-            if (GUILayout.Button("+", btn, GUILayout.Width(30))) v += step;
+            string text = showOnly && show != null ? show(v) : v.ToString(fmt) + (show != null ? "  (" + show(v) + ")" : "");
+            GUILayout.Label(text, lab, GUILayout.Width(valueW));
+            if (GUILayout.Button("−", btn, GUILayout.Width(showOnly ? 24 : 30))) v -= step;
+            if (GUILayout.Button("+", btn, GUILayout.Width(showOnly ? 24 : 30))) v += step;
             GUILayout.EndHorizontal();
             float result = Mathf.Clamp((float)Math.Round(v, 3), min, max);
             if (result != before) statsDirty = true;

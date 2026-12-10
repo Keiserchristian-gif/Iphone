@@ -146,7 +146,7 @@ namespace FPVSim.Game
             quad.ResetTo(new Vector3(p.x, y + s.frame.height * 0.5f + 0.03f, p.z), Quaternion.LookRotation(fwd.normalized, Vector3.up));
         }
 
-        void OpenWorkshop()
+        public void OpenWorkshop()
         {
             menuOpen = false;
             workshop.Begin(presets[current], setups[current]);

@@ -64,29 +64,39 @@ namespace FPVSim.Core
         public float height = 0.04f;
     }
 
-    public enum RatesType { Betaflight, Actual }
+    // Betaflight rates_type. Betaflight and Actual keep their old positions so saved setups stay valid.
+    public enum RatesType { Betaflight, Actual, Raceflight, Kiss, Quick }
 
     [Serializable]
     public class RateSpec
     {
         public RatesType type = RatesType.Actual;
-        // index 0 roll, 1 pitch, 2 yaw. Values exactly as in the Betaflight CLI.
-        public float[] rcRate = { 7, 7, 7 };     // Actual: center sensitivity /10 deg/s ; Betaflight: rc_rate (100 = 1.0)
-        public float[] srate = { 67, 67, 67 };   // Actual: max rate /10 deg/s ; Betaflight: super rate (70 = 0.70)
+        // index 0 roll, 1 pitch, 2 yaw. Values exactly as in the Betaflight CLI (<axis>_rc_rate, <axis>_srate, <axis>_expo).
+        // Betaflight: rc_rate 100 = 1.00, super rate 70 = 0.70      Raceflight: rate /10 deg/s, acro+ %, expo %
+        // Kiss: rc rate 100 = 1.00, rate 70 = 0.70, rc curve        Actual: center sensitivity /10 deg/s, max rate /10 deg/s
+        // Quick: rc rate 100 = 1.00 (= 200 deg/s centre), max rate /10 deg/s
+        public float[] rcRate = { 7, 7, 7 };
+        public float[] srate = { 67, 67, 67 };
         public float[] expo = { 0, 0, 0 };
         public float thrMid = 50;
         public float thrExpo = 0;
         public object ShallowCopy() => MemberwiseClone();
     }
 
+    /// <summary>Betaflight simplified_pids_mode: which axes the tuning sliders write (same numbers as the firmware).</summary>
+    public enum SimplifiedPidsMode { Off = 0, RP = 1, RPY = 2 }
+
     [Serializable]
     public class PidSpec
     {
-        // Betaflight CLI values, index 0 roll, 1 pitch, 2 yaw.
+        // Betaflight CLI values, index 0 roll, 1 pitch, 2 yaw. Defaults = Betaflight 4.5.
         public float[] p = { 45, 47, 45 };
         public float[] i = { 80, 84, 80 };
-        public float[] d = { 40, 46, 0 };
+        public float[] d = { 40, 46, 0 };       // d_roll ...: "D Max" in the Configurator
+        public float[] dMin = { 30, 34, 0 };    // d_min_roll ...: "Derivative" in the Configurator, the base D
         public float[] f = { 120, 125, 120 };
+        public float dMaxGain = 37;        // d_max_gain
+        public float dMaxAdvance = 20;     // d_max_advance
         public float angleStrength = 50;   // angle_p
         public float angleLimit = 60;      // deg
         public float tpaRate = 65;         // %
@@ -95,7 +105,61 @@ namespace FPVSim.Core
         public float gyroLpfHz = 150f;
         public float dtermLpfHz = 90f;
         public float rcSmoothingHz = 40f;
-        public object ShallowCopy() => MemberwiseClone();
+
+        // Betaflight "simplified tuning" sliders (CLI simplified_*), 100 = 1.0. The flight controller only ever reads the
+        // table above; with a mode other than Off the workshop fills the table from the sliders (SimplifiedTuning.Apply).
+        // Off is the default here so setups saved before the sliders existed keep their table.
+        public SimplifiedPidsMode simplifiedMode = SimplifiedPidsMode.Off; // simplified_pids_mode
+        public float simplifiedMaster = 100;          // simplified_master_multiplier
+        public float simplifiedPiGain = 100;          // simplified_pi_gain        (Tracking)
+        public float simplifiedIGain = 100;           // simplified_i_gain         (Drift - Wackeln)
+        public float simplifiedDGain = 100;           // simplified_d_gain         (Dämpfung)
+        public float simplifiedDMaxGain = 100;        // simplified_dmax_gain      (Dynamische Dämpfung)
+        public float simplifiedFeedforwardGain = 100; // simplified_feedforward_gain (Steuer-Reaktion)
+        public float simplifiedPitchDGain = 100;      // simplified_pitch_d_gain   (Nick-Dämpfung)
+        public float simplifiedPitchPiGain = 100;     // simplified_pitch_pi_gain  (Nick-Tracking)
+
+        /// <summary>A copy that shares no arrays with this one.</summary>
+        public object ShallowCopy()
+        {
+            var c = (PidSpec)MemberwiseClone();
+            if (p != null) c.p = (float[])p.Clone();
+            if (i != null) c.i = (float[])i.Clone();
+            if (d != null) c.d = (float[])d.Clone();
+            if (dMin != null) c.dMin = (float[])dMin.Clone();
+            if (f != null) c.f = (float[])f.Clone();
+            return c;
+        }
+
+        /// <summary>
+        /// For a setup saved before d_min and the sliders existed: the saved D stays the D Max and the base D gets the
+        /// same ratio to it as in the drone's factory setting (or 3/4 without one). Slider values that are missing become 1.0.
+        /// </summary>
+        public void MigrateFromOldSave(PidSpec factory)
+        {
+            if (d != null && d.Length == 3)
+            {
+                dMin = new float[3];
+                for (int a = 0; a < 3; a++)
+                {
+                    float ratio = 0.75f;
+                    if (factory?.d != null && factory.dMin != null && factory.d[a] > 0f) ratio = factory.dMin[a] / factory.d[a];
+                    if (a == 2 && factory == null) ratio = 0f;
+                    dMin[a] = MathF.Round(d[a] * Math.Clamp(ratio, 0f, 1f));
+                }
+            }
+            if (dMaxGain <= 0f) dMaxGain = 37;
+            if (dMaxAdvance <= 0f) dMaxAdvance = 20;
+            simplifiedMode = SimplifiedPidsMode.Off;
+            if (simplifiedMaster <= 0f) simplifiedMaster = 100;
+            if (simplifiedPiGain <= 0f) simplifiedPiGain = 100;
+            if (simplifiedIGain <= 0f) simplifiedIGain = 100;
+            if (simplifiedDGain <= 0f) simplifiedDGain = 100;
+            if (simplifiedDMaxGain <= 0f) simplifiedDMaxGain = 100;
+            if (simplifiedFeedforwardGain <= 0f) simplifiedFeedforwardGain = 100;
+            if (simplifiedPitchDGain <= 0f) simplifiedPitchDGain = 100;
+            if (simplifiedPitchPiGain <= 0f) simplifiedPitchPiGain = 100;
+        }
     }
 
     [Serializable]

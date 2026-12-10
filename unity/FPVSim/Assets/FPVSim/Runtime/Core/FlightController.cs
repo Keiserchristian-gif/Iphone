@@ -26,6 +26,11 @@ namespace FPVSim.Core
         const float DTermScale = 0.000529f;
         const float FeedforwardScale = 0.013754f;
         const float ItermLimit = 400f;
+        // dynamic D (Betaflight pid.c, d_min): D rises from d_min towards d (D Max) on fast gyro or stick movement
+        const float DMinGainFactor = 0.00008f;
+        const float DMinSetpointGainFactor = 0.00008f;
+        const float DMinRangeHz = 85f;    // PT2 on the gyro derivative, peaks around propwash frequencies
+        const float DMinLowpassHz = 35f;  // PT2 that smooths the boost
 
         public QuadSpec Spec;
         public FlightMode Mode = FlightMode.Acro;
@@ -43,6 +48,8 @@ namespace FPVSim.Core
         public readonly float[] GyroRate = new float[3];
         public readonly float[] PTerm = new float[3], ITerm = new float[3], DTerm = new float[3], FTerm = new float[3];
         public readonly float[] MotorOut = new float[4];
+        /// <summary>Dynamic D per axis: share of D Max in use right now, d_min/d (calm) .. 1 (fast moves). 1 without d_min.</summary>
+        public readonly float[] DFactor = { 1f, 1f, 1f };
         public float ThrottleOut { get; private set; }
         public float RollAngle { get; private set; }   // deg, right down +
         public float PitchAngle { get; private set; }  // deg, nose down +
@@ -52,6 +59,8 @@ namespace FPVSim.Core
         Pt1[] dLpf = new Pt1[3];
         Pt2[] rcSmooth = new Pt2[3];
         Pt1[] relaxLpf = new Pt1[3];
+        Pt2[] dMinRange = new Pt2[3];
+        Pt2[] dMinLowpass = new Pt2[3];
         readonly float[] prevGyroD = new float[3];
         readonly float[] prevSetpoint = new float[3];
         readonly SmoothNoise[] gyroNoise = new SmoothNoise[3];
@@ -134,9 +143,20 @@ namespace FPVSim.Core
                 ITerm[a] = 0; PTerm[a] = 0; DTerm[a] = 0; FTerm[a] = 0;
                 prevGyroD[a] = 0; prevSetpoint[a] = 0;
                 dLpf[a].Reset(0); rcSmooth[a].Reset(0); gyroLpf[a].Reset(0); relaxLpf[a].Reset(0);
+                float pct = DMinPercent(Spec.pids, a);
+                DFactor[a] = pct > 0f ? pct : 1f;
+                dMinRange[a].Reset(0); dMinLowpass[a].Reset(DFactor[a]);
             }
             AirmodeActive = false;
             lastMixRange = 0f;
+        }
+
+        /// <summary>Betaflight dMinPercent: d_min / d, or 0 (dynamic D off, D is always d) when d_min is 0 or not below d.</summary>
+        static float DMinPercent(PidSpec pid, int axis)
+        {
+            if (pid.dMin == null || pid.dMin.Length != 3) return 0f;
+            float dMin = pid.dMin[axis], d = pid.d[axis];
+            return dMin > 0f && dMin < d ? dMin / d : 0f;
         }
 
         /// <param name="angVelBody">body angular velocity, rad/s, Unity convention</param>
@@ -199,6 +219,11 @@ namespace FPVSim.Core
             if (throttle > tpaBp)
                 tpa = 1f - (pid.tpaRate / 100f) * Math.Clamp((throttle - tpaBp) / (1f - tpaBp), 0f, 1f);
 
+            // Betaflight: dMinGyroGain = FACTOR * d_max_gain / LOWPASS_HZ, dMinSetpointGain = FACTOR * d_max_gain * d_max_advance
+            // * pidFrequency / (100 * LOWPASS_HZ) on the setpoint change per loop, i.e. the same on deg/s^2 without pidFrequency
+            float dMinGyroGain = DMinGainFactor * pid.dMaxGain / DMinLowpassHz;
+            float dMinSetpointGain = DMinSetpointGainFactor * pid.dMaxGain * pid.dMaxAdvance / (100f * DMinLowpassHz);
+
             float[] pidSum = new float[3];
             for (int a = 0; a < 3; a++)
             {
@@ -219,8 +244,21 @@ namespace FPVSim.Core
                 else ITerm[a] = 0f;
 
                 float dGyro = dLpf[a].Apply(GyroRate[a], pid.dtermLpfHz, dt);
-                DTerm[a] = -pid.d[a] * DTermScale * tpa * (dGyro - prevGyroD[a]) / dt;
+                float delta = -(dGyro - prevGyroD[a]) / dt;   // deg/s^2
                 prevGyroD[a] = dGyro;
+                float dFactor = 1f;
+                float dMinPercent = DMinPercent(pid, a);
+                if (dMinPercent > 0f)
+                {
+                    float gyroFactor = MathF.Abs(dMinRange[a].Apply(delta, DMinRangeHz, dt)) * dMinGyroGain;
+                    float setpointFactor = MathF.Abs(Setpoint[a] - prevSetpoint[a]) / dt * dMinSetpointGain;
+                    dFactor = MathF.Max(gyroFactor, setpointFactor);
+                    dFactor = dMinPercent + (1f - dMinPercent) * dFactor;
+                    dFactor = dMinLowpass[a].Apply(dFactor, DMinLowpassHz, dt);
+                    dFactor = MathF.Min(dFactor, 1f);
+                }
+                DFactor[a] = dFactor;
+                DTerm[a] = pid.d[a] * DTermScale * tpa * dFactor * delta;
 
                 FTerm[a] = Mode == FlightMode.Angle && a < 2
                     ? 0f

@@ -17,7 +17,11 @@ namespace FPVSim.Game
                 string p = PathOf(preset.id);
                 if (File.Exists(p))
                 {
-                    var s = JsonUtility.FromJson<SetupData>(File.ReadAllText(p));
+                    string json = File.ReadAllText(p);
+                    var s = JsonUtility.FromJson<SetupData>(json);
+                    // saved before Betaflight's d_min and the PID sliders existed: the saved D becomes D Max
+                    if (s?.pids != null && (!json.Contains("\"dMin\"") || s.pids.dMin == null || s.pids.dMin.Length != 3))
+                        s.pids.MigrateFromOldSave(preset.pids);
                     if (Valid(s, preset.id)) return s;
                     Debug.LogWarning("FPV Sim: Setup " + p + " ist unvollständig, nehme Werkseinstellung");
                 }
@@ -42,6 +46,7 @@ namespace FPVSim.Game
             s != null && s.baseId == id && s.motor != null && s.prop != null && s.battery != null &&
             s.rates?.rcRate?.Length == 3 && s.rates.srate?.Length == 3 && s.rates.expo?.Length == 3 &&
             s.pids?.p?.Length == 3 && s.pids.i?.Length == 3 && s.pids.d?.Length == 3 && s.pids.f?.Length == 3 &&
+            s.pids.dMin?.Length == 3 &&
             s.motor.kv > 0 && s.prop.diameter > 0 && s.battery.cells > 0 && s.frameMass > 0;
     }
 }

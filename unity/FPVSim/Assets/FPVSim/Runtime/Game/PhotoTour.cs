@@ -70,6 +70,22 @@ namespace FPVSim.Game
                 yield return null;
                 yield return null;
             }
+            // the workshop's tuning pages, as the player sees them
+            var sim = FindAnyObjectByType<SimManager>();
+            var ws = FindAnyObjectByType<Workshop>();
+            if (sim != null && ws != null)
+            {
+                sim.OpenWorkshop();
+                string[] names = { "werkstatt_teile", "werkstatt_rates", "werkstatt_pids" };
+                for (int t = 0; t < names.Length; t++)
+                {
+                    ws.Tab = t;
+                    for (int k = 0; k < 5; k++) yield return null;
+                    ScreenCapture.CaptureScreenshot(Path.Combine(dir, names[t] + ".png"));
+                    yield return null; yield return null;
+                }
+                ws.Close();
+            }
             yield return new WaitForSeconds(0.5f);
             Debug.Log($"FPV Sim: Fotomodus fertig – {Views.Length} Bilder in {dir}");
             Application.Quit();

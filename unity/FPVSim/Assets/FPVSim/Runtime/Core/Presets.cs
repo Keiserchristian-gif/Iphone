@@ -94,7 +94,8 @@ namespace FPVSim.Core
             {
                 p = new float[] { 80, 84, 80 },
                 i = new float[] { 80, 84, 80 },
-                d = new float[] { 50, 55, 0 },
+                d = new float[] { 50, 55, 0 },      // D Max
+                dMin = new float[] { 38, 41, 0 },   // base D, about 3/4 of D Max
                 f = new float[] { 100, 105, 100 },
                 idle = 7f,
                 gyroLpfHz = 200f,
@@ -171,7 +172,8 @@ namespace FPVSim.Core
             {
                 p = new float[] { 60, 64, 60 },
                 i = new float[] { 80, 84, 80 },
-                d = new float[] { 45, 50, 0 },
+                d = new float[] { 45, 50, 0 },      // D Max
+                dMin = new float[] { 34, 38, 0 },   // base D, about 3/4 of D Max
                 f = new float[] { 110, 115, 110 },
                 idle = 6f,
             };
@@ -206,8 +208,17 @@ namespace FPVSim.Core
             {
                 p = new float[] { 59, 62, 59 },
                 i = new float[] { 85, 89, 85 },
-                d = new float[] { 54, 62, 0 },
+                d = new float[] { 54, 62, 0 },      // d_roll / d_pitch: D Max
+                dMin = new float[] { 48, 54, 0 },   // d_min_roll / d_min_pitch
                 f = new float[] { 117, 122, 117 },
+                // the slider positions of the backup; simplified_pids_mode is OFF there, so the table above counts
+                simplifiedMode = SimplifiedPidsMode.Off,
+                simplifiedMaster = 140,
+                simplifiedPiGain = 95,
+                simplifiedIGain = 80,
+                simplifiedDGain = 115,
+                simplifiedDMaxGain = 40,
+                simplifiedFeedforwardGain = 70,
                 idle = 5.5f,
             };
             return q;
