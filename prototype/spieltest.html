@@ -3648,7 +3648,7 @@ function restHint() {
   if (!LV.ow || !LV.ow.camp || LV.restDone || Date.now() < (H.restCd || 0)) return;
   const d = Math.hypot(H.x, H.y - 20); if (d > 300) return;
   ctx.save(); if (KYc !== 1) { ctx.translate(0, -100); ctx.scale(1, 1 / KYc); ctx.translate(0, 100); }
-  ctx.textAlign = 'center'; ctx.globalAlpha = .75 + .25 * Math.sin(T * 2.4); ctx.font = '800 13px ' + FONT; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText('Am Feuer stehen bleiben: rasten', 1, -99); ctx.fillStyle = '#ffd88a'; ctx.fillText('Am Feuer stehen bleiben: rasten', 0, -100);   // über dem Feuer, nicht zwischen Varn und Hilde ctx.restore();
+  ctx.textAlign = 'center'; ctx.globalAlpha = .75 + .25 * Math.sin(T * 2.4); ctx.font = '800 13px ' + FONT; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText('Am Feuer stehen bleiben: rasten', 1, -99); ctx.fillStyle = '#ffd88a'; ctx.fillText('Am Feuer stehen bleiben: rasten', 0, -100); ctx.restore();   // über dem Feuer, nicht zwischen Varn und Hilde
 }
 function restSec() { if (H.rest && !restOn() && !H.restEnd) { H.restEnd = 1; toast('Die Wärme des Lagerfeuers lässt nach', 2400, '#ffb060', true); } dayTick(); }
 /* die Lagerleute bemerken Funke */
@@ -5078,6 +5078,7 @@ function update(dt) {
   T += dt;
   if (H.dead) { H.deadT += dt; if (H.deadT > 1.5 && $('dead').hidden) { paused = true; deadTxt(); $('dead').hidden = false; } }
   let mx = inp.mx, my = inp.my; const k = inp.keys;
+  if (perfRun && !inp.joy) { mx = Math.cos(T * .9) * .75; my = Math.sin(T * .9) * .75; }   // Leistungstest: der Held läuft im Kreis (das Ruckeln kam beim Laufen)
   if (H.dead) mx = my = 0;
   if (!H.dead) { if (k.KeyA || k.ArrowLeft) mx -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyW || k.ArrowUp) my -= 1; if (k.KeyS || k.ArrowDown) my += 1; }
   let ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
@@ -5804,6 +5805,7 @@ function drawTele(e) {
   else if (tl.type === 'glow') { glow(e.x + Math.cos(e.aim || 0) * 14, e.y - 44 * e.vs, (22 + 40 * p) * (e.kind === 'boss' ? 1.8 : 1), tl.col || '#c77dff', .9); if (tl.sum) { ctx.strokeStyle = 'rgba(155,92,255,' + (.3 + .5 * p) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(e.x, e.y, 70 * p + 20, (70 * p + 20) * .6, 0, 0, TAU); ctx.stroke(); } }
 }
 function render() {
+  for (let i = 0; i < 24; i++) ctx.restore();   // Sicherung: ein offen gebliebener Zeichen-Zustand (save ohne restore) darf sich nie über viele Bilder anhäufen, sonst wird jedes Bild langsamer
   if (PO.ruhe) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height); return; }   // Leistungstest: Spiel zeichnet gar nichts
   const S = view.s * view.dpr * (1 + zp), W = cv.width, Hh = cv.height;
   const th = LV.th, r3w = th.r3d && opt.gfx > 0 && opt.r3d !== false && window.R3D && !R3D.err;
@@ -6545,18 +6547,19 @@ loadAssets().then(() => { const b = $('start'); b.disabled = false; b.textConten
 let last = 0, fpsA = 60, fpsT = 0, lowT = 0, audT = 0;
 /* Leistungstest (Optionen): schaltet nacheinander einzelne Teile der Grafik ab und misst jeweils die Bildrate auf dem Gerät */
 const PO = {}; let perfRun = null, pcLast = null, pcT = 0;
-const PERF_STEPS = [['Normal', []], ['ohne Lichtschein', ['licht']], ['ohne Lichtkarte/Dunkel', ['karte']], ['ohne Boden', ['boden']], ['ohne Figuren und Dinge', ['figuren']], ['ohne Held', ['held']], ['ohne Rüstungsteile', ['teile']], ['ohne Kantenlicht', ['rand']], ['ohne Schatten', ['schatten']], ['ohne Funken/Partikel', ['partikel']], ['ohne Anzeigen', ['hud']], ['ohne Menü-Animationen', ['anim']], ['alles aus', ['licht', 'karte', 'boden', 'figuren', 'held', 'teile', 'rand', 'schatten', 'partikel', 'hud', 'anim']], ['Spiel zeichnet nichts', ['ruhe', 'hud', 'anim']], ['Normal', []]];
+const PERF_STEPS = [['Normal (Held läuft)', []], ['Spiel zeichnet nichts', ['ruhe', 'hud', 'anim']], ['ohne Ton', ['ton']], ['ohne Rüstungsteile', ['teile']], ['ohne Held', ['held']], ['ohne Figuren und Dinge', ['figuren']], ['ohne Boden', ['boden']], ['ohne Lichtschein', ['licht']], ['ohne Lichtkarte/Dunkel', ['karte']], ['ohne Schatten', ['schatten']], ['ohne Funken/Partikel', ['partikel']], ['ohne Anzeigen', ['hud']], ['alles aus', ['licht', 'karte', 'boden', 'figuren', 'held', 'teile', 'rand', 'schatten', 'partikel', 'hud', 'anim']], ['Normal (Held läuft)', []]];
 function perfStart() { if (perfRun) return; perfRun = { i: -1, out: [] }; perfNext(); }
 function perfNext() {
   const R = perfRun; for (const k in PO) delete PO[k]; document.body.classList.remove('pfnoanim');
   R.i++; if (R.i >= PERF_STEPS.length) { perfRun = null; perfShow(R.out); return; }
   for (const k of PERF_STEPS[R.i][1]) PO[k] = true; if (PO.anim) document.body.classList.add('pfnoanim');
+  if (AC) { try { if (PO.ton) AC.suspend(); else if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
   R.t = 0; R.n = 0; R.ms = 0; R.ms2 = 0; toast('Leistungstest ' + (R.i + 1) + '/' + PERF_STEPS.length + ': ' + PERF_STEPS[R.i][0], 2400, '#8fd0ff', true);
 }
 function perfShow(out) {
   let d = $('perfRes'); if (!d) { d = document.createElement('div'); d.id = 'perfRes'; document.body.appendChild(d); }
   const base = out[0] ? out[0][1] : 1;
-  d.innerHTML = '<b>Leistungstest</b><small>' + (navigator.userAgent.match(/OS [0-9_]+|Version\/[0-9.]+/g) || []).join(' ') + ' · Grafik ' + opt.gfx + ' · ' + cv.width + '×' + cv.height + ' · dpr ' + (window.devicePixelRatio || 1) + '<br>seit Start ' + Math.round(performance.now() / 1000) + ' s · Bilder ' + document.images.length + ' · 3D ' + (window.R3D && R3D.on ? 'an' : 'aus') + (window.H3D && H3D.ready ? ' · Held 3D geladen' : '') + '</small>' + out.map(([n, f, ms, ms2]) => '<div><span>' + n + '</span><span>' + f.toFixed(0) + ' B/s · ' + ms.toFixed(1) + ' + ' + ms2.toFixed(1) + ' ms · ' + (1000 / Math.max(1, f)).toFixed(0) + (f > base * 1.4 ? ' ◀' : '') + '</span></div>').join('') + '<button type="button" class="btn go">Schließen</button>';
+  d.innerHTML = '<b>Leistungstest</b><small>' + (navigator.userAgent.match(/OS [0-9_]+|Version\/[0-9.]+/g) || []).join(' ') + ' · Grafik ' + opt.gfx + ' · ' + cv.width + '×' + cv.height + ' · dpr ' + (window.devicePixelRatio || 1) + '<br>Stand ' + (window.BUILD || 'Vorschau') + ' · seit Start ' + Math.round(performance.now() / 1000) + ' s · Ton ' + (AC ? AC.state + ' ' + AC.sampleRate : 'aus') + ' · Musik ' + Object.keys(LOOPS).length + ' · Bilder ' + document.images.length + ' · 3D ' + (window.R3D && R3D.on ? 'an' : 'aus') + (window.H3D && H3D.ready ? ' · Held 3D geladen' : '') + '</small>' + out.map(([n, f, ms, ms2]) => '<div><span>' + n + '</span><span>' + f.toFixed(0) + ' B/s · ' + ms.toFixed(1) + ' + ' + ms2.toFixed(1) + ' ms · ' + (1000 / Math.max(1, f)).toFixed(0) + (f > base * 1.4 ? ' ◀' : '') + '</span></div>').join('') + '<button type="button" class="btn go">Schließen</button>';
   d.hidden = false; d.querySelector('button').onclick = () => { d.hidden = true; };
 }
 function tick(ts) {
