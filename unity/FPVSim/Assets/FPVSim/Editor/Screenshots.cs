@@ -57,6 +57,18 @@ namespace FPVSim.EditorTools
                 Physics.SyncTransforms();
                 float g = Physics.Raycast(new Vector3(pos.x, 1000f, pos.z), Vector3.down, out var hit, 2000f) ? hit.point.y : 0f;
                 Debug.Log($"FPV Sim: {s.name} steht auf '{(hit.collider ? hit.collider.name : "nichts")}' bei y={g:F1}");
+                var ter = hit.collider ? hit.collider.GetComponent<Terrain>() : null;
+                if (ter != null)
+                {
+                    var td = ter.terrainData;
+                    var lp = ter.transform.InverseTransformPoint(hit.point);
+                    int ax = Mathf.Clamp((int)(lp.x / td.size.x * td.alphamapWidth), 0, td.alphamapWidth - 1);
+                    int az = Mathf.Clamp((int)(lp.z / td.size.z * td.alphamapHeight), 0, td.alphamapHeight - 1);
+                    var w = td.GetAlphamaps(ax, az, 1, 1);
+                    string ws = "";
+                    for (int l = 0; l < td.alphamapLayers; l++) ws += w[0, 0, l].ToString("F2") + " ";
+                    Debug.Log($"FPV Sim: Terrain {td.terrainLayers.Length} Layer, Alphamap {td.alphamapWidth}px, Gewichte hier: {ws}, Material {(ter.materialTemplate ? ter.materialTemplate.shader.name : "-")}, basemap {ter.basemapDistance}");
+                }
                 pos.y += g;
                 s.look.y += g;
             }
