@@ -58,6 +58,8 @@ namespace FPVSim.Game
             new View("pfaffendorf_unten", new Vector3(-260, 6f, -1230), new Vector3(-60, 14, -1330), 100, false),
             new View("kreuzung_clemens", new Vector3(-458, 3.5f, -684), new Vector3(-560, 3, -655), 100, true),
             new View("parkplatz_theater", new Vector3(-460.6f, 3.5f, -828), new Vector3(-458, 0, -858), 100, true),
+            new View("autos_nah",      new Vector3(-449f, 1.6f, -849f), new Vector3(-457, 0.7f, -858.5f), 60, true),   // parked cars up close
+            new View("laden_nah",      new Vector3(-622f, 2.0f, -382f), new Vector3(-611, 3.0f, -388f), 80, true),    // a shop front in the Kornpfortstraße
             new View("parkplatz_ufer", new Vector3(-260, 8f, -140),   new Vector3(-300, 0, -175),  100, true),
             new View("kastor",         new Vector3(-215, 12f, -175),  new Vector3(-152, 18, -263), 100, true),
             new View("liebfrauen",     new Vector3(-700, 15f, -480),  new Vector3(-745, 25, -415), 100, true),
