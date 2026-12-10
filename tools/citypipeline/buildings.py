@@ -134,6 +134,7 @@ def tri_area(P, I):
 class Terrain:
     def __init__(self, dgm, x0=399000, y1=5581000):
         self.h, self.x0, self.y1 = dgm, x0, y1
+        self.water = None
 
     def __call__(self, x, y):
         """Lowest DGM height within about 1.5 m: safe against the half-metre offset of Unity's heightmap grid and
@@ -142,7 +143,13 @@ class Terrain:
         q = self.h[max(r - 1, 0):r + 3, max(c - 1, 0):c + 3]
         if q.size == 0 or np.isnan(q).all():
             return np.nan
-        return float(np.nanmin(q))
+        g = float(np.nanmin(q))
+        if self.water is not None:
+            m, wx0, wy0, bed = self.water
+            mc, mr = int(np.floor(x - wx0)), int(np.floor(y - wy0))
+            if m[max(mr - 2, 0):mr + 3, max(mc - 2, 0):mc + 3].any():
+                g = min(g, bed)
+        return g
 
 
 def read_buildings(files, region):
@@ -302,6 +309,13 @@ def cap_loops(excess, pts):
 def export(files, region, dgm, U, out, wall_colours=8, tile=256, size=2048, seed=11, log=print):
     RX0, RY0, RX1, RY1 = region
     terrain = Terrain(dgm)
+    # the Unity importer carves the mapped rivers (water_mask.png) 3.5 m under the water surface: walls standing in
+    # the river (quays, bridge piers) must reach down into that bed as well
+    mp = os.path.join(out, 'water_mask.png')
+    if os.path.exists(mp):
+        from PIL import Image
+        m = np.array(Image.open(mp).convert('L'))[::-1] > 127          # row 0 = south
+        terrain.water = (m, region[0], region[1], float(np.nanmin(dgm)) - 4.0)
     rng = np.random.default_rng(seed)
     tiles = {}
     meta = []
