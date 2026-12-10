@@ -31,6 +31,7 @@ namespace FPVSim.EditorTools
                 var p = so.FindProperty("activeInputHandler");
                 if (p != null) { p.intValue = 2; so.ApplyModifiedProperties(); }
             }
+            RenderSetup.Apply();   // render pipeline: edge smoothing, shadows, ambient occlusion, haze
             AssetDatabase.SaveAssets();
         }
     }

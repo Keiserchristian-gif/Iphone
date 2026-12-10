@@ -72,6 +72,8 @@ namespace FPVSim.Game
             new View("europabruecke_deck", new Vector3(-1300, 17.6f, -120), new Vector3(-1300, 18.5f, 60), 100, false),
             new View("bruecke_rhein",  new Vector3(-60, 9f, -1080),   new Vector3(-170, 13, -1270), 100, false),
             // the country around the city (Umland): from high above the Eck, and low along the western edge
+            new View("himmel_sonne",   new Vector3(-100, 60, 100),    new Vector3(300, 250, -470), 105, false),   // into the sun
+            new View("himmel_west",    new Vector3(0, 45, 0),         new Vector3(-600, 170, 120), 105, false),
             new View("umland_hoch",    new Vector3(-200, 320, -300),  new Vector3(900, 60, 900),   100, false),
             new View("umland_sued",    new Vector3(-300, 260, -200),  new Vector3(-900, 40, -2600), 100, false),
             new View("umland_rand",    new Vector3(-1330, 28, -700),  new Vector3(-1700, 20, -760), 100, false),

@@ -149,7 +149,7 @@ namespace FPVSim.EditorTools
             EditorBuildSettings.scenes = list.ToArray();
         }
 
-        /// <summary>Sun, procedural sky, ambient light and haze shared by all maps.</summary>
+        /// <summary>Sun, sky, ambient light and haze shared by all maps (the runtime side is Look.Atmosphere).</summary>
         public static void Environment(float fogDensity)
         {
             Directory.CreateDirectory(Root);
@@ -159,24 +159,29 @@ namespace FPVSim.EditorTools
             sun.color = new Color(1f, 0.96f, 0.9f);
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.82f;   // full-strength shadows read as black holes under trees on a small screen
-            sun.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
-            var sky = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Sky.mat");
+            sun.transform.rotation = Look.SunRotation;
+            // the sky: a panorama with real clouds; a plain procedural sky only where the panorama is missing
+            var sky = RenderSetup.SkyMaterial();
             if (sky == null)
             {
-                sky = new Material(Shader.Find("Skybox/Procedural"));
-                sky.SetFloat("_SunSize", 0.035f);
-                sky.SetFloat("_AtmosphereThickness", 0.9f);
-                sky.SetColor("_GroundColor", new Color(0.45f, 0.48f, 0.4f));
-                AssetDatabase.CreateAsset(sky, Root + "/Sky.mat");
+                sky = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Sky.mat");
+                if (sky == null)
+                {
+                    sky = new Material(Shader.Find("Skybox/Procedural"));
+                    sky.SetFloat("_SunSize", 0.035f);
+                    sky.SetFloat("_AtmosphereThickness", 0.9f);
+                    sky.SetColor("_GroundColor", new Color(0.45f, 0.48f, 0.4f));
+                    AssetDatabase.CreateAsset(sky, Root + "/Sky.mat");
+                }
             }
             RenderSettings.skybox = sky;
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Skybox;
-            RenderSettings.ambientIntensity = 1.3f;
+            RenderSettings.ambientIntensity = 1.0f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = fogDensity;
-            RenderSettings.fogColor = new Color(0.72f, 0.8f, 0.88f);
+            RenderSettings.fogColor = Look.Horizon * Look.SkyExposure;
 
             // global post-processing (tonemapping keeps light stone and sunlit roofs from clipping to white)
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(Root + "/Look.asset");

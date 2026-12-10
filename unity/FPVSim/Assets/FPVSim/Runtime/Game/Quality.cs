@@ -7,7 +7,7 @@ namespace FPVSim.Game
 {
     /// <summary>
     /// Three graphics presets for the MacBook Air (no fan, so it should not run at the limit): render resolution with
-    /// FSR upscaling, shadows, ambient occlusion, tree and terrain detail. Chosen in the menu, saved, or set with the
+    /// FSR upscaling, edge smoothing, shadows, ambient occlusion, haze, tree and terrain detail. Chosen in the menu, saved, or set with the
     /// command-line argument -quality 0|1|2. In the built app the URP asset is cloned first, so the project's own asset
     /// is never changed; in the editor only the scene-side settings (terrain, LOD) are applied.
     /// </summary>
@@ -19,15 +19,15 @@ namespace FPVSim.Game
         struct Preset
         {
             public float renderScale, shadowDistance, treeDistance, treeNear, lodBias, pixelError;
-            public int cascades, shadowRes;
-            public bool ssao, smaa;
+            public int cascades, shadowRes, msaa;
+            public bool ssao, smaa, haze;
         }
 
         static readonly Preset[] Presets =
         {
-            new Preset { renderScale = 0.67f, shadowDistance = 70f,  cascades = 1, shadowRes = 1024, ssao = false, smaa = false, treeDistance = 250f, treeNear = 70f, lodBias = 0.7f, pixelError = 6f },
-            new Preset { renderScale = 0.85f, shadowDistance = 160f, cascades = 2, shadowRes = 2048, ssao = true,  smaa = true,  treeDistance = 600f, treeNear = 120f, lodBias = 1.2f, pixelError = 3f },
-            new Preset { renderScale = 1.0f,  shadowDistance = 260f, cascades = 4, shadowRes = 4096, ssao = true,  smaa = true,  treeDistance = 900f, treeNear = 200f, lodBias = 2.0f, pixelError = 1.5f },
+            new Preset { renderScale = 0.67f, shadowDistance = 70f,  cascades = 1, shadowRes = 1024, msaa = 1, ssao = false, smaa = false, haze = false, treeDistance = 250f, treeNear = 70f, lodBias = 0.7f, pixelError = 6f },
+            new Preset { renderScale = 0.85f, shadowDistance = 160f, cascades = 2, shadowRes = 2048, msaa = 2, ssao = true,  smaa = true,  haze = true,  treeDistance = 600f, treeNear = 120f, lodBias = 1.2f, pixelError = 3f },
+            new Preset { renderScale = 1.0f,  shadowDistance = 260f, cascades = 4, shadowRes = 4096, msaa = 4, ssao = true,  smaa = false, haze = true,  treeDistance = 900f, treeNear = 200f, lodBias = 2.0f, pixelError = 1.5f },
         };
 
         public static int Level { get; private set; } = 2;
@@ -83,7 +83,31 @@ namespace FPVSim.Game
             {
                 if (rd == null) continue;
                 foreach (var f in rd.rendererFeatures)
+                {
                     if (f is ScreenSpaceAmbientOcclusion) f.SetActive(p.ssao);
+                    else if (f is FullScreenPassRendererFeature && f.name == HazeFeature) f.SetActive(p.haze);
+                }
+            }
+            a.msaaSampleCount = p.msaa;
+            RenderSettings.fog = !HazePassActive;
+        }
+
+        public const string HazeFeature = "Dunst";
+
+        /// <summary>True while the renderer draws the haze as its own full-screen pass (see Shaders/Dunst.shader).</summary>
+        public static bool HazePassActive
+        {
+            get
+            {
+                var a = Asset;
+                if (a == null) return false;
+                foreach (var rd in a.rendererDataList)
+                {
+                    if (rd == null) continue;
+                    foreach (var f in rd.rendererFeatures)
+                        if (f is FullScreenPassRendererFeature fs && f.name == HazeFeature && f.isActive && fs.passMaterial != null) return true;
+                }
+                return false;
             }
         }
 
@@ -101,7 +125,9 @@ namespace FPVSim.Game
             {
                 var data = cam.GetUniversalAdditionalCameraData();
                 if (data == null) continue;
-                data.antialiasing = p.smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.FastApproximateAntialiasing;
+                // "Hoch" smooths edges with 4x MSAA (which also softens the cut-out leaves), the others in post
+                data.antialiasing = p.smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing
+                                  : p.msaa >= 4 ? AntialiasingMode.None : AntialiasingMode.FastApproximateAntialiasing;
             }
         }
     }
