@@ -40,6 +40,19 @@ namespace FPVSim.EditorTools
 
             int m = p.Length;
             Vector3 P(int i) => new Vector3(p[i].x, p[i].rope, p[i].z);
+            // a station stands level on the highest ground under it: the rope runs STATION_ROPE above that floor
+            foreach (int i in new[] { 0, m - 1 })
+            {
+                var node = new Vector3(p[i].x, 0f, p[i].z);
+                var toLine = Flat(P(i == 0 ? 1 : m - 2) - P(i));
+                var side = new Vector3(toLine.z, 0f, -toLine.x);
+                float gmax = float.MinValue;
+                for (float a = -(StationLength + Gauge + 3f) + 12f; a <= 13f; a += 2f)
+                    for (float sd = -(Gauge + 6f); sd <= Gauge + 6f; sd += 2f)
+                        gmax = Mathf.Max(gmax, Ground(node + toLine * a + side * sd));
+                float lift = Mathf.Max(0f, gmax - p[i].ground);
+                p[i].ground += lift; p[i].rope += lift;
+            }
             var u = Flat(P(m - 1) - P(0));                  // up the line
             var r = new Vector3(u.z, 0f, -u.x);             // to the right of it
 
@@ -208,7 +221,7 @@ namespace FPVSim.EditorTools
             Vector3 At(float along, float y, float side) { var c = front + toLine * along + q * Vector3.right * side; c.y = y; return c; }
 
             // base and platforms
-            concrete.Box(new Vector3(mid.x, (ground - 3f + floor) * 0.5f, mid.z), q, new Vector3(halfW * 2f, floor - ground + 3f, len));
+            concrete.Box(new Vector3(mid.x, (ground - 8f + floor) * 0.5f, mid.z), q, new Vector3(halfW * 2f, floor - ground + 8f, len));
             // roof with overhang
             steel.Box(new Vector3(mid.x, (roofLo + roofHi) * 0.5f, mid.z), q, new Vector3(halfW * 2f + 3f, roofHi - roofLo, len + 3f));
             // columns along both sides and across the back
