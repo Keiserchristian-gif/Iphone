@@ -151,9 +151,10 @@ Shader "FPVSim/Laub"
                 half3 direct = albedo * sun.color * (wrap * shadow * lerp(0.55, 1.0, open));
                 // sunlight through the leaves: on the side away from the sun, brightest looking towards the sun
                 half towards = saturate(dot(V, -L));
-                half through = _Translucency * (0.3 * saturate(0.35 - ndl) + 0.85 * towards * towards * towards);
-                half3 trans = albedo * _TransColor.rgb * sun.color * (through * lerp(0.3, 1.0, shadow) * open);
-                half3 ambient = SampleSH(N) * albedo * open;
+                half through = _Translucency * (0.5 * saturate(0.4 - ndl) + 0.85 * towards * towards * towards);
+                half3 trans = albedo * _TransColor.rgb * sun.color * (through * lerp(0.45, 1.0, shadow) * lerp(0.6, 1.0, open));
+                // light from the sky, part of it scattered around inside the crown
+                half3 ambient = lerp(SampleSH(N), SampleSH(half3(0, 1, 0)), 0.35) * albedo * lerp(0.3, 1.0, open);
                 // a little gloss on the leaves' upper sides
                 half3 H = normalize(L + V);
                 half spec = pow(saturate(dot(N, H)), 28.0) * _Gloss * 0.35 * shadow * open * saturate(ndl * 4.0);

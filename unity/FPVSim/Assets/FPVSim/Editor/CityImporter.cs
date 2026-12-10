@@ -514,7 +514,15 @@ namespace FPVSim.EditorTools
             water.transform.position = new Vector3(r.center.x, level, r.center.y);
             water.transform.localScale = new Vector3(r.width / 10f, 1f, r.height / 10f);
             UnityEngine.Object.DestroyImmediate(water.GetComponent<MeshCollider>());
-            var m = SceneBuilder.SaveMat("Wasser", new Color(0.16f, 0.22f, 0.21f), 0.93f, null, null, Gen);
+            // the river's own shader (ripples, sky reflection, glitter, soft shore); plain glossy material as a fallback
+            var waterShader = Shader.Find("FPVSim/Wasser");
+            Material m;
+            if (waterShader != null)
+            {
+                m = new Material(waterShader) { name = "Wasser" };
+                AssetDatabase.CreateAsset(m, Gen + "/Wasser.mat");
+            }
+            else m = SceneBuilder.SaveMat("Wasser", new Color(0.16f, 0.22f, 0.21f), 0.93f, null, null, Gen);
             water.GetComponent<Renderer>().sharedMaterial = m;
             water.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
             // flying into the river ends the flight like in real life: a thin trigger-free collider at the surface

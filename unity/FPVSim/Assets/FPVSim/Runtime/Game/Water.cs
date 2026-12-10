@@ -3,18 +3,11 @@ using UnityEngine;
 namespace FPVSim.Game
 {
     /// <summary>
-    /// Rhine and Moselle: the flat water plane gets two layers of small ripples (a generated tiling normal map, once
-    /// as the main and once as the detail normal map) that drift slowly downstream in different directions, so the
-    /// sky reflection breaks up like on real river water. Set up at runtime, no re-import needed.
+    /// Rhine and Moselle: gives the water plane (shader FPVSim/Wasser) its ripples, a generated tiling map of wave
+    /// slopes the shader layers at four sizes. Set up at runtime, no re-import needed.
     /// </summary>
     public class Water : MonoBehaviour
     {
-        const float RippleMetres = 23f;     // one repeat of the main ripple texture
-        const float DetailMetres = 5.3f;
-
-        Material mat;
-        Vector2 scale;
-
         public static void Setup()
         {
             var go = GameObject.Find("Rhein und Mosel");
@@ -25,43 +18,20 @@ namespace FPVSim.Game
         void Start()
         {
             var r = GetComponent<Renderer>();
-            if (r == null) return;
-            mat = new Material(r.sharedMaterial) { name = "Wasser (Laufzeit)" };
-            var normal = RippleNormalMap(256, 20240611);
-            var detail = RippleNormalMap(128, 77);
-            // the plane is 10 units across, scaled up: tile the ripples by real metres
-            float size = 10f * transform.lossyScale.x;
-            scale = new Vector2(size / RippleMetres, size / RippleMetres);
-            mat.SetColor("_BaseColor", new Color(0.12f, 0.19f, 0.2f));
-            mat.SetFloat("_Smoothness", 0.9f);
-            mat.SetTexture("_BumpMap", normal);
-            mat.SetFloat("_BumpScale", 0.3f);
-            mat.EnableKeyword("_NORMALMAP");
-            mat.SetTextureScale("_BaseMap", scale);
-            var grey = new Texture2D(1, 1, TextureFormat.RGBA32, false, true);
-            grey.SetPixel(0, 0, new Color(0.5f, 0.5f, 0.5f, 1f)); grey.Apply();
-            mat.SetTexture("_DetailAlbedoMap", grey);
-            mat.SetTexture("_DetailNormalMap", detail);
-            mat.SetFloat("_DetailNormalMapScale", 0.25f);
-            mat.SetTextureScale("_DetailAlbedoMap", new Vector2(size / DetailMetres, size / DetailMetres));
-            mat.EnableKeyword("_DETAIL_MULX2");
+            if (r == null || r.sharedMaterial == null || !r.sharedMaterial.HasProperty("_WaveMap")) return;
+            var mat = new Material(r.sharedMaterial) { name = "Wasser (Laufzeit)" };
+            mat.SetTexture("_WaveMap", SlopeMap(256, 20240611));
             r.sharedMaterial = mat;
         }
 
-        void Update()
-        {
-            if (mat == null) return;
-            float t = Time.time;
-            // offsets in texture repeats: about 0.4 m/s and 0.25 m/s in different directions
-            mat.SetTextureOffset("_BaseMap", new Vector2(t * 0.4f / RippleMetres, t * 0.12f / RippleMetres));
-            mat.SetTextureOffset("_DetailAlbedoMap", new Vector2(-t * 0.1f / DetailMetres, t * 0.25f / DetailMetres));
-        }
-
-        /// <summary>Tiling ripple normal map from a sum of integer-frequency waves (so it repeats seamlessly).</summary>
-        static Texture2D RippleNormalMap(int n, int seed)
+        /// <summary>
+        /// Tiling map of wave slopes (red = along x, green = along z, scaled so their root mean square is 1) from a
+        /// sum of integer-frequency waves, so it repeats seamlessly.
+        /// </summary>
+        static Texture2D SlopeMap(int n, int seed)
         {
             var rnd = new System.Random(seed);
-            const int Waves = 14;
+            const int Waves = 22;
             var kx = new int[Waves]; var kz = new int[Waves]; var amp = new float[Waves]; var ph = new float[Waves];
             for (int w = 0; w < Waves; w++)
             {
@@ -82,19 +52,23 @@ namespace FPVSim.Game
                         v += amp[w] * Mathf.Sin(2f * Mathf.PI * (kx[w] * x + kz[w] * y) / n + ph[w]);
                     h[y, x] = v;
                 }
-            var px = new Color32[n * n];
-            const float Strength = 2.2f;
+            var px = new Color[n * n];
+            double sum = 0;
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                 {
-                    float dx = (h[y, (x + 1) % n] - h[y, (x - 1 + n) % n]) * Strength;
-                    float dz = (h[(y + 1) % n, x] - h[(y - 1 + n) % n, x]) * Strength;
-                    var nrm = new Vector3(-dx, 1f, -dz).normalized;
-                    // URP unpacks normal maps from the A and G channels on desktop (DXT5nm layout), R must be 1
-                    px[y * n + x] = new Color32(255, (byte)((nrm.z * 0.5f + 0.5f) * 255f), (byte)((nrm.y * 0.5f + 0.5f) * 255f), (byte)((nrm.x * 0.5f + 0.5f) * 255f));
+                    float dx = h[y, (x + 1) % n] - h[y, (x - 1 + n) % n];
+                    float dz = h[(y + 1) % n, x] - h[(y - 1 + n) % n, x];
+                    px[y * n + x] = new Color(dx, dz, 0f, 1f);
+                    sum += dx * dx + dz * dz;
                 }
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
-            tex.SetPixels32(px);
+            float norm = 1f / Mathf.Sqrt((float)(sum / (n * n)) + 1e-12f);
+            for (int i = 0; i < px.Length; i++) { px[i].r *= norm; px[i].g *= norm; }
+            var tex = new Texture2D(n, n, TextureFormat.RGHalf, true, true)
+            {
+                name = "Wellen", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8,
+            };
+            tex.SetPixels(px);
             tex.Apply(true, true);
             return tex;
         }

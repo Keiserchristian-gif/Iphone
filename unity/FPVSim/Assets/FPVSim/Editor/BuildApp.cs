@@ -132,7 +132,7 @@ namespace FPVSim.EditorTools
         static void KeepRuntimeShaderVariants()
         {
             var water = AssetDatabase.LoadAssetAtPath<Material>("Assets/FPVSim/Generated/City/Wasser.mat");
-            if (water != null)
+            if (water != null && water.shader.name.StartsWith("Universal Render Pipeline"))
             {
                 water.EnableKeyword("_NORMALMAP");
                 water.EnableKeyword("_DETAIL_MULX2");
