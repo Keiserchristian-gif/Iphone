@@ -117,7 +117,9 @@ namespace FPVSim.Game
         /// <summary>Call once per frame: applies the settings again when the window or screen size has changed.</summary>
         public static void WatchScreen()
         {
-            if (Screen.width != lastW || Screen.height != lastH) ApplyPipeline();
+            if (Screen.width == lastW && Screen.height == lastH) return;
+            lastW = Screen.width; lastH = Screen.height;
+            ApplyPipeline();
         }
 
         public const string HazeFeature = "Dunst";
