@@ -43,6 +43,7 @@ namespace FPVSim.Game
                 go.AddComponent<AudioListener>();
             }
             Look.Setup(cam);
+            Look.RefreshAmbient();
             rig = cam.gameObject.GetComponent<CameraRig>();
             if (rig == null) rig = cam.gameObject.AddComponent<CameraRig>();
             rig.cam = cam;

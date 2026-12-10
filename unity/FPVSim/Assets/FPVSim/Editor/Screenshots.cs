@@ -39,7 +39,7 @@ namespace FPVSim.EditorTools
             {
                 string path = $"Assets/FPVSim/Scenes/{s.scene}.unity";
                 if (!File.Exists(path)) continue;
-                if (current != s.scene) { EditorSceneManager.OpenScene(path); current = s.scene; }
+                if (current != s.scene) { EditorSceneManager.OpenScene(path); current = s.scene; Look.RefreshAmbient(); }
                 Render(s, Path.Combine(dir, s.name + ".png"));
             }
             EditorApplication.Exit(0);

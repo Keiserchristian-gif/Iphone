@@ -21,18 +21,32 @@ namespace FPVSim.Game
         public static VolumeProfile CreateProfile()
         {
             var p = ScriptableObject.CreateInstance<VolumeProfile>();
-            var tm = p.Add<Tonemapping>(true);
-            tm.mode.Override(TonemappingMode.ACES);
-            var ca = p.Add<ColorAdjustments>(true);
-            ca.postExposure.Override(0.15f);
-            ca.contrast.Override(6f);
-            ca.saturation.Override(8f);
-            var bloom = p.Add<Bloom>(true);
-            bloom.threshold.Override(1.1f);
-            bloom.intensity.Override(0.25f);
-            var vig = p.Add<Vignette>(true);
-            vig.intensity.Override(0.18f);
+            Apply(p);
             return p;
         }
+
+        public static void Apply(VolumeProfile p)
+        {
+            var tm = Get<Tonemapping>(p);
+            tm.mode.Override(TonemappingMode.ACES);
+            var ca = Get<ColorAdjustments>(p);
+            ca.postExposure.Override(-0.15f);
+            ca.contrast.Override(8f);
+            ca.saturation.Override(10f);
+            var bloom = Get<Bloom>(p);
+            bloom.threshold.Override(1.1f);
+            bloom.intensity.Override(0.25f);
+            var vig = Get<Vignette>(p);
+            vig.intensity.Override(0.18f);
+        }
+
+        static T Get<T>(VolumeProfile p) where T : VolumeComponent
+        {
+            if (p.TryGet<T>(out var c)) return c;
+            return p.Add<T>(true);
+        }
+
+        /// <summary>Ambient light from the sky is only computed when asked; without it shadows turn black-blue.</summary>
+        public static void RefreshAmbient() => DynamicGI.UpdateEnvironment();
     }
 }

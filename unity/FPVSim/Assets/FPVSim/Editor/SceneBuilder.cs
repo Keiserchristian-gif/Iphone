@@ -150,6 +150,7 @@ namespace FPVSim.EditorTools
             RenderSettings.skybox = sky;
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Skybox;
+            RenderSettings.ambientIntensity = 1.15f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = fogDensity;
@@ -162,11 +163,14 @@ namespace FPVSim.EditorTools
                 profile = Look.CreateProfile();
                 AssetDatabase.CreateAsset(profile, Root + "/Look.asset");
                 foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
-                AssetDatabase.SaveAssets();
             }
+            else Look.Apply(profile);   // keep the shared profile in step with the code
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
             var vol = new GameObject("Look").AddComponent<Volume>();
             vol.isGlobal = true;
             vol.sharedProfile = profile;
+            DynamicGI.UpdateEnvironment();
         }
 
         /// <summary>Plaster facade with a window grid. One texture repeat = 6 m x 6 m (2 storeys, 2 window axes).</summary>
