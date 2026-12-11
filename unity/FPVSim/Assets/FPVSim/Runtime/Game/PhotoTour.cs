@@ -122,6 +122,18 @@ namespace FPVSim.Game
             new View("seilbahn_rhein", new Vector3(380, 45, -154),    new Vector3(250, 60, -10),   100, false),
             new View("seilbahn_berg",  new Vector3(595, 150, 215),    new Vector3(640, 124, 278),  100, false),
             new View("seilbahn_berg_platz", new Vector3(691f, 1.7f, 301f), new Vector3(660f, 8.5f, 291.5f), 66, true),   // as photo seilbahn_04: the roof's face, from the plateau
+            // block 1 (Deutsches Eck and Rheinanlagen), see docs/agenten/BLOCK1.md
+            new View("b1_rheinanlagen_tief", new Vector3(-45f, 2.0f, -300f), new Vector3(-20f, 2.5f, -120f), 100, true),   // low along the Rhine promenade
+            new View("b1_kaimauer_mosel",  new Vector3(-230f, 4.3f, -30f),   new Vector3(-170f, 3.3f, -85f),  80,  false),  // the Moselle quay, just above the water
+            new View("b1_denkmalplatz",    new Vector3(5f, 1.8f, 20f),       new Vector3(-45f, 4f, -40f),     100, true),   // across the plaza to the monument
+            new View("b1_kastor_vorplatz", new Vector3(-190f, 2.0f, -215f),  new Vector3(-152f, 10f, -262f),  90,  true),   // Kastorhof, fountain and the basilica's front
+            new View("b1_seilbahn_tal_strasse", new Vector3(-60f, 2.2f, -300f), new Vector3(-90f, 6f, -325f), 90,  true),   // the valley station from the street
+            new View("b1_p1_whoop",        new Vector3(-175f, 0.5f, -176f),  new Vector3(-195f, 0.3f, -150f), 100, true),   // P1 water playground, whoop height
+            new View("b1_p1_whoop2",       new Vector3(-195f, 0.5f, -126f),  new Vector3(-185f, 0.3f, -155f), 100, true),
+            new View("b1_p1_3m",           new Vector3(-165f, 3.0f, -178f),  new Vector3(-192f, 0.3f, -148f), 90,  true),   // P1 from 3 m
+            new View("b1_p2_whoop",        new Vector3(-330f, 0.5f, -218f),  new Vector3(-390f, 0.5f, -217f), 100, true),   // P2 Peter-Altmeier-Ufer, whoop height
+            new View("b1_p2_3m",           new Vector3(-335f, 3.0f, -222f),  new Vector3(-375f, 1f, -217f),   90,  true),
+            new View("b1_p2_geraete",      new Vector3(-372f, 0.7f, -211f),  new Vector3(-381f, 0.9f, -217.5f), 80, true),  // slide, springy and sandpit from close by
             // the Europabrücke (B9) over the Moselle, in the strip added in the west
             new View("europabruecke",  new Vector3(-1175, 8, 35),      new Vector3(-1305, 13, 80),  100, false),
             new View("europabruecke_deck", new Vector3(-1300, 17.6f, -120), new Vector3(-1300, 18.5f, 60), 100, false),
