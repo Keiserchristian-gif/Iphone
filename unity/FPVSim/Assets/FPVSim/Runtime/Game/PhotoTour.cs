@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using FPVSim.Core;
 using UnityEngine;
 
 namespace FPVSim.Game
@@ -178,6 +179,20 @@ namespace FPVSim.Game
 
         public Camera cam;
 
+        /// <summary>A "diff all" with an OSD like a freestyle pilot's: name, battery, timer, crosshair, altitude, throttle.</summary>
+        static string OsdDemo
+        {
+            get
+            {
+                string P(int x, int y) => (((x & 31) | ((y & 31) << 5)) | 0x0800).ToString();
+                return "set craft_name = NAZGUL5\nset osd_craft_name_pos = " + P(11, 0) + "\nset osd_vbat_pos = " + P(23, 14) +
+                       "\nset osd_avg_cell_voltage_pos = " + P(23, 13) + "\nset osd_tim_1_pos = " + P(23, 0) +
+                       "\nset osd_crosshairs_pos = " + P(13, 6) + "\nset osd_altitude_pos = " + P(2, 14) +
+                       "\nset osd_throttle_pos = " + P(2, 13) + "\nset osd_mah_drawn_pos = " + P(2, 15) +
+                       "\nset osd_current_pos = " + P(11, 15) + "\nset osd_flymode_pos = " + P(12, 14) + "\n";
+            }
+        }
+
         IEnumerator Start()
         {
             string dir = Dir, dir4k = Dir4K;
@@ -275,7 +290,7 @@ namespace FPVSim.Game
             if (dir != null && sim != null && ws != null)
             {
                 sim.OpenWorkshop();
-                string[] names = { "werkstatt_teile", "werkstatt_rates", "werkstatt_pids" };
+                string[] names = { "werkstatt_teile", "werkstatt_rates", "werkstatt_pids", "werkstatt_kamera", "werkstatt_import" };
                 for (int t = 0; t < names.Length; t++)
                 {
                     ws.Tab = t;
@@ -284,6 +299,22 @@ namespace FPVSim.Game
                     yield return null; yield return null;
                 }
                 ws.Close();
+            }
+            // the OSD: the game's own layout, and the layout of a real drone as read over USB
+            var osdc = FindAnyObjectByType<Osd>();
+            if (dir != null && osdc != null)
+            {
+                var own = osdc.setup ?? SetupData.From(Presets.Nazgul5());
+                var demo = own.Clone();
+                BetaflightCli.Apply(demo, OsdDemo);
+                foreach (var set in new[] { ("osd_klassisch", own), ("osd_echte_drohne", demo) })
+                {
+                    osdc.setup = set.Item2; osdc.visible = true; osdc.enabled = true;
+                    for (int k = 0; k < 5; k++) yield return null;
+                    ScreenCapture.CaptureScreenshot(Path.Combine(dir, set.Item1 + ".png"));
+                    yield return null; yield return null;
+                }
+                osdc.enabled = false;
             }
             if (sim0 != null) sim0.PhotoMenu(-1);
             yield return new WaitForSecondsRealtime(0.5f);
