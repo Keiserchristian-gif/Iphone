@@ -155,3 +155,63 @@ Ausschnitte dazu liegen auf der SSD unter `tmp/crop_r1b/`.
   `rhein_a.png`, `rhein_b.png`), schwarze Linie am Rand der Asphaltfläche (`strasse_kastor`, `kastor_a.png`),
   dunkle Linien um die Flächen in `parkplatz_ufer`. Die Meldung „keine sichtbaren Schlitze“ stimmt so nicht.
 - Kein Fehler: das dunkle Band auf der Fahrbahn in `kreuzung_ampel` / `boden_oben` ist der Schatten des linken Hauses.
+
+### Ergebnis der Prüfung (Stand `7f70b57`, Fotos `k2e`): nicht fertig
+Alle 62 Ansichten klein angesehen, 45 davon zusätzlich in voller Auflösung (alle Boden-, Straßen-, Gassen-, Ufer-,
+Dach- und Nahansichten), dazu 18 vergrößerte Ausschnitte (`tmp/crop_r1b/` auf der SSD).
+
+- fps zweite Messung: 102,5 / 61,9 (`logs/bench_r1b_2.txt`). Drei Läufe zusammen (k2e, r1b_1, r1b_2): 102,2 bis 103,1 im
+  Mittel, schlechteste 1 %: 61,9 bis 63,8. Ziel erreicht, Reserve 2 bis 4 fps.
+- Meldung des Bau-Agenten, geprüft:
+  - bestätigt: Graben alle 64 m ist weg (`zebra_rhein`, `kreuzung_ampel`, `boden_oben`); Dächer anthrazit bzw. stumpf rot
+    (`daecher_flug`, `dach_ziegel`, `daecher_nah`); Importzahlen (`imp_k2e.log` Zeilen 531, 595); Tests; fps; Scans statt
+    Muster (keine gezeichneten Muster in `BodenForward.hlsl`, `DachForward.hlsl`; Quellen in `LIZENZ.txt`).
+  - widerlegt: „keine sichtbaren Schlitze“ (R1-03); „Kanten laufen ins Gelände statt als Platten in der Luft“ gilt am
+    Friedrich-Ebert-Ring nicht (R1-01).
+  - nur zum Teil: „Kleckse unter Bäumen und in Höfen sind weg“ stimmt für `rheinufer_fpv`, `deutschherren`,
+    `balduin_deck`, nicht für `boden_oben`, `dach_ziegel` (links), `parkplatz_ufer` (R1-06).
+  - nicht nachgeprüft: 6078 geschlossene Lücken (Ausgabe der Pipeline im Container, steht in keinem Log auf der SSD).
+- Mängel (blocker = Fehler oder Ziel verfehlt, wichtig = fällt im Flug auf, klein = Schönheitsfehler):
+  - R1-01 blocker: Gehwegplatte schwebt am Friedrich-Ebert-Ring (`boden_bordstein`, `strasse_ring`), siehe oben.
+  - R1-02 blocker: Rheinufer – Pflasterstücke ragen aus der Böschung, gezackte Kante, gestreckte Textur, keine
+    Kaimauer (`baeume_nah`, `alte_burg`). Punkt 26 nicht begonnen.
+  - R1-03 wichtig: schwarze, gestrichelte Schlitze an Flächenkanten (`rheinufer_fpv`, `strasse_kastor`,
+    `parkplatz_ufer`, Bordstein in `florin`).
+  - R1-04 wichtig: Deutsches Eck – graue Blöcke stecken im Pflaster, Geländehaufen am Denkmalsockel, Kaimauer nur als
+    Bruchstück, die Spitze läuft als Schräge ins Wasser (`festung`, `eck_fpv`, `eck_a.png`, `eck_b.png`).
+  - R1-05 wichtig: Gelände zeigt stellenweise verwaschenes Luftbild statt Scan: Bergstation (`seilbahn_berg`,
+    `berg_a.png`, streifiger Rasen), Ufer Ehrenbreitstein (`seilbahn_rhein`, Bäumchen im Wasser), Wege im
+    Schlossgarten (`schloss`).
+  - R1-06 wichtig: Rasen mit grauen, verwaschenen Flecken und meterbreit weichen Rändern (`boden_oben`, `oben_b.png`,
+    `dach_ziegel` links, `parkplatz_ufer`, Saum in `dach_schiefer`).
+  - R1-07 wichtig: Flachdächer zeigen das unscharfe Luftbild mit eingebackenen Schatten (`boden_oben` rechts und oben
+    links, `liebfrauen` rechts).
+  - R1-08 wichtig: Schaufenster – Auslagen sind bunte Klötze, Puppen flache grüne Flächen, eine Puppe hinter einer
+    Haustür (`laden_nah`, `gasse_fpv`, `gasse_mehl`, `platz_muenz`). Punkt 24 nicht begonnen.
+  - R1-09 wichtig: Baumstämme im Schatten fast schwarz, in der Sonne hellbeige (`rheinufer_fpv`, `deutschherren`,
+    `platz_muenz` gegen `baeume_nah`).
+  - R1-10 wichtig: Asphalt endet als runde Zunge oder liegt als dunkles Oval auf dem Pflaster (`strasse_kastor`,
+    `florin`, `florin_a.png`, Hof in `dach_schiefer`).
+  - R1-11 wichtig: Testwiese (Punkt 27) hat keine Fotoansicht und ist nicht begonnen: nicht prüfbar.
+  - R1-12 klein: weiße Splitter am Bordsteinende (`boden_bordstein`, `bordstein_b.png`).
+  - R1-13 klein: Gebäudeprüfung im Import: „offen 1, Löcher 2, umgedrehte Flächen 8 (z. B. Gebäude 1652)“
+    (`imp_k2e.log` Zeile 873); der Test duldet das (laut Kommentar ein 2 cm breiter Spalt). Nicht am Foto gesehen.
+  - R1-14 klein: Fotoansichten – `gasse_firmung` klebt an einer Wand, `baum_krone` steht in der Krone, `zebra_rhein`
+    zeigt keinen Zebrastreifen; es fehlen Testwiese, Kaimauer am Deutschen Eck aus Whoop-Höhe, Gebäude 1652. Flackern
+    ist aus Einzelfotos nicht prüfbar.
+  - R1-15 klein: gerade Kante im Moselwasser am Kartenrand (`wolkenschatten` links), grüne Schmierer auf der Straße am
+    Kartenrand (`umland_rand`).
+  - R1-16 klein: dunkle senkrechte Streifen an Hauskanten und dunkles Band am Sockel (`loehrstrasse` links, `florin`
+    rechts unten); Bruchstein zu groß und fleckig (`dach_ziegel`).
+  - R1-17 klein: Laub wächst durch ein Gebäude (`altstadt` unten rechts).
+  - R1-18 klein: Balduinbrücke einfarbig braun ohne erkennbares Mauerwerk (`balduin_deck`); Seilbahnstationen schlichte
+    Kästen; Autos kantig mit flachen Rädern (`autos_nah`); Tonnen und Kästen als graue Kisten (`florin`, `laden_nah`).
+  - R1-19 klein: Hinweise im Log: `warning CS0219` (`FacadeGen.cs(618,19)`), „The tree Baum must use the Nature/Soft
+    Occlusion shader“.
+  - R1-20 klein: 1 %-fps nur 2 bis 4 über dem Ziel; für die Punkte 24, 26, 27 bleibt kaum Reserve.
+- Urteile: perfekt: 22. okay: 1 bis 11, 13 bis 21, 23, 25. okay mit Fehler R1-01 im Bild: 12. ausbaufähig: 24, 26, 27,
+  28, 29. Begründungen stehen in der Rückmeldung an den Ablauf.
+- Gut gelungen und klar besser als der Maßstab: Asphalt, Kopfstein- und Bogenpflaster aus der Nähe (`boden_asphalt`,
+  `boden_gasse`, `boden_platz`), Gassen (`gasse_fpv`, `gasse_mehl`), Schieferdächer (`daecher_flug`, `daecher_nah`).
+- Auf dem Mac angelegt: `logs/test_r1b.*`, `logs/bench_r1b_1.*`, `logs/bench_r1b_2.*`, `tmp/crop_r1b/`. `repo`, die App
+  des Nutzers und die Arbeits-App sind unverändert. Der Unity-Editor des Nutzers bleibt geschlossen.
