@@ -216,3 +216,51 @@ Alle 62 Ansichten klein angesehen, 42 davon zusätzlich in voller Auflösung, da
   `boden_gasse`, `boden_platz`), Gassen (`gasse_fpv`, `gasse_mehl`), Schieferdächer (`daecher_flug`, `daecher_nah`).
 - Auf dem Mac angelegt: `logs/test_r1b.*`, `logs/bench_r1b_1.*`, `logs/bench_r1b_2.*`, `tmp/crop_r1b/`. `repo`, die App
   des Nutzers und die Arbeits-App sind unverändert. Der Unity-Editor des Nutzers bleibt geschlossen.
+
+## Karten-Agent B, Runde 2 (Bau) – blockiert: der Mac hat sich abgemeldet
+Wird laufend ergänzt. Ausgangsstand `1c1fef3` (Code `7f70b57`, Fotos `photos_k2e`). Der Mac
+(`macbook-air-von-christian`) hat sich um 03:52 UTC von der Sitzung abgemeldet, bevor der erste eigene Bau lief.
+Seitdem ist nichts gebaut, fotografiert oder gemessen. Alles unten stammt aus den Fotos `k2e` (bis 03:52 angesehen)
+und aus Rechnungen im Container.
+
+### Mängel am Foto nachgeprüft (bevor der Mac weg war)
+- Bestätigt am Foto: R1-01 (`photos_k2e/boden_bordstein.png`, `tmp/crop_r1b/bordstein_c.png`), R1-02
+  (`baeume_nah`), R1-03 (`rheinufer_fpv`, `strasse_kastor`, `parkplatz_ufer`, `tmp/crop_r1b/rhein_a.png`,
+  `kastor_a.png`, `florin_a.png`; neue Ausschnitte `tmp/crop_r2b/rhein_l.png`, `rhein_m.png`), R1-04 (`eck_fpv`,
+  `festung`), R1-06 und R1-07 (`boden_oben`), R1-09 (`rheinufer_fpv`), R1-10 (`strasse_kastor`, `florin_a.png`).
+- Noch nicht selbst nachgeprüft: R1-05, R1-08, R1-11 bis R1-20. Widerlegt ist keiner.
+
+### Ursache R1-01 (schwebende Gehwegplatte): gefunden, nachgerechnet
+- Es ist keine Brücke und keine Platte ohne Unterbau: An der Stelle liegen Bordstein-Oberseite (`kerb`) und
+  Gehweg (`sidewalk`) der Straßenkachel `street_3_0`. Sie stoßen aneinander, haben aber nicht dieselben Eckpunkte:
+  Der Gehweg ist in 3-m-Zellen geschnitten, die Bordstein-Oberseite in 6-m-Zellen, Fußwege in 4-m-Zellen, und jede
+  Fläche liest die Geländehöhe nur an ihren eigenen Punkten. Auf der gewölbten Rampe klafft zwischen beiden ein
+  senkrechter Spalt von einigen Zentimetern. Aus 0,7 m Höhe sieht man hindurch unter den Gehweg (das Gelände liegt
+  dort 10 bis 31 cm tiefer, Rückseiten werden nicht gezeichnet) bis zum Rasen dahinter.
+- Beleg: Nachbau der Ansicht mit einem kleinen Strahlverfolger im Container. Der Strahl trifft zwischen
+  Bordsteinkante (Höhe 13,33 bei z = −1152,9) und Gehweg (13,36 bis 13,38 bei z = −1152,5) das Gelände in 13,29
+  bzw. die Rückseite der Gehweg-Schürze.
+- Das ist kein Einzelfall. Gemessen über alle Straßenkacheln (Stand `7f70b57`): Von 43,7 km Naht zwischen Gehweg
+  und Bordstein-Oberseite sind nur 8,9 km bündig (≤ 3 mm). 21,7 km haben eine Stufe von 3 bis 20 mm, 10,4 km von
+  20 bis 100 mm, 2,7 km über 100 mm. Dazu Asphalt/Pflaster 2,4 km und Pflaster/Gehweg 1,7 km mit 3 bis 20 mm
+  (verschiedene Anhebungen 8 / 9 / 9,5 cm für Fahrbahn, Platz, Fußweg).
+
+### Ursache R1-03 (schwarze, gestrichelte Linien an Flächenkanten): gefunden, noch nicht behoben
+- Die Linie liegt genau auf der Naht zwischen Fläche und Schürze (`tmp/crop_r2b/rhein_m.png`: Pflaster, schwarze
+  Sägezahnlinie, hellerer Streifen = Schürze, Rasen). Dort gibt es keinen Spalt: Schürze und Fläche benutzen
+  dieselben Punkte (`emit_aprons`).
+- Es ist die Eckenschattierung. Sie läuft nach den deckenden Flächen im halben Bild und liest nur die Tiefe
+  (`RenderSetup.cs`: `AfterOpaque`, `Source = Depth`, `Downsample`). Schürzen und Bordsteine werden erst danach
+  gezeichnet (`renderQueue` 2501, `StreetImporter.SurfaceMaterial`), stehen also nicht im Tiefenbild. Für die
+  Schattierung endet jede Fläche als 8 bis 22 cm hohe Stufe über dem Gelände; der Fuß der Stufe wird schwarz, und
+  beim Hochrechnen vom halben Bild läuft das Schwarz auf die Randpixel der Fläche. Die Schürze deckt nur die
+  Geländeseite zu. Dasselbe am Bordstein: Die Bordstein-Oberseite steht nicht im Tiefenbild, die Gehwegkante
+  daneben bekommt die „Kerben“ (`florin_a.png`).
+- Der hellere Streifen neben Wegen ist dieselbe Sache von der anderen Seite: Schürzen bekommen keine
+  Eckenschattierung, die Fläche daneben schon.
+- Die Schürzen mit in das Tiefenbild zu nehmen ist keine Lösung: Das war der Stand `k2a`, mit dunklem Band um jeden
+  Parkplatz (`tmp/crop_r2b/k2a_park.png`).
+- Vorschlag, nicht gebaut und nicht geprüft: alle liegenden Straßenflächen nach der Eckenschattierung zeichnen
+  (dann sieht sie nur das glatte Gelände, keine Stufe), die Brückenkörper davor lassen. Die Schattierung am Fuß der
+  Hauswände, die den Straßen dann fehlt, als feste Karte „Abstand zur nächsten Hauswand“ aus der Pipeline in
+  `BodenForward.hlsl` einrechnen. Danach fps neu messen (mehr Überzeichnung des Geländes).
