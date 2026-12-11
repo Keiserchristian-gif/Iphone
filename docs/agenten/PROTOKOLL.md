@@ -449,3 +449,15 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   Pflaster läuft als gestreckte Schräge ins Wasser, keine Mauer. Ebenso `alte_burg` (Moselufer).
 - R1-04 bestätigt (`photos_k3a/eck_fpv.png`, `small/festung.jpg`): Geländehaufen vor dem Sockel, graue Blöcke im
   Pflaster, dunkles Mauerstück nur an einem Teil der Kante.
+
+## Hauptagent, 11.12. 07:15 UTC: Stand vor dem nächsten Anlauf von Runde 2
+- Der dritte Durchgang von Runde 2 wurde angehalten, weil der Nutzer die Reihenfolge geändert hat (erst Karte, dann
+  Drohnen; siehe „Nachtrag des Nutzers“ im Auftrag und `docs/agenten/REFERENZ.md`). Der vierte endete nach sechs
+  Minuten am Nutzungslimit, ohne Ergebnis und ohne Commit.
+- **Versehen von mir:** Der Commit `eeb4ed5` („Brief: wording“) enthält neben der Wortänderung auch die
+  halbfertigen Änderungen des angehaltenen Durchgangs an `tools/citypipeline/streets.py` und `check_streets.py`.
+  Die dazugehörige neue Datei `quay.py` kam erst mit `622524a` dazu. Alle drei sind ein **Entwurf für die
+  Kaimauer** (R1-02, Punkt 26): nie ausgeführt, nie gebaut, nie geprüft. Die erzeugten Daten in `data/citydata`
+  sind davon unberührt (Stand `b1d6679`), ein Unity-Import ändert sich also erst, wenn jemand die Pipeline neu
+  laufen lässt. Syntax der drei Dateien geprüft, sonst nichts.
+- Der Mac ist seit 05:22 UTC nicht an der Sitzung; um 07:14 UTC waren alle seine Ordner als offline gelistet.
