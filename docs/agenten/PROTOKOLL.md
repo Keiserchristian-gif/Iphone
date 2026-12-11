@@ -417,7 +417,7 @@ Wird laufend ergänzt. Ausgangsstand `b1d6679` (Code und Daten von Runde 2, bis 
   nicht: Die Runden wurden beendet, als der Mac weg war.
 - Offen: R1-02 bis R1-20 (außer R1-01), die Punkte 24, 26, 27 (nicht begonnen), 29 (Schlitze, weiche Rasenränder,
   Asphaltzungen), 30 (nicht begonnen). Der Umbau der Eckenschattierung für R1-03 ist nur ein Vorschlag (Runde 2).
-- Von `k3a` habe ich 20 der 62 Ansichten angesehen. Flackern ist an Fotos nicht prüfbar und nicht geprüft.
+- Von `k3a` habe ich 19 der 62 Ansichten angesehen. Flackern ist an Fotos nicht prüfbar und nicht geprüft.
 
 ### Was auf dem Mac verändert wurde
 - `repo`: Fast-Forward von `3d1c2ff` auf `67ee966`; der Editor hat Koblenz dort neu importiert. `work` steht auf `b1d6679`.
