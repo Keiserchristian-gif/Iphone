@@ -1182,9 +1182,21 @@ def main(geo, cd):
     feats['trees'], t_moved, t_gone = quay.move_trees(feats['trees'], ground, lambda x, z: B.intersects(Point(x, z).buffer(0.6)))
     T = np.array([[t[0], t[2]] for t in feats['trees']])
     on = in_denkmal(T[:, 0], T[:, 1], 0.8) if len(T) else np.zeros(0, bool)
+    n_monument = int(on.sum())
+    # and none where Unity sinks the terrain to the river bed: on the mapped rivers and within a metre of them,
+    # and on ground below the water level
+    # (its terrain samples lie 1.1 m apart and take the nearest pixel of the mask)
+    wm = np.asarray(Image.open(os.path.join(cd, 'water_mask.png')).convert('L'))[::-1] > 127
+    wm = ndi.binary_dilation(wm, iterations=1)
+    ri = np.clip(np.round(T[:, 1] - ground.z0).astype(int), 0, wm.shape[0] - 1)
+    ci = np.clip(np.round(T[:, 0] - ground.x0).astype(int), 0, wm.shape[1] - 1)
+    wm |= getattr(ground, 'H0', ground.H) < quay.top           # low ground Unity takes for river as well
+    wet = wm[ri, ci] & ~on
+    on |= wet
+    print('trees standing in a river: removed', int(wet.sum()))
     feats['trees'] = [t for t, o in zip(feats['trees'], on) if not o]
     json.dump(feats, open(fpath, 'w'))
-    print('trees at the quays: moved', t_moved, '| removed', t_gone, '| on the monument\'s terrace and stairs: removed', int(on.sum()))
+    print('trees at the quays: moved', t_moved, '| removed', t_gone, '| on the monument\'s terrace and stairs: removed', n_monument)
     # a path of two metres with a trunk in its middle: the trees come from crowns seen from above, which reach over
     # paths and roads. Such a tree moves to the nearest edge, or goes if the edge is far
     clear_trees(cd, union_all([C] + list(FOOT_G.values())), B, ground)
