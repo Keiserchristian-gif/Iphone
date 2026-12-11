@@ -4,7 +4,7 @@ using static FPVSim.Game.DroneMaterials;
 namespace FPVSim.Game
 {
     // The three built-in drone shapes, built from code only (no model files, no textures, no names or logos on the parts):
-    //   Whoop = 75 mm class (Meteor75 Pro 2): plastic prop guards, canopy with the camera in front, battery on top.
+    //   Whoop = 75 mm class (Meteor75 Pro 2): four smoke-grey duct rings, cyan canopy on standoffs with the camera in front, battery below.
     //   Cine  = 2" ducted (Pavo20): tall ducts, carbon plates, boards between them, two cells on top, camera in front.
     //   Five  = 5" freestyler (Nazgul 5"): open carbon frame, long arms, stack, FPV camera in a cage, antenna, battery below.
     // All heights are given relative to the underside of the frame (Y(rel)), which sits on the bottom of the collider.
@@ -41,90 +41,234 @@ namespace FPVSim.Game
             b.Slab(poly, y0, y1);
         }
 
-        // ================================================================== whoop
+        // ================================================================== whoop (Meteor75 Pro 2 class)
+        // Built after the product photos (looking only, no names, logos or photo textures): four smoke-grey duct rings with
+        // three spokes each, joined by four small bridging arcs; cyan anodised motors; clear 3-blade props; a cyan canopy on
+        // rubber standoffs (camera cradle in front, Y-shaped rear with two wings, a tail with an angled antenna); black board
+        // underneath, a battery lead with a white plug at the back. Heights are relative to the underside of the frame.
+
+        /// <summary>Solid loft along Z. Station = { z, x0, x1, yBottom, yTop } (heights relative, lifted by yOff). Every face has an outward hint.</summary>
+        static void Loft(MeshBuilder b, float yOff, float[][] s)
+        {
+            int n = s.Length;
+            for (int i = 0; i + 1 < n; i++)
+            {
+                var a = s[i]; var c = s[i + 1];
+                b.Quad(V(a[1], yOff + a[4], a[0]), V(a[2], yOff + a[4], a[0]), V(c[2], yOff + c[4], c[0]), V(c[1], yOff + c[4], c[0]), Vector3.up);
+                b.Quad(V(a[1], yOff + a[3], a[0]), V(a[2], yOff + a[3], a[0]), V(c[2], yOff + c[3], c[0]), V(c[1], yOff + c[3], c[0]), Vector3.down);
+                b.Quad(V(a[1], yOff + a[3], a[0]), V(c[1], yOff + c[3], c[0]), V(c[1], yOff + c[4], c[0]), V(a[1], yOff + a[4], a[0]), Vector3.left);
+                b.Quad(V(a[2], yOff + a[3], a[0]), V(c[2], yOff + c[3], c[0]), V(c[2], yOff + c[4], c[0]), V(a[2], yOff + a[4], a[0]), Vector3.right);
+            }
+            var f = s[0]; var l = s[n - 1];
+            b.Quad(V(f[1], yOff + f[3], f[0]), V(f[2], yOff + f[3], f[0]), V(f[2], yOff + f[4], f[0]), V(f[1], yOff + f[4], f[0]), new Vector3(0f, 0f, Mathf.Sign(f[0] - s[1][0])));
+            b.Quad(V(l[1], yOff + l[3], l[0]), V(l[2], yOff + l[3], l[0]), V(l[2], yOff + l[4], l[0]), V(l[1], yOff + l[4], l[0]), new Vector3(0f, 0f, Mathf.Sign(l[0] - s[n - 2][0])));
+        }
+
+        /// <summary>Top height of a loft at z (linear between stations).</summary>
+        static float LoftTop(float[][] s, float z)
+        {
+            for (int i = 0; i + 1 < s.Length; i++)
+            {
+                float z0 = s[i][0], z1 = s[i + 1][0];
+                if ((z - z0) * (z - z1) <= 0f && Mathf.Abs(z1 - z0) > 1e-9f) return Mathf.Lerp(s[i][4], s[i + 1][4], (z - z0) / (z1 - z0));
+            }
+            return s[s.Length - 1][4];
+        }
+
+        /// <summary>Short round head sticking out of a vertical wall (axis along X), dir = +1 right side, -1 left side.</summary>
+        static void ScrewX(MeshBuilder b, float x, float y, float z, float dir, float r)
+        {
+            var old = b.X;
+            b.X = old * Matrix4x4.TRS(V(x, y, z), Quaternion.Euler(0f, 0f, -90f * dir), Vector3.one);
+            b.Cyl(Vector3.zero, r, r, 0.0010f, 6, true, false);
+            b.X = old;
+        }
 
         void BuildWhoop()
         {
             float X = Mathf.Abs(MotorXZ(1).x), Z = Mathf.Abs(MotorXZ(1).z);
-            float ringOut = X * 0.925f, ringIn = ringOut - 0.0018f, ringH = 0.018f;
+            float ringOut = X * 0.845f, ringIn = ringOut - 0.0012f, ringH = 0.0139f;
             Material[] mats;
 
             var B = new MeshBuilder();
-            // bottom frame: an X of plastic beams and a small centre plate, hidden under the motors
+
+            // ---- lower frame: an X of beams between the hubs, a cross-shaped plate in the middle, bridging arcs between the rings
             B.Mat(Plastic);
-            B.Beam(V(-X, Y(0.003f), -Z), V(X, Y(0.003f), Z), 0.0045f, 0.003f);
-            B.Beam(V(-X, Y(0.003f), Z), V(X, Y(0.003f), -Z), 0.0045f, 0.003f);
-            B.Box(V(0f, Y(0.003f), 0f), V(0.028f, 0.003f, 0.036f));
-            // flight controller board with solder pads and a capacitor
+            B.Beam(V(-X, Y(0.0036f), -Z), V(X, Y(0.0036f), Z), 0.0050f, 0.0030f);
+            B.Beam(V(-X, Y(0.0036f), Z), V(X, Y(0.0036f), -Z), 0.0050f, 0.0030f);
+            B.Slab(new[]
+            {
+                new Vector2(0.0085f, 0.0260f), new Vector2(0.0085f, 0.0075f), new Vector2(0.0290f, 0.0075f), new Vector2(0.0290f, -0.0075f),
+                new Vector2(0.0085f, -0.0075f), new Vector2(0.0085f, -0.0260f), new Vector2(-0.0085f, -0.0260f), new Vector2(-0.0085f, -0.0075f),
+                new Vector2(-0.0290f, -0.0075f), new Vector2(-0.0290f, 0.0075f), new Vector2(-0.0085f, 0.0075f), new Vector2(-0.0085f, 0.0260f),
+            }, Y(0.0105f), Y(0.0125f));
+            float bh = 0.0105f, by = Y(bh * 0.5f);
+            B.Ring(V(-X, by, 0f), 0.0113f, 0.0101f, bh, 8, 145f, 215f, true);          // left and right: bulge outwards
+            B.Ring(V(X, by, 0f), 0.0113f, 0.0101f, bh, 8, -35f, 35f, true);
+            B.Ring(V(0f, by, Z * 1.645f), 0.0097f, 0.0085f, bh, 10, 217f, 323f, true); // front and back: a shallow cup between the rings
+            B.Ring(V(0f, by, -Z * 1.645f), 0.0097f, 0.0085f, bh, 10, 37f, 143f, true);
+
+            // ---- battery under the rear half, black flight controller above the plate with gold pads
+            B.Mat(BlueWire);
+            B.Box(V(0f, Y(0.0040f), -0.0233f), V(0.0095f, 0.0060f, 0.0200f));
             B.Mat(Pcb);
-            B.Box(V(0f, Y(0.0078f), -0.003f), V(0.026f, 0.0016f, 0.030f));
+            B.Box(V(0f, Y(0.0180f), -0.0050f), V(0.0330f, 0.0016f, 0.0300f));
             B.Mat(Copper);
-            for (int k = 0; k < 6; k++) B.Flat(V(-0.010f + 0.004f * k, Y(0.0086f) + 0.0002f, -0.0165f), 0.0025f, 0.003f);
-            B.Flat(V(-0.0115f, Y(0.0086f) + 0.0002f, 0.004f), 0.003f, 0.004f);
-            B.Flat(V(0.0115f, Y(0.0086f) + 0.0002f, 0.004f), 0.003f, 0.004f);
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+                for (int k = 0; k < 3; k++)
+                    for (int q = 0; q < 2; q++)
+                        B.Flat(V(sgn * (0.0105f + 0.0020f * k), Y(0.0189f) + 0.0001f, -0.0130f - 0.0025f * q), 0.0012f, 0.0012f);
+
+            // ---- rubber standoffs: front pair under the camera cradle, the wing posts, a rear pair under the tail
             B.Mat(Black);
-            B.Cyl(V(0.008f, Y(0.0106f), -0.007f), 0.0025f, 0.0025f, 0.004f, 6);
-            // canopy over the front half of the board
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                B.Cyl(V(sgn * 0.0078f, Y(0.0145f), 0.0227f), 0.0019f, 0.0019f, 0.0040f, 8, false, false);
+                B.Cyl(V(sgn * 0.0222f, Y(0.0164f), -0.0002f), 0.0019f, 0.0019f, 0.0078f, 8, false, false);
+                B.Cyl(V(sgn * 0.0070f, Y(0.0152f), -0.0235f), 0.0019f, 0.0019f, 0.0055f, 8, false, false);
+            }
+
+            // ---- canopy (cyan): camera cradle walls and floor, a solid spine that widens to the wings and tapers into the tail
             B.Mat(Trim);
-            B.Slab(new[] { new Vector2(-0.0115f, -0.004f), new Vector2(0.0115f, -0.004f), new Vector2(0.0095f, 0.019f), new Vector2(-0.0095f, 0.019f) },
-                Y(0.009f), Y(0.0165f), false);
-            // camera in the nose
-            CameraPod(B, 0.0105f, 0.0105f, 0.0125f, 0.0042f);
-            // battery on top: cell, label wrap, foam pads under it, leads
-            B.Mat(Cell);
-            B.Box(V(0f, Y(0.0218f), -0.010f), V(0.0145f, 0.0075f, 0.034f));
-            B.Mat(Label);
-            B.Box(V(0f, Y(0.0255f) + 0.0002f, -0.011f), V(0.0125f, 0.0004f, 0.024f));
-            B.Box(V(0.00735f, Y(0.0218f), -0.011f), V(0.0004f, 0.0055f, 0.024f));
-            B.Box(V(-0.00735f, Y(0.0218f), -0.011f), V(0.0004f, 0.0055f, 0.024f));
-            B.Mat(Rubber);
-            B.Box(V(0f, Y(0.01725f), 0.002f), V(0.010f, 0.0015f, 0.006f));
-            B.Box(V(0f, Y(0.0133f), -0.011f), V(0.010f, 0.0094f, 0.006f));
-            B.Mat(Red);
-            B.Rod(V(0.0025f, Y(0.0215f), -0.0272f), V(0.0025f, Y(0.0088f), -0.0215f), 0.0006f, 4);
+            float[][] wallR = { new[] { 0.0300f, 0.0072f, 0.0090f, 0.0165f, 0.0340f }, new[] { 0.0262f, 0.0072f, 0.0090f, 0.0165f, 0.0380f },
+                                new[] { 0.0200f, 0.0072f, 0.0090f, 0.0165f, 0.0386f }, new[] { 0.0100f, 0.0072f, 0.0090f, 0.0165f, 0.0386f } };
+            float[][] wallL = { new[] { 0.0300f, -0.0090f, -0.0072f, 0.0165f, 0.0340f }, new[] { 0.0262f, -0.0090f, -0.0072f, 0.0165f, 0.0380f },
+                                new[] { 0.0200f, -0.0090f, -0.0072f, 0.0165f, 0.0386f }, new[] { 0.0100f, -0.0090f, -0.0072f, 0.0165f, 0.0386f } };
+            Loft(B, yb, wallR);
+            Loft(B, yb, wallL);
+            Loft(B, yb, new[] { new[] { 0.0300f, -0.0090f, 0.0090f, 0.0165f, 0.0195f }, new[] { 0.0100f, -0.0090f, 0.0090f, 0.0165f, 0.0195f } });
+            float[][] spine =
+            {
+                new[] {  0.0100f, -0.0090f, 0.0090f, 0.0200f, 0.0386f },
+                new[] {  0.0060f, -0.0092f, 0.0092f, 0.0200f, 0.0360f },
+                new[] {  0.0000f, -0.0098f, 0.0098f, 0.0200f, 0.0325f },
+                new[] { -0.0060f, -0.0108f, 0.0108f, 0.0200f, 0.0295f },
+                new[] { -0.0120f, -0.0085f, 0.0085f, 0.0200f, 0.0272f },
+                new[] { -0.0165f, -0.0058f, 0.0058f, 0.0195f, 0.0255f },
+                new[] { -0.0230f, -0.0040f, 0.0040f, 0.0180f, 0.0230f },
+                new[] { -0.0295f, -0.0028f, 0.0028f, 0.0160f, 0.0205f },
+                new[] { -0.0358f, -0.0022f, 0.0022f, 0.0148f, 0.0185f },
+            };
+            Loft(B, yb, spine);
+            // wings: one plate, a notch behind each so the board shows
+            B.Slab(new[]
+            {
+                new Vector2(0.0085f, 0.0090f), new Vector2(0.0200f, 0.0042f), new Vector2(0.0250f, 0.0010f), new Vector2(0.0262f, -0.0008f),
+                new Vector2(0.0248f, -0.0032f), new Vector2(0.0110f, -0.0092f), new Vector2(0.0072f, -0.0170f),
+                new Vector2(-0.0072f, -0.0170f), new Vector2(-0.0110f, -0.0092f), new Vector2(-0.0248f, -0.0032f), new Vector2(-0.0262f, -0.0008f),
+                new Vector2(-0.0250f, 0.0010f), new Vector2(-0.0200f, 0.0042f), new Vector2(-0.0085f, 0.0090f),
+            }, Y(0.0203f), Y(0.0240f));
+            // two screw heads per side on the cradle walls
             B.Mat(Black);
-            B.Rod(V(-0.0025f, Y(0.0215f), -0.0272f), V(-0.0025f, Y(0.0088f), -0.0215f), 0.0006f, 4);
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                ScrewX(B, sgn * 0.0093f, Y(0.0345f), 0.0240f, sgn, 0.0013f);
+                ScrewX(B, sgn * 0.0093f, Y(0.0262f), 0.0225f, sgn, 0.0013f);
+            }
+            // black grommets on the wing tips with a bright screw head
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                B.Mat(Black);
+                B.Cyl(V(sgn * 0.0222f, Y(0.0247f), -0.0002f), 0.0024f, 0.0024f, 0.0014f, 10, true, false);
+                B.Mat(Metal);
+                B.Cyl(V(sgn * 0.0222f, Y(0.02545f), -0.0002f), 0.0012f, 0.0012f, 0.0003f, 6, true, false);
+            }
+            // slots in the spine and windows in the wings, showing the dark board
+            B.Mat(Pcb);
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                float xa = sgn * 0.0012f, xb = sgn * 0.0068f;
+                float ya = Y(LoftTop(spine, 0.0068f)) + 0.0002f, yb2 = Y(LoftTop(spine, 0.0050f)) + 0.0002f;
+                B.Quad(V(xa, ya, 0.0068f), V(xb, ya, 0.0068f), V(xb, yb2, 0.0050f), V(xa, yb2, 0.0050f), Vector3.up);
+                B.Quad(V(sgn * 0.0090f, Y(0.0240f) + 0.0002f, -0.0040f), V(sgn * 0.0150f, Y(0.0240f) + 0.0002f, -0.0045f),
+                       V(sgn * 0.0125f, Y(0.0240f) + 0.0002f, -0.0080f), V(sgn * 0.0092f, Y(0.0240f) + 0.0002f, -0.0078f), Vector3.up);
+            }
+            B.Mat(Copper);
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+                for (int k = 0; k < 3; k++)
+                    B.Flat(V(sgn * (0.0098f + 0.0016f * k), Y(0.0240f) + 0.0004f, -0.0062f), 0.0009f, 0.0009f);
+
+            // ---- antenna: collar and a rod angled up and back
+            B.Mat(Black);
+            B.Cyl(V(0f, Y(0.0283f), -0.0120f), 0.0024f, 0.0018f, 0.0022f, 8);
+            B.Rod(V(0f, Y(0.0290f), -0.0123f), V(0f, Y(0.0345f), -0.0245f), 0.0013f, 6);
+            // ---- battery lead and the white plug, hanging behind the tail
+            B.Mat(BlueWire);
+            B.Rod(V(0f, Y(0.0158f), -0.0350f), V(0f, Y(0.0130f), -0.0398f), 0.0010f, 5);
+            B.Mat(White);
+            B.Box(V(0f, Y(0.0122f), -0.0420f), V(0.0075f, 0.0050f, 0.0050f));
+            // ---- motor wires from each motor to the board (black and white)
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 m = MotorXZ(i);
+                float sx = Mathf.Sign(m.x), sz = Mathf.Sign(m.z);
+                Vector3 a = V(m.x - sx * 0.0050f, Y(0.0075f), m.z - sz * 0.0050f);
+                Vector3 e = V(sx * 0.0145f, Y(0.0170f), sz > 0f ? 0.0080f : -0.0150f);
+                Vector3 side = Vector3.Cross(Vector3.up, (e - a).normalized) * 0.0008f;
+                B.Mat(Black);
+                B.Rod(a, e, 0.0004f, 4);
+                B.Mat(White);
+                B.Rod(a + side, e + side, 0.0004f, 4);
+            }
+
+            // ---- camera in the cradle: the lens sits on the spot the FPV view uses (Presets: cameraForward / cameraUp)
+            CameraPod(B, 0.0132f, 0.0112f, 0.0165f, 0.0042f);
+
             var body = Finish(B, "whoop body", out mats);
             Part("Body", root, Vector3.zero, Quaternion.identity, body, mats);
 
-            // guards: one whole ring and one broken stub, shared by the four corners
-            var gb = new MeshBuilder();
-            gb.Mat(Plastic);
-            gb.Ring(V(0f, ringH * 0.5f, 0f), ringOut, ringIn, ringH, 16, 0f, 360f, false);
-            Material[] gm;
-            int guardTris = gb.TriangleCount;
-            var guard = Finish(gb, "whoop guard", out gm);
+            // ---- the four corners: motor with its mount, the duct ring with three spokes (one mesh per corner, the spokes mirror)
             var sb = new MeshBuilder();
             sb.Mat(Plastic);
-            sb.Ring(V(0f, ringH * 0.5f, 0f), ringOut, ringIn, ringH, 4, -50f, 50f, true);
+            sb.Ring(V(0f, ringH * 0.5f, 0f), ringOut, ringIn, ringH, 6, -50f, 50f, true);
             Material[] sm;
             var stub = Finish(sb, "whoop guard stub", out sm);
 
             for (int i = 0; i < 4; i++)
             {
                 Vector3 m = MotorXZ(i);
+                float sx = Mathf.Sign(m.x), sz = Mathf.Sign(m.z);
                 Vector3 pivot = V(m.x, yb, m.z);
                 var cb = new MeshBuilder();
                 cb.X = Matrix4x4.Translate(-pivot);
                 cb.Mat(Black);
-                cb.Cyl(V(m.x, Y(0.0040f), m.z), 0.0042f, 0.0042f, 0.0015f, 8, false, false);
+                cb.Cyl(V(m.x, Y(0.0035f), m.z), 0.0042f, 0.0042f, 0.0015f, 8, false, false);
+                cb.Mat(BellBlue);
+                cb.Cyl(V(m.x, Y(0.0062f), m.z), 0.0058f, 0.0057f, 0.0050f, 12, true, false);
                 cb.Mat(Bell);
-                cb.Cyl(V(m.x, Y(0.0075f), m.z), 0.0058f, 0.0056f, 0.006f, 10, true, false);
-                cb.Mat(Metal);
-                cb.Cyl(V(m.x, Y(0.0126f), m.z), 0.0009f, 0.0009f, 0.004f, 5, true, false);
+                cb.Cyl(V(m.x, Y(0.0089f) + 0.0001f, m.z), 0.0043f, 0.0043f, 0.0002f, 10, true, false);
+                cb.Mat(BellBlue);
+                cb.Cyl(V(m.x, Y(0.0094f), m.z), 0.0021f, 0.0021f, 0.0012f, 8, true, false);
+                cb.Mat(Black);
+                cb.Cyl(V(m.x, Y(0.0105f), m.z), 0.0016f, 0.0010f, 0.0030f, 8, true, false);
                 var cm = Finish(cb, "whoop motor " + i, out mats);
-                var c = MakeCorner(i, pivot, cm, mats, Y(0.0118f));
+                var c = MakeCorner(i, pivot, cm, mats, Y(0.0098f));
+
+                var gb = new MeshBuilder();
+                gb.Mat(Plastic);
+                gb.Ring(V(0f, ringH * 0.5f, 0f), ringOut, ringIn, ringH, 24, 0f, 360f, true);
+                gb.Ring(V(0f, 0.0036f, 0f), 0.0070f, 0.0060f, 0.0012f, 10, 0f, 360f, true);
+                var dirs = new[]
+                {
+                    new Vector3(sx, 0f, 0.15f * sz).normalized,         // outwards along X
+                    new Vector3(0.15f * sx, 0f, sz).normalized,         // outwards along Z
+                    new Vector3(-sx, 0f, -sz).normalized,               // diagonally in towards the centre
+                };
+                foreach (var d in dirs)
+                    gb.Beam(V(d.x * 0.0066f, 0.0044f, d.z * 0.0066f), V(d.x * (ringIn - 0.0002f), 0.0118f, d.z * (ringIn - 0.0002f)), 0.0012f, 0.0011f);
+                Material[] gm;
+                var guard = Finish(gb, "whoop guard " + i, out gm);
                 c.guardFull = Part("Guard", c.kink, Vector3.zero, Quaternion.identity, guard, gm);
                 float yaw = -Mathf.Atan2(-m.z, -m.x) * Mathf.Rad2Deg;       // the stub stays on the side facing the frame
                 c.guardStub = Part("Guard broken", c.kink, Vector3.zero, Quaternion.Euler(0f, yaw, 0f), stub, sm);
                 c.guardStub.SetActive(false);
             }
 
-            TriangleCount += guardTris * 3;     // the guard mesh is shared, drawn four times
-
+            // cracks: across the left wing, the right wing and the cradle floor (shown after a hard hit)
             var kb = new MeshBuilder();
-            ZigZag(kb, Y(0.0165f) + 0.0003f, 0.0012f, -0.008f, 0.008f, -0.002f, 0.013f, 0.004f, 0.010f, 0.0085f, 0.0175f);
-            ZigZag(kb, Y(0.0086f) + 0.0003f, 0.0012f, -0.0115f, -0.016f, -0.009f, -0.011f, -0.011f, -0.006f);
+            ZigZag(kb, Y(0.0240f) + 0.0003f, 0.0006f, -0.0250f, -0.0010f, -0.0205f, 0.0028f, -0.0160f, -0.0012f, -0.0125f, -0.0035f);
+            ZigZag(kb, Y(0.0240f) + 0.0003f, 0.0006f, 0.0235f, -0.0020f, 0.0185f, 0.0015f, 0.0145f, -0.0030f);
+            ZigZag(kb, Y(0.0195f) + 0.0003f, 0.0006f, -0.0070f, 0.0250f, -0.0020f, 0.0200f, 0.0035f, 0.0235f, 0.0075f, 0.0170f);
             MakeCrack(kb);
         }
 

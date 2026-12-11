@@ -143,6 +143,9 @@ namespace FPVSim.Game
             new View("wiese_boden",  new Vector3(3f, 0.5f, 3f),    new Vector3(10f, 0f, 12f),  85, false),    // the grass from close by
             // the drones, standing still on the grass (only in the photo mode: SimManager.PhotoDrone); camera 1.2 to 1.5 m away, narrow lens
             new View("drohne_whoop",   new Vector3(6f, 0f, 9f), Vector3.zero, 16, false) { drone = "meteor75pro", yaw = 200f, dist = 1.2f, lift = 0.015f, dir = new Vector3(0.55f, 0.55f, 0.65f) },
+            new View("drohne_whoop_iso",   new Vector3(6f, 0f, 9f), Vector3.zero, 16, false) { drone = "meteor75pro", yaw = 200f, dist = 0.8f, lift = 0.02f, dir = new Vector3(-0.5f, 0.6f, 0.75f) },
+            new View("drohne_whoop_oben",  new Vector3(6f, 0f, 9f), Vector3.zero, 16, false) { drone = "meteor75pro", yaw = 200f, dist = 0.55f, lift = 0.02f, dir = new Vector3(0f, 1f, -0.04f) },
+            new View("drohne_whoop_seite", new Vector3(6f, 0f, 9f), Vector3.zero, 16, false) { drone = "meteor75pro", yaw = 200f, dist = 0.55f, lift = 0.02f, dir = new Vector3(-1f, 0.03f, 0f) },
             new View("drohne_cine",    new Vector3(6f, 0f, 9f), Vector3.zero, 22, false) { drone = "pavo20",      yaw = 200f, dist = 1.4f, lift = 0.03f, dir = new Vector3(0.55f, 0.55f, 0.65f) },
             new View("drohne_5zoll",   new Vector3(6f, 0f, 9f), Vector3.zero, 26, false) { drone = "nazgul5",     yaw = 200f, dist = 1.3f, lift = 0.04f, dir = new Vector3(0.55f, 0.5f, 0.65f) },
             new View("drohne_schaden", new Vector3(6f, 0f, 9f), Vector3.zero, 24, false) { drone = "nazgul5",     yaw = 200f, dist = 1.0f, lift = 0.03f, dir = new Vector3(0.8f, 0.3f, -0.6f), damaged = true },

@@ -27,7 +27,10 @@ namespace FPVSim.Game
         public const int PropCcw = 14;  // props that turn counter-clockwise
         public const int Trim = 15;     // canopy, duct lip, connector
         public const int Splinter = 16; // pale frayed edge around a crack
-        public const int Count = 17;
+        public const int BellBlue = 17; // anodised motor bell
+        public const int White = 18;    // battery connector
+        public const int BlueWire = 19; // battery lead and wrap
+        public const int Count = 20;
 
         static readonly Dictionary<string, Material[]> cache = new Dictionary<string, Material[]>();
 
@@ -48,14 +51,21 @@ namespace FPVSim.Game
             p[Red] = M("Drone wire", new Color(0.65f, 0.05f, 0.05f), 0.4f, 0f);
             p[Crack] = M("Drone crack", new Color(0.005f, 0.005f, 0.005f), 0.05f, 0f);
             p[Splinter] = M("Drone splinter", new Color(0.52f, 0.48f, 0.42f), 0.2f, 0f);
+            p[BellBlue] = M("Drone bell blue", new Color(0.10f, 0.62f, 0.84f), 0.7f, 0.85f);
+            p[White] = M("Drone white", new Color(0.90f, 0.91f, 0.93f), 0.35f, 0f);
+            p[BlueWire] = M("Drone blue", new Color(0.10f, 0.28f, 0.78f), 0.4f, 0f);
             p[PropCw] = M("Drone prop cw", new Color(0.80f, 0.84f, 0.88f), 0.45f, 0f);
             p[PropCcw] = M("Drone prop ccw", new Color(0.95f, 0.45f, 0.10f), 0.45f, 0f);
             switch (cls)
             {
                 case "whoop":
-                    p[Plastic] = M("Drone guard", new Color(0.13f, 0.15f, 0.20f), 0.45f, 0f);
-                    p[Trim] = M("Drone canopy", new Color(0.70f, 0.72f, 0.75f), 0.5f, 0f);
+                    // smoke-grey duct frame, cyan canopy, black board, clear props (all four the same)
+                    p[Plastic] = M("Drone guard", new Color(0.36f, 0.37f, 0.40f), 0.55f, 0f);
+                    p[Trim] = M("Drone canopy", new Color(0.10f, 0.68f, 0.93f), 0.45f, 0f);
+                    p[Pcb] = M("Drone pcb", new Color(0.025f, 0.025f, 0.03f), 0.45f, 0f);
                     p[Label] = M("Drone label", new Color(0.90f, 0.62f, 0.12f), 0.35f, 0f);
+                    p[PropCw] = M("Drone prop cw", new Color(0.88f, 0.92f, 0.96f), 0.6f, 0f);
+                    p[PropCcw] = M("Drone prop ccw", new Color(0.88f, 0.92f, 0.96f), 0.6f, 0f);
                     break;
                 case "cine":
                     p[Plastic] = M("Drone duct", new Color(0.10f, 0.10f, 0.115f), 0.4f, 0f);
