@@ -13,14 +13,138 @@ namespace FPVSim.Game
 # ---- S01: the meadow in the morning, the whoop stands in the grass, props spin up, it lifts off a little -------------
 shot S01_wiese
 note Testwiese im Morgenlicht, Whoop im Gras, Propeller laufen an
-dur 5.5 ; scene wiese ; ease 0.5 ; sub 8 ; dof 2.0 ; shake 0.05 0.002
+dur 5.5 ; scene wiese ; ease 0.5 ; sub 8 ; dof 3.2 ; shake 0.02 0.0006
 opt sun 16 -40 1.5 1.0 0.80 0.58
 opt drone meteor75pro 0 4 0
 opt spin 2.0 3.4 26000
 opt lift 4.2 5.6 0.35
-key 0.0  -1.4 0.30 -0.6   look 0 0.06 4.0   fov 70
-key 2.8  -0.55 0.20 1.9   look 0 0.05 4.0   fov 60
-key 5.5  -0.35 0.28 2.9   look 0 0.25 4.2   fov 55
+key 0.0  -0.26 0.10 3.70   look 0 0.04 4.0   fov 42
+key 2.0  -0.21 0.085 3.76  look 0 0.04 4.0   fov 40
+key 3.6  -0.17 0.075 3.80  look 0 0.05 4.0   fov 38
+key 5.5  -0.34 0.13 3.52   look 0 0.22 4.0   fov 46
+end
+
+# ---- S02 / S03 / S04: one path, three states (gelaende = clay terrain and water only, rohbau = white blocks that rise from
+# ---- the middle outwards, fertig = the game). Over the Rhine towards the Deutsches Eck, climbing. ------------------------
+shot S02_gelaende
+note Gelaende und Wasser, Anflug ueber den Rhein auf das Eck, steigend
+dur 2.5 ; state gelaende ; ease 0.3 ; sub 2
+key 0.0  250 45 150   look -50 10 -60   fov 70
+key 2.5  150 80 60    look -50 12 -60   fov 70
+end
+shot S03_rohbau
+note Rohbau: weisse Klotzgebaeude wachsen von der Mitte nach aussen
+dur 2.5 ; state rohbau ; ease 0.3 ; sub 2
+opt reveal 0.2 2.2 -150 -150 1500 200
+key 0.0  250 45 150   look -50 10 -60   fov 70
+key 2.5  150 80 60    look -50 12 -60   fov 70
+end
+shot S04_fertig
+note fertig: das Spiel
+dur 2.5 ; state fertig ; ease 0.3 ; sub 2
+key 0.0  250 45 150   look -50 10 -60   fov 70
+key 2.5  150 80 60    look -50 12 -60   fov 70
+end
+
+# ---- S05: the monument, deep half circle round the base, sun behind it (the sun stands in the south-east) -------------
+shot S05_denkmal_tag
+note Reiterstandbild: tiefer Halbkreis um den Sockel, Sonne im Gegenlicht, Gleitflug in 8 bis 15 m
+dur 3.5 ; agl 1 ; night 0 ; ease 0.25 ; shake 0.1 0.01 ; sub 2
+key 0.0  -89.0 8 -61.9   look -55.5 24 -56   fov 72
+key 0.9  -88.3 9.5 -47.2   look -55.5 24 -56   fov 74
+key 1.75  -76.4 11.5 -29.2   look -55.5 24 -56   fov 76
+key 2.6  -56.7 13.5 -22.0   look -55.5 24 -56   fov 78
+key 3.5  -38.5 15 -26.6   look -55.5 24 -56   fov 80
+end
+
+# ---- S06: Kornpfortstrasse in the old town, 2 m, ends at a house wall ------------------------------------------------
+shot S06_gasse_tag
+note Kornpfortstrasse Tag, 2 m, endet an der Hauswand
+dur 3.5 ; agl 1 ; ease 0.15 ; fpv 1 ; tilt 4 ; bank 0.5 ; shake 0.4 0.02 ; sub 2
+key 0.0 -630.0 2.1 -397.0 fov 90
+key 2.42 -607.9 2.1 -352.8
+key 3.5 -598.2 2.1 -344.6
+key 4.0 -596.9 2.1 -342.0
+end
+
+# ---- S07: next to a gondola, the Festung behind it (follows the cabin nearest to the point; keys are offsets) --------
+shot S07_seilbahn
+note seitlich neben der Gondel, Festung dahinter
+dur 3.0 ; ease 0.3 ; shake 0.15 0.01 ; sub 2
+opt follow 520 176
+key 0.0  -30 -2 20   look 0 0 0    fov 42
+key 3.0  -9 0 28     look 3 0 -2   fov 38
+end
+
+# ---- S08: the whoop through the playground at the Peter-Altmeier-Ufer (FPV, no drone body in the picture) -------------
+shot S08_whoop_spielplatz
+note Whoop FPV durch den Spielplatz Peter-Altmeier-Ufer
+dur 4.0 ; agl 1 ; ease 0.1 ; fpv 1 ; tilt 6 ; bank 0.3 ; shake 0.2 0.004 ; sub 4
+key 0.0  -332 0.6 -216   fov 100
+key 1.0  -348 0.5 -219
+key 2.0  -364 0.6 -215
+key 3.0  -380 0.5 -219
+key 4.0  -396 0.7 -215
+end
+
+# ---- S09: the 5-inch freestyler: dive on the Pfaffendorf side, along the Rhine, under the Pfaffendorfer Bruecke -------
+# (the Festung is 1.1 km upstream of the bridge, so the dive starts above the Pfaffendorf bank instead)
+shot S09_freestyler_rhein
+note Freestyler: Sturz ueber der Pfaffendorfer Seite, Rhein, unter der Bruecke
+dur 4.0 ; agl 0 ; ease 0.05 ; fpv 1 ; tilt 14 ; bank 0.12 ; shake 0.25 0.01 ; sub 6
+key 0.0  -222 62 -1458   fov 110
+key 0.8  -231 32 -1388
+key 1.6  -185 12 -1348
+key 2.4  -185 8 -1294
+key 3.2  -163 7 -1265
+key 4.0  -139 9 -1210
+end
+
+# ---- S11: the S05 path, once by day (_tag) and once by night (_nacht); the cut dissolves between them ---------------
+shot S11_nacht_umschalten_tag
+note Reiterstandbild: tiefer Halbkreis um den Sockel, Sonne im Gegenlicht, Gleitflug in 8 bis 15 m
+dur 3.5 ; agl 1 ; night 0 ; ease 0.25 ; shake 0.1 0.01 ; sub 2
+key 0.0  -89.0 8 -61.9   look -55.5 24 -56   fov 72
+key 0.9  -88.3 9.5 -47.2   look -55.5 24 -56   fov 74
+key 1.75  -76.4 11.5 -29.2   look -55.5 24 -56   fov 76
+key 2.6  -56.7 13.5 -22.0   look -55.5 24 -56   fov 78
+key 3.5  -38.5 15 -26.6   look -55.5 24 -56   fov 80
+end
+
+shot S11_nacht_umschalten_nacht
+note Reiterstandbild: tiefer Halbkreis um den Sockel, Sonne im Gegenlicht, Gleitflug in 8 bis 15 m
+dur 3.5 ; agl 1 ; night 1 ; ease 0.25 ; shake 0.1 0.01 ; sub 2
+key 0.0  -89.0 8 -61.9   look -55.5 24 -56   fov 72
+key 0.9  -88.3 9.5 -47.2   look -55.5 24 -56   fov 74
+key 1.75  -76.4 11.5 -29.2   look -55.5 24 -56   fov 76
+key 2.6  -56.7 13.5 -22.0   look -55.5 24 -56   fov 78
+key 3.5  -38.5 15 -26.6   look -55.5 24 -56   fov 80
+end
+
+# ---- S12: night, just above the Rhine -------------------------------------------------------------------------------
+shot S12_nacht_wasser
+note Nacht, 1-3 m ueber dem Rhein
+dur 4.0 ; night 1 ; agl 0 ; ease 0.15 ; shake 0.2 0.01 ; sub 4
+key 0.0  90 4.2 -330   look 20 9 -250   fov 90
+key 4.0  80 4.6 -40    look -10 12 10
+end
+# ---- S13: night in a lane of the old town ---------------------------------------------------------------------------
+shot S13_nacht_gasse
+note Nachtgasse
+dur 3.0 ; agl 1 ; night 1 ; ease 0.15 ; fpv 1 ; tilt 4 ; bank 0.5 ; shake 0.4 0.02 ; sub 2
+key 0.0 -738.0 2.1 -383.0 fov 90
+key 2.07 -721.0 2.1 -346.4
+key 3.0 -720.6 2.1 -336.2
+key 3.5 -719.6 2.1 -334.0
+end
+
+# ---- S14: finale, night, the camera rises over the plaza and pulls back --------------------------------------------
+shot S14_finale
+note Finale: Nachtuebersicht Deutsches Eck, Kran-Flug nach oben und zurueck
+dur 4.5 ; night 1 ; agl 1 ; ease 0.4 ; shake 0.05 0.01 ; sub 2
+key 0.0  -15 14 -5     look -55.5 30 -56   fov 70
+key 2.2  40 55 50      look -55.5 25 -56   fov 66
+key 4.5  165 125 175   look -40 10 -50     fov 60
 end
 ";
     }

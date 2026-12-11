@@ -44,7 +44,8 @@ Shader "FPVSim/KinoKlotz"
             float grow = saturate((_KinoReveal.z - d) / max(_KinoReveal.w, 1.0)) * _KinoMaxGrow;
             float2 uv = (p.xz - _KinoHeightRect.xy) * _KinoHeightRect.zw;
             float ground = SAMPLE_TEXTURE2D_LOD(_KinoHeight, sampler_KinoHeight, uv, 0).r;
-            return grow - (p.y - ground) - 0.001;
+            // nothing at all while the growth is below half a metre (otherwise ground-level slivers flicker on the clay)
+            return (grow < 0.5) ? -1.0 : grow - (p.y - ground) - 0.001;
         }
 
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
