@@ -461,3 +461,31 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   sind davon unberührt (Stand `b1d6679`), ein Unity-Import ändert sich also erst, wenn jemand die Pipeline neu
   laufen lässt. Syntax der drei Dateien geprüft, sonst nichts.
 - Der Mac ist seit 05:22 UTC nicht an der Sitzung; um 07:14 UTC waren alle seine Ordner als offline gelistet.
+
+## Karten-Agent B, Runde 2 (Bau), fünfter Durchgang – ohne Mac, nur Container
+- Mac: zu Beginn, nach Schritt 1 und nach Schritt 2 alle Ordner offline (`list_computer_folders`). **Nichts hiervon
+  ist in Unity gebaut, fotografiert oder gemessen. C# und Shader sind nie kompiliert worden.**
+- **R1-02 / Punkt 26 Kaimauer** (`35732c3`): Entwurf `quay.py` fertig gebaut und ausgeführt. 15 Mauern, 8929 m,
+  19 958 Mauerdreiecke; hohe Mauern in zwei Stufen (Absatz 0,9 m, 0,45 m über Wasser; im Geländemodell am Eck als
+  Stufe bei 2,0 bis 2,2 m zu sehen). Mauer-uv = Meter entlang der Mauer, damit die Quaderlagen an Knicken passen.
+  Unity-Seite: `bank_mask.png` im `CityImporter`, Materialien `quay` (ambientCG Bricks008, CC0, in `LIZENZ.txt`)
+  und `coping`, Schalter im Boden-Shader. Beleg: `preview.py`-Bilder vorher/nachher (Ansichten `baeume_nah`,
+  `alte_burg`, Eck vom Wasser): Pflasterzacken weg, senkrechte Mauer, gerade Wasserlinie.
+- **R1-04** (`3df25ad`): Der „Geländehaufen“ ist die Terrasse des Denkmals (11,6 m) samt Treppen im Geländemodell;
+  der Platzbelag wurde darübergezogen. Jetzt: Boden darunter eingeebnet (4789 Punkte, 4,5 bis 5,5 m statt bis 16,2 m),
+  Terrasse, Bastionsfuß und Treppen als Stein in `Denkmal.cs`, Vorplatz heller Kies (echt: fast weiß, `deutsches_eck_01`).
+- **R1-10** (`3df25ad`): Ursache: jede Fahrbahn endete als Halbkreis, Asphalt gewinnt beim Zuschnitt. Jetzt 553 gerade
+  Enden, 59 Seitenstraßen enden am Rand der gepflasterten Straße. Beleg: Draufsicht vorher/nachher bei (−492, −202).
+- **4K-Fototour** (`35732c3`): `-photos4k <ordner>` (3840×2160 über RenderTexture), `-photoviews a,b,c`; Test
+  `Tests/EditMode/Unity/PhotoTourTests.cs`. `work_cycle.sh` auf dem Mac kennt den Schalter noch nicht.
+- **R1-14**: `gasse_firmung` (halbes Bild Hauswand), `baum_krone` (1,4 m neben einem Stamm), `zebra_rhein` (kein
+  Zebrastreifen im Bild) in `preview.py` bestätigt und neu gerichtet; vier Ufer-Ansichten neu.
+- **R1-05** (`84742cf`): 14 Bäume standen dort, wo Unity das Gelände zum Flussbett absenkt; entfernt.
+- **R1-13** nachgemessen, nicht behoben: zwei Splitter von 0,013 m² an Gebäude 1652 bei (−742, 28, −1290).
+- Tests: Kern-Tests 71 von 71 (`dotnet test`, Container). Unity-Tests nicht gelaufen. `check_streets.py seams`:
+  Stufen über 20 mm zwischen Flächen ohne Gehweg 0,02 km wie vorher; neu eine Stufe von 0,23 m auf 0,23 m Länge
+  bei (180, 632). Pipeline zweimal gelaufen, Ergebnis byte-gleich.
+- Beobachtung: `GroundProbe.SurfaceHeight(…, false)` meldet eine Straße nur, wenn sie höchstens 0,2 m über dem
+  Gelände liegt; der Test `Koblenz_StreetTilesHaveColliders` kann an der Höhe deshalb nicht scheitern.
+- Offen: alles, was Unity braucht (Import, Fotos, 4K-Ausschnitte neben den echten Fotos, fps, Unity-Tests), R1-03,
+  R1-06 bis R1-09, R1-11 (Punkt 27), Punkt 24, kleine Mängel; Stufen vor dem Schloss, Geländer auf den Mauern.
