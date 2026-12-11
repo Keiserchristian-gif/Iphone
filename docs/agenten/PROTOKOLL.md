@@ -512,3 +512,21 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   20 mm, größte 0,233 m bei (179,8 / 632,5).
 - Offen: R1-01 nicht neu geprüft, R1-05, R1-06 (Gras des Geländes), R1-08/Punkt 24, R1-10 am Foto, Kerben am
   Fahrbahnrand, kleine Mängel, Stufen und Geländer am Ufer, 4K-Ausschnitt des Flachdachs nach der letzten Änderung.
+
+### Karten-Agent A, Runde 2: Prüfung des Baus `66a338a` (Fotos `k4g`, 4K `k4g_4k`, Testwiese `k4e_wiese`)
+- Logs `imp/build/photos/photos4k_k4g`: grep ohne `error CS`, Shader-Fehler oder Ausnahme.
+- Unity-Tests: `repo` per Fast-Forward auf `66a338a`, `ci` neu importiert (`logs/imp_r2a.log`, „Koblenz importiert“),
+  `./ci_test.sh test_r2a`: **89 von 89** bestanden (`logs/test_r2a.xml`).
+- fps: nur die Messung mit offenem Editor (99,7 / 60,4). Beenden des Editors 78263 auch dem Prüfer verweigert,
+  nicht umgangen. Gültige Messung fehlt (R1-20, jetzt wichtig).
+- Angesehen: 16 kleine Ansichten ohne Bezug zum Bau (`tmp/r2a/reg1.jpg`, `reg2.jpg`): keine Rückschritte; k4a gegen k4g
+  (`cmp1.jpg`); 4K-Ausschnitte Eck, Kaimauer Mosel, Flachdach, Fahrstreifen, Rasen, Platz (`c1` bis `c3.jpg`),
+  Testwiese alle vier (`wiese.jpg`); echte Fotos `deutsches_eck_01`, `_03`, `rheinufer_04`, `schloss_03`.
+- Bestätigt behoben: Streifen auf Kaimauern, Rinde (R1-09), kartierter Rasen scharf.
+- Abweichungen von echt: Eck-Platz grau mit weichen Flecken statt hell, Pfeilerhalle/Arkaden, Fahnen, Geländer fehlen;
+  Rhein senkrechte Mauer statt Schrägböschung mit Anlegern; Schloss ohne Stufen.
+- Neu: R2-01 4K-Tour am aktuellen Stand nur 5 Ansichten; R2-02 fast weißer verwaschener Boden an Balduinbrücke und
+  Seilbahn-Tal; R2-03 Pflaster über Buckeln/Fels am Peter-Altmeier-Ufer; R2-04 weißes Rechteck auf Fahrbahn;
+  R2-05 Stufe 0,233 m. Testwiese: Schachbrett-Kacheln im Überflug (R1-11).
+- R1-10 bestätigt (runde Zunge, `k4g_4k/boden_oben`). R1-01: in `k4c_4k` kein Spalt, Nachweis am aktuellen Stand fehlt.
+- Urteile: keine Änderung. Ergebnis: **nicht fertig** (14 wichtige Mängel, fps ungültig). Mängeltabelle in `STAND.md`.
