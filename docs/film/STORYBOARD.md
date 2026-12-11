@@ -2,7 +2,7 @@
 
 Wunsch des Nutzers: ein cinematischer Kurzfilm, etwa 30 Sekunden, bei besseren Clips bis höchstens 60 Sekunden,
 **16:9, 1920×1080** (hochskaliert ist erlaubt). Zeigt Details aus Koblenz bei Tag und Nacht und den Aufbau von null
-bis zum heutigen Produkt. Mit Sprecher (freie Stimme), J-Cuts, maskierenden Schnitten, B-Roll, filmischen
+bis zum heutigen Produkt. Mit Sprecher Claude in der Ich-Form (freie Stimme), J-Cuts, maskierenden Schnitten, B-Roll, filmischen
 Soundeffekten und ruhiger Hintergrundmusik. Ziel: **45 bis 50 Sekunden**.
 
 ## Technische Vorgaben
@@ -50,17 +50,25 @@ im Spiel geschaltet (Materialien tauschen, Kacheln nach Abstand zeigen), nicht i
 
 ## Sprecher (Thorsten, ruhig, tief; Zeiten sind Richtwerte, der Schnitt passt sie an)
 
-| Nr | Beginnt etwa bei | Text |
-|---|---|---|
-| V1 | 0:00,5 | „Es begann mit einer Wiese, einem Tor … und einem Whoop.“ |
-| V2 | 0:05 | „Daraus wurde Koblenz: gebaut aus amtlichen Vermessungsdaten, Haus für Haus, an seinem echten Platz.“ |
-| V3 | 0:12 | „Das Deutsche Eck, die Gassen der Altstadt, die Seilbahn hinauf zur Festung.“ |
-| V4 | 0:19 | „Flieg mit dem Whoop durch Spielplätze, mit dem Freestyler über den Rhein, mit deiner echten Funke.“ |
-| V5 | 0:27 | „Stell Rates, PIDs und Gaskurve wie in Betaflight ein, oder importiere dein Setup.“ |
-| V6 | 0:34 | „Und wenn die Sonne untergeht, beginnt Koblenz zu leuchten.“ |
-| V7 | 0:42 | „FPV Koblenz. Flieg deine Stadt.“ |
+**Perspektive (Wunsch des Nutzers, 11.12.2026):** Der Sprecher ist **Claude**, eine KI, in der Ich-Form. Claude hat vom
+Piloten den Auftrag bekommen, den FPV-Simulator vorzustellen, den es für ihn gebaut hat. Ton: ruhig, neugierig,
+leicht trocken, nie Werbesprache. Es wird kein Name des Nutzers genannt (der Film kann später veröffentlicht werden).
+Alles, was Claude sagt, stimmt: Claude hat den Simulator tatsächlich Schritt für Schritt gebaut, hat die Karte gegen
+echte Fotos geprüft, kann nicht selbst fliegen, und der Pilot hat gesagt, dass sich das Flugverhalten gut anfühlt
+und dass er den Nachtmodus liebt.
 
-(„Per USB einlesen“ kommt bewusst nicht vor: Die USB-Auslesung ist am Mac noch nicht mit echter Hardware getestet.)
+| Nr | Beginnt etwa bei | Text | Läuft über |
+|---|---|---|---|
+| V1 | 0:00,5 | „Ich bin Claude, eine KI. Ein FPV-Pilot hat mir einen Auftrag gegeben: Bau einen Simulator, und stell ihn vor.“ | S01 |
+| V2 | 0:06 | „Es begann mit einer Wiese. Dann wurde daraus Koblenz, gebaut aus amtlichen Vermessungsdaten, Haus für Haus, an seinem echten Platz.“ | S02 bis S04 |
+| V3 | 0:13 | „Das Deutsche Eck, die Gassen der Altstadt, die Seilbahn zur Festung. Ich habe jede Ecke gegen echte Fotos geprüft.“ | S05 bis S07 |
+| V4 | 0:21 | „Mit dem Whoop durch den Spielplatz, mit dem Freestyler über den Rhein. Ich kann nicht selbst fliegen. Der Pilot sagt: Es fühlt sich gut an.“ | S08, S09 |
+| V5 | 0:29 | „Rates, PIDs und Gaskurve, eingestellt wie in Betaflight. Oder importiere dein Setup.“ | S10 |
+| V6 | 0:34,5 | „Und wenn die Sonne untergeht, beginnt Koblenz zu leuchten. Das ist sein Lieblingsmodus.“ | S11, S12 |
+| V7 | 0:42 | „Das ist FPV Koblenz. Gebaut von einer KI, geflogen von dir.“ | S13, S14 |
+
+(„Per USB einlesen“ kommt bewusst nicht vor: Die USB-Auslesung ist am Mac noch nicht mit echter Hardware getestet.
+Nach V4 darf der Pilot im Bild nicht zu sehen sein; es bleiben Spielbilder.)
 
 ## Schnitt
 - **J-Cuts:** Der Sprecher beginnt 0,4 bis 0,8 s **vor** dem Bild, zu dem der Satz gehört (mindestens V2, V3, V5, V6).
