@@ -60,6 +60,9 @@ namespace FPVSim.EditorTools
         /// <summary>Smoothness that marks the sign band above a shop window in the albedo's alpha (FacadeInput.hlsl).</summary>
         public const float SignSmoothness = 0.5f;
 
+        /// <summary>Smoothness that marks the leaf of a house door in the albedo's alpha: the shader paints every door its own colour.</summary>
+        public const float DoorSmoothness = 0.68f;
+
         /// <summary>Window depth behind the wall surface, metres (FPVSim/Facade shader, _Parallax).</summary>
         public const float WindowDepth = 0.24f;
 
@@ -72,7 +75,7 @@ namespace FPVSim.EditorTools
         /// <summary>Albedo and normal map of a style, created once in the folder and loaded afterwards.</summary>
         public static void Textures(Style s, string folder, out Texture2D albedo, out Texture2D normal, out Texture2D depth)
         {
-            string ap = $"{folder}/Fassade4_{s.name}.png", np = $"{folder}/Fassade4_{s.name}_N.png", dp = $"{folder}/Fassade4_{s.name}_D.png";
+            string ap = $"{folder}/Fassade5_{s.name}.png", np = $"{folder}/Fassade5_{s.name}_N.png", dp = $"{folder}/Fassade5_{s.name}_D.png";
             albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(ap);
             normal = AssetDatabase.LoadAssetAtPath<Texture2D>(np);
             depth = AssetDatabase.LoadAssetAtPath<Texture2D>(dp);
@@ -115,7 +118,11 @@ namespace FPVSim.EditorTools
                     int bay = Mathf.Min(s.bays - 1, (int)(mx / bayW));
                     float bx = mx - bay * bayW - bayW * 0.5f;   // -bayW/2 .. bayW/2, 0 = bay centre
 
-                    if (my < 0.55f)
+                    if (shopKind[bay] == 1 && PaintDoor(s, bx, mx, my, p, ref c, ref smooth, ref hgt))
+                    {
+                        // house door with its step and surround
+                    }
+                    else if (my < 0.55f)
                     {
                         // stone plinth
                         float g = 0.55f + Fbm(mx * 2f, my * 2f, s.seed + 9, 16) * 0.08f + grain;
@@ -131,19 +138,11 @@ namespace FPVSim.EditorTools
                         float bottom = kind == 0 ? 0.65f : kind == 1 ? 0.55f : 1.3f;
                         if (s.arches && kind != 2 && Mathf.Abs(bx) < halfW)
                             top += Mathf.Sqrt(Mathf.Max(0f, halfW * halfW - bx * bx)) * 0.6f;   // round arch
-                        bool inOpening = Mathf.Abs(bx) < halfW && my > bottom && my < top;
-                        bool inFrame = Mathf.Abs(bx) < halfW + 0.08f && my > bottom - 0.06f && my < top + 0.08f;
+                        // (the door of a door bay is painted by PaintDoor; the rest of that bay is plain wall)
+                        bool inOpening = kind != 1 && Mathf.Abs(bx) < halfW && my > bottom && my < top;
+                        bool inFrame = kind != 1 && Mathf.Abs(bx) < halfW + 0.08f && my > bottom - 0.06f && my < top + 0.08f;
                         if (inOpening)
                         {
-                            if (kind == 1)
-                            {
-                                // wooden door with panels
-                                float wd = 0.30f + Fbm(mx * 6f, my * 0.6f, s.seed + 3, 48) * 0.06f;
-                                bool panel = (Mathf.Abs(bx) % 0.6f) > 0.08f && ((my - bottom) % 0.7f) > 0.1f;
-                                c = new Color(wd * 1.1f, wd * 0.8f, wd * 0.55f) * (panel ? 1f : 0.8f);
-                                smooth = 0.3f; hgt = panel ? 0.35f : 0.3f;
-                            }
-                            else
                             {
                                 float gl = 0.10f + 0.10f * (my - bottom) / (top - bottom);
                                 // shop interior: dim warm shapes
@@ -303,6 +302,75 @@ namespace FPVSim.EditorTools
             albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(ap);
             normal = AssetDatabase.LoadAssetAtPath<Texture2D>(np);
             depth = AssetDatabase.LoadAssetAtPath<Texture2D>(dp);
+        }
+
+        /// <summary>
+        /// The house door of a door bay: stone step and surround, a leaf with recessed panels (glass panes on post-war
+        /// houses), a fanlight above it, handle and letter slot in brass. The leaf is painted in light neutral tones and
+        /// marked by DoorSmoothness; the shader gives every house its own door colour. bx = metres from the bay centre.
+        /// Returns false outside the door.
+        /// </summary>
+        static bool PaintDoor(Style s, float bx, float mx, float my, float p, ref Color c, ref float smooth, ref float hgt)
+        {
+            const float half = 0.55f, foot = 0.10f, leafTop = 2.12f, sur = 0.10f;
+            float ax = Mathf.Abs(bx);
+            if (my < foot)
+            {
+                // door step
+                if (ax > half + sur + 0.08f) return false;
+                float g = 0.66f + Fbm(mx * 3f, my * 3f, s.seed + 5, 24) * 0.06f;
+                c = new Color(g, g * 0.98f, g * 0.95f); smooth = 0.18f; hgt = 0.74f;
+                return true;
+            }
+            float top = 2.62f, outerTop = top + sur;
+            if (s.arches)
+            {
+                top = 2.25f + Mathf.Sqrt(Mathf.Max(0f, half * half - bx * bx)) * 0.7f;
+                outerTop = 2.25f + Mathf.Sqrt(Mathf.Max(0f, (half + sur) * (half + sur) - bx * bx)) * 0.7f + 0.06f;
+            }
+            if (ax > half + sur || my > outerTop) return false;
+            if (ax >= half || my >= top)
+            {
+                // stone surround
+                c = new Color(0.80f, 0.78f, 0.74f) * p; smooth = 0.2f; hgt = 0.62f;
+                return true;
+            }
+            float ly = my - foot;
+            float v = 0.80f + Fbm(mx * 30f, my * 1.2f, s.seed + 3, 240) * 0.06f;
+            float h = 0.36f;
+            bool glazed = !(s.shutters || s.lintel || s.arches);
+            var glass = new Color(0.12f, 0.125f, 0.135f);
+            if (my > leafTop)
+            {
+                // fanlight: glass between the rails, one glazing bar in the middle
+                bool rail = my < leafTop + 0.07f || ax > half - 0.06f || my > top - 0.06f || ax < 0.02f;
+                if (!rail) { c = glass; smooth = 0.93f; hgt = 0.27f; return true; }
+            }
+            else
+            {
+                const float stile = 0.10f, lo0 = 0.16f, lo1 = 0.86f, up0 = 0.98f;
+                float up1 = leafTop - foot - 0.12f;
+                bool lower = ly > lo0 && ly < lo1, upper = ly > up0 && ly < up1;
+                if (ax > 0.035f && ax < half - stile && (lower || upper))
+                {
+                    if (upper && glazed) { c = glass; smooth = 0.93f; hgt = 0.28f; return true; }
+                    // recessed panel with a moulding around it
+                    float e = Mathf.Min(Mathf.Min(ax - 0.035f, half - stile - ax),
+                                        lower ? Mathf.Min(ly - lo0, lo1 - ly) : Mathf.Min(ly - up0, up1 - ly));
+                    h = e < 0.025f ? 0.36f - e / 0.025f * 0.05f : (e < 0.05f ? 0.31f + (e - 0.025f) / 0.025f * 0.02f : 0.33f);
+                    v *= e < 0.025f ? 0.88f : 0.97f;
+                }
+                // handle on one stile, letter slot in the middle rail
+                bool handle = bx > half - 0.08f && bx < half - 0.035f && ly > 0.96f && ly < 1.16f;
+                bool slot = ax < 0.12f && ly > 0.895f && ly < 0.935f;
+                if (handle || slot)
+                {
+                    c = new Color(0.70f, 0.56f, 0.28f); smooth = 0.36f; hgt = handle ? 0.42f : 0.37f;
+                    return true;
+                }
+            }
+            c = new Color(v, v * 0.99f, v * 0.97f); smooth = DoorSmoothness; hgt = h;
+            return true;
         }
 
         // ---------------- church and rubble painters (same conventions as the house painter: hgt 0.5 = wall) ----

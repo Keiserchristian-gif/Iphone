@@ -19,7 +19,8 @@
 //
 // What the texture cannot vary from window to window is added here, per window from a hash: roller shutters let
 // down part of the way, curtains and net curtains a hand behind the glass, and a sign in the band over a shop.
-// The albedo's alpha (smoothness) tells the parts apart: glass 0.93, frames 0.35, sign band 0.5, plaster 0.06.
+// The albedo's alpha (smoothness) tells the parts apart: glass 0.93, door leaf 0.68, sign band 0.5, frames 0.35,
+// plaster 0.06. A shop is furnished after the name on its sign, and every house door gets its own colour.
 #ifndef FPVSIM_FACADE_INPUT_INCLUDED
 #define FPVSIM_FACADE_INPUT_INCLUDED
 
@@ -77,6 +78,122 @@ half3 FacadeHash3(float2 p)
     return half3(frac((q.xxy + q.yzz) * q.zyx));
 }
 
+// What a shop shows, by the name on its sign (the order of tools/facadedetail/build_signs.py):
+// 0 goods on a display table, 1 mannequins, 2 plants in pots, 3 tables and chairs, 4 a counter with a glass case
+static const int kShopKind[32] = { 4, 3, 1, 0, 2, 0, 4, 3,   0, 0, 4, 4, 0, 0, 3, 0,   0, 3, 4, 0, 0, 0, 1, 0,   3, 0, 3, 4, 0, 2, 3, 0 };
+
+// The things standing in a shop, cut by an upright plane behind the glass. p = point on that plane in metres (x along
+// the wall, y above the shop floor). Returns 1 where something stands; col = its colour.
+half FacadeDisplay(float2 p, int kind, float cx, float seed, out half3 col)
+{
+    col = half3(0.5, 0.5, 0.5);
+    half cov = 0.0;
+    if (p.y < 0.0) return 0.0;
+    if (kind == 1)
+    {
+        // mannequins
+        const float cw = 1.15;
+        half3 h = FacadeHash3(float2(floor(p.x / cw), cx) + seed + 11.0);
+        float fx = (frac(p.x / cw) - 0.5) * cw;
+        float ax = abs(fx);
+        half3 cloth = 0.42 + 0.28 * cos(6.2832 * (h.y * 3.0 + half3(0.0, 0.33, 0.67)));
+        half3 trousers = lerp(half3(0.13, 0.14, 0.19), half3(0.46, 0.42, 0.36), h.x);
+        half3 body = half3(0.80, 0.77, 0.73);
+        if (p.y < 0.05) { cov = step(ax, 0.19); col = half3(0.30, 0.30, 0.31); }
+        else if (p.y < 0.86) { cov = step(abs(ax - 0.085), 0.062); col = trousers; }
+        else if (p.y < 1.44)
+        {
+            cov = step(ax, lerp(0.16, 0.215, saturate((p.y - 0.86) / 0.45)));
+            col = cloth;
+            if (abs(ax - 0.255) < 0.04) { cov = 1.0; col = p.y < 0.94 ? body : cloth; }   // arms, hands
+        }
+        else if (p.y < 1.52) { cov = step(ax, 0.045); col = body; }
+        else { cov = step(length(float2(fx, (p.y - 1.63) * 0.82)), 0.095); col = body; }
+        cov *= step(0.18, h.z);
+        col *= 0.72 + 0.28 * sqrt(saturate(1.0 - ax * ax / 0.07));
+    }
+    else if (kind == 2)
+    {
+        // plants in pots, some on a stool
+        const float cw = 0.5;
+        half3 h = FacadeHash3(float2(floor(p.x / cw), cx) + seed + 11.0);
+        float fx = (frac(p.x / cw) - 0.5) * cw;
+        float potH = 0.22 + 0.5 * h.x * step(0.5, h.z);
+        float r = 0.17 + 0.07 * h.y;
+        float2 q = float2(fx, p.y - potH - r * 0.9);
+        if (p.y < potH)
+        {
+            cov = step(abs(fx), 0.10 + 0.03 * p.y / potH);
+            col = p.y > potH - 0.22 ? half3(0.56, 0.31, 0.20) : half3(0.30, 0.28, 0.26);
+        }
+        else if (dot(q, q) < r * r)
+        {
+            cov = 1.0;
+            half3 lh = FacadeHash3(floor(p * 28.0) + seed);
+            col = half3(0.13, 0.30, 0.11) * (0.7 + 0.6 * lh.x);
+            if (lh.y > 0.78) col = 0.55 + 0.40 * cos(6.2832 * (h.z * 5.0 + half3(0.0, 0.33, 0.67)));   // blossoms
+        }
+    }
+    else if (kind == 3)
+    {
+        // tables with a chair at each side
+        const float cw = 1.6;
+        float ax = abs(frac(p.x / cw) - 0.5) * cw;
+        half3 wood = half3(0.34, 0.22, 0.13);
+        if (p.y < 0.76)
+        {
+            bool tableTop = p.y > 0.71 && ax < 0.36;
+            bool tableLeg = ax < 0.03;
+            bool seat = abs(p.y - 0.46) < 0.025 && ax > 0.44 && ax < 0.72;
+            bool chairLegs = p.y < 0.46 && (abs(ax - 0.46) < 0.018 || abs(ax - 0.70) < 0.018);
+            cov = (tableTop || tableLeg || seat || chairLegs) ? 1.0 : 0.0;
+            col = tableTop ? half3(0.80, 0.78, 0.74) : wood;
+        }
+        else if (p.y < 0.95)
+        {
+            bool chairBack = abs(ax - 0.71) < 0.02;
+            bool cup = p.y < 0.86 && abs(ax - 0.12) < 0.04;
+            cov = (chairBack || cup) ? 1.0 : 0.0;
+            col = cup ? half3(0.86, 0.85, 0.81) : wood;
+        }
+    }
+    else if (kind == 4)
+    {
+        // counter with a glass case of goods on it
+        if (p.y < 1.25)
+        {
+            half3 h = FacadeHash3(float2(cx, 5.0) + seed + 11.0);
+            cov = 1.0;
+            col = h.x < 0.5 ? half3(0.72, 0.70, 0.66) : half3(0.36, 0.25, 0.16);
+            if (p.y > 0.95)
+            {
+                half3 gh = FacadeHash3(float2(floor(p.x / 0.14), floor(p.y / 0.15)) + seed + 3.0);
+                col = lerp(half3(0.62, 0.45, 0.24), half3(0.80, 0.68, 0.48), gh.x) * (frac(p.y / 0.15) < 0.2 ? 0.5 : 1.0);
+            }
+            else if (p.y > 0.90) col = half3(0.85, 0.84, 0.82);
+        }
+    }
+    else
+    {
+        // a display table with goods of all sizes on it
+        if (p.y < 0.62)
+        {
+            cov = 1.0;
+            col = p.y > 0.58 ? half3(0.86, 0.85, 0.82) : half3(0.66, 0.64, 0.60);
+        }
+        else
+        {
+            const float cw = 0.27;
+            half3 h = FacadeHash3(float2(floor(p.x / cw), cx) + seed + 11.0);
+            float fx = abs(frac(p.x / cw) - 0.5) * cw;
+            cov = step(fx, 0.05 + 0.06 * h.y) * step(p.y, 0.72 + 0.42 * h.x * h.x) * step(0.15, h.z);
+            col = 0.45 + 0.33 * cos(6.2832 * (h.z * 7.0 + half3(0.0, 0.33, 0.67)));
+            col *= 0.75 + 0.25 * sqrt(saturate(1.0 - fx * fx / 0.015));
+        }
+    }
+    return cov;
+}
+
 // The room behind a window ("interior mapping"): the view ray is followed from the glass into a box as wide as the
 // bay and as high as the floor, and the wall, floor or ceiling it meets is shaded. m = point on the glass in metres
 // along the wall and above its foot. Returns the light coming out of the window.
@@ -123,29 +240,35 @@ half3 FacadeRoom(float2 m, float seed)
     half3 light;
     if (shop)
     {
-        // shop: lit by its lamps; shelves with goods on the back wall, display stands half a metre behind the glass
-        light = half3(1.0, 0.93, 0.80) * lerp(0.15, 0.07, depth);
+        // shop: lit by its lamps; shelves with goods on the back wall, lamps in the ceiling, and what it sells
+        // standing behind the glass
+        half3 sgn = FacadeHash3(float2(cx, 7.0) + seed + 91.0);
+        int kind = kShopKind[(int)floor(sgn.x * 31.99)];
+        light = half3(1.0, 0.93, 0.80) * lerp(0.24, 0.11, depth);
         float qy = hit.y - y0;
-        if (tz <= min(txy.x, txy.y) && qy < 2.3)
+        if (tz <= min(txy.x, txy.y))
         {
-            float ry = frac(qy / 0.42);
-            half3 sh = FacadeHash3(float2(floor(hit.x / 0.17), floor(qy / 0.42)) + seed + 17.0);
-            half3 goods = lerp(half3(0.40, 0.38, 0.36), 0.25 + 0.6 * sh, 0.6);
-            c = ry < 0.1 ? half3(0.22, 0.18, 0.14) : (ry < 0.45 + 0.4 * sh.x ? goods : wallCol * 0.7);
+            if (qy < 2.3)
+            {
+                float ry = frac(qy / 0.42);
+                half3 sh = FacadeHash3(float2(floor(hit.x / 0.17), floor(qy / 0.42)) + seed + 17.0);
+                half3 goods = lerp(half3(0.40, 0.38, 0.36), 0.25 + 0.6 * sh, 0.6);
+                c = ry < 0.1 ? half3(0.22, 0.18, 0.14) : (ry < 0.45 + 0.4 * sh.x ? goods : wallCol * 0.7);
+            }
         }
-        float tp = 0.45 / -d.z;
+        else if (txy.y < txy.x && d.y > 0.0)
+        {
+            float2 lg = frac(float2(hit.x, hit.z) / 1.3) - 0.5;
+            if (dot(lg, lg) < 0.012) { c = half3(1.0, 1.0, 1.0); light = half3(1.0, 0.95, 0.85) * 1.5; }
+        }
+        float tp = (kind == 4 ? 1.5 : (kind == 3 ? 0.9 : 0.45)) / -d.z;
         if (tp < t)
         {
-            float2 p = m + d.xy * tp;
-            const float cw = 0.95;
-            half3 ih = FacadeHash3(float2(floor(p.x / cw), cx) + seed + 11.0);
-            float fx = abs(frac(p.x / cw) - 0.5) * cw;      // metres from the centre of the stand
-            float top = 0.95 + 0.95 * ih.x;
-            if (ih.z > 0.3 && fx < 0.13 + 0.17 * ih.y && p.y < top)
+            half3 ic;
+            if (FacadeDisplay(float2(m.x + d.x * tp, m.y + d.y * tp - y0), kind, cx, seed, ic) > 0.5)
             {
-                half3 item = 0.40 + 0.35 * cos(6.2832 * (ih.z * 3.0 + half3(0.0, 0.33, 0.67)));
-                c = lerp(half3(0.36, 0.34, 0.32), item, 0.4) * (0.5 + 0.5 * saturate((p.y - 0.6) / (top - 0.6)));
-                light = half3(1.0, 0.94, 0.84) * 0.2;
+                c = ic;
+                light = half3(1.0, 0.94, 0.84) * (kind == 4 ? 0.22 : 0.30);
             }
         }
     }
@@ -217,6 +340,21 @@ void FacadeSurface(float2 uv, inout SurfaceData sd)
     half3 dirt = lerp(half3(1.0, 1.0, 1.0), half3(0.60, 0.56, 0.50), saturate(splash * 0.75 * w));
     sd.albedo *= tone * dirt;
     sd.smoothness *= lerp(1.0, 0.6 + 0.8 * fine.g, wall);
+
+    // house door: every house paints its own
+    float bays = max(1.0, round(8.0 / bayW));
+    bool doorBay = abs(floor(frac(m.x / 8.0) * bays + 0.001) - floor(bays * 0.5)) < 0.5;
+    if (doorBay && _SpecColor.x > 0.01 && m.y < 2.8)
+    {
+        half door = smoothstep(0.60, 0.65, rawSmooth) * (1.0 - smoothstep(0.72, 0.77, rawSmooth));
+        half3 dh = FacadeHash3(float2(floor(m.x / bayW), 3.0) + seed + 131.0);
+        half3 paint = dh.x < 0.22 ? half3(0.13, 0.22, 0.15) : (dh.x < 0.40 ? half3(0.12, 0.16, 0.27)
+                    : (dh.x < 0.54 ? half3(0.33, 0.09, 0.08) : (dh.x < 0.74 ? half3(0.40, 0.25, 0.13)
+                    : (dh.x < 0.88 ? half3(0.74, 0.73, 0.70) : half3(0.17, 0.17, 0.18)))));
+        half3 leaf = sd.albedo / max(_BaseColor.rgb, 0.05);   // the neutral leaf of the texture, without the house's colour
+        sd.albedo = lerp(sd.albedo, leaf * paint * 1.25, door);
+        sd.smoothness = lerp(sd.smoothness, 0.40, door);
+    }
 
     // shop sign in the band above a shop window
     half band = smoothstep(0.42, 0.47, rawSmooth) * (1.0 - smoothstep(0.53, 0.58, rawSmooth));
