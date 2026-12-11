@@ -8,7 +8,9 @@ namespace FPVSim.EditorTools
     /// <summary>
     /// The Kaiser-Wilhelm-Denkmal at the Deutsches Eck, built from simple shapes. Position, heights and orientation come
     /// from the official surface model (DOM1) and the aerial image (DOP20, both LVermGeo RP); the terrain (DGM1) lacks it:
-    ///   - terrace at 12 m (in the terrain already, as are the stairs down to the plaza at 5 m, heights relative to 60 m a.s.l.)
+    ///   - terrace at 12 m and the stairs down to the plaza at 5 m (heights relative to 60 m a.s.l.). The elevation model
+    ///     has both, but as terrain they were a heap with the aerial image smeared over it. The pipeline levels the ground
+    ///     under them (streets.py, flatten_denkmal: same centre, yaw and arc as here), and BuildTerrace() builds them in stone
     ///   - statue centre (-55.5, -56), top of the statue 39.7 m, pedestal top about 25 m; the pedestal stands on a round
     ///     platform of about 13.4 m radius, its axis points north-east towards the forecourt and the tip (about 35 deg)
     ///   - the terrace ends to the south-west in a half-round retaining wall: centre (-59, -58), radius 33 m,
@@ -23,6 +25,11 @@ namespace FPVSim.EditorTools
         const float PedestalTop = 25f;
         static readonly Vector3 ArcCentre = new Vector3(-59f, 0f, -58f);
         const float ArcR = 33f, ArcFrom = 128f, ArcTo = 290f;
+        // the front, in the monument's own axes (x across, z along its axis towards the forecourt):
+        // the terrace ends at TerraceFront; from there two flights beside the round bastion go down to a landing,
+        // and one flight over the whole width from the landing to the plaza
+        const float TerraceFront = 7.5f, LandingFront = 20.4f, StairFoot = 24f, StairHalf = 26.5f;
+        const float Landing = 6.6f, Plaza = 4.75f, Deep = 3.0f;
 
         /// <summary>True where a tree trunk would stand inside the monument (the importer leaves those trees out).</summary>
         public static bool Covers(float x, float z)
@@ -30,6 +37,9 @@ namespace FPVSim.EditorTools
             float dc = new Vector2(x - Centre.x, z - Centre.z).magnitude;
             if (dc < 14f) return true;
             float da = new Vector2(x - ArcCentre.x, z - ArcCentre.z).magnitude;
+            if (da < ArcR + 2f) return true;                                    // the terrace
+            var l = Quaternion.Euler(0f, -Yaw, 0f) * new Vector3(x - Centre.x, 0f, z - Centre.z);
+            if (Mathf.Abs(l.x) < StairHalf + 0.8f && l.z > -6f && l.z < StairFoot + 0.8f) return true;   // the stairs in front
             float ang = Mathf.Repeat(Mathf.Atan2(x - ArcCentre.x, z - ArcCentre.z) * Mathf.Rad2Deg, 360f);
             return Mathf.Abs(da - ArcR) < 2.5f && ang > ArcFrom - 3f && ang < ArcTo + 3f;
         }
@@ -42,6 +52,8 @@ namespace FPVSim.EditorTools
 
             // ---------------- base: round platform in two steps, then the square plinth, reaching into the ground
             // (high enough to cover the terrain's mound of 13-16 m under the monument)
+            // the round bastion between the two flights of stairs stands on the landing
+            stone.Cylinder(basePos + Vector3.up * Deep, 13.4f, 8f - Deep, 64);
             stone.Cylinder(basePos + Vector3.up * 8f, 13.4f, 14.6f - 8f, 64);
             stone.Cylinder(basePos + Vector3.up * 8f, 12.7f, 15.4f - 8f, 64);
             stone.Box(basePos + Vector3.up * ((8f + 16f) * 0.5f), rot, new Vector3(17.5f, 16f - 8f, 17.5f));
@@ -77,6 +89,8 @@ namespace FPVSim.EditorTools
 
             // ---------------- the terrace's half-round wall to the south-west
             TerraceWall(stone);
+            // ---------------- the terrace itself and the stairs down to the plaza
+            BuildTerrace(stone, basePos, rot);
 
             var mesh = new Mesh { name = "Denkmal", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             int baseCount = stone.v.Count;
@@ -195,6 +209,55 @@ namespace FPVSim.EditorTools
             // end blocks
             foreach (float a in new[] { a0, a1 })
                 m.Box(At(a, ArcR, (bottom + top + 1.2f) * 0.5f), Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f), new Vector3(2.4f, top + 1.2f - bottom, 3.2f));
+        }
+
+        /// <summary>
+        /// The terrace as a block of stone inside its retaining wall, straight across at the front, and the stairs:
+        /// two flights beside the bastion up from a landing, one flight over the whole width below it. Every step is
+        /// a slab reaching into the ground.
+        /// </summary>
+        static void BuildTerrace(MeshB m, Vector3 basePos, Quaternion rot)
+        {
+            // outline: along the inside of the retaining wall, then the two front corners
+            var outline = new List<Vector2>();
+            const int segs = 40;
+            for (int i = 0; i <= segs; i++)
+            {
+                float a = Mathf.Lerp(ArcFrom, ArcTo, (float)i / segs) * Mathf.Deg2Rad;
+                outline.Add(new Vector2(ArcCentre.x + Mathf.Sin(a) * (ArcR - 0.6f), ArcCentre.z + Mathf.Cos(a) * (ArcR - 0.6f)));
+            }
+            foreach (float sx in new[] { -StairHalf, StairHalf })
+            {
+                var p = basePos + rot * new Vector3(sx, 0f, TerraceFront);
+                outline.Add(new Vector2(p.x, p.z));
+            }
+            m.Prism(outline, Deep, Terrace);
+
+            // the landing, under the upper flights as well
+            float mid = (TerraceFront + LandingFront) * 0.5f;
+            m.Box(basePos + rot * new Vector3(0f, 0f, mid) + Vector3.up * ((Deep + Landing) * 0.5f), rot,
+                  new Vector3(StairHalf * 2f, Landing - Deep, LandingFront - TerraceFront));
+            // lower flight, over the whole width
+            const int lower = 10;
+            float run = (StairFoot - LandingFront) / lower, rise = (Landing - Plaza) / lower;
+            for (int k = 0; k < lower - 1; k++)      // the last rise is the plaza itself
+            {
+                float top = Landing - (k + 1) * rise;
+                var c = basePos + rot * new Vector3(0f, 0f, LandingFront + (k + 0.5f) * run);
+                m.Box(new Vector3(c.x, (Deep + top) * 0.5f, c.z), rot, new Vector3(StairHalf * 2f, top - Deep, run));
+            }
+            // upper flights, left and right of the bastion (radius 13.4 m)
+            const int upper = 30; const float upperLen = 9f, inner = 12.6f;
+            run = upperLen / upper; rise = (Terrace - Landing) / upper;
+            for (int k = 0; k < upper - 1; k++)      // the last rise is the landing
+            {
+                float top = Terrace - (k + 1) * rise;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    var c = basePos + rot * new Vector3(side * (inner + StairHalf) * 0.5f, 0f, TerraceFront + (k + 0.5f) * run);
+                    m.Box(new Vector3(c.x, (Landing + top) * 0.5f, c.z), rot, new Vector3(StairHalf - inner, top - Landing, run));
+                }
+            }
         }
 
         // ------------------------------------------------------------------ materials
@@ -380,6 +443,41 @@ namespace FPVSim.EditorTools
                     // Unity's front face: Cross(b - a, c - a) points outwards
                     if (Vector3.Dot(tri, wn) > 0f) { t.Add(b); t.Add(b + 1); t.Add(b + 2); t.Add(b); t.Add(b + 2); t.Add(b + 3); }
                     else { t.Add(b); t.Add(b + 2); t.Add(b + 1); t.Add(b); t.Add(b + 3); t.Add(b + 2); }
+                }
+            }
+
+            /// <summary>An upright block over a convex outline (world x/z, any direction round), from y0 up to y1: sides and top.</summary>
+            public void Prism(IList<Vector2> outline, float y0, float y1)
+            {
+                int k = outline.Count;
+                var mid = Vector2.zero;
+                foreach (var p in outline) mid += p / k;
+                for (int i = 0; i < k; i++)
+                {
+                    Vector2 a = outline[i], b = outline[(i + 1) % k];
+                    var d = b - a;
+                    if (d.sqrMagnitude < 1e-6f) continue;
+                    // the side's normal points away from the middle
+                    var nr = new Vector3(d.y, 0f, -d.x).normalized;
+                    if (Vector3.Dot(nr, new Vector3(a.x - mid.x, 0f, a.y - mid.y)) < 0f) nr = -nr;
+                    var right = Vector3.Cross(Vector3.up, nr);
+                    int s0 = v.Count;
+                    foreach (var p in new[] { new Vector3(a.x, y0, a.y), new Vector3(b.x, y0, b.y), new Vector3(b.x, y1, b.y), new Vector3(a.x, y1, a.y) })
+                    {
+                        v.Add(p); n.Add(nr); uv.Add(new Vector2(Vector3.Dot(p, right), p.y));
+                    }
+                    if (Vector3.Dot(Vector3.Cross(v[s0 + 1] - v[s0], v[s0 + 2] - v[s0]), nr) > 0f)
+                    { t.Add(s0); t.Add(s0 + 1); t.Add(s0 + 2); t.Add(s0); t.Add(s0 + 2); t.Add(s0 + 3); }
+                    else { t.Add(s0); t.Add(s0 + 2); t.Add(s0 + 1); t.Add(s0); t.Add(s0 + 3); t.Add(s0 + 2); }
+                }
+                int c = v.Count;
+                v.Add(new Vector3(mid.x, y1, mid.y)); n.Add(Vector3.up); uv.Add(mid);
+                foreach (var p in outline) { v.Add(new Vector3(p.x, y1, p.y)); n.Add(Vector3.up); uv.Add(p); }
+                for (int i = 0; i < k; i++)
+                {
+                    int i0 = c + 1 + i, i1 = c + 1 + (i + 1) % k;
+                    var cr = Vector3.Cross(v[i0] - v[c], v[i1] - v[c]);
+                    if (cr.y > 0f) { t.Add(c); t.Add(i0); t.Add(i1); } else { t.Add(c); t.Add(i1); t.Add(i0); }
                 }
             }
 

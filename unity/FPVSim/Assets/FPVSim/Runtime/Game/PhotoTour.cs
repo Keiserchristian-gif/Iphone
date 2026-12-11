@@ -60,18 +60,18 @@ namespace FPVSim.Game
             new View("gasse_fpv",      new Vector3(-630, 2.2f, -397), new Vector3(-600, 2.5f, -340), 100, true),   // Kornpfortstraße
             new View("baeume_nah",     new Vector3(-30, 6f, -230),   new Vector3(-60, 2, -150),   100, true),
             new View("baum_gegenlicht", new Vector3(-55, 2.2f, -175), new Vector3(-36, 39, -202),  100, true),   // up through a crown, into the sun
-            new View("baum_krone",     new Vector3(-38, 9f, -205),   new Vector3(-58, 8, -165),   70,  true),
+            new View("baum_krone",     new Vector3(-22, 9f, -204),   new Vector3(-39, 11, -204),  70,  true),   // crowns from outside the grove
             new View("denkmal_nah",    new Vector3(-44, 33, -31),    new Vector3(-55.5f, 30, -56), 90, false),
             new View("denkmal_mauer",  new Vector3(-82, 17, -47),    new Vector3(-48, 13, -92),   100, false),
             // low flights through the Altstadt: lanes, squares, crossings, car parks, landmarks
-            new View("gasse_firmung",  new Vector3(-468, 2.5f, -452), new Vector3(-585, 3, -422),  100, true),
+            new View("gasse_firmung",  new Vector3(-468.5f, 2.5f, -453.9f), new Vector3(-585, 3, -424),  100, true),
             new View("gasse_gemuese",  new Vector3(-752, 2.5f, -352), new Vector3(-735, 3, -292),  100, true),
             new View("platz_plan",     new Vector3(-845, 3f, -452),   new Vector3(-765, 4, -482),  100, true),
             new View("platz_muenz",    new Vector3(-908, 3f, -354),   new Vector3(-835, 4, -316),  100, true),
             new View("strasse_kastor", new Vector3(-250, 2.5f, -246), new Vector3(-330, 2, -236),  100, true),
             new View("kreuzung_ampel", new Vector3(-700, 3.5f, -612), new Vector3(-775, 0.5f, -595), 100, true),
             new View("strasse_ring",   new Vector3(-570, 4f, -1158),  new Vector3(-440, 1, -1158), 100, true),
-            new View("zebra_rhein",    new Vector3(-240, 2.2f, -525), new Vector3(-290, 0.3f, -515), 100, true),
+            new View("zebra_rhein",    new Vector3(-283.7f, 1.7f, -536.9f), new Vector3(-280.6f, 0.2f, -525.3f), 100, true),   // the zebra crossing in the Karmeliterstraße
             new View("gasse_mehl",     new Vector3(-738, 2.2f, -383), new Vector3(-705, 2.2f, -310), 100, true),
             new View("loehrstrasse",   new Vector3(-1000, 2.5f, -712), new Vector3(-930, 2, -570), 100, true),
             new View("balduin_deck",   new Vector3(-952, 16.5f, 120), new Vector3(-935, 15, -150), 100, false),

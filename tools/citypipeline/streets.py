@@ -33,6 +33,7 @@ import glob, gzip, json, math, os, sys
 from collections import defaultdict
 import numpy as np
 import mapbox_earcut as ec
+from scipy import ndimage as ndi
 import tifffile
 from PIL import Image
 from shapely import (Polygon, MultiPolygon, LineString, Point, box, union_all, intersection, make_valid,
@@ -685,6 +686,59 @@ def emit_aprons(out, edges, terrain, width=0.45, below=0.05, quay=None):
     return n, nq
 
 
+# ------------------------------------------------------------------------------------------- Deutsches Eck
+
+# The Kaiser-Wilhelm-Denkmal as Unity builds it (Editor/Denkmal.cs: Centre, Yaw, ArcCentre, ArcR; keep in step).
+DENKMAL = (-55.5, -56.0)
+DENKMAL_YAW = math.radians(35.0)
+DENKMAL_ARC = (-59.0, -58.0, 33.0)
+
+
+def denkmal_local(x, z):
+    """World x/z to the monument's own axes: across, and along its axis towards the forecourt (north-east)."""
+    dx, dz = np.asarray(x, np.float64) - DENKMAL[0], np.asarray(z, np.float64) - DENKMAL[1]
+    c, s = math.cos(DENKMAL_YAW), math.sin(DENKMAL_YAW)
+    return dx * c - dz * s, dx * s + dz * c
+
+
+def in_denkmal(x, z, margin=0.0):
+    """The footprint of the monument's terrace (round, inside its retaining wall) and of the stairs in front."""
+    lx, lz = denkmal_local(x, z)
+    return (np.hypot(np.asarray(x) - DENKMAL_ARC[0], np.asarray(z) - DENKMAL_ARC[1]) < DENKMAL_ARC[2] + 1.2 + margin) \
+        | ((np.abs(lx) < 26.5 + margin) & (lz > -6.0) & (lz < 24.0 + margin))
+
+
+def flatten_denkmal(ground, margin=4.5):
+    """The elevation model holds the monument's base: the terrace at 11.6 m, the stairs, the mound under the
+    pedestal. As terrain it was a heap with the aerial image smeared over it, and the square's paving was pulled up
+    its sides. Unity builds terrace and stairs as stone (Denkmal.Terrace), so here the ground under them becomes
+    the square: the heights around the footprint, carried inwards (each sample the mean of its neighbours).
+    ground.H0 keeps the untouched heights (fit_terrain writes the difference for Unity)."""
+    if not hasattr(ground, 'H0'):
+        ground.H0 = ground.H.copy()
+    r = 60
+    c0, r0 = int(round(DENKMAL[0] - ground.x0)) - r, int(round(DENKMAL[1] - ground.z0)) - r
+    cc, rr = np.meshgrid(np.arange(c0, c0 + 2 * r + 1), np.arange(r0, r0 + 2 * r + 1))
+    x, z = cc + ground.x0, rr + ground.z0
+    inside = in_denkmal(x, z, margin)
+    W = ground.H[r0:r0 + 2 * r + 1, c0:c0 + 2 * r + 1].astype(np.float64)
+    old = W.copy()
+    ring = ndi.binary_dilation(inside, iterations=3) & ~inside
+    W[inside] = np.median(W[ring])
+    for _ in range(4000):
+        m = (np.roll(W, 1, 0) + np.roll(W, -1, 0) + np.roll(W, 1, 1) + np.roll(W, -1, 1)) / 4
+        W[inside] = m[inside]
+    ground.H[r0:r0 + 2 * r + 1, c0:c0 + 2 * r + 1] = W.astype(ground.H.dtype)
+    print('Deutsches Eck: ground under the monument levelled at %d samples, %.1f to %.1f m (was up to %.1f m)'
+          % (int(inside.sum()), float(W[inside].min()), float(W[inside].max()), float(old[inside].max())))
+
+
+def at_deutsches_eck(pg):
+    """The square at the tip (place=square 'Deutsches Eck'): its middle lies within 120 m of the monument."""
+    c = pg.centroid
+    return math.hypot(c.x - DENKMAL[0], c.y - DENKMAL[1]) < 120.0
+
+
 # ------------------------------------------------------------------------------------------- main
 
 def main(geo, cd):
@@ -694,6 +748,7 @@ def main(geo, cd):
     water = WaterMask(os.path.join(cd, 'water_mask.png'))
     dom = Dom(geo)
     rng = np.random.default_rng(3)
+    flatten_denkmal(ground)
     quay = Quay(ground, os.path.join(cd, 'water_mask.png'), REGION)
     quay.write_mask(cd)
 
@@ -816,6 +871,40 @@ def main(geo, cd):
 
     by_mat = defaultdict(list)
     road_lines = []
+    order = ['asphalt', 'concrete', 'sett', 'paving', 'gravel']
+    # What meets a carriageway at each node: (way id, material, half width, the way ends there).
+    # A carriageway used to end in a half-round everywhere. Where it stopped (a cul-de-sac, the start of a
+    # pedestrian street) the asphalt ended as a round tongue, and where an asphalt side road met a paved street
+    # its half-round lay on the paving as a dark oval: asphalt is cut first, so it won.
+    meets = defaultdict(list)
+    for (w, p, tg) in drive:
+        m = surface(tg, tg['highway'])
+        if m is None:
+            continue
+        ns = w['nodes']
+        for i, n in enumerate(ns):
+            meets[n].append((w['id'], m, half_width(tg, tg['highway']), i in (0, len(ns) - 1)))
+    # where the road goes on as a bridge or into a tunnel (built elsewhere) the half-round stays: it laps under the deck
+    driven = {w['id'] for (w, p, tg) in drive}
+    goes_on = {n for w in ways if w.get('tags', {}).get('highway') in DRIVE and w['id'] not in driven for n in w['nodes']}
+    ends = {'flat': 0, 'cut back': 0}
+
+    def end_of(w, m, n):
+        """How the carriageway of way w (material m) ends at its end node n: (round cap, metres to cut back)."""
+        others = [o for o in meets[n] if o[0] != w['id']]
+        if n in goes_on:
+            return True, 0.0
+        if not others:
+            ends['flat'] += 1
+            return False, 0.0                      # it just stops: a straight edge across
+        if all(o[1] in order and m in order and order.index(o[1]) > order.index(m) for o in others):
+            if len(others) == 1 and others[0][3]:
+                ends['flat'] += 1
+                return False, 0.0                  # the same street goes on in another material
+            ends['cut back'] += 1
+            return False, max(o[2] for o in others)   # a side road: it ends at the edge of the street it meets
+        return True, 0.0
+
     for (w, p, tg) in drive:
         hw = tg['highway']
         m = surface(tg, hw)
@@ -823,9 +912,21 @@ def main(geo, cd):
             continue
         h = half_width(tg, hw)
         ln = LineString(p)
-        by_mat[m].append(ln.buffer(h, cap_style='round', join_style='round', quad_segs=4))
+        ns = w['nodes']
+        if ns[0] == ns[-1] or ln.length < 2.0:
+            shape = ln.buffer(h, cap_style='round', join_style='round', quad_segs=4)
+        else:
+            (r0, c0), (r1, c1) = end_of(w, m, ns[0]), end_of(w, m, ns[-1])
+            if c0 + c1 > ln.length - 1.0:
+                c0 = c1 = 0.0
+            body = substring(ln, c0, ln.length - c1) if (c0 > 0 or c1 > 0) else ln
+            shape = body.buffer(h, cap_style='flat', join_style='round', quad_segs=4)
+            caps = [Point(body.coords[k]).buffer(h, quad_segs=4) for k, r in ((0, r0), (-1, r1)) if r]
+            if caps:
+                shape = union_all([shape] + caps)
+        by_mat[m].append(shape)
         road_lines.append((ln, h, hw, w, tg))
-    order = ['asphalt', 'concrete', 'sett', 'paving', 'gravel']
+    print('carriageway ends: straight', ends['flat'], '| cut back to the street they meet', ends['cut back'])
     C_all = union_all([g for k in by_mat for g in by_mat[k]])
     C_all = make_valid(C_all.buffer(2.0, quad_segs=4).buffer(-2.0, quad_segs=4))     # round the kerb corners
     taken = MultiPolygon()
@@ -857,6 +958,10 @@ def main(geo, cd):
     for pg, tg in ped_areas + squares:
         pg = make_valid(pg)
         m = surface(tg, 'pedestrian') or 'paving'
+        if tg.get('place') == 'square' and 'surface' not in tg and at_deutsches_eck(pg):
+            # the forecourt of the Deutsches Eck: a wide, even, nearly white water-bound surface, no setts
+            sq.append((pg, 'gravel'))
+            continue
         sq.append((pg, 'square' if (m == 'paving' and pg.area > 300) else m))
     PED_by = defaultdict(list)
     for g, m in ped_lines + sq:
@@ -1075,8 +1180,11 @@ def main(geo, cd):
     feats = json.load(open(fpath))
     prepare(B)
     feats['trees'], t_moved, t_gone = quay.move_trees(feats['trees'], ground, lambda x, z: B.intersects(Point(x, z).buffer(0.6)))
+    T = np.array([[t[0], t[2]] for t in feats['trees']])
+    on = in_denkmal(T[:, 0], T[:, 1], 0.8) if len(T) else np.zeros(0, bool)
+    feats['trees'] = [t for t, o in zip(feats['trees'], on) if not o]
     json.dump(feats, open(fpath, 'w'))
-    print('trees at the quays: moved', t_moved, '| removed', t_gone)
+    print('trees at the quays: moved', t_moved, '| removed', t_gone, '| on the monument\'s terrace and stairs: removed', int(on.sum()))
     # a path of two metres with a trunk in its middle: the trees come from crowns seen from above, which reach over
     # paths and roads. Such a tree moves to the nearest edge, or goes if the edge is far
     clear_trees(cd, union_all([C] + list(FOOT_G.values())), B, ground)
