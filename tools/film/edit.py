@@ -33,9 +33,9 @@ HANDLE = 15  # frames of handle at head and tail of each clip file
 # ----------------------------------------------------------------------------------------------------------------
 EDL = [
     dict(id="S01", src="S01_wiese", ss=-0.3, d=6.2, tr=("hard", 0)),
-    dict(id="S02", src="S02_gelaende", ss=-0.5, d=3.93, speed=0.80, tr=("dissolve", 6)),
-    dict(id="S03", src="S03_rohbau", ss=0.14, d=3.6, speed=0.80, tr=("dissolve", 6)),
-    dict(id="S04", src="S04_fertig", ss=0.52, d=3.1, speed=0.80, tr=("streak", 10)),
+    dict(id="S02", src="S02_gelaende", ss=-0.5, d=3.93, speed=0.89, tr=("dissolve", 8)),
+    dict(id="S03", src="S03_rohbau", ss=-0.5, d=3.6, speed=0.95, tr=("dissolve", 8)),
+    dict(id="S04", src="S04_fertig", ss=-0.5, d=3.1, tr=("streak", 10)),
     dict(id="S05", src="S05_denkmal_tag", ss=0.0, d=2.5, tr=("hard", 0)),
     dict(id="S06", src="S06_gasse_tag", ss=1.0, d=2.5, tr=("wall", 8)),
     dict(id="S07", src="S07_seilbahn", ss=-0.5, d=4.4, speed=0.91, tr=("hard", 0)),

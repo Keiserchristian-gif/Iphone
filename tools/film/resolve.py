@@ -177,7 +177,7 @@ def main():
            "  wall     = dunkle Wand fuellt das Bild kurz ganz und gibt es wieder frei.",
            "  dissolve = kurze Ueberblendung.",
            "Zoom der Zwischenschnitte (C1 bis C4) steht in der EDL als Kommentar und im FCPXML als Skalierung.",
-           "Zeitlupe: S02, S03, S04 (0,80), S07 (0,91). In FCPXML als timeMap, in der EDL als M2-Zeile."]
+           "Zeitlupe: S02 (0,89), S03 (0,95), S07 (0,91). In FCPXML als timeMap, in der EDL als M2-Zeile."]
     (R / "uebergaenge.txt").write_text("\n".join(tl) + "\n")
 
     # (5) README
@@ -208,7 +208,7 @@ Der fertige Film zum Vergleichen: `../FPV_Koblenz.mp4`.
    (bei einer Zeitleiste mit Startzeit 01:00:00:00 auf deren Anfang), das PNG ab %.2f s.
 5. Hinweise: Der Peitschenschwenk (%s), die dunklen Streifen und die Wand sind im Import harte Schnitte. Im fertigen Film
    sind sie als kurze Uebergaenge gerechnet (Beschreibung in `uebergaenge.txt`); in Resolve ersetzt du sie durch eigene
-   Uebergaenge oder importierst den fertigen Film als Referenz. Die Zeitlupen von S02 bis S04 und S07 stehen als
+   Uebergaenge oder importierst den fertigen Film als Referenz. Die Zeitlupen von S02, S03 und S07 stehen als
    Geschwindigkeitsaenderung in der Zeitleiste (der Film rechnet Zwischenbilder durch Ueberblenden).
 6. Tag zu Nacht (S11): die Zeitleiste enthaelt den Tag-Clip und darueber (Spur V2) den Nacht-Clip; blende ihn in Resolve ueber
    1 s ein (Ueberblendung am Anfang des Nacht-Clips), falls der Import das nicht schon tut.
