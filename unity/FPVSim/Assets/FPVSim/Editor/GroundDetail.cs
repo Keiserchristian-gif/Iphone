@@ -81,7 +81,7 @@ namespace FPVSim.EditorTools
         const byte Unknown = 0, Lawn = 1, Paved = 2, Tar = 3, Soil = 4, River = 5;
         const int SmallPatch = 160;        // samples: a patch of green beside a street up to this size is no lawn (some 190 m²)
         const int YardMax = 5000;          // samples: open hard ground up to this size (some 6000 m²) is of one kind
-        const int PavingInGreen = 2500;    // samples: paving in green up to this size (some 3000 m²) that touches no street and no house is lawn
+        const int PavingInGreen = 2500;    // samples: hard ground in green up to this size (some 3000 m²) that touches no street and no house is lawn
         const int ShadowOnLawn = 700;      // samples: asphalt in green up to this size (some 850 m²) that touches no street is a shadow
         const byte Covered = 0x80;         // flag on a kind: the aerial image shows a crown or a roof there, not the ground
         /// <summary>Bits of a ground hint: the hard ground beside a street (1 paving, 2 asphalt, 3 earth beside a gravel path), lawn, covered, under a street, under a crown.</summary>
@@ -258,9 +258,11 @@ namespace FPVSim.EditorTools
                 }
                 Debug.Log($"FPV Sim: Bodendetails – Asphalt ohne Straße im Grünen wird Rasen: {turned} Punkte");
             }
-            // Paving that touches no street and no house and lies in green: light ground in a park that the map does
-            // not know (a worn lawn, a sandy forecourt). With firm borders it was a blot of paving stones with islands
-            // of grass in it (the plateau at the cable car's upper station). It is lawn.
+            // Hard ground that touches no street and no house and lies in green: light ground in a park that the map
+            // does not know (a worn lawn, a sandy forecourt), with the shadows of the trees on it as asphalt. With firm
+            // borders it was a blot of paving stones with islands of grass in it (the plateau at the cable car's upper
+            // station). It is lawn. Paving and asphalt count as one piece here: a light patch and the shadow across it
+            // kept each other from being lawn, and came out as one grey blot.
             {
                 var seen = new bool[kind.Length];
                 var stack = new System.Collections.Generic.Stack<int>();
@@ -268,7 +270,7 @@ namespace FPVSim.EditorTools
                 int turned = 0;
                 for (int start = 0; start < kind.Length; start++)
                 {
-                    if (seen[start] || kind[start] != Paved || !OpenHard(kind, hints, start)) continue;
+                    if (seen[start] || !OpenHard(kind, hints, start)) continue;
                     part.Clear(); stack.Push(start); seen[start] = true;
                     bool street = false, house = false; int green = 0, other = 0;
                     while (stack.Count > 0)
@@ -281,7 +283,7 @@ namespace FPVSim.EditorTools
                             int xx = x + (d == 0 ? -1 : d == 1 ? 1 : 0), yy = y + (d == 2 ? -1 : d == 3 ? 1 : 0);
                             if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
                             int j = yy * n + xx;
-                            if (kind[j] == Paved && OpenHard(kind, hints, j)) { if (!seen[j]) { seen[j] = true; stack.Push(j); } }
+                            if (OpenHard(kind, hints, j)) { if (!seen[j]) { seen[j] = true; stack.Push(j); } }
                             else if ((hints[j] & HintCovered) != 0 && (hints[j] & HintCrown) == 0) house = true;
                             else if ((hints[j] & HintOnStreet) != 0) street = true;
                             else if (kind[j] == Lawn || kind[j] == Soil) green++;
@@ -292,7 +294,7 @@ namespace FPVSim.EditorTools
                     foreach (int i in part) kind[i] = Lawn;
                     turned += part.Count;
                 }
-                Debug.Log($"FPV Sim: Bodendetails – Pflaster ohne Straße und Haus im Grünen wird Rasen: {turned} Punkte");
+                Debug.Log($"FPV Sim: Bodendetails – harter Boden ohne Straße und Haus im Grünen wird Rasen: {turned} Punkte");
             }
             // A yard, a car park, a forecourt is of one ground. The photo and the streets' hints decide sample by
             // sample; with firm borders that made a patchwork of paving and asphalt, with straight seams where the
