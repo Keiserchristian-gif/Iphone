@@ -125,7 +125,7 @@ namespace FPVSim.EditorTools
                 Sweep(m, new[] { S(P(sd * 0.04f, 11.77f, 0.7f), 0.10f, 0.08f), S(P(sd * 0.26f, 11.74f, 0.7f), 0.12f, 0.09f), S(P(sd * 0.5f, 11.8f, 0.58f), 0.06f, 0.05f) }, 8, 2, X, PHelm - 0.1f, Auto, Auto, 1);
                 Sweep(m, new[] { S(P(sd * 0.47f, 12.05f, 0.30f), 0.12f, 0.15f), S(P(sd * 0.47f, 11.75f, 0.40f), 0.14f, 0.2f), S(P(sd * 0.28f, 11.45f, 0.55f), 0.08f, 0.1f) }, 10, 2, X, PHelm - 0.1f, 0f, Auto, 1);
             }
-            Ell(m, P(0f, 11.98f, 0.72f), P(0f, -0.35f, 1f), 0.26f, 0.10f, 0.14f, PRider + 0.1f, 10);                            // nose
+            Ell(m, P(0f, 11.98f, 0.72f), P(0f, -0.35f, 1f), 0.22f, 0.085f, 0.12f, PRider + 0.1f, 10);                            // nose
             Ell(m, P(0f, 11.62f, 0.64f), P(0f, 0f, 1f), 0.10f, 0.20f, 0.05f, PRider + 0.1f, 8);                                  // lower lip under the moustache
             Ell(m, P(0f, 11.55f, 0.58f), P(0f, 0f, 1f), 0.16f, 0.20f, 0.15f, PHelm - 0.1f, 8);                                  // chin tuft
 
@@ -135,11 +135,11 @@ namespace FPVSim.EditorTools
                 S(0f, 12.30f, 0.12f, 0.56f, 0.60f), S(0f, 12.62f, 0.10f, 0.55f, 0.58f), S(0f, 12.92f, 0.08f, 0.40f, 0.44f)
             }, 18, 2, X, PHelm, 0f, Auto);
             Ring(m, P(0f, 12.36f, 0.12f), Vector3.up, 0.57f, 0.05f, 0.05f, PHelm - 0.2f, 18, 6);
-            Ell(m, P(0f, 12.4f, 0.62f), P(0f, -0.05f, 1f), 0.34f, 0.46f, 0.045f, PHelm - 0.1f, 10);
-            Ell(m, P(0f, 12.3f, -0.5f), P(0f, -0.15f, -1f), 0.3f, 0.42f, 0.045f, PHelm - 0.1f, 10);
+            Ell(m, P(0f, 12.4f, 0.60f), P(0f, -0.05f, 1f), 0.26f, 0.36f, 0.04f, PHelm - 0.1f, 10);
+            Ell(m, P(0f, 12.3f, -0.5f), P(0f, -0.15f, -1f), 0.22f, 0.36f, 0.04f, PHelm - 0.1f, 10);
             // the plume: a tall bush of long hairs from the top, falling back and to the left side
             Ball(m, P(0f, 13.0f, 0.08f), 0.2f, PHelm - 0.2f, 8);
-            Ring(m, P(0f, 12.4f, 0.12f), Vector3.up, 0.60f, 0.07f, 0.04f, PHelm - 0.25f, 32, 6);                         // the leaf wreath round the band
+            Ring(m, P(0f, 12.4f, 0.12f), Vector3.up, 0.585f, 0.06f, 0.04f, PHelm - 0.25f, 32, 6);                         // the leaf wreath round the band
             Ell(m, P(0f, 12.36f, 0.66f), P(0f, 0f, 1f), 0.20f, 0.20f, 0.04f, PHelm - 0.2f, 12);                                    // the badge in front
             for (int i = 0; i < 15; i++)
             {
