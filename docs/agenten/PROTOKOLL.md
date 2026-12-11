@@ -130,3 +130,15 @@ Wird laufend ergänzt. Baut auf dem unterbrochenen Durchgang auf (Stand `2d4d17e
 - Bruchstein-Textur an einzelnen Fassaden zu groß (`deutschherren`, Mauer im Hintergrund).
 - Auf dem Mac angelegt: `photos_k2a` bis `photos_k2e`, `logs/*k2*`, `tmp/crop/`, `ci/FPVSim/Logs/ground_layers.png`.
   Die Arbeits-App und die Fotos `k2e` sind vom Stand `7f70b57`. `repo` und die App des Nutzers sind unberührt.
+
+## Karten-Agent B, Runde 1 (Prüfung)
+Wird laufend ergänzt. Geprüft wird der Stand `7f70b57` (Arbeits-App, Fotos `photos_k2e`). Kein Code geändert.
+
+### Tests, fps, Logs (selbst nachgeprüft)
+- EditMode-Tests im Projekt `ci` mit dem Stand von `work` (`7f70b57`, `./ci_work.sh test_r1b -runTests …`):
+  86 von 86 bestanden (`logs/test_r1b.xml`). `repo` nicht angefasst.
+- fps selbst gemessen (Hoch, 1440×900, 60 s, Editor zu, am Netzteil): 103,1 im Mittel, schlechteste 1 %: 63,8
+  (`logs/bench_r1b_1.txt`). Meldung des Bau-Agenten war 102,2 / 62,0. Ziel erreicht, die 1 % mit wenig Luft.
+- Logs `k2e`: `cycle_k2e.out` Import und Build `EXIT 0`, 62 Fotos. `imp_k2e.log`, `build_k2e.log`,
+  `photos_k2e.log`: keine Ausnahme, kein Shader-Fehler. Nur Hinweise: `warning CS0219` (`FacadeGen.cs(618,19)`,
+  Variable `ppm` unbenutzt), „The tree Baum must use the Nature/Soft Occlusion shader“ (`photos_k2e.log`).
