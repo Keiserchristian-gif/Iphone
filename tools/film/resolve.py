@@ -34,13 +34,15 @@ def rt(frames):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default="shots")
+    ap.add_argument("--edl", default="")
+    ap.add_argument("--outdir", default="resolve")
     args = ap.parse_args()
     src_root = SHOTS if args.src == "shots" else SHOTS_TEST
-    R = OUT / "resolve"
+    R = OUT / args.outdir
     (R / "clips").mkdir(parents=True, exist_ok=True)
     (R / "sprecher_einzeln").mkdir(parents=True, exist_ok=True)
     items, total, avail = edit.build_timeline(src_root, 1920, 1080)
-    edl = json.loads((OUT / ("FPV_Koblenz_edl.json" if args.src == "shots" else "TEST_FPV_Koblenz_edl.json")).read_text())
+    edl = json.loads((OUT / (args.edl or ("FPV_Koblenz_edl.json" if args.src == "shots" else "TEST_FPV_Koblenz_preview_edl.json"))).read_text())
     voice = edl["audio"]["voice"]
     timing = json.loads((AUDIO / "voice_timing.json").read_text())["lines"]
 
