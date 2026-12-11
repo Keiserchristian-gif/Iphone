@@ -289,7 +289,6 @@ namespace FPVSim.EditorTools
             float Mirror(float z) => faceLine ? z : Mouth + ShellRear - z;
             var faceDir = faceLine ? toLine : -toLine;
             Vector3 AtR(float z, float y, float side) => At(Mirror(z), y, side);
-            Vector2 PlanR(float z, float side) { var c = AtR(z, 0f, side); return new Vector2(c.x, c.z); }
             float HalfAt(float z) { float u = Mathf.Abs((z - RoofC) / ShellB); return u >= 1f ? 0f : ShellA * Mathf.Pow(1f - u * u * u * u, 0.25f); }
             float FlatAt(float z) { float h = HalfAt(z); return h - Mathf.Min(Corner, 0.3f * h); }     // the soffit's edge
             float RiseAt(float z) { float u = Mathf.Clamp01((Mouth - z) / (Mouth - ShellRear)); return RoofRise * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u * u * u)); }
@@ -300,14 +299,14 @@ namespace FPVSim.EditorTools
             concrete.Prism(slab, level - 8f, floor);
 
             // the roof's section at z, round from the middle of the underside (k = 0) over the right corner, the crown
-            // and the left corner back to the middle (k = Loop). grow scales the part above the widest line, inset
-            // draws the whole section in, lean tips the crown forward
+            // and the left corner back to the middle (k = Loop). grow scales the rise above the widest line, wide the
+            // whole width, inset draws the section in, lean tips the crown forward
             const int Arc = 32, Cor = 8, Bot = 3, Loop = 2 * Bot + 2 * Cor + Arc;
             const int EdgeA = Bot, EdgeB = Bot + 2 * Cor + Arc;       // the soffit's two edges: the shell runs between them
-            Vector3 OnRoof(float z, int k, float grow, float inset, float lean)
+            Vector3 OnRoof(float z, int k, float grow, float wide, float inset, float lean)
             {
-                float half = HalfAt(z), flat = FlatAt(z);
-                float h = Mathf.Max(0.03f, half * (1f - (1f - grow) * 0.45f) - inset), cx = Mathf.Max(0.01f, h - flat);
+                float half = HalfAt(z) * wide, flat = FlatAt(z) * wide;
+                float h = Mathf.Max(0.03f, half - inset), cx = Mathf.Max(0.01f, h - flat);
                 float yb = skirt + inset, ry = eq - yb, r = Mathf.Max(0.03f, RiseAt(z) * grow - inset);
                 float x, y, fwd = 0f;
                 if (k < Bot) { x = flat * k / Bot; y = yb; }
@@ -319,7 +318,7 @@ namespace FPVSim.EditorTools
             }
             var heart = AtR(RoofC, eq, 0f);
             // a skin over the sections from za to zb, columns k0 to k1; the lean fades out over reach metres behind za
-            void Skin(Denkmal.MeshB m, float za, float zb, int rowCount, bool dense, float grow, float inset, float lean, float reach, bool inside, int k0, int k1)
+            void Skin(Denkmal.MeshB m, float za, float zb, int rowCount, bool dense, float grow, float wide, float inset, float lean, float reach, bool inside, int k0, int k1)
             {
                 int start = m.v.Count, cols = k1 - k0 + 1;
                 for (int i = 0; i <= rowCount; i++)
@@ -327,7 +326,7 @@ namespace FPVSim.EditorTools
                     float f = (float)i / rowCount;
                     float z = Mathf.Lerp(za, zb, dense ? Mathf.Sin(f * Mathf.PI * 0.5f) : f);
                     float ln = lean * Mathf.Clamp01(1f - (za - z) / reach);
-                    for (int k = k0; k <= k1; k++) { m.v.Add(OnRoof(z, k, grow, inset, ln)); m.n.Add(Vector3.up); m.uv.Add(new Vector2(0.9f * k, z)); }
+                    for (int k = k0; k <= k1; k++) { m.v.Add(OnRoof(z, k, grow, wide, inset, ln)); m.n.Add(Vector3.up); m.uv.Add(new Vector2(0.9f * k, z)); }
                 }
                 for (int i = 0; i <= rowCount; i++)
                     for (int k = 0; k < cols; k++)
@@ -349,52 +348,46 @@ namespace FPVSim.EditorTools
                     }
             }
             // a band between two sections at the same place along the axis, facing along nrm
-            void Band(Denkmal.MeshB m, float z, float growOut, float insetOut, float growIn, float insetIn, float lean, Vector3 nrm, int k0, int k1)
+            void Band(Denkmal.MeshB m, float z, float growOut, float wideOut, float insetOut, float growIn, float wideIn, float insetIn, float lean, Vector3 nrm, int k0, int k1)
             {
                 int start = m.v.Count;
                 for (int k = k0; k <= k1; k++)
                     foreach (bool outer in new[] { true, false })
                     {
-                        var w = OnRoof(z, k, outer ? growOut : growIn, outer ? insetOut : insetIn, lean);
+                        var w = OnRoof(z, k, outer ? growOut : growIn, outer ? wideOut : wideIn, outer ? insetOut : insetIn, lean);
                         m.v.Add(w); m.n.Add(nrm); m.uv.Add(new Vector2(0.9f * k, outer ? 0f : RimWidth));
                     }
                 for (int k = 0; k < k1 - k0; k++) Face(m, start + 2 * k, start + 2 * k + 1, start + 2 * k + 3, start + 2 * k + 2, nrm);
             }
 
-            // the flat underside (photo seilbahn_07), from the face to the round end
-            {
-                const int Round = 40;
-                var zs = new float[Round + 1];
-                for (int i = 0; i <= Round; i++) zs[i] = Mathf.Lerp(Mouth, ShellRear, Mathf.Sin(Mathf.PI * 0.5f * i / Round));
-                var soffit = new List<Vector2>();
-                for (int i = 0; i <= Round; i++) soffit.Add(PlanR(zs[i], FlatAt(zs[i])));
-                for (int i = Round - 1; i >= 0; i--) soffit.Add(PlanR(zs[i], -FlatAt(zs[i])));
-                int c = shell.v.Count;
-                var mid2 = Vector2.zero;
-                foreach (var o in soffit) mid2 += o / soffit.Count;
-                var mid = new Vector3(mid2.x, skirt, mid2.y);
-                shell.v.Add(mid); shell.n.Add(Vector3.down); shell.uv.Add(mid2);
-                foreach (var o in soffit) { shell.v.Add(new Vector3(o.x, skirt, o.y)); shell.n.Add(Vector3.down); shell.uv.Add(o); }
-                for (int i = 0; i < soffit.Count; i++)
-                {
-                    int i0 = c + 1 + i, i1 = c + 1 + (i + 1) % soffit.Count;
-                    if (Vector3.Cross(shell.v[i0] - mid, shell.v[i1] - mid).y < 0f) { shell.t.Add(c); shell.t.Add(i0); shell.t.Add(i1); }
-                    else { shell.t.Add(c); shell.t.Add(i1); shell.t.Add(i0); }
-                }
-            }
-
-            // three scales, each smaller than the one before, which laps over it with a free edge
+            // three scales, each lower and narrower than the one before, which laps over it with a free edge (photo
+            // seilbahn_01); under each its part of the flat underside (photo seilbahn_07)
             float[] seam = { Mouth, -15f, -28f, ShellRear };
-            const float Lap = 0.9f, Step = 0.10f;
+            const float Lap = 0.9f, Step = 0.14f, Narrow = 0.10f;
+            float End(int k) => k < 2 ? seam[k + 1] - Lap : ShellRear;
+            float WideAt(float z) => z >= End(0) ? 1f : z >= End(1) ? 1f - Narrow : 1f - 2f * Narrow;
             for (int k = 0; k < 3; k++)
             {
-                float za = seam[k], zb = k < 2 ? seam[k + 1] - Lap : ShellRear, grow = 1f - Step * k;
-                Skin(shell, za, zb, k == 2 ? 26 : Mathf.CeilToInt((za - zb) / 0.8f), k == 2, grow, 0f, k == 0 ? Lean : 0f, 5f, false, EdgeA, EdgeB);
-                if (k < 2) Band(shell, zb, grow, 0f, grow - Step, 0f, 0f, -faceDir, EdgeA, EdgeB);
+                float za = seam[k], zb = End(k), grow = 1f - Step * k, wide = 1f - Narrow * k;
+                Skin(shell, za, zb, k == 2 ? 26 : Mathf.CeilToInt((za - zb) / 0.8f), k == 2, grow, wide, 0f, k == 0 ? Lean : 0f, 5f, false, EdgeA, EdgeB);
+                if (k < 2) Band(shell, zb, grow, wide, 0f, grow - Step, wide - Narrow, 0f, 0f, -faceDir, EdgeA, EdgeB);
+                // the underside in strips across, from where the scale before ends
+                float zu = k == 0 ? Mouth : End(k - 1);
+                int rows = k == 2 ? 26 : Mathf.CeilToInt((zu - zb) / 1.5f), c = shell.v.Count;
+                for (int i = 0; i <= rows; i++)
+                {
+                    float f = (float)i / rows, z = Mathf.Lerp(zu, zb, k == 2 ? Mathf.Sin(f * Mathf.PI * 0.5f) : f);
+                    foreach (float sd in new[] { -1f, 1f })
+                    {
+                        var w = AtR(z, skirt, sd * FlatAt(z) * wide);
+                        shell.v.Add(w); shell.n.Add(Vector3.down); shell.uv.Add(new Vector2(w.x, w.z));
+                    }
+                }
+                for (int i = 0; i < rows; i++) Face(shell, c + 2 * i, c + 2 * i + 1, c + 2 * i + 3, c + 2 * i + 2, Vector3.down);
             }
             // the face: a rim all round the oval, its reveal, and set back in it the wall of panels
-            Band(shell, Mouth, 1f, 0f, 1f, RimWidth, Lean, (faceDir * RoofRise - Vector3.up * Lean).normalized, 0, Loop);
-            Skin(shell, Mouth, zw, 3, false, 1f, RimWidth, Lean, NicheDepth, true, 0, Loop);
+            Band(shell, Mouth, 1f, 1f, 0f, 1f, 1f, RimWidth, Lean, (faceDir * RoofRise - Vector3.up * Lean).normalized, 0, Loop);
+            Skin(shell, Mouth, zw, 3, false, 1f, 1f, RimWidth, Lean, NicheDepth, true, 0, Loop);
             {
                 // the wall in upright strips between the reveal's floor and its arch
                 var foot = AtR(zw, skirt, 0f);
@@ -431,10 +424,10 @@ namespace FPVSim.EditorTools
             foreach (float along in new[] { -13f, -30f })
                 foreach (float side in new[] { -1f, 1f })
                 {
-                    var foot = At(along, floor, side * (HalfAt(Mirror(along)) - 3.1f));
+                    var foot = At(along, floor, side * (HalfAt(Mirror(along)) * WideAt(Mirror(along)) - 3.1f));
                     concrete.Box(foot + Vector3.up * 0.15f, q, new Vector3(0.8f, 0.3f, 0.8f));
                     foreach (float o in new[] { -3.2f, 3.2f })
-                        steel.Cone(foot + Vector3.up * 0.25f, At(along + o, skirt, side * (FlatAt(Mirror(along + o)) - 0.5f)), 0.16f, 0.13f, 14);
+                        steel.Cone(foot + Vector3.up * 0.25f, At(along + o, skirt, side * (FlatAt(Mirror(along + o)) * WideAt(Mirror(along + o)) - 0.5f)), 0.16f, 0.13f, 14);
                 }
 
             // guide rails along each track, hung under the roof and ending with it; the bullwheel at the back, let
@@ -446,7 +439,7 @@ namespace FPVSim.EditorTools
                     steel.Box(At((za + zb) * 0.5f, rope - 0.05f, side + o), q, new Vector3(0.2f, 0.3f, zb - za));
                 for (int i = 0; i <= 8; i++)
                     foreach (float o in new[] { -0.9f, 0.9f })
-                        steel.Box(At(Mathf.Lerp(-6f, -StationLength - 0.4f, i / 8f), (rope + skirt) * 0.5f, side + o), q, new Vector3(0.12f, skirt - rope, 0.12f));
+                        steel.Box(At(Mathf.Lerp(-8f, -StationLength - 0.4f, i / 8f), (rope + skirt) * 0.5f, side + o), q, new Vector3(0.12f, skirt - rope, 0.12f));
             }
             dark.Cylinder(new Vector3(back.x, rope + 0.56f, back.z), Gauge + 0.35f, SoffitUp - 0.5f, 32);
 
