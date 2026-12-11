@@ -3,6 +3,13 @@
 Zuletzt geändert: Agent Block 1, 11.12.2026
 
 
+## Reiterstandbild neu gebaut (Agent Denkmal, 11.12.2026; Details `docs/agenten/DENKMAL.md`)
+- Gelofteter Pferd/Reiter/Genius-Generator `Editor/DenkmalFigur*.cs` (kein Kapselbau mehr), Vorschau `tools/denkmalpreview`. Denkmal gesamt
+  53 445 Dreiecke (Bronzegruppe 38 556), ein Netz, Bronze-Farbverlauf-Material. Unity-Tests 137 von 137 grün (`logs/tests_dk3.xml`).
+- Ansichten `dk_front`, `dk_seite`, `dk_seite_links`, `dk_hinten`, `dk_kopf`, `dk_genius`, `dk_reiter_nah`, `dk_kopf_nah`, `dk_genius_nah`,
+  `dk_nacht` (`tmp/dk_run.sh <tag> <ansichten>` baut und fotografiert, `tmp/dk_photos.sh` nur Fotos, `-night` als 3. Argument).
+- App: `Build/FPV Sim Koblenz.app` neu; die vorige liegt als `Build/vorher/FPV Sim Koblenz (vor Denkmal).app`.
+
 ## Block 1 (Agent Block 1, 11.12.2026, Stand `f6e7655`; Details `docs/agenten/BLOCK1.md`)
 - **Neu:** Spielplätze P1 (Wasserspielplatz, Luftbild-Lesart: Sand, Pflaster, Becken, Sandbeete, Holzkanten, Rutsche) und P2
   (OSM: Schaukel, Rutsche, Sandkasten, Federwippe, Fallschutzsand, OSM-Zaun), mit Collidern. Kastorbrunnen (Position OSM,
