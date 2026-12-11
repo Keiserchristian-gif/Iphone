@@ -631,3 +631,21 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   Ganze Suite nicht gelaufen. Rückschritte: sechs kleine Ansichten in `k7c`, nichts gesehen.
 - Nicht angefasst: R1-02, R1-03, R1-07, R1-11, R2-03, R2-04, R2-05, R3-02, R1-18, R1-12 bis R1-17, Punkte 26, 27.
   Nichts widerlegt. Die Pipeline verschiebt bei jedem Lauf fünf Bäume um Zentimeter (`features.json` zurückgesetzt).
+
+### Runde 5, Karten-Agent B (Prüfer), 11.12.2026 – Stand `c45c3ea`, Fotos `k7c`
+- Logs `imp_k7c`, `build_k7c`, `photos_k7c`, `photos4k_k7c` (grep): 0 `error CS`, 0 `warning CS`, keine Ausnahme
+  (nur Lizenzmeldung „Access token is unavailable“). Import weiter „offen 1, Löcher 2, umgedrehte Flächen 8“ (R5-03).
+- Tests: **89 von 89** (`logs/test_r5b.xml`), direkt in `ci` (Assets von `work` = `c45c3ea`, Import k7c). Editor des
+  Nutzers blieb offen (STAND.md), `repo` nicht angefasst.
+- fps nicht gemessen (Meldung vorhanden, aber gestört; saubere Messung braucht geschlossenen Editor) → R1-20 wichtig.
+- 4K-Ausschnitte neben echten Fotos (`seilbahn_04`, `_00`, `_05`, `deutsches_eck_04`): `tmp/r5b/c4k_1.jpg`, `c4k_2.jpg`.
+  - R4-01 behoben: keine Krone mehr im Dach der Talstation. R4-02 behoben: Kopf aus Rohr-Fachwerk; neu klein R5-02
+    (Kopf breiter Kastenträger, breiter als im Vorbild).
+  - R2-02 bleibt: Sockel mit Treppe statt ebenerdig, dicker Betonpfeiler, Schale wulstig statt dünner Rand mit
+    gemusterter Unterseite, Schmutzstreifen auf Stufen, Kabinen kantiger, keine Stahlzäune.
+  - R1-04 bleibt: Block mit Adler und Pfeilerhalle gut; Reiter einfach, Treppen im Schatten so dunkel wie die Mauer.
+  - R1-05 bleibt: graue Flecken im Rasen und ausgefranste Kiesränder an der Bergstation im 4K-Bild deutlich.
+  - R1-08 bleibt: wenige helle Kästen und Flaschen auf leerem Boden, Regale aus Farbklötzen.
+- Rückschritte: 16 kleine Ansichten (`tmp/r5b/rueck.jpg`). Neu **R5-01 wichtig**: in `dach_schiefer` ist Pflaster vor
+  den Häusern neben der Kapelle seit k7c Rasen bis an die Hauswand (`tmp/r5b/vgl.jpg`, k6c gegen k7c).
+- Urteile unverändert. fertig = nein (11 wichtige Mängel, fps nicht belegt).
