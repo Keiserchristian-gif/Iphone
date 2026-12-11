@@ -118,7 +118,7 @@ Der Nutzer hat ein knappes Kontingent. Jeder unnötige Schritt kostet ihn Arbeit
 
 ## Arbeiten auf dem Mac
 
-Der Mac heißt `macbook-air-von-christian` (MacBook Air M4, 16 GB, ohne Lüfter). Befehle dort laufen mit
+Der Mac heißt als `_host` seit dem 11.12. vormittags `mac` (vorher `macbook-air-von-christian`; der Name kann sich nach einer neuen Verbindung ändern, es gilt der Name aus deiner Werkzeugliste). MacBook Air M4, 16 GB, ohne Lüfter. Befehle dort laufen mit
 `_host` und `dangerouslyDisableSandbox: true`, in zsh. Pfade wörtlich ausschreiben, keine Shell-Variablen für
 Pfade. Ein Befehl im Vordergrund darf höchstens 10 Minuten laufen. Hintergrundbefehle melden sich nicht: mit
 `until grep -q "<Marke>" <Datei>; do sleep 10; done` im Vordergrund warten.

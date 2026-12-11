@@ -1,6 +1,6 @@
 # Stand (kurz halten, höchstens 90 Zeilen; wer etwas ändert, schreibt diese Datei neu statt anzuhängen)
 
-Zuletzt geändert: Karten-Agent B, Runde 2 (Bau, fünfter Durchgang), 11.12.2026 – **ohne Mac** (alle Ordner offline)
+Zuletzt geändert: Karten-Agent B, Runde 2 (Bau, fünfter Durchgang), 11.12.2026 – gebaut ohne Mac; **Mac ist seit dem Nachtrag des Hauptagenten wieder da**
 
 ## Was gilt
 - **In Unity gebaut und angesehen:** Code und Daten von `b1d6679`. Fotos `photos_k3a` (62 Ansichten, 1440×900),
@@ -28,8 +28,9 @@ Zuletzt geändert: Karten-Agent B, Runde 2 (Bau, fünfter Durchgang), 11.12.2026
 - **Prüfen ohne Unity:** `python3 tools/citypipeline/preview.py data/citydata bild.png px py pz lx ly lz hfov [agl]`
   (Geometrie, keine Texturen); `check_streets.py seams`; Pipeline: `python3 streets.py <geo> data/citydata`
   (2,5 min; Rohdaten in `scratchpad/geo`, Ergebnis ist byte-gleich wiederholbar).
-- **Mac:** seit 05:22 UTC nicht an der Sitzung. `repo` steht auf `67ee966`, der Editor des Nutzers lief dort um
-  05:20 UTC (Prozess 78263, von dieser Sitzung gestartet). App des Nutzers `Build/FPV Sim Koblenz.app` = `3d1c2ff`.
+- **Mac:** wieder verbunden (11.12., Hauptagent), `_host` heißt jetzt `mac`. Geprüft: SSD da, `work` auf `b1d6679`,
+  `repo` auf `67ee966`, am Netzteil, der Editor des Nutzers läuft auf `repo` (Prozess 78263, von dieser Sitzung
+  gestartet; vor Läufen sauber schließen, am Ende wieder öffnen). App des Nutzers `Build/FPV Sim Koblenz.app` = `3d1c2ff`.
 - **Echte Fotos:** `docs/agenten/REFERENZ.md`. **Reihenfolge (Nutzer):** erst die Karte fertig, dann die Drohnen.
 
 ## Offene Mängel (aus der Prüfung Runde 1, Fotos `k2e`; Belege im Protokoll)
