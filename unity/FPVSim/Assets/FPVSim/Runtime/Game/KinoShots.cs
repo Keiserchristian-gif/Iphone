@@ -62,11 +62,11 @@ end
 # ---- S06: Kornpfortstrasse in the old town, 2 m, ends at a house wall ------------------------------------------------
 shot S06_gasse_tag
 note Kornpfortstrasse Tag, 2 m, endet an der Hauswand
-dur 3.5 ; agl 1 ; ease 0.15 ; fpv 1 ; tilt 4 ; bank 0.5 ; shake 0.4 0.02 ; sub 2
+dur 3.5 ; agl 1 ; ease 0.15 ; fpv 1 ; tilt 4 ; bank 0.15 ; shake 0.3 0.02 ; sub 4
 key 0.0 -630.0 2.1 -397.0 fov 90
-key 2.42 -607.9 2.1 -352.8
+key 2.10 -613.9 2.1 -364.8
 key 3.5 -598.2 2.1 -344.6
-key 4.0 -596.9 2.1 -342.0
+key 4.0 -596.7 2.1 -342.1
 end
 
 # ---- S07: next to a gondola, the Festung behind it (follows the cabin nearest to the point; keys are offsets) --------
@@ -81,19 +81,19 @@ end
 # ---- S08: the whoop through the playground at the Peter-Altmeier-Ufer (FPV, no drone body in the picture) -------------
 shot S08_whoop_spielplatz
 note Whoop FPV durch den Spielplatz Peter-Altmeier-Ufer
-dur 4.0 ; agl 1 ; ease 0.1 ; fpv 1 ; tilt 6 ; bank 0.3 ; shake 0.2 0.004 ; sub 4
-key 0.0  -332 0.6 -216   fov 100
-key 1.0  -348 0.5 -219
-key 2.0  -364 0.6 -215
-key 3.0  -380 0.5 -219
-key 4.0  -396 0.7 -215
+dur 4.0 ; agl 1 ; ease 0.1 ; fpv 1 ; tilt 6 ; bank 0.2 ; shake 0.15 0.004 ; sub 8 ; shutter 0.4
+key 0.0  -332 0.6 -216.5   fov 100
+key 1.0  -348 0.5 -218
+key 2.0  -364 0.6 -215.5
+key 3.0  -380 0.5 -218
+key 4.0  -396 0.7 -216
 end
 
 # ---- S09: the 5-inch freestyler: dive on the Pfaffendorf side, along the Rhine, under the Pfaffendorfer Bruecke -------
 # (the Festung is 1.1 km upstream of the bridge, so the dive starts above the Pfaffendorf bank instead)
 shot S09_freestyler_rhein
 note Freestyler: Sturz ueber der Pfaffendorfer Seite, Rhein, unter der Bruecke
-dur 4.0 ; agl 0 ; ease 0.05 ; fpv 1 ; tilt 14 ; bank 0.12 ; shake 0.25 0.01 ; sub 6
+dur 4.0 ; agl 0 ; ease 0.05 ; fpv 1 ; tilt 8 ; bank 0.12 ; shake 0.25 0.01 ; sub 8 ; shutter 0.4
 key 0.0  -222 62 -1458   fov 110
 key 0.8  -231 32 -1388
 key 1.6  -185 12 -1348
@@ -133,12 +133,12 @@ key 4.0  80 4.6 -40    look -10 12 10
 end
 # ---- S13: night in a lane of the old town ---------------------------------------------------------------------------
 shot S13_nacht_gasse
-note Nachtgasse
-dur 3.0 ; agl 1 ; night 1 ; ease 0.15 ; fpv 1 ; tilt 4 ; bank 0.5 ; shake 0.4 0.02 ; sub 2
+note Nachtgasse, warme Fenster, 2 m
+dur 3.0 ; agl 1 ; night 1 ; ease 0.15 ; fpv 1 ; tilt 4 ; bank 0.15 ; shake 0.3 0.02 ; sub 4
 key 0.0 -738.0 2.1 -383.0 fov 90
-key 2.07 -721.0 2.1 -346.4
-key 3.0 -720.6 2.1 -336.2
-key 3.5 -719.6 2.1 -334.0
+key 1.80 -725.6 2.1 -356.3
+key 3.0 -718.4 2.1 -337.2
+key 3.5 -717.4 2.1 -335.0
 end
 
 # ---- S14: finale, night, the camera rises over the plaza and pulls back --------------------------------------------
