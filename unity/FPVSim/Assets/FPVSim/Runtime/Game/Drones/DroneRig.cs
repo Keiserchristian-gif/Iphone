@@ -151,7 +151,7 @@ namespace FPVSim.Game
                 {
                     var b = new MeshBuilder();
                     b.Mat(slot);
-                    b.Prop(blades, D, dir, br == 0 ? null : broken);
+                    b.Prop(blades, D, dir, br == 0 ? null : broken, kind == Kind.Whoop ? 1.75f : 1f);   // the clear whoop props are broad
                     Material[] mats;
                     propMesh[d, br] = Finish(b, (d == 0 ? "prop cw" : "prop ccw") + (br == 0 ? "" : " broken"), out mats);
                     propMats[d] = mats;

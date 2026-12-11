@@ -32,6 +32,8 @@ namespace FPVSim.Game
         public const int BlueWire = 19; // battery lead and wrap
         public const int Count = 20;
 
+        const int DrawQueue = 2600;
+
         static readonly Dictionary<string, Material[]> cache = new Dictionary<string, Material[]>();
 
         /// <summary>Palette for a model class: "whoop", "cine" or "five".</summary>
@@ -86,6 +88,9 @@ namespace FPVSim.Game
         {
             var m = QuadVisual.Mat(c, smooth, metal);
             m.name = name;
+            // Drawn after the opaque pass (still opaque, still writing depth): the ambient occlusion lies over everything
+            // opaque with a 1.4 m radius, which turns thin parts of a 10 cm drone (duct rings, spokes, antenna) pitch black.
+            m.renderQueue = DrawQueue;
             return m;
         }
     }

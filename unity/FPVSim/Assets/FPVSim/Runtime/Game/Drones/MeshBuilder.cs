@@ -238,14 +238,14 @@ namespace FPVSim.Game
         /// (positive rotation about +Y in Unity), -1 for counter-clockwise: the leading edge is on the side it turns toward.
         /// lenFrac gives the remaining length of each blade (1 = whole, 0 = snapped off at the hub).
         /// </summary>
-        public void Prop(int blades, float D, float dir, float[] lenFrac)
+        public void Prop(int blades, float D, float dir, float[] lenFrac, float chordScale = 1f)
         {
             float R = D * 0.5f;
             float hubR = D * 0.055f;
             float hubH = Mathf.Max(0.0025f, D * 0.03f);
             Cyl(Vector3.zero, hubR, hubR * 0.8f, hubH, 8);
             float chordK = blades <= 2 ? 0.13f : blades == 3 ? 0.115f : blades == 4 ? 0.095f : 0.08f;
-            float maxC = D * chordK;
+            float maxC = D * chordK * chordScale;
             var lead = new List<Vector3>();
             var trail = new List<Vector3>();
             for (int bi = 0; bi < blades; bi++)

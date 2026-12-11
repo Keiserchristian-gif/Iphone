@@ -98,9 +98,9 @@ namespace FPVSim.Game
             B.Beam(V(-X, Y(0.0036f), Z), V(X, Y(0.0036f), -Z), 0.0050f, 0.0030f);
             B.Slab(new[]
             {
-                new Vector2(0.0085f, 0.0260f), new Vector2(0.0085f, 0.0075f), new Vector2(0.0290f, 0.0075f), new Vector2(0.0290f, -0.0075f),
-                new Vector2(0.0085f, -0.0075f), new Vector2(0.0085f, -0.0260f), new Vector2(-0.0085f, -0.0260f), new Vector2(-0.0085f, -0.0075f),
-                new Vector2(-0.0290f, -0.0075f), new Vector2(-0.0290f, 0.0075f), new Vector2(-0.0085f, 0.0075f), new Vector2(-0.0085f, 0.0260f),
+                new Vector2(0.0085f, 0.0250f), new Vector2(0.0085f, 0.0035f), new Vector2(0.0255f, 0.0035f), new Vector2(0.0255f, -0.0035f),
+                new Vector2(0.0085f, -0.0035f), new Vector2(0.0085f, -0.0250f), new Vector2(-0.0085f, -0.0250f), new Vector2(-0.0085f, -0.0035f),
+                new Vector2(-0.0255f, -0.0035f), new Vector2(-0.0255f, 0.0035f), new Vector2(-0.0085f, 0.0035f), new Vector2(-0.0085f, 0.0250f),
             }, Y(0.0105f), Y(0.0125f));
             float bh = 0.0105f, by = Y(bh * 0.5f);
             B.Ring(V(-X, by, 0f), 0.0113f, 0.0101f, bh, 8, 145f, 215f, true);          // left and right: bulge outwards
@@ -112,12 +112,12 @@ namespace FPVSim.Game
             B.Mat(BlueWire);
             B.Box(V(0f, Y(0.0040f), -0.0233f), V(0.0095f, 0.0060f, 0.0200f));
             B.Mat(Pcb);
-            B.Box(V(0f, Y(0.0180f), -0.0050f), V(0.0330f, 0.0016f, 0.0300f));
+            B.Box(V(0f, Y(0.0180f), -0.0065f), V(0.0300f, 0.0016f, 0.0250f));
             B.Mat(Copper);
             for (int sgn = -1; sgn <= 1; sgn += 2)
                 for (int k = 0; k < 3; k++)
                     for (int q = 0; q < 2; q++)
-                        B.Flat(V(sgn * (0.0105f + 0.0020f * k), Y(0.0189f) + 0.0001f, -0.0130f - 0.0025f * q), 0.0012f, 0.0012f);
+                        B.Flat(V(sgn * (0.0100f + 0.0016f * k), Y(0.0189f) + 0.0001f, -0.0130f - 0.0025f * q), 0.0012f, 0.0012f);
 
             // ---- rubber standoffs: front pair under the camera cradle, the wing posts, a rear pair under the tail
             B.Mat(Black);
