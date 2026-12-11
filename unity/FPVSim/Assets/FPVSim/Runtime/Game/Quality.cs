@@ -78,7 +78,7 @@ namespace FPVSim.Game
             }
             var a = Asset;
             var p = Presets[Level];
-            // test switches for measuring what each effect costs: -dbgMsaa n, -dbgSsao 0|1, -dbgHaze 0|1
+            // test switches for measuring what each effect costs: -dbgMsaa n, -dbgSsao 0|1, -dbgAoHalf 0|1, -dbgHaze 0|1
             if (DebugArg("-dbgMsaa") > 0) p.msaa = DebugArg("-dbgMsaa");
             if (DebugArg("-dbgSsao") >= 0) p.ssao = DebugArg("-dbgSsao") > 0;
             if (DebugArg("-dbgHaze") >= 0) p.haze = DebugArg("-dbgHaze") > 0;
@@ -103,12 +103,28 @@ namespace FPVSim.Game
                 if (rd == null) continue;
                 foreach (var f in rd.rendererFeatures)
                 {
-                    if (f is ScreenSpaceAmbientOcclusion) f.SetActive(p.ssao);
+                    if (f is ScreenSpaceAmbientOcclusion)
+                    {
+                        f.SetActive(p.ssao);
+                        if (DebugArg("-dbgAoHalf") >= 0) SetAoHalfSize(f, DebugArg("-dbgAoHalf") > 0);
+                    }
                     else if (f is FullScreenPassRendererFeature && f.name == HazeFeature) f.SetActive(p.haze);
                 }
             }
             a.msaaSampleCount = p.msaa;
             RenderSettings.fog = !HazePassActive;
+        }
+
+        /// <summary>Test switch -dbgAoHalf 0|1: the ambient occlusion on the half-size or on the full image (the
+        /// setting has no public door, hence the detour).</summary>
+        static void SetAoHalfSize(ScriptableRendererFeature f, bool half)
+        {
+            const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            object settings = f.GetType().GetField("m_Settings", Any)?.GetValue(f);
+            var field = settings?.GetType().GetField("Downsample", Any);
+            if (field == null) { Debug.LogWarning("FPV Sim: -dbgAoHalf ohne Wirkung (Feld nicht gefunden)"); return; }
+            field.SetValue(settings, half);
         }
 
         const float PixelBudget = 1728f * 1117f;
