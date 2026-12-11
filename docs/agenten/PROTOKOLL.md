@@ -425,3 +425,12 @@ Wird laufend ergänzt. Ausgangsstand `b1d6679` (Code und Daten von Runde 2, bis 
   `logs/ci_*_fin.out`, `logs/editor_open3.log`, `tmp/vergleich_boden_paths.txt`, `tmp/eck_note.txt`.
 - Die Arbeits-App ist neu gebaut. `Build/FPV Sim Koblenz.app` und `Build/vorher` sind unberührt.
 - Kein Prozess beendet. Gestartet und noch offen: der Unity-Editor des Nutzers (78263).
+
+## Karten-Agent B, Runde 2 (Bau), zweiter Durchgang – mit Mac
+Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos `photos_k3a`). Der Mac antwortet
+(05:20 UTC, am Netzteil). Der Editor des Nutzers läuft auf `repo` (Prozess 78263, vom Abschluss-Agenten gestartet).
+
+### R1-01 selbst nachgeprüft: behoben
+- `photos_k3a/boden_bordstein.png` gegen `photos_k2e/boden_bordstein.png` in voller Größe: Der Spalt zwischen
+  Bordstein-Oberseite und Gehweg (Blick auf Rasen und Stammfüße) ist zu; Bordstein, Oberseite und Gehweg schließen an.
+- Weiter da: der dünne helle Splitter am Bordsteinende (R1-12, Bildmitte rechts bei x 985 / y 435).
