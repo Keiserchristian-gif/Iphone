@@ -47,6 +47,8 @@ float4 _LookP, _LookG, _LookA, _LookR, _LookE;
 float4 _TintP, _TintG, _TintA, _TintR, _TintE;
 float4 _MeanP, _MeanG, _MeanA, _MeanR, _MeanE;
 float4 _Bumps, _BumpE;
+// film mode (Kino.cs), global: 0 = the ground as it is, 1 = plain light clay without scans' relief (the "Gelände" state of the film)
+float _KinoClay;
 // x: how far the scans' relief moves a border (in weight), y: width of the border (in weight),
 // z: 1 / metres per pixel of the weights (a border is never narrower than a pixel of the screen)
 float4 _Kanten;
@@ -203,6 +205,12 @@ void GelaendeFragment(
     albedo = lerp(albedo, photo, aerial);
     normalTS = lerp(normalTS, half3(0.0, 0.0, 1.0), aerial);
     smoothness = lerp(smoothness, 0.05, aerial);
+    if (_KinoClay > 0.001)
+    {
+        albedo = lerp(albedo, half3(0.50, 0.46, 0.40), _KinoClay);   // linear light: a warm light clay
+        normalTS = lerp(normalTS, half3(0.0, 0.0, 1.0), _KinoClay * 0.85);
+        smoothness = lerp(smoothness, 0.04, _KinoClay);
+    }
     normalTS = normalize(normalTS + half3(0.0, 0.0, 1e-4));
 
     InputData inputData;

@@ -122,7 +122,7 @@ namespace FPVSim.Game
 
         void Start()
         {
-            rng = new System.Random(seed != 0 ? seed : System.Environment.TickCount);
+            rng = new System.Random(seed != 0 ? seed : Kino.Requested ? 4711 : System.Environment.TickCount);   // film mode: the same traffic on every render
             BuildGraph();
             SpawnCars();
             Debug.Log($"FPV Sim: Verkehr: {CarCount} Autos, {lanes.Count} Fahrspuren");

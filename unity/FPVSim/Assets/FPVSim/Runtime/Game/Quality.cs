@@ -86,7 +86,7 @@ namespace FPVSim.Game
             // about two million pixels the picture is rendered smaller and scaled up. 1440 x 900 is not affected.
             float scale = p.renderScale;
             float pixels = OutputPixels > 0 ? OutputPixels : (float)Screen.width * Screen.height;
-            if (pixels * scale * scale > PixelBudget) scale = Mathf.Sqrt(PixelBudget / pixels);
+            if (!NoPixelBudget && pixels * scale * scale > PixelBudget) scale = Mathf.Sqrt(PixelBudget / pixels);
             lastW = Screen.width; lastH = Screen.height;
             a.renderScale = scale;
             a.upscalingFilter = scale < 0.99f ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
@@ -136,6 +136,11 @@ namespace FPVSim.Game
         /// of that size (the Air's own screen is smaller). 0 = the window. The pixel budget then counts these pixels.
         /// </summary>
         public static int OutputPixels { get; private set; }
+
+        /// <summary>Film mode (Kino.cs): the picture is drawn at the preset's full render scale whatever its size.</summary>
+        public static bool NoPixelBudget { get; private set; }
+
+        public static void LiftPixelBudget() { NoPixelBudget = true; ApplyPipeline(); }
 
         public static void SetOutputSize(int width, int height)
         {

@@ -32,7 +32,7 @@ namespace FPVSim.Game
             Time.fixedDeltaTime = 0.001f;           // 1 kHz physics and flight controller
             Time.maximumDeltaTime = 0.05f;
             MenuPrefs.Apply();                      // V-Sync on and no frame limit unless the pilot changed it in the menu
-            if ((Benchmark.Requested || (PhotoTour.Requested && !PhotoTour.Meadow)) && Benchmark.RedirectToCity()) { enabled = false; return; }   // benchmark and photos run in Koblenz
+            if ((Benchmark.Requested || (PhotoTour.Requested && !PhotoTour.Meadow) || (Kino.Requested && Kino.NeedsCity)) && Benchmark.RedirectToCity()) { enabled = false; return; }   // benchmark and photos run in Koblenz
 
             presets = Presets.All();
             setups = new SetupData[presets.Length];
@@ -91,6 +91,12 @@ namespace FPVSim.Game
             };
 
             Spawn(current);
+            if (Kino.Requested)
+            {
+                var k = gameObject.AddComponent<Kino>();
+                k.cam = rig.cam; k.sim = this;
+                return;
+            }
             if (PhotoTour.Requested)
             {
                 gameObject.AddComponent<PhotoTour>().cam = rig.cam;
