@@ -25,6 +25,7 @@ namespace FPVSim.Game
         CameraRig rig;
         Osd osd;
         bool menuOpen, helpOpen;
+        SettingsMenu menu;
 
         void Awake()
         {
@@ -78,6 +79,17 @@ namespace FPVSim.Game
             feed.rig = rig;
             feed.pilotPosition = losCameraPosition;
             osd.feed = feed;
+
+            menu = new SettingsMenu
+            {
+                presets = presets, rig = rig, feed = feed, radio = radio, wizard = wizard, osd = osd, attribution = attribution,
+                selectDrone = i => { SaveCameraIfChanged(); Spawn(i); menuOpen = false; },
+                openWorkshop = OpenWorkshop,
+                resetHere = () => { ResetHere(); menuOpen = false; },
+                resetStart = () => { ResetQuad(); menuOpen = false; },
+                close = () => menuOpen = false,
+                cameraChanged = () => cameraDirty = true,
+            };
 
             Spawn(current);
             if (PhotoTour.Requested)
@@ -233,80 +245,8 @@ namespace FPVSim.Game
             }
             if (!menuOpen || wizard.Open || workshop.Open) return;
 
-            float w = 480, h = 810;
-            // shrink the whole menu when the window is smaller than the menu (e.g. the Game view on a laptop)
-            float sc = Mathf.Min(1f, (Screen.height - 16f) / h, (Screen.width - 16f) / w);
-            GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
-            float sw = Screen.width / sc, sh = Screen.height / sc;
-            var r = new Rect((sw - w) / 2, (sh - h) / 2, w, h);
-            GUI.Box(r, ""); GUI.Box(r, "");
-            GUILayout.BeginArea(new Rect(r.x + 18, r.y + 14, w - 36, h - 28));
-            var title = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold };
-            var lab = new GUIStyle(GUI.skin.label) { fontSize = 15 };
-            var btn = new GUIStyle(GUI.skin.button) { fontSize = 15 };
-            GUILayout.Label("FPV Sim – " + SceneManager.GetActiveScene().name, title);
-            GUILayout.Space(4);
-            GUILayout.BeginHorizontal();
-            foreach (var map in new[] { "Wiese", "Koblenz" })
-            {
-                bool can = Application.CanStreamedLevelBeLoaded(map);
-                GUI.enabled = can && SceneManager.GetActiveScene().name != map;
-                if (GUILayout.Button(map == "Wiese" ? "Testwiese" : "Koblenz Altstadt", btn, GUILayout.Height(30)))
-                { Time.timeScale = 1f; SceneManager.LoadScene(map); }
-                GUI.enabled = true;
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Space(6);
-            GUILayout.Label("Drohne", lab);
-            for (int i = 0; i < presets.Length; i++)
-                if (GUILayout.Button((i == current ? "● " : "   ") + presets[i].displayName, btn, GUILayout.Height(30)))
-                { SaveCameraIfChanged(); Spawn(i); menuOpen = false; }
-            if (GUILayout.Button("Werkstatt (G) – Teile, Rates, PIDs, Betaflight-Import", btn, GUILayout.Height(32)))
-                OpenWorkshop();
-            GUILayout.Space(8);
-            GUILayout.Label($"Kamera-Winkel: {rig.tiltDeg:F0}°", lab);
-            float tilt = Mathf.Round(GUILayout.HorizontalSlider(rig.tiltDeg, 0f, 70f));
-            if (tilt != rig.tiltDeg) { rig.tiltDeg = tilt; cameraDirty = true; }
-            GUILayout.Space(6);
-            GUILayout.Label($"Sichtfeld (FOV): {rig.horizontalFov:F0}°", lab);
-            float fov = Mathf.Round(GUILayout.HorizontalSlider(rig.horizontalFov, 60f, 160f));
-            if (fov != rig.horizontalFov) { rig.horizontalFov = fov; cameraDirty = true; }
-            GUILayout.Space(6);
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Video (V):", lab, GUILayout.Width(90));
-            int vm = GUILayout.Toolbar((int)feed.mode, new[] { "HD digital", "Analog" }, btn, GUILayout.Height(28));
-            if (vm != (int)feed.mode) feed.SetMode((VideoMode)vm);
-            GUILayout.EndHorizontal();
-            bool sl = GUILayout.Toggle(feed.signalLoss, " Signalverlust durch Entfernung und Gebäude", new GUIStyle(GUI.skin.toggle) { fontSize = 14 });
-            if (sl != feed.signalLoss) feed.SetSignalLoss(sl);
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Grafik:", lab, GUILayout.Width(90));
-            int ql = GUILayout.Toolbar(Quality.Level, Quality.Names, btn, GUILayout.Height(28));
-            if (ql != Quality.Level) Quality.Set(ql);
-            GUILayout.EndHorizontal();
-            GUILayout.Space(10);
-            string dev = radio.Device != null ? radio.Device.displayName : "keine";
-            GUILayout.Label("Eingabe: " + (radio.UsingKeyboard ? "Tastatur (Gerät: " + dev + ")" : radio.Profile.deviceName), lab);
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Funke einrichten", btn, GUILayout.Height(32))) { wizard.Begin(); }
-            GUI.enabled = !radio.UsingKeyboard;
-            if (GUILayout.Button("Turtle-Schalter festlegen", btn, GUILayout.Height(32))) { wizard.BeginTurtleOnly(); }
-            GUI.enabled = true;
-            GUILayout.EndHorizontal();
-            GUILayout.Space(6);
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Hier aufstellen (R)", btn, GUILayout.Height(30))) { ResetHere(); menuOpen = false; }
-            if (GUILayout.Button("Zum Start (2x R)", btn, GUILayout.Height(30))) { ResetQuad(); menuOpen = false; }
-            if (!Application.isEditor && GUILayout.Button(Screen.fullScreen ? "Fenster" : "Vollbild", btn, GUILayout.Height(30)))
-                Screen.fullScreen = !Screen.fullScreen;
-            GUILayout.EndHorizontal();
-            GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Weiter fliegen", btn, GUILayout.Height(34))) menuOpen = false;
-            if (GUILayout.Button("Beenden", btn, GUILayout.Height(28))) Application.Quit();
-            if (!string.IsNullOrEmpty(attribution))
-                GUILayout.Label(attribution, new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true });
-            GUILayout.EndArea();
-            GUI.matrix = Matrix4x4.identity;
+            menu.current = current;
+            menu.Draw();
         }
     }
 }

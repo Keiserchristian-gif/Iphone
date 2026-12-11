@@ -123,13 +123,14 @@ namespace FPVSim.Game
         {
             float impact = c.relativeVelocity.magnitude;
             LastImpact = impact;
-            if (!Spec.prop.breakable) return;
-            if (impact > Spec.frame.crashSpeed)
+            // damage is a game setting (menu "Schaden"), the rule itself lives in Core/DamageRules
+            var outcome = DamageRules.Evaluate(SetupStore.DamageEnabled, Spec.prop.breakable, impact, Spec.frame.crashSpeed, SetupStore.ImpactSensitivity);
+            if (outcome == DamageOutcome.AllProps)
             {
                 for (int i = 0; i < 4; i++) Dyn.PropBroken[i] = true;
                 Crashed = true;
             }
-            else if (impact > Spec.frame.crashSpeed * 0.6f)
+            else if (outcome == DamageOutcome.OneProp)
             {
                 // a hard hit can take out a single prop, like in real life
                 int i = Random.Range(0, 4);

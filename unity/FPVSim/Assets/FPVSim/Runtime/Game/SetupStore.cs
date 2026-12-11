@@ -10,6 +10,19 @@ namespace FPVSim.Game
         static string Dir => Path.Combine(Application.persistentDataPath, "setups");
         static string PathOf(string id) => Path.Combine(Dir, id + ".json");
 
+        // global (not per drone) game settings, kept in PlayerPrefs
+        const string DamageKey = "fpvsim.damage", SensitivityKey = "fpvsim.impactSensitivity";
+        public static bool DamageEnabled
+        {
+            get => PlayerPrefs.GetInt(DamageKey, 1) != 0;
+            set { PlayerPrefs.SetInt(DamageKey, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+        public static float ImpactSensitivity
+        {
+            get => DamageRules.ClampSensitivity(PlayerPrefs.GetFloat(SensitivityKey, DamageRules.DefaultSensitivity));
+            set { PlayerPrefs.SetFloat(SensitivityKey, DamageRules.ClampSensitivity(value)); PlayerPrefs.Save(); }
+        }
+
         public static SetupData Load(QuadSpec preset) => Load(preset, Dir);
 
         /// <summary>Load from a given folder (tests use a temporary one).</summary>
