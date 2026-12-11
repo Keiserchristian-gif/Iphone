@@ -688,3 +688,27 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   Platz; Bodenregel nach `8e2d4a3` dort nicht mehr geändert, k8c klein gleich.
 - Rückschritte: 16 kleine Ansichten (`tmp/r6a/rueck.jpg`): keine Löcher, Schweben, Streifen oder Nähte gesehen.
 - Urteile unverändert. fertig = nein (10 wichtige Mängel, fps nicht belegt).
+
+## Runde 7, Karten-Agent A (Bau), 11.12.2026, `5a79f47` bis `44dc96e`
+- Mac verbunden, am Netzteil. Editor des Nutzers offen (89112), nicht angefasst. Läufe `k9a`, `k9b`, `k9c` in `work`
+  (die Tags `k7*`, `k8*` gab es schon): je Import und Bau EXIT 0, 0 `error CS`, 0 `warning CS`, keine Ausnahme, 71 Fotos.
+- **R2-02 Stationen** neu nach `seilbahn_04`, `_07`, `_01`. Befund an den Fotos: `seilbahn_04` zeigt die **Bergstation
+  vom Plateau** (Hochfläche, Hügel am Horizont, keine Schienenrampe), nicht die Seite zur Strecke. Das Oval mit der
+  Paneelwand liegt in echt über den Seilen, die Kabinen fahren unter der ebenen Untersicht heraus. Daher: Dach als
+  geschlossener Körper über dem Seil (+ 0,75 m), Stirn 20,6 × 7,2 m mit Rand ringsum und runden unteren Ecken, ganze Wand
+  aus neun Lochblech-Paneelen (kein Schlitz, keine Balken), drei Schuppen je 14 % niedriger und 10 % schmaler, schlanke
+  Pfeiler, Schienen enden mit dem Dach. Talstation Stirn zur Strecke, Bergstation Stirn zum Plateau.
+  Beleg: `tmp/r7a/k9c_1.jpg` (vier 4K-Ansichten), `k9a_1.jpg` (Lochmuster und Rand im Ausschnitt).
+  Rest: Laufwerk der Kabinen kantig; Betondeck und Schienenrampe der Talstation (`seilbahn_01`) fehlen.
+- Neuer Scan `SheetMetal004` (ambientCG, CC0): Löcher gemischt in den Stahl von `Metal009`; in `LIZENZ.txt`.
+- **R1-07 Flachdächer:** `facade_detail.py` baut eine Attika mit Blechabdeckung an jede freie Kante (ab 12 m²), auf
+  Nachkriegsbauten Lüftergehäuse (ab 60 m²) und Treppenkopf (ab 120 m²). Erste Fassung kostete 233 000 Dreiecke, die
+  gebaute 53 000 (Details 428 070 → 481 530; die Commit-Nachricht von `d193868` nennt irrtümlich 531 000).
+  Beleg: `tmp/r7a/k9b_1.jpg`, 4K `photos_k9b_4k/dach_flach`. Rest: Innenhöfe ohne Attika, Farbe heller Stein.
+- **R1-20 fps** bei `d193868`: **116,1 / 66,5** (`logs/bench_k9b.txt`, 1440×900, 40 s, Netzteil), 4K **88,2 / 61,5**
+  (`logs/bench_k9b4k.txt`). Kein Spiel lief, Spotlight war fertig; der Editor war offen im Leerlauf (1 % CPU), ich habe
+  ihn nicht geschlossen, weil der Nutzer ihn offen haben will. Ziel 90 / 60 erfüllt.
+- **R6-01** nicht bestätigt: Der Kiesrand ist in `photos_k9c_4k/seilbahn_tal` glatt, gezackt ist der Baumschatten.
+- Neue Ansichten `seilbahn_berg_platz`, `dach_flach`. Rückschritte: neun kleine Ansichten ohne Befund (`rueck.jpg`).
+- Tests nicht gefahren (Prüfer). Nicht angefasst: R1-02, R1-03, R1-04, R1-05, R1-08, R1-11, R2-03, kleine Mängel,
+  Punkte 24, 26, 27, 29. Für R1-02 angesehen (`ufer.jpg`): Kaimauern sauber, Geländer, Böschung und Stufen fehlen.
