@@ -142,3 +142,16 @@ Wird laufend ergänzt. Geprüft wird der Stand `7f70b57` (Arbeits-App, Fotos `ph
 - Logs `k2e`: `cycle_k2e.out` Import und Build `EXIT 0`, 62 Fotos. `imp_k2e.log`, `build_k2e.log`,
   `photos_k2e.log`: keine Ausnahme, kein Shader-Fehler. Nur Hinweise: `warning CS0219` (`FacadeGen.cs(618,19)`,
   Variable `ppm` unbenutzt), „The tree Baum must use the Nature/Soft Occlusion shader“ (`photos_k2e.log`).
+
+### Fotos `k2e`: Zwischenstand (alle 62 klein angesehen, Boden/Ufer bisher in voller Auflösung)
+Ausschnitte dazu liegen auf der SSD unter `tmp/crop_r1b/`.
+- R1-01 (Fehler, Schweben): `boden_bordstein` – am Friedrich-Ebert-Ring schwebt die Gehwegplatte. Zwischen Bordstein
+  und Pflaster sieht man aus 0,7 m Höhe unter der Platte hindurch auf Rasen und Stammfüße
+  (`tmp/crop_r1b/bordstein_c.png`). In `strasse_ring` ist derselbe Spalt als dunkles Band links unten zu sehen.
+- R1-02 (Fehler, Ufer): `baeume_nah` – aus der Uferböschung stehen Pflasterstücke mit dunkler Unterseite heraus
+  (`ufer_a.png`, `ufer_b.png`), die Böschung hat eine gezackte Kante und zum Wasser hin gestreckte Textur, das
+  Pflaster läuft ohne Kaimauer ins Wasser. Punkt 26 ist nicht begonnen.
+- R1-03 (Schlitze): schwarze, gestrichelte Linien zwischen Wegfläche und Randstreifen (`rheinufer_fpv`,
+  `rhein_a.png`, `rhein_b.png`), schwarze Linie am Rand der Asphaltfläche (`strasse_kastor`, `kastor_a.png`),
+  dunkle Linien um die Flächen in `parkplatz_ufer`. Die Meldung „keine sichtbaren Schlitze“ stimmt so nicht.
+- Kein Fehler: das dunkle Band auf der Fahrbahn in `kreuzung_ampel` / `boden_oben` ist der Schatten des linken Hauses.
