@@ -24,7 +24,9 @@ Zuletzt geändert: Karten-Agent B, Runde 4 (Bau bis `2976734`), 11.12.2026
     Karte (Hinweis der Straßen), wo sie ein Zehntel der Fläche kennt.
   - `SceneBuilder.cs`: Betonbau der Testwiese aus Beton-Scan. Neue Ansichten: `denkmal_front`, `seilbahn_tal_boden`,
     `seilbahn_stuetze`.
-- **Mac:** `_host: mac`, am Netzteil. Editor (78263, Projekt `repo`) läuft. `work` auf `2976734`, `repo` auf `66a338a`.
+- **Mac:** `_host: mac`, am Netzteil. **Der Editor ist zu:** Die Hauptsitzung hat ihn am 11.12. um 12:15 UTC geschlossen
+  (Prozess 78263, von dieser Sitzung gestartet). Es läuft kein Unity. fps ab jetzt mit geschlossenem Editor messen
+  (`./bench_work.sh <tag> 40`). Den Editor öffnet erst der Abschluss-Agent wieder (auf `repo`). `work` auf `2976734`, `repo` auf `66a338a`.
 - **Werkzeug:** `tmp/r2a/sheet.swift out.jpg <spalten> <zellbreite> a.jpg "b.png@x,y,w,h" …`. Prüfbilder Runde 4:
   `tmp/r4b/k6a.jpg` (9 Ansichten klein), `k6a_4k.jpg`, `k6b.jpg` (Boden), `k6b_4k.jpg` (Station), `k6c.jpg`, `reg.jpg`.
 - **4K-Fotos:** `VIEWS4K="a,b" ./work_cycle.sh <tag> import`; `WIESE=1` die Testwiese. Ein Lauf dauert rund 6 Minuten.
@@ -55,6 +57,6 @@ Zuletzt geändert: Karten-Agent B, Runde 4 (Bau bis `2976734`), 11.12.2026
    Bodenregeln in Altstadt und Parks (Gras 31 auf 32 %, Asphalt 23 auf 22 %).
 2. Bau: R1-02 (Schräge am Rhein, Stufen am Schloss, Geländer; `quay.py`, Rohdaten im Scratchpad prüfen).
 3. Bau: R1-08 / Punkt 24, R1-07 (Attika in `buildings.py`), R2-03, R1-03, kleine Mängel, Punkte 26 und 27.
-4. fps: Der Nutzer oder die Hauptsitzung schließt den Editor 78263, dann `./bench_work.sh <tag> 40`; für 4K einen
+4. fps: Der Editor ist zu (Hauptsitzung, 12:15 UTC). Der Prüfer von Runde 4 misst einmal `./bench_work.sh <tag> 40`; für 4K einen
    Schalter in `Benchmark.cs` bauen (in ein 3840×2160-Ziel rechnen).
 5. Jeder Lauf mit `VIEWS4K` für alle betroffenen Ansichten.
