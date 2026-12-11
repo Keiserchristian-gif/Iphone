@@ -3,9 +3,9 @@ useClip('city', 'S04', 900, 680, {cx: 0.55});
 useClip('blocks', 'S03', 900, 680, {cx: 0.55});
 useClip('bubble', 'S01', 580, 344, {cy: 0.62, zoom: 1.5});
 useClip('gel', 'S02', 780, 640);
-useClip('o1', 'S05', 688, 860, {cy: 0.45});
-useClip('o2', 'S06', 688, 860);
-useClip('o3', 'S07', 688, 860);
+useClip('o1', 'S05', 688, 860, {cy: 0.45, p916: true});
+useClip('o2', 'S06', 688, 860, {p916: true});
+useClip('o3', 'S07', 688, 860, {p916: true});
 useClip('whoop', 'S08', 900, 600);
 useClip('free', 'S09', 900, 600);
 useClip('wr', 'Wr', 660, 824, {cx: 0.5, cy: 0.56, zoom: 1.16});
@@ -13,8 +13,8 @@ useClip('wp', 'Wp', 660, 824, {cx: 0.5, cy: 0.56, zoom: 1.16});
 useClip('wi', 'Wi', 660, 824, {cx: 0.5, cy: 0.56, zoom: 1.16});
 useClip('nt', 'S11t', 1080, 1920, {p916: true});
 useClip('nn', 'S11n', 1080, 1920, {p916: true});
-useClip('s12', 'S12', 800, 880);
-useClip('s13', 'S13', 800, 880);
+useClip('s12', 'S12', 800, 880, {p916: true});
+useClip('s13', 'S13', 800, 880, {p916: true});
 useClip('fin', 'S14', 1080, 1920, {p916: true});
 
 function popRect(R, e) {                  // Fenster poppt aus 90 % auf, mittig
