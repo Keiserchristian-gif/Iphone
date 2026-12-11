@@ -22,10 +22,6 @@ namespace FPVSim.EditorTools
             PlayerSettings.defaultScreenWidth = 1920;
             PlayerSettings.defaultScreenHeight = 1080;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
-            // The first uv set stays 32 bit in the built app. Unity's default packs it into 16-bit floats, which hold
-            // steps of 0.5 to 2 m at the 500 to 4000 m a quay wall's "metres along the wall" reach: the wall's ashlar
-            // came out in the app as smeared horizontal streaks, quad by quad.
-            PlayerSettings.vertexChannelCompressionMask &= ~VertexChannelCompressionFlags.TexCoord0;
 
             // Input System + old input both active, so IMGUI and the new Input System coexist safely
             var ps = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
@@ -34,6 +30,12 @@ namespace FPVSim.EditorTools
                 var so = new SerializedObject(ps[0]);
                 var p = so.FindProperty("activeInputHandler");
                 if (p != null) { p.intValue = 2; so.ApplyModifiedProperties(); }
+                // The first uv set stays 32 bit in the built app (Player > Vertex Compression, bit 4 = TexCoord0).
+                // Unity's default packs it into 16-bit floats, which hold steps of 0.5 to 2 m at the 500 to 4000 m
+                // a quay wall's "metres along the wall" reach: the ashlar came out as smeared streaks, quad by quad.
+                var vc = so.FindProperty("VertexChannelCompressionMask");
+                if (vc != null && (vc.intValue & 16) != 0) { vc.intValue &= ~16; so.ApplyModifiedProperties(); }
+                else if (vc == null) Debug.LogWarning("FPV Sim: VertexChannelCompressionMask nicht gefunden – uv bleibt 16 Bit");
             }
             RenderSetup.Apply();   // render pipeline: edge smoothing, shadows, ambient occlusion, haze
             AssetDatabase.SaveAssets();
