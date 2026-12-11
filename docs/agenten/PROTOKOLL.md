@@ -782,3 +782,7 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   S11 in `_tag`/`_nacht`, S10 als 7 Standbilder plus Zoom-Clips plus Hauptclip (`kino_encode.py s10`). Renderzeit je Clip 17 bis 87 s.
 - Abweichungen: S09 beginnt über dem Pfaffendorfer Ufer statt an der Festung (Festung liegt 1,1 km von der Brücke); S08 Kamerakippung 6° statt 25°
   (bei 14 m/s Flug sonst nur Kronen im Bild); S05/S11 mit künstlicher Sonne (Gegenlicht, Höhe 18°, Azimut 60°).
+
+### Agent Kino: Hochformat (9:16)
+- Kino.cs um `-kinosize 1080x1920`, `-kinofovmin/-kinofovmax` und die Shot-Option `opt pfov k` erweitert (horizontaler FOV wird im Hochformat mit k multipliziert; Pfade bleiben gleich). kino_encode.py: Contact-Sheet in Bildform.
+- 14 Clips (S11 tag/nacht) nativ 1080x1920, 30 fps, stumm, je 0,5 s Handles, nach SSD film/shots916/<Id>/ (mp4 + json + READY), Stand Denkmal da1686e. Renderzeit 15 bis 133 s je Clip.
