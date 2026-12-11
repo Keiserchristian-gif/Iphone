@@ -85,3 +85,48 @@ Wird laufend ergänzt. Baut auf dem unterbrochenen Durchgang auf (Stand `2d4d17e
 
 ### fps nach Bau 1 und 2 (Hoch, 1440×900, 60 s, Editor zu, am Netzteil, ohne Schalter)
 - 103,6 im Mittel, schlechteste 1 %: 62,4 (`logs/bench_k2b.txt`). Die 320 000 Dreiecke mehr kosten nichts Messbares.
+
+### Bau 3: Boden unter Bäumen (Punkt 29) – Commits `8dbb2df`, `6d45863`, `7f70b57`, Fotos `k2c`, `k2d`, `k2e`
+- Mangel in `k2b`: unter jeder Baumreihe Kleckse aus Rasen und Pflaster (`rheinufer_fpv`, `deutschherren`,
+  `balduin_deck`), in Höfen Rasenflecken (`dach_schiefer`), im Schlossgarten verwaschene Wege (`schloss`).
+- Ursache: Der Boden wird aus der Farbe des Luftbilds gelesen. Das Luftbild zeigt aber Kronen und Dächer, nicht den
+  Boden darunter: jede Krone wurde Rasen, ihr Schatten Asphalt. Dazu machte `UnderTrees` unter jedem Baum alles
+  außer Pflaster zu Rasen.
+- Behebung: `streets.py` schreibt in `ground_hint.png` zusätzlich (grün) die Rasenflächen aus OpenStreetMap
+  (537 Flächen) und (blau) wo das Oberflächenmodell mehr als 2 m über dem Gelände liegt, getrennt nach Kronen
+  (30 % der Karte) und Dächern samt 4 m Rand (25 %). `GroundDetail.Classify` liest dort nicht die Farbe, sondern
+  lässt den offenen Boden daneben abstimmen (10 offene Pixel im kleinsten Fenster bis 18 m; Boden unter
+  Straßenflächen und Wasser zählt nicht). Ohne offenen Boden in der Nähe: unter Kronen Waldboden, am Haus wie
+  bisher die Farbe. Harter Boden unter Bäumen bleibt hart. Einzelne Pixel Rasen im Pflaster und umgekehrt fallen
+  weg. Import-Log `k2e`: 51 % der Fläche verdeckt, davon 36 % nach dem offenen Boden entschieden, 8 % Waldboden.
+- Neu zum Prüfen ohne Flug: der Import schreibt die Bodenschichten als Karte nach
+  `ci/FPVSim/Logs/ground_layers.png` (Pflaster hell, Asphalt dunkelgrau, Rasen grün, Luftbild magenta).
+- Zwischenstand `k2c` war falsch und ist behoben: Die Abstimmung verlangte 4 % offenen Boden im Fenster, am Rhein
+  ist das halbe Fenster Wasser, also blieb es dort beim alten Fleckenmuster (an der Karte der Bodenschichten
+  gesehen, nicht am Foto). Und dunkle Kronen im Wald wären als Asphalt stehen geblieben.
+- Urteil am Foto `k2e`: `rheinufer_fpv` Rasenstreifen unter der Allee ohne Kleckse; `deutschherren` Pflaster links,
+  Rasen rechts, klare Kante; `balduin_deck` eine Rasenfläche statt Flecken; `schloss` Rasenfelder und Wege sauber;
+  `dach_schiefer` ein Rasen im Hof; `strasse_ring`, `gasse_fpv`, `seilbahn_berg`, `umland_hoch` ohne Rückschritt.
+  Ob unter den Bäumen am Rhein in Wirklichkeit Rasen oder Kies liegt, weiß ich nicht: Das Luftbild zeigt es nicht.
+- Rest: Die Kante Rasen/Pflaster im Gelände ist 1 m weich (Gewichtskarte 1,1 m je Pixel) und folgt unter Bäumen dem
+  Kronenrand; blasser Saum um den Rasen im Hof (`dach_schiefer`); weiche Flecken an der Bergstation
+  (`seilbahn_berg`).
+
+### Tests und fps am Ende (Stand `7f70b57`)
+- EditMode-Tests im Projekt `ci` mit dem Stand von `work` (`./ci_work.sh test_k2e -runTests …`): 86 von 86 bestanden
+  (`logs/test_k2e.xml`).
+- fps (Hoch, 1440×900, 60 s, Editor zu, am Netzteil): 102,2 im Mittel, schlechteste 1 %: 62,0
+  (`logs/bench_k2e.txt`). Ziel gehalten, die 1 % liegen knapp darüber.
+- Frage zur Eckenschattierung: Die App rechnet sie im halben Bild (`RenderSetup.cs`, `Downsample = true`); die
+  91,8 / 54,4 aus dem ersten Durchgang waren ein Versuch im vollen Bild mit dem Testschalter.
+
+### Offen nach diesem Durchgang
+- Punkt 26 (Rheinufer: Böschung, Kaimauer), 24 (Auslagen der Schaufenster sind bunte Klötze, `laden_nah`,
+  `platz_muenz`), 27 (Testwiese) nicht begonnen.
+- Punkt 29: Asphalt-Stichstraßen enden als runde Zunge auf dem Pflaster (`strasse_kastor`); dünne dunkle Linie an der
+  Rückseite mancher Gehwege (`strasse_ring`, links unten); Flachdächer zeigen das unscharfe Luftbild.
+- Baumstämme im Schatten fast schwarz (`rheinufer_fpv`, `platz_muenz`).
+- Ansicht `gasse_firmung` steht mit der Kamera an einer Hauswand (halbes Bild Wand).
+- Bruchstein-Textur an einzelnen Fassaden zu groß (`deutschherren`, Mauer im Hintergrund).
+- Auf dem Mac angelegt: `photos_k2a` bis `photos_k2e`, `logs/*k2*`, `tmp/crop/`, `ci/FPVSim/Logs/ground_layers.png`.
+  Die Arbeits-App und die Fotos `k2e` sind vom Stand `7f70b57`. `repo` und die App des Nutzers sind unberührt.
