@@ -336,3 +336,22 @@ Nächster Schritt für den Agenten mit Mac: `./work_cycle.sh <tag> import`, dann
 Nur der Ordner `tmp/crop_r2b/` auf der SSD mit vier Ausschnitten (`k2a_park.png`, `k2e_park.png`, `rhein_l.png`,
 `rhein_m.png`). Kein Unity-Lauf gestartet. Die Kopien `work` und `repo` und die App des Nutzers habe ich nicht angefasst (`work`
 stand bei meinem letzten Blick auf `7f70b57`), der Editor des Nutzers war da (vor 03:52 UTC) geschlossen.
+
+## Abschluss-Agent (Punkt 28)
+Wird laufend ergänzt. Ausgangsstand `b1d6679` (Code und Daten von Runde 2, bis dahin nie in Unity importiert).
+
+### Mac wieder da
+- Der Mac war beim Start (04:09 UTC) nicht an der Sitzung. Er stand aber als „online“ in der Liste. Ich habe einmal
+  um die Verbindung gebeten; der Nutzer hat sie um etwa 05:05 UTC erlaubt (Ordner `Downloads` als Arbeitsordner, dort
+  wird nichts angefasst).
+- Stand auf dem Mac um 05:06 UTC: am Netzteil (`pmset -g batt`: AC Power, 100 %), kein Unity-Editor und kein
+  Batch-Lauf aktiv (nur Unity Hub und sein Lizenzdienst, nicht von dieser Sitzung). `repo` auf `3d1c2ff`, `work` auf
+  `7f70b57`. App des Nutzers vom 11.12. 00:40 (Stand `3d1c2ff`), `Build/vorher` vom 10.12.
+
+### Tests im Container
+- `dotnet test` in `unity/CoreTests` (Stand `b1d6679`): 71 von 71 bestanden.
+
+### Läuft: erster Bau des Stands `b1d6679` in Unity
+- `./work_cycle.sh k3a import` (Import, Arbeits-App, Fototour nach `photos_k3a`). Ergebnis folgt.
+- Schritt 3 des Abschlusses (App des Nutzers ersetzen) entfällt nach der Regel: Die letzte Kartenprüfung meldet zwei
+  Blocker (R1-01, R1-02). Die App des Nutzers bleibt, wie sie ist.
