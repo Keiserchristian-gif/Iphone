@@ -245,9 +245,9 @@ def build(dur=50.0, night=33.3):
             return 0.22 + 0.16 * (t - 5) / 14
         if t < night:
             return 0.45 + 0.2 * (t - 19) / max(1, night - 19)
-        if t < dur - 7.5:
+        if t < dur - 5.5:
             return 0.85
-        return max(0.0, 0.5 - 0.5 * (t - (dur - 7.5)) / 7.5)  # thinning out
+        return max(0.0, 0.5 - 0.5 * (t - (dur - 5.5)) / 5.5)  # thinning out
     pad = pad_layer(n, dur, None)
     b = brightness(n, dur, night)
     pad = tv_lowpass(pad, b)

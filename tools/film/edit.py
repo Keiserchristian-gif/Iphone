@@ -32,38 +32,48 @@ HANDLE = 15  # frames of handle at head and tail of each clip file
 # d (seconds used), zoom (punch-in for cutaways), tr = transition at the END of the item (kind, frames).
 # ----------------------------------------------------------------------------------------------------------------
 EDL = [
-    dict(id="S01", src="S01_wiese", ss=0.0, d=5.3, tr=("hard", 0)),
-    dict(id="S02", src="S02_gelaende", ss=0.0, d=2.5, tr=("dissolve", 6)),
-    dict(id="S03", src="S03_rohbau", ss=0.0, d=2.5, tr=("dissolve", 6)),
-    dict(id="S04", src="S04_fertig", ss=0.0, d=2.5, tr=("streak", 10)),
-    dict(id="S05", src="S05_denkmal_tag", ss=0.0, d=3.3, tr=("hard", 0)),
-    dict(id="S06", src="S06_gasse_tag", ss=0.2, d=3.3, tr=("wall", 8)),
-    dict(id="S07", src="S07_seilbahn", ss=0.0, d=3.0, tr=("hard", 0)),
-    dict(id="S08", src="S08_whoop_spielplatz", ss=0.4, d=3.0, tr=("whip", 8)),
-    dict(id="S09", src="S09_freestyler_rhein", ss=0.0, d=3.6, tr=("hard", 0)),
-    dict(id="S10a", src="S10_werkstatt", ss=0.0, d=1.5, tr=("hard", 0)),
-    dict(id="B1", src="S08_whoop_spielplatz", ss=3.45, d=0.8, zoom=1.12, tr=("hard", 0)),
-    dict(id="S10b", src="S10_werkstatt", ss=1.5, d=1.5, tr=("hard", 0)),
-    dict(id="B2", src="S09_freestyler_rhein", ss=3.6, d=0.8, zoom=1.15, tr=("hard", 0)),
-    dict(id="S10c", src="S10_werkstatt", ss=3.0, d=1.4, tr=("hard", 0)),
+    dict(id="S01", src="S01_wiese", ss=-0.3, d=6.2, tr=("hard", 0)),
+    dict(id="S02", src="S02_gelaende", ss=-0.5, d=3.93, speed=0.9, tr=("dissolve", 6)),
+    dict(id="S03", src="S03_rohbau", ss=-0.3, d=3.6, speed=0.9, tr=("dissolve", 6)),
+    dict(id="S04", src="S04_fertig", ss=-0.3, d=3.1, speed=0.9, tr=("streak", 10)),
+    dict(id="S05", src="S05_denkmal_tag", ss=0.0, d=2.5, tr=("hard", 0)),
+    dict(id="S06", src="S06_gasse_tag", ss=1.0, d=2.5, tr=("wall", 8)),
+    dict(id="S07", src="S07_seilbahn", ss=0.0, d=4.4, speed=0.91, tr=("hard", 0)),
+    dict(id="S08", src="S08_whoop_spielplatz", ss=0.4, d=2.0, tr=("whip", 8)),
+    dict(id="S09", src="S09_freestyler_rhein", ss=0.0, d=3.7, tr=("hard", 0)),
+    dict(id="C1", src="S08_whoop_spielplatz", ss=2.4, d=1.6, zoom=1.12, tr=("hard", 0)),      # cutaway: whoop
+    dict(id="C2", src="S09_freestyler_rhein", ss=3.7, d=0.8, zoom=1.15, tr=("hard", 0)),      # cutaway: Rhein
+    dict(id="S10a", src="S10_werkstatt", ss=0.0, d=1.6, tr=("hard", 0)),
+    dict(id="C3", src="S05_denkmal_tag", ss=3.1, d=0.9, zoom=1.10, tr=("hard", 0)),
+    dict(id="S10b", src="S10_werkstatt", ss=1.6, d=1.7, tr=("hard", 0)),
+    dict(id="C4", src="S06_gasse_tag", ss=0.0, d=0.9, zoom=1.20, tr=("hard", 0)),
+    dict(id="S10c", src="S10_werkstatt", ss=3.3, d=1.2, tr=("hard", 0)),
     dict(id="S11", src="S11_nacht_umschalten", ss=0.0, d=3.3, tr=("hard", 0)),
-    dict(id="S12", src="S12_nacht_wasser", ss=0.2, d=3.6, tr=("streak", 10)),
-    dict(id="S13", src="S13_nacht_gasse", ss=0.0, d=2.8, tr=("dissolve", 10)),
-    dict(id="S14", src="S14_finale", ss=0.0, d=4.4, tr=("hard", 0)),
+    dict(id="S12", src="S12_nacht_wasser", ss=1.0, d=1.95, tr=("streak", 10)),
+    dict(id="S13", src="S13_nacht_gasse", ss=0.0, d=1.5, tr=("dissolve", 10)),
+    dict(id="S14", src="S14_finale", ss=0.0, d=3.9, tr=("hard", 0)),
 ]
 
-# Voice phrases: (file key, anchor item, lead in seconds: voice starts this long BEFORE the picture; negative = after)
+# Voice phrases of the first-person text (Claude as narrator). Mode "anchor": speech starts `lead` seconds BEFORE the
+# first frame of the item (J-cut; negative = after it). Mode "after": speech starts `gap` seconds after the previous
+# phrase ends. Mode "abs": absolute time.
 VOICE = [
-    ("V1", "S01", -0.6),    # starts 0.6 s into the first shot (nothing to lead)
-    ("V2", "S02", 0.5),
-    ("V3a", "S05", 0.6),
-    ("V3b", "S06", 0.5),
-    ("V3c", "S07", 0.6),
-    ("V4a", "S08", 0.4),
-    ("V4bc", "S09", 0.7),
-    ("V5", "S10a", 0.5),
-    ("V6", "S11", 0.6),
-    ("V7", "S14", -0.3),
+    ("V1a", "abs", 0.40),
+    ("V1b", "after", 0.25),
+    ("V2a", "after", 0.35),
+    ("V2b", "anchor", ("S03", 0.35)),
+    ("V3a", "anchor", ("S05", 0.46)),
+    ("V3b", "anchor", ("S06", 0.50)),
+    ("V3c", "anchor", ("S07", 0.55)),
+    ("V3d", "after", 0.45),
+    ("V4a", "anchor", ("S08", 0.40)),
+    ("V4b", "anchor", ("S09", 0.45)),
+    ("V4c", "after", 0.40),
+    ("V5", "anchor", ("S10a", 0.45)),
+    ("V6a", "anchor", ("S11", 0.50)),
+    ("V6b", "after", 0.40),
+    ("V7a", "anchor", ("S13", 0.30)),
+    ("V7b", "after", 0.30),
 ]
 
 
@@ -107,7 +117,7 @@ def build_timeline(src_root, W, H):
                 raise SystemExit("missing clip: %s" % it["path"])
             avail[it["src"]] = probe_frames(it["path"])
         nf = avail[it["src"]]
-        need_end = HANDLE + fr(it["ss"]) + it["frames"] + (it["tr"][1] // 2)
+        need_end = HANDLE + fr(it["ss"]) + int(round(it["frames"] * it.get("speed", 1.0))) + (it["tr"][1] // 2)
         if need_end > nf:
             print("WARNING: %s needs %d frames, file has %d (clip shorter than planned; clamping)" % (it["id"], need_end, nf))
     return items, total, avail
@@ -307,14 +317,20 @@ def build_audio(items, total_s, args, W):
     timing = json.loads((AUDIO / "voice_timing.json").read_text())["lines"]
     voice = np.zeros((n, 2))
     vplace = {}
-    for key, anchor, lead in VOICE:
+    prev_end = 0.0
+    for key, mode, arg in VOICE:
+        dur_sp = timing[key]["speech_end"] - timing[key]["speech_start"]
+        if mode == "abs":
+            t_speech, lead, anchor = arg, None, None
+        elif mode == "after":
+            t_speech, lead, anchor = prev_end + arg, None, None
+        else:
+            anchor, lead = arg
+            t_speech = t0[anchor] - lead
         w, _ = read_wav(AUDIO / timing[key]["file"])
-        ss = timing[key]["speech_start"]
-        t_speech = t0[anchor] - lead
-        t_file = t_speech - ss
-        place(voice, w, t_file)
-        vplace[key] = dict(start=round(t_speech, 3), end=round(t_speech + timing[key]["speech_end"] - ss, 3),
-                           anchor=anchor, lead_s=lead)
+        place(voice, w, t_speech - timing[key]["speech_start"])
+        prev_end = t_speech + dur_sp
+        vplace[key] = dict(start=round(t_speech, 3), end=round(prev_end, 3), anchor=anchor, lead_s=lead)
     # check overlaps
     ks = sorted(vplace, key=lambda k: vplace[k]["start"])
     for a, b in zip(ks, ks[1:]):
@@ -339,7 +355,7 @@ def build_audio(items, total_s, args, W):
     whoosh_at("whoosh_short_up", b("S08"), -16)
     place(sfxbuf, sfx("whip_lr"), b("S09") - 0.14, -8)           # whip pan S08 -> S09
     place(sfxbuf, sfx("ui_tick"), b("S10a"), -12)
-    for k in ("B1", "S10b", "B2", "S10c"):
+    for k in ("C3", "S10b", "C4", "S10c"):
         place(sfxbuf, sfx("ui_tick"), b(k), -15)
     whoosh_at("whoosh_long_up", b("S11") + 0.1, -17, 0.8)
     t_switch = b("S11") + 0.5 * (tend["S11"] - b("S11"))
@@ -348,7 +364,7 @@ def build_audio(items, total_s, args, W):
     whoosh_at("whoosh_short_down", b("S12"), -17)
     place(sfxbuf, sfx("whip_rl"), b("S13") - 0.14, -9)           # dark streak S12 -> S13
     whoosh_at("whoosh_short_up", b("S14") - 0.1, -17)
-    t_title = b("S14") + 0.45
+    t_title = b("S14") + 0.15
     place(sfxbuf, sfx("impact_title"), t_title, -4)
     # ---- atmospheres with fades; L-cuts: beds run past the cut into the next shot
     atmo = np.zeros((n, 2))
@@ -364,15 +380,15 @@ def build_audio(items, total_s, args, W):
     bed("cablecar_loop", b("S07") - 0.3, tend["S07"] + 0.8, -22, 0.5, 0.8)  # L-cut into S08
     bed("prop_5inch_loop", b("S05"), tend["S07"], -33, 1.0, 0.6)
     bed("prop_whoop_loop", b("S08"), tend["S08"] + 0.2, -27, 0.3, 0.2)
-    bed("prop_5inch_loop", b("S09") - 0.1, tend["S09"], -26, 0.2, 0.2)
-    bed("water_loop", b("S09"), tend["S09"] + 0.3, -26, 0.4, 0.4)
-    bed("prop_whoop_loop", b("B1"), tend["B1"], -32, 0.1, 0.1)
+    bed("prop_5inch_loop", b("S09") - 0.1, tend["C2"], -27, 0.2, 0.3)
+    bed("water_loop", b("S09"), tend["C2"] + 0.3, -26, 0.4, 0.4)
+    bed("prop_whoop_loop", b("C1"), tend["C1"], -30, 0.1, 0.1)
     bed("prop_5inch_loop", b("S11"), tend["S14"] - 0.5, -31, 1.5, 3.0)
     bed("city_night_loop", t_switch, total_s, -25, 2.0, 3.0)
     bed("water_loop", b("S12") - 0.3, tend["S12"] + 0.5, -23, 0.6, 0.7)
     bed("wind_loop", b("S14"), total_s, -29, 1.0, 2.0)
     # ---- music
-    night = t_switch + 0.6
+    night = b("S11") + 0.3
     mp = WORK / ("music_%.1f_%.1f.wav" % (total_s, night))
     if args.regen_music or not mp.exists():
         x = music_mod.build(total_s, night)
@@ -446,7 +462,7 @@ def build_video(items, total, avail, args, W, H, info, out_path):
             continue
         nxt = items[k + 1]
         half = nfr // 2
-        a_first = HANDLE + fr(it["ss"]) + it["frames"] - half
+        a_first = HANDLE + fr(it["ss"]) + int(round(it["frames"] * it.get("speed", 1.0))) - half
         b_first = HANDLE + fr(nxt["ss"]) - half
         A = decode_frames(it["path"], a_first, nfr, W, H)
         B = decode_frames(nxt["path"], b_first, nfr, W, H)
@@ -463,17 +479,19 @@ def build_video(items, total, avail, args, W, H, info, out_path):
         s0 = HANDLE + fr(it["ss"]) + head
         n = it["frames"] - head - tail
         if n > 0:
-            seg_list.append((it["path"], s0, n, it.get("zoom", 1.0), it["id"], False, it["start"] + head))
+            seg_list.append((it["path"], s0, n, it.get("zoom", 1.0), it["id"], False, it.get("speed", 1.0)))
         if k in trans_clips:
             tp, nfr = trans_clips[k]
-            seg_list.append((tp, 0, nfr, 1.0, "T%d" % k, True, it["start"] + it["frames"] - nfr // 2))
+            seg_list.append((tp, 0, nfr, 1.0, "T%d" % k, True, 1.0))
     cmd = [ff, "-y", "-v", "error"]
-    for si, (path, s0, n, z, sid, lossless, tstart) in enumerate(seg_list):
+    for si, (path, s0, n, z, sid, lossless, spd) in enumerate(seg_list):
         cmd += ["-i", str(path)]
         crop = ("crop=iw/%.4f:ih/%.4f," % (z, z)) if z != 1.0 else ""
-        chains.append("[%d:v]trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS,fps=%d,%sscale=%d:%d:flags=bicubic,"
+        nsrc = int(round(n * spd))
+        slow = ("setpts=PTS/%.4f,minterpolate=fps=%d:mi_mode=blend," % (spd, FPS)) if spd != 1.0 else ""
+        chains.append("[%d:v]trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS,%sfps=%d,%sscale=%d:%d:flags=bicubic,"
                       "setsar=1,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv,format=yuv420p[v%d]"
-                      % (si, s0, s0 + n, FPS, crop, W, H, si))
+                      % (si, s0, s0 + nsrc, slow, FPS, crop, W, H, si))
         labels.append("[v%d]" % si)
     ncount = len(seg_list)
     # title input
