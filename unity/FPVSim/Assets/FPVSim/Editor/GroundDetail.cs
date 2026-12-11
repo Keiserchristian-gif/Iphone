@@ -178,7 +178,9 @@ namespace FPVSim.EditorTools
                 var part = new System.Collections.Generic.List<int>();
                 for (int start = 0; start < kind.Length; start++)
                 {
-                    if (seen[start] || kind[start] != Lawn) continue;
+                    // what lies under a street's surface is not seen and joins nothing: under the paving the photo's
+                    // green (crowns over the street) would tie all the patches of a street into one large lawn
+                    if (seen[start] || kind[start] != Lawn || (hints[start] & HintOnStreet) != 0) continue;
                     part.Clear(); stack.Push(start); seen[start] = true;
                     int beside = 0, tar = 0; bool mapped = false;
                     while (stack.Count > 0)
@@ -189,10 +191,10 @@ namespace FPVSim.EditorTools
                         if (h == 2) tar++;
                         if ((hints[i] & HintLawn) != 0) mapped = true;
                         int x = i % n, y = i / n;
-                        if (x > 0 && !seen[i - 1] && kind[i - 1] == Lawn) { seen[i - 1] = true; stack.Push(i - 1); }
-                        if (x < n - 1 && !seen[i + 1] && kind[i + 1] == Lawn) { seen[i + 1] = true; stack.Push(i + 1); }
-                        if (y > 0 && !seen[i - n] && kind[i - n] == Lawn) { seen[i - n] = true; stack.Push(i - n); }
-                        if (y < n - 1 && !seen[i + n] && kind[i + n] == Lawn) { seen[i + n] = true; stack.Push(i + n); }
+                        if (x > 0 && !seen[i - 1] && kind[i - 1] == Lawn && (hints[i - 1] & HintOnStreet) == 0) { seen[i - 1] = true; stack.Push(i - 1); }
+                        if (x < n - 1 && !seen[i + 1] && kind[i + 1] == Lawn && (hints[i + 1] & HintOnStreet) == 0) { seen[i + 1] = true; stack.Push(i + 1); }
+                        if (y > 0 && !seen[i - n] && kind[i - n] == Lawn && (hints[i - n] & HintOnStreet) == 0) { seen[i - n] = true; stack.Push(i - n); }
+                        if (y < n - 1 && !seen[i + n] && kind[i + n] == Lawn && (hints[i + n] & HintOnStreet) == 0) { seen[i + n] = true; stack.Push(i + n); }
                     }
                     if (mapped || part.Count > SmallPatch || 2 * beside < part.Count) continue;
                     byte to = 2 * tar > beside ? Tar : Paved;
