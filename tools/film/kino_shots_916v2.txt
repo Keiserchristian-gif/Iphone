@@ -1,0 +1,55 @@
+# Portrait v2 shots (1080x1920), used with -kinoshots; replace the shots of the same id.
+shot S12_nacht_wasser
+note Nacht, tief ueber dem Rhein, Schwenk vom Mond auf das beleuchtete Denkmal
+dur 4.0 ; night 1 ; agl 0 ; ease 0.15 ; shake 0.15 0.01 ; sub 4
+opt pfov 1
+key 0.0  105 4.6 -300   look 70 32 -120   fov 68
+key 1.6  85 4.4 -215    look 20 28 -80    fov 66
+key 3.0  52 4.6 -145    look -40 27 -58   fov 62
+key 4.0  22 4.8 -102    look -55 27 -56   fov 60
+end
+shot S02_gelaende
+note Gelaende und Wasser, hoeher und nach unten geneigt (Hochformat)
+dur 2.5 ; state gelaende ; ease 0.3 ; sub 2
+opt pfov 1
+key 0.0  250 80 190   look -75 5 -110   fov 62
+key 2.5  165 115 95   look -85 5 -120   fov 62
+end
+shot S03_rohbau
+note Rohbau (Hochformat)
+dur 2.5 ; state rohbau ; ease 0.3 ; sub 2
+opt pfov 1
+opt reveal 0.2 2.2 -150 -150 1500 200
+key 0.0  250 80 190   look -75 5 -110   fov 62
+key 2.5  165 115 95   look -85 5 -120   fov 62
+end
+shot S04_fertig
+note fertig (Hochformat)
+dur 2.5 ; state fertig ; ease 0.3 ; sub 2
+opt pfov 1
+key 0.0  250 80 190   look -75 5 -110   fov 62
+key 2.5  165 115 95   look -85 5 -120   fov 62
+end
+shot S06_gasse_tag
+note Kornpfortstrasse Tag, 2 m, endet vor dem Lampenmast (Hochformat v2)
+dur 3.5 ; agl 1 ; ease 0.15 ; fpv 1 ; tilt 4 ; bank 0.15 ; shake 0.3 0.02 ; sub 4
+opt pfov 0.9
+key 0.0 -630.0 2.1 -397.0 fov 90
+key 2.10 -619.9 2.1 -376.7
+key 3.5 -611.2 2.1 -361.4
+key 4.0 -609.7 2.1 -359.0
+end
+shot S01_wiese
+note Testwiese im Morgenlicht, Whoop im Gras, nah und scharf, Propeller laufen an, hebt ab (Hochformat v2)
+dur 5.5 ; scene wiese ; ease 0 ; sub 8 ; dof 7 ; shake 0.02 0.0006
+opt pfov 1
+opt sun 16 -40 1.5 1.0 0.80 0.58
+opt drone meteor75pro 0 4 0
+opt spin 2.0 3.4 26000
+opt lift 4.0 5.6 0.26
+key 0.0  -0.15 0.075 3.76   look 0 0.045 4.0   fov 38
+key 2.0  -0.12 0.07 3.78    look 0 0.045 4.0   fov 36
+key 3.6  -0.10 0.07 3.80    look 0 0.05 4.0    fov 34
+key 4.6  -0.12 0.12 3.78    look 0 0.12 4.0    fov 36
+key 5.5  -0.20 0.30 3.70    look 0 0.30 4.0    fov 38
+end
