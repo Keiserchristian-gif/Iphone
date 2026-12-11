@@ -5,7 +5,7 @@
 // right, but up close it is a blur of 25 cm pixels, and anything mapped from above runs across the roof faces at any
 // angle. So the covering is laid here, per pixel, in the roof face's own directions (along the eaves, up the slope),
 // which follow from the world position and the face normal alone:
-//   - near the camera the photo is replaced by its own soft average: the roof keeps its real colour;
+//   - the photo gives each roof its tone (averaged over the roof face, kept within what slate or clay can be);
 //   - on it lies a scan at its real size: slate scales (the Moselle slate of the old town), or flat clay tiles on the
 //     roofs that are red in the photo. Which of the two is decided per building at import (CityImporter.MarkClayRoofs)
 //     and written into the uv: u + 2 means clay. One roof never mixes the two;
@@ -46,12 +46,30 @@ void DachSurface(float3 positionWS, float3 n, float2 uv, bool clay, inout Surfac
     float dist = distance(positionWS, _WorldSpaceCameraPos);
     half near = 1.0 - smoothstep(60.0, 180.0, dist);
 
-    // the roof's own colour: the photo averaged over a good metre, so no blurred pixels show up close
-    half3 raw = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, uv, 2.5).rgb;
-    half3 soft = raw * (clay ? half3(0.78, 0.66, 0.60) : _BaseColor.rgb);
-    half3 base = lerp(sd.albedo, soft, near * 0.9);
-    // fired clay is never as dark as the aerial photo shows a roof in the shade of a tree or a tower
-    if (clay) base *= max(dot(base, half3(0.299, 0.587, 0.114)), 0.085) / max(dot(base, half3(0.299, 0.587, 0.114)), 0.004);
+    // The roof's own colour comes from the photo, but only its tone, averaged over the whole roof face (some eight
+    // metres): the photo is sunlit and overexposed on a roof, with white glints, roof windows and shadows in it.
+    // Taken as it is, slate came out pale blue-grey with white stains, clay dark violet. So the average gives the
+    // hue and whether this roof is lighter or darker than its neighbours, within what the material can be: slate
+    // is anthracite, fired clay a dull red.
+    half3 avg = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, uv, 5.0).rgb;
+    half lumAvg = max(dot(avg, half3(0.299, 0.587, 0.114)), 0.004);
+    half3 hue = avg / lumAvg;
+    half lumRoof;
+    if (clay)
+    {
+        hue = lerp(hue, half3(1.98, 0.62, 0.37), 0.6);
+        lumRoof = clamp(lumAvg * 0.55, 0.085, 0.16);
+    }
+    else
+    {
+        hue = lerp(half3(1.0, 1.0, 1.0), hue, 0.55) * half3(0.95, 1.0, 1.09);
+        lumRoof = clamp(lumAvg * 0.36, 0.05, 0.125);
+    }
+    half3 soft = hue * lumRoof;
+    // far away the photo's own detail stays (dormers, chimneys, roof windows), brought to the same tone
+    half detail = dot(sd.albedo, half3(0.299, 0.587, 0.114)) / max(lumAvg * dot(_BaseColor.rgb, half3(0.299, 0.587, 0.114)), 0.004);
+    half3 far = soft * clamp(detail, 0.45, 2.2);
+    half3 base = lerp(far, soft, near * 0.9);
 
     half3 scan;
     half3 nt;
