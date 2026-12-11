@@ -275,7 +275,7 @@ namespace FPVSim.Game
         {
             var s = NewShape();
             int hash(int i, int j) { unchecked { int h = seed * 73856093 ^ i * 19349663 ^ j * 83492791; h ^= h >> 13; h *= 1274126177; h ^= h >> 16; return h; } }
-            float noise(int i, int j) => ((hash(i % seg, j) & 0xffff) / 65535f - 0.5f) * 0.28f;
+            float noise(int i, int j) => ((hash(i % seg, j) & 0xffff) / 65535f - 0.5f) * 0.16f;
             for (int j = 0; j <= rings; j++)
             {
                 float phi = 0.5f * Mathf.PI * j / rings;               // 0 at the top, 90 degrees at the base
@@ -698,8 +698,8 @@ namespace FPVSim.Game
         public static void Basin(PlayMesh m, PlayItem it)
         {
             float r = P(it, 0, 3f);
-            m.Ring(PlaySlot.Stone, Vector3.zero, r - 0.3f, r, 0.36f, 28);
-            m.Cyl(PlaySlot.Pebble, new Vector3(0, -0.05f, 0), new Vector3(0, 0.05f, 0), r - 0.28f, r - 0.28f, 28, true, true);
+            m.Ring(PlaySlot.Stone, new Vector3(0, -0.1f, 0), r - 0.3f, r, 0.46f, 28);
+            m.Cyl(PlaySlot.Pebble, new Vector3(0, -0.3f, 0), new Vector3(0, 0.05f, 0), r - 0.28f, r - 0.28f, 28, true, true);
             // boulders in the basin (positions fixed by the radius, not random)
             for (int i = 0; i < 6; i++)
             {
@@ -713,7 +713,7 @@ namespace FPVSim.Game
         {
             float r = P(it, 0, 2f), h = P(it, 1, 0.25f);
             m.Dome(PlaySlot.Mound, new Vector3(0, 0.05f, 0), r - 0.08f, h, 24, 4);
-            m.Ring(PlaySlot.WoodDark, Vector3.zero, r - 0.14f, r, 0.12f, 24);
+            m.Ring(PlaySlot.WoodDark, new Vector3(0, -0.1f, 0), r - 0.14f, r, 0.22f, 24);
         }
 
         // ringseat: a[0] outer radius (1.7). A ring of timber to sit on, around a small mound.

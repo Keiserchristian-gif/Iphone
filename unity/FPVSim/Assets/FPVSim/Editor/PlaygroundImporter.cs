@@ -140,10 +140,7 @@ namespace FPVSim.EditorTools
             if (g.items != null)
                 foreach (var it in g.items)
                 {
-                    float x = it.x, z = it.z;
-                    if (it.type == "log") { x += PlayMesh.P(it, 0, 0f) * 0.5f; z += PlayMesh.P(it, 1, 0f) * 0.5f; }
-                    GroundProbe.SurfaceHeight(x, z, false, out float y);
-                    pm.AddItem(it, y + 0.04f);
+                    pm.AddItem(it, FootprintY(it) + 0.04f);
                     list.Add(it.type + " " + it.source);
                 }
             if (g.fences != null) foreach (var f in g.fences) if (f.p != null && f.p.Length >= 4) pm.AddFence(f);
@@ -178,6 +175,30 @@ namespace FPVSim.EditorTools
             return pm.Triangles;
         }
 
+        /// <summary>The highest ground under an item's footprint (centre and a ring round it, the ends of a log): the item is never buried.</summary>
+        static float FootprintY(PlayItem it)
+        {
+            float best = float.MinValue;
+            void probe(float x, float z) { GroundProbe.SurfaceHeight(x, z, false, out float y); if (y > best) best = y; }
+            probe(it.x, it.z);
+            if (it.type == "log")
+            {
+                float dx = PlayMesh.P(it, 0, 0f), dz = PlayMesh.P(it, 1, 0f);
+                probe(it.x + dx * 0.5f, it.z + dz * 0.5f); probe(it.x + dx, it.z + dz);
+            }
+            else
+            {
+                float r = Mathf.Min(PlayItems.Radius(it), 3.2f) * 0.8f;
+                if (r > 0.6f)
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float a = k * Mathf.PI / 4f;
+                        probe(it.x + Mathf.Cos(a) * r, it.z + Mathf.Sin(a) * r);
+                    }
+            }
+            return best;
+        }
+
         // ------------------------------------------------------------------ materials
 
         static Material[] PlayMaterials(string gen)
@@ -192,7 +213,7 @@ namespace FPVSim.EditorTools
             m[PlaySlot.Yellow] = Mat(gen, "Spiel_Gelb", new Color(0.93f, 0.72f, 0.08f), 0.35f);
             m[PlaySlot.Green] = Mat(gen, "Spiel_Gruen", new Color(0.12f, 0.46f, 0.20f), 0.35f);
             m[PlaySlot.Rubber] = Mat(gen, "Spiel_Gummi", new Color(0.10f, 0.10f, 0.11f), 0.2f);
-            m[PlaySlot.Sand] = Mat(gen, "Spiel_Sand", new Color(0.62f, 0.54f, 0.40f), 0.04f, "Ground054");
+            m[PlaySlot.Sand] = Mat(gen, "Spiel_Sand", new Color(1.3f, 1.4f, 1.6f), 0.04f, "Ground054");
             m[PlaySlot.Stone] = Mat(gen, "Spiel_Stein", new Color(0.50f, 0.49f, 0.46f), 0.2f, "Granite002A");
             m[PlaySlot.Pebble] = Mat(gen, "Spiel_Kiesel", new Color(0.58f, 0.56f, 0.52f), 0.25f, "Gravel022");
             m[PlaySlot.Mound] = Mat(gen, "Spiel_Huegel", new Color(0.82f, 0.62f, 0.56f), 0.08f, "Ground054");
