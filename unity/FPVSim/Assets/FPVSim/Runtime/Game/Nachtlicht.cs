@@ -67,4 +67,45 @@ namespace FPVSim.Game
             }
         }
     }
+    /// <summary>Floodlights on the Kaiser-Wilhelm monument at night: four pools of warm-white light around its foot that also climb its walls.</summary>
+    public class Strahler : MonoBehaviour
+    {
+        static readonly Vector2[] Spots = { new Vector2(-14f, 0f), new Vector2(14f, 0f), new Vector2(0f, -14f), new Vector2(0f, 14f) };
+        Material pool;
+        readonly System.Collections.Generic.List<Matrix4x4> list = new System.Collections.Generic.List<Matrix4x4>(4);
+        readonly System.Collections.Generic.List<Vector3> feet = new System.Collections.Generic.List<Vector3>(4);
+
+        /// <summary>Adds the floodlights to the monument if the scene has one (Koblenz).</summary>
+        public static void Ensure()
+        {
+            if (!Application.isPlaying) return;
+            var go = GameObject.Find("Deutsches Eck – Kaiser-Wilhelm-Denkmal");
+            if (go != null && go.GetComponent<Strahler>() == null) go.AddComponent<Strahler>();
+        }
+
+        void Start()
+        {
+            // ground height at each spot (the statue itself stands in the middle, so the rays go down beside it)
+            foreach (var o in Spots)
+            {
+                var from = new Vector3(-55.5f + o.x, 400f, -56f + o.y);
+                if (Physics.Raycast(from, Vector3.down, out var hit, 800f)) feet.Add(hit.point);
+            }
+            pool = Nachtlicht.Pool(new Color(1.0f, 0.80f, 0.52f), 26f, 14f, 1.15f);
+        }
+
+        void LateUpdate()
+        {
+            if (feet.Count == 0 || pool == null || !Look.Night) return;
+            list.Clear();
+            foreach (var f in feet) list.Add(Matrix4x4.TRS(f, Quaternion.identity, new Vector3(52f, 32f, 52f)));
+            var rp = new RenderParams(pool)
+            {
+                shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off,
+                receiveShadows = false,
+                worldBounds = new Bounds(Vector3.zero, Vector3.one * 5000f),
+            };
+            Graphics.RenderMeshInstanced(rp, Nachtlicht.Box, 0, list);
+        }
+    }
 }

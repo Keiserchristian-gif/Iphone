@@ -77,14 +77,15 @@ Shader "FPVSim/Lichtpfuetze"
                 float3 d = p - lamp;
                 float dist = length(d);
                 float horizontal = length(d.xz);
-                float inside = 1.0 - smoothstep(_Radius * 0.55, _Radius, horizontal);
+                float inside = saturate(1.0 - horizontal / _Radius);
+                inside *= inside;                                              // soft edge, no visible disc
                 float vertical = saturate(1.0 - abs(p.y - input.centreWS.y) / (_LampHeight + 2.0));
                 // an ordinary lamp: light falling with the square of the distance, a soft hot centre
-                float atten = 1.0 / (1.0 + dist * dist * 0.045);
+                float atten = 1.0 / (1.0 + dist * dist * 0.06);
                 float lit = atten * inside * vertical * _Strength;
                 half3 base = SampleSceneColor(uv);
                 // surface colour times the light, plus a little glow in the air near the lamp
-                half3 add = (base * 9.0 + 0.05) * _LightColor.rgb * lit;
+                half3 add = (base * 6.0 + 0.045) * _LightColor.rgb * lit;
                 return half4(add, 1);
             }
             ENDHLSL

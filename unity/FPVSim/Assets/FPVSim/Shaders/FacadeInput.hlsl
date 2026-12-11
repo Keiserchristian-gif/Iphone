@@ -309,7 +309,7 @@ half3 FacadeRoom(float2 m, float seed)
     {
         // lit rooms: the lamp light on the walls, brightest near the glass and fading into the room
         half3 lamp = NightWindow(cx, fl, seed, shop);
-        half amount = shop ? 2.6 : lerp(1.2, 2.3, rh.y);
+        half amount = shop ? 1.55 : lerp(0.85, 1.65, rh.y);
         return c * lamp * amount * lerp(1.0, 0.45, depth);
     }
     half sun = max(_MainLightColor.r, max(_MainLightColor.g, _MainLightColor.b));
@@ -472,7 +472,7 @@ void FacadeSurface(float2 uv, inout SurfaceData sd)
         // double glazing mirrors about 15 % head-on
         sd.albedo = lerp(sd.albedo, half3(0.16, 0.17, 0.18), open);
         sd.albedo = lerp(sd.albedo, fabricCol, fabric * glass);
-        sd.emission += fabricGlow * fabricCol * (fabric * glass * 2.4);     // a lit curtain glows
+        sd.emission += fabricGlow * fabricCol * (fabric * glass * 1.7);     // a lit curtain glows
         sd.metallic = glass * lerp(0.25, 0.9, (1.0 - curtain) * (1.0 - fabric));
         sd.smoothness = lerp(sd.smoothness, 0.95, glass);
         // a mirror image going down or level shows the street and the houses opposite, not the sky

@@ -46,7 +46,7 @@ Shader "FPVSim/Himmel"
             {
                 half3 zenith = half3(0.004, 0.009, 0.034);
                 half3 mid    = half3(0.016, 0.028, 0.080);
-                half3 glow   = half3(0.150, 0.075, 0.070);
+                half3 glow   = half3(0.135, 0.075, 0.075);
                 half3 c = lerp(glow, mid, smoothstep(0.0, 0.30, d.y));
                 c = lerp(c, zenith, smoothstep(0.25, 0.95, d.y));
 

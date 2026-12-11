@@ -153,6 +153,7 @@ namespace FPVSim.Game
             DynamicGI.UpdateEnvironment();
             SkyReflection();
             Water.Setup();
+            Strahler.Ensure();
         }
 
         /// <summary>
@@ -192,8 +193,8 @@ namespace FPVSim.Game
                 if (night)
                 {
                     // the sun light becomes the moon: cool and dim, still casting soft shadows
-                    sun.color = new Color(0.52f, 0.64f, 1f);
-                    sun.intensity = 0.55f;
+                    sun.color = new Color(0.58f, 0.68f, 1f);
+                    sun.intensity = 0.40f;
                     sun.shadowStrength = 0.7f;
                     sun.transform.rotation = MoonRotation;
                 }
