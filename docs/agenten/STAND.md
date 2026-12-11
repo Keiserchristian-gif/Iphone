@@ -1,0 +1,39 @@
+# Stand (kurz halten, höchstens 90 Zeilen; wer etwas ändert, schreibt diese Datei neu statt anzuhängen)
+
+Zuletzt geändert: Hauptagent, 11.12.2026 07:40 UTC
+
+## Was gilt
+- **In Unity gebaut und angesehen:** Code und Daten von `b1d6679`. Fotos `photos_k3a` (62 Ansichten, 1440×900),
+  Arbeits-App `Build/work/FPV Sim Koblenz.app`. Unity-Tests 86 von 86 (`logs/test_fin.xml`), Kern-Tests 71 von 71.
+  fps 103,6 im Mittel / 61,5 bei den schlechtesten 1 % (Hoch, 1440×900, Editor zu, am Netzteil).
+- **Nur im Container, nie in Unity gebaut:** Entwurf Kaimauer (`tools/citypipeline/quay.py`, Änderungen in
+  `streets.py`, `check_streets.py`; nie ausgeführt) und `tools/citypipeline/preview.py` (Prüfbilder der Geometrie
+  ohne Unity; halbfertig, nie ausgeführt). Die Daten in `data/citydata` sind noch die von `b1d6679`.
+- **Mac:** seit 05:22 UTC nicht an der Sitzung, um 07:14 UTC alle Ordner offline. `repo` steht auf `67ee966`, der
+  Editor des Nutzers lief dort um 05:20 UTC (Prozess 78263, von dieser Sitzung gestartet). App des Nutzers
+  `Build/FPV Sim Koblenz.app` = Stand `3d1c2ff`, unberührt.
+- **4K-Fototour:** gibt es noch nicht. **Echte Fotos:** `docs/agenten/REFERENZ.md`.
+- **Reihenfolge (Nutzer):** erst die Karte fertig, dann die Drohnen.
+
+## Offene Mängel (aus der Prüfung Runde 1, Fotos `k2e`; Belege im Protokoll ab „Karten-Agent B, Runde 1“)
+| id | Schwere | was | Stand |
+|---|---|---|---|
+| R1-01 | blocker | Gehwegplatte schwebt am Friedrich-Ebert-Ring | behoben in `b1d6679` laut zwei Bau-Agenten (`k3a/boden_bordstein`), von keinem Prüfer bestätigt |
+| R1-02 | blocker | Rhein- und Moselufer: Pflasterstücke ragen aus der Böschung, keine Kaimauer, gezackte Wasserlinie | offen; Entwurf `quay.py`. Echt: senkrechte Quadermauer (Mosel, Eck), gepflasterte Schräge mit Anlegern (Rhein), Stufen vor dem Schloss |
+| R1-03 | wichtig | dunkle gestrichelte Linien an Flächenkanten, Kerben am Bordstein | Ursache gefunden: Eckenschattierung sieht Schürzen und Bordsteine nicht (Protokoll „Ursache R1-03“). Vorschlag dort, nicht gebaut |
+| R1-04 | wichtig | Deutsches Eck: Geländehaufen am Sockel, Blöcke im Pflaster, Spitze als Schräge | offen. Echt: heller ebener Platz, dunkler Sockel, Kaimauer in zwei Stufen |
+| R1-05 | wichtig | Bergstation und Ufer Ehrenbreitstein: verwaschenes Luftbild als Boden, Baum im Wasser | offen |
+| R1-06 | wichtig | Rasen mit grauen Flecken und 1 m weichen Rändern | offen |
+| R1-07 | wichtig | Flachdächer zeigen unscharfes Luftbild | offen |
+| R1-08 | wichtig | Schaufenster: Auslagen sind bunte Klötze (Punkt 24) | offen |
+| R1-09 | wichtig | Baumstämme im Schatten fast schwarz, in der Sonne hellbeige | offen |
+| R1-10 | wichtig | Asphalt endet als runde Zunge auf Pflaster | offen |
+| R1-11 | wichtig | Testwiese: nicht begonnen, keine Fotoansicht (Punkt 27) | offen |
+| R1-12 bis R1-20 | klein | Splitter am Bordsteinende; Gebäude 1652 offen; schlechte Fotoansichten (`gasse_firmung`, `baum_krone`, `zebra_rhein`); harte Kante im Moselwasser am Kartenrand; dunkle Streifen an Hauskanten; Laub durch ein Dach; schlichte Seilbahnstationen, Balduinbrücke, Autoräder; fps-Reserve nur 2 fps | offen |
+
+Neu aus den echten Fotos (noch keine Mängel-Nummer): Altstadtgassen haben Pflaster von Wand zu Wand ohne
+Bordstein; Seilbahn-Talstation hat ein silbernes Schalendach.
+
+## Nächste Schritte, in dieser Reihenfolge
+1. R1-02 und R1-04: Ufer und Eck nach den echten Fotos. 2. R1-03. 3. 4K-Fototour. 4. R1-06, R1-10, R1-05.
+5. R1-07, R1-08 (Punkt 24), R1-09. 6. Punkt 27 Testwiese mit Fotoansicht. 7. Kleine Mängel.

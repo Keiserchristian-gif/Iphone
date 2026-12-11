@@ -92,31 +92,29 @@ erledigt gelten, werden trotzdem geprüft, und zwar am Ergebnis, nicht am Protok
 29. Boden und Straßen natürlicher (Vorrang, Wunsch des Nutzers)
 30. Drohnen: sehen in 4K aus wie die echten Vorbilder, ohne Firmennamen (Drohnen-Agent)
 
-## Stand beim Start des Ablaufs
+## Stand
 
-- GitHub steht auf `37f9581`. Der Container ist sauber und gleich.
-- Die App des Nutzers (`Build/FPV Sim Koblenz.app`) ist vom Stand `3d1c2ff`.
-- Die Arbeits-App (`Build/work/FPV Sim Koblenz.app`) ist vom Stand `37f9581`. Die Fotos dazu liegen in
-  `photos_b1` (59 Stück) und sind **noch von niemandem angesehen**. Sie zeigen zum ersten Mal:
-  - den neuen Boden (Shader `FPVSim/Boden`, neue Scans, Rasen aus drei Scans). Der Shader ist ungeprüft.
-  - die neuen Haustüren und Schaufenster (Commit `2285b0d`, in `photos_g19` schon einmal gesehen und brauchbar).
-- Bekannte Mängel, noch offen:
-  - Bordsteine: schwarzes, ausgefranstes Band an der Auffahrt zur Pfaffendorfer Brücke (Ansicht
-    `strasse_ring`), gestreifte Bordsteinseiten (Ansicht `zebra_rhein`). Ursache unklar. Verdacht: Seitenflächen
-    der Bordsteine, ihr uv, Schatten auf den Brücken-Meshes.
-  - Asphalt war einfarbig, Rasen ein Teppich, Bogenpflaster zu bunt und zu klein. Das soll `37f9581` beheben.
-  - Gelände neben den Straßen: blasses, unscharfes Luftbild.
-  - Dächer: nur verwaschenes Luftbild mit feinem Muster. Ein Entwurf liegt im Container unter
-    `/tmp/claude-0/s/724276479117/scratchpad/dach/` (`dach.patch`, `Dach.shader`, `DachForward.hlsl`): Er legt
-    die Deckung entlang der Dachfläche, benutzt aber ein gezeichnetes Muster. Das Muster muss durch einen Scan
-    ersetzt werden. Kandidaten (CC0, ambientCG, schon geladen) liegen unter
-    `/tmp/claude-0/s/724276479117/scratchpad/dachscan/tex/` (RoofingTiles001–005 Schiefer, 008/014B Ziegel …).
-  - Schaufenster-Auslagen sind bunte Flächen. Fenster der Obergeschosse wirken aus manchen Winkeln flach.
-  - Rheinufer: Böschung kantig und verwaschen. Testwiese: alte, einfache Bäume.
-  - Kirchen ohne Portale, Seilbahnstationen und Europabrücke schlicht, ein Gebäude (Nr. 1297) mit offener Kante.
-  - Ansicht `baum_krone` steht in einer Krone. Leerer Ordner `photos_g12`.
-- Weitere Boden-Scans (CC0) liegen unter `/tmp/claude-0/s/724276479117/scratchpad/boden/tex/`.
-- Der Scratch-Ordner kann verschwinden. Was gebraucht wird, gehört ins Repo.
+Der aktuelle Stand steht in `docs/agenten/STAND.md` (kurz, wird neu geschrieben statt verlängert). Lies diese
+Datei, nicht das ganze Protokoll.
+
+## Sparsam und schnell arbeiten (Wunsch des Nutzers vom 11.12.)
+
+Der Nutzer hat ein knappes Kontingent. Jeder unnötige Schritt kostet ihn Arbeitszeit des Ablaufs.
+
+- **Lesen:** `AUFTRAG.md` und `STAND.md` ganz. `PROTOKOLL.md` nicht ganz lesen, sondern gezielt (`grep -n`, dann
+  die Zeilen). `REFERENZ.md` nur die Abschnitte der Orte, an denen du arbeitest. Code gezielt lesen (grep, Bereiche).
+- **Bilder sind teuer.** Erst die kleinen Fotos (`photos_<tag>/small/`), und nur die betroffenen Ansichten. Volle
+  Auflösung und 4K-Ausschnitte nur dort, wo du gebaut hast oder wo das kleine Bild einen Verdacht zeigt. Von den
+  echten Fotos höchstens vier je Ort. Nie alle 62 Ansichten in voller Größe.
+- **Bauen bündeln.** Ein Lauf auf dem Mac dauert rund zehn Minuten: mehrere Änderungen in einen Lauf legen, und
+  während er läuft, im Container am nächsten Punkt weiterarbeiten statt zu warten.
+- **Ohne Unity prüfen, was geht:** Pipeline-Prüfungen und Prüfbilder im Container (`check_streets.py`,
+  `preview.py`), Kern-Tests mit `dotnet test`. Erst dann der Lauf auf dem Mac.
+- **Messen:** fps einmal je Runde am Ende des Baus (40 s). Der Prüfer misst nur nach, wenn die Messung fehlt.
+  Unity-Tests lässt nur der Prüfer laufen, einmal je Runde.
+- **Früh sichern:** nach jedem fertigen Schritt committen, pushen und `STAND.md` neu schreiben. Ein Agent kann
+  jederzeit unterbrochen werden; der nächste macht bei `STAND.md` weiter und wiederholt nichts.
+- **Kurz schreiben:** Protokoll-Abschnitt höchstens 25 Zeilen, Antwort an den Ablauf knapp.
 
 ## Arbeiten auf dem Mac
 
@@ -142,7 +140,9 @@ Alles liegt unter `/Volumes/Externe SSD/FPV-Sim`:
 - **fps-Messung:** vorher den Unity-Editor des Nutzers schließen (er wurde von dieser Sitzung geöffnet,
   Projektpfad `repo/unity/FPVSim`), und zwar sauber über seine Prozess-ID. Danach bleibt er zu, bis der
   Abschluss-Agent ihn wieder öffnet. Messen nur am Netzteil (`pmset -g batt`).
-- Wenn der Mac nicht antwortet: nicht warten und nicht wiederholen. Mit `blockiert` zurückmelden.
+- Wenn der Mac nicht antwortet: mit `list_computer_folders` nachsehen. Ist ein Ordner online, einmal mit
+  `request_computer_folder` um die Verbindung bitten. Sonst im Container weiterarbeiten und etwa alle 30 Minuten
+  und vor dem Ende noch einmal nachsehen. Erst wenn ohne Mac nichts Sinnvolles mehr geht: `blockiert`.
 
 ## Feste Regeln
 
@@ -166,7 +166,8 @@ Alles liegt unter `/Volumes/Externe SSD/FPV-Sim`:
 
 ## Das Protokoll
 
-`docs/agenten/PROTOKOLL.md` ist das Gedächtnis des Ablaufs. Jeder Agent hängt am Ende einen Abschnitt an:
+`docs/agenten/STAND.md` ist der aktuelle Stand, `docs/agenten/PROTOKOLL.md` das Archiv. Jeder Agent schreibt
+`STAND.md` neu und hängt im Protokoll einen kurzen Abschnitt an:
 wer (Rolle, Runde), was getan oder geprüft wurde, Belege (Fototag, fps, Tests, Commit), was offen ist. Kurz
 und in Stichpunkten. Der Abschnitt wird mit committet und gepusht. Prüfer committen nur das Protokoll.
 
