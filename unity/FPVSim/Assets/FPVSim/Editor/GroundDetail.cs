@@ -80,6 +80,7 @@ namespace FPVSim.EditorTools
 
         const byte Unknown = 0, Lawn = 1, Paved = 2, Tar = 3, Soil = 4, River = 5;
         const int SmallPatch = 160;        // samples: a patch of green beside a street up to this size is no lawn (some 190 m²)
+        const int YardMax = 5000;          // samples: open hard ground up to this size (some 6000 m²) is of one kind
         const int ShadowOnLawn = 700;      // samples: asphalt in green up to this size (some 850 m²) that touches no street is a shadow
         const byte Covered = 0x80;         // flag on a kind: the aerial image shows a crown or a roof there, not the ground
         /// <summary>Bits of a ground hint: the hard ground beside a street (1 paving, 2 asphalt), lawn, covered, under a street, under a crown.</summary>
@@ -254,6 +255,37 @@ namespace FPVSim.EditorTools
                 }
                 Debug.Log($"FPV Sim: Bodendetails – Asphalt ohne Straße im Grünen wird Rasen: {turned} Punkte");
             }
+            // A yard, a car park, a forecourt is of one ground. The photo and the streets' hints decide sample by
+            // sample; with firm borders that made a patchwork of paving and asphalt, with straight seams where the
+            // hint of a path met that of a road. Every connected piece of open hard ground up to YardMax samples
+            // (not under a street's surface, not under a roof) takes the ground of its majority.
+            {
+                var seen = new bool[kind.Length];
+                var stack = new System.Collections.Generic.Stack<int>();
+                var part = new System.Collections.Generic.List<int>();
+                int yards = 0;
+                for (int start = 0; start < kind.Length; start++)
+                {
+                    if (seen[start] || !OpenHard(kind, hints, start)) continue;
+                    part.Clear(); stack.Push(start); seen[start] = true;
+                    int nPaved = 0;
+                    while (stack.Count > 0)
+                    {
+                        int i = stack.Pop(); part.Add(i);
+                        if (kind[i] == Paved) nPaved++;
+                        int x = i % n, y = i / n;
+                        if (x > 0 && !seen[i - 1] && OpenHard(kind, hints, i - 1)) { seen[i - 1] = true; stack.Push(i - 1); }
+                        if (x < n - 1 && !seen[i + 1] && OpenHard(kind, hints, i + 1)) { seen[i + 1] = true; stack.Push(i + 1); }
+                        if (y > 0 && !seen[i - n] && OpenHard(kind, hints, i - n)) { seen[i - n] = true; stack.Push(i - n); }
+                        if (y < n - 1 && !seen[i + n] && OpenHard(kind, hints, i + n)) { seen[i + n] = true; stack.Push(i + n); }
+                    }
+                    if (part.Count > YardMax || nPaved == 0 || nPaved == part.Count) continue;
+                    byte to = 2 * nPaved >= part.Count ? Paved : Tar;
+                    foreach (int i in part) kind[i] = to;
+                    yards++;
+                }
+                Debug.Log($"FPV Sim: Bodendetails – {yards} Höfe und Plätze mit gemischtem Boden vereinheitlicht");
+            }
             // noise of the photo: a single pixel of lawn in hard ground, a single pixel of hard ground in a lawn
             var before = (byte[])kind.Clone();
             for (int y = 1; y < n - 1; y++)
@@ -275,6 +307,14 @@ namespace FPVSim.EditorTools
             for (int i = 0; i < kind.Length; i++)
                 if ((hints[i] & HintCovered) != 0 && kind[i] != River) kind[i] |= Covered;
             return kind;
+        }
+
+        /// <summary>Hard ground that is seen: not under a street's surface and not under a roof.</summary>
+        static bool OpenHard(byte[] kind, byte[] hints, int i)
+        {
+            if (kind[i] != Paved && kind[i] != Tar) return false;
+            int h = hints[i];
+            return (h & HintOnStreet) == 0 && ((h & HintCovered) == 0 || (h & HintCrown) != 0);
         }
 
         /// <summary>Sum of a summed-area table (n + 1 wide) over the pixels within r of (x, y).</summary>
