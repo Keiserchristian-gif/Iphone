@@ -6,7 +6,7 @@ using FPVSim.Game;
 namespace FPVSim.EditorTools
 {
     /// <summary>
-    /// Textures and materials for the city's trees: generated bark with vertical furrows, a generated tiling mass of
+    /// Textures and materials for the city's trees: scanned bark, a generated tiling mass of
     /// leaves for the crowns' dark cores (both grey-ish: TreeField tints them per tree variant; written once and then
     /// reused, delete them to regenerate) and the leaf atlas for the leaf cards.
     /// </summary>
@@ -19,7 +19,10 @@ namespace FPVSim.EditorTools
         /// <summary>Bark, the crown's dark cores and the leaf cards, all with the shader FPVSim/Laub.</summary>
         public static Material[] Materials(string folder)
         {
-            var bark = Laub(folder, "City_Bark", Bark(folder, out var barkN), barkN, new Color(0.42f, 0.37f, 0.31f));
+            // bark: photo scans (ambientCG, CC0), a furrowed grey-brown one and the plane tree's flaking plates
+            var bark = Laub(folder, "City_Bark", Bark("Bark003", out var barkN), barkN, new Color(0.78f, 0.82f, 0.94f));
+            bark.SetTexture("_AltMap", Bark("Bark009", out var planeN));
+            if (planeN != null) bark.SetTexture("_AltBump", planeN);
             bark.SetFloat("_Gloss", 0.08f);
             var cores = Laub(folder, "City_Leaves", Leaves(folder, out var leavesN), leavesN, new Color(0.40f, 0.52f, 0.26f));
             cores.SetFloat("_Translucency", 0.25f);
@@ -87,26 +90,10 @@ namespace FPVSim.EditorTools
 
         // ------------------------------------------------------------------ bark
 
-        static Texture2D Bark(string folder, out Texture2D normal)
+        static Texture2D Bark(string scan, out Texture2D normal)
         {
-            string ap = folder + "/Rinde.png", np = folder + "/Rinde_N.png";
-            if (Exists(ap, np, out var a, out normal)) return a;
-            const int W = 128, H = 256;
-            var col = new Color[W * H]; var hgt = new float[W * H];
-            for (int y = 0; y < H; y++)
-                for (int x = 0; x < W; x++)
-                {
-                    float u = x / (float)W, v = y / (float)H;
-                    // irregular furrows: ridged noise stretched along the trunk, broken into plates
-                    float ridge = 1f - Mathf.Abs(Fbm(u * 7f, v * 2f, 7, 2, 2) * 2f);
-                    float plates = Fbm(u * 10f, v * 4f, 10, 4, 7);
-                    float h = Mathf.Clamp01(ridge * 0.8f + plates * 0.6f);
-                    float tone = 0.62f + h * 0.32f + Fbm(u * 32f, v * 32f, 32, 32, 3) * 0.1f;
-                    col[y * W + x] = new Color(tone * 1.02f, tone, tone * 0.96f, 1f);
-                    hgt[y * W + x] = h;
-                }
-            Save(ap, np, W, H, col, hgt, 3f, out a, out normal, false);
-            return a;
+            normal = StreetImporter.LoadCc0(scan + "_Normal.jpg", true);
+            return StreetImporter.LoadCc0(scan + "_Color.jpg", false);
         }
 
         // ------------------------------------------------------------------ crown clumps

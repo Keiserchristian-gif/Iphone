@@ -63,8 +63,11 @@ namespace FPVSim.Game
         static readonly Color CoreColor = new Color(0.40f, 0.52f, 0.26f);
         static readonly Color[] BarkColor =
         {
-            new Color(0.32f, 0.28f, 0.24f), new Color(0.50f, 0.48f, 0.40f), new Color(0.29f, 0.24f, 0.20f), new Color(0.35f, 0.32f, 0.28f),
+            // tints of the bark scans, chosen so the bark reflects 10 to 15 % of the light (plane tree: a third).
+            // With 2 to 6 % as before a trunk in the shade was a black silhouette.
+            new Color(0.78f, 0.82f, 0.94f), new Color(0.78f, 0.78f, 0.82f), new Color(0.70f, 0.74f, 0.85f), new Color(0.74f, 0.79f, 0.92f),
         };
+        const int PlaneVariant = 1;     // this variant wears the second bark (the material's _AltMap)
         readonly Plane[] planes = new Plane[6];
         bool ready;
 
@@ -119,6 +122,11 @@ namespace FPVSim.Game
                 meshes[v] = new Mesh[TreeMeshes.Levels];
                 for (int l = 0; l < TreeMeshes.Levels; l++) meshes[v][l] = TreeMeshes.Level(v, 1000 + v * 17, l);
                 mats[v] = new[] { Tinted(src[0], BarkColor[v]), Tinted(src[1], CoreColor * LeafTint[v]), Tinted(src[2], LeafTint[v]) };
+                if (v == PlaneVariant && src[0].HasProperty("_AltMap") && src[0].GetTexture("_AltMap") != null)
+                {
+                    mats[v][0].SetTexture("_BaseMap", src[0].GetTexture("_AltMap"));
+                    if (src[0].GetTexture("_AltBump") != null) mats[v][0].SetTexture("_BumpMap", src[0].GetTexture("_AltBump"));
+                }
                 hasSubmesh[v] = new bool[TreeMeshes.Levels][];
                 for (int l = 0; l < TreeMeshes.Levels; l++)
                 {

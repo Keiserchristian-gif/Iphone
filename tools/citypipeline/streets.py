@@ -51,7 +51,9 @@ SUBS = ['asphalt', 'sett', 'paving', 'sidewalk', 'kerb', 'marking', 'concrete', 
         # the quays (quay.py): the wall's face and the coping stones on its edge
         'quay', 'coping',
         # the forecourt of the Deutsches Eck: a light, fine, water-bound surface (appended: older indices stay)
-        'plaza', 'plaza_rim']
+        'plaza', 'plaza_rim',
+        # lawns OpenStreetMap maps: a surface of their own, flush with the paths, so a lawn ends in a line
+        'lawn', 'lawn_rim']
 S = {n: i for i, n in enumerate(SUBS)}
 RIM = {S[n[:-4]]: S[n] for n in SUBS if n.endswith('_rim')}
 X0, Z0 = RX0 - OX, RY0 - OY            # south-west corner of the map in Unity coordinates
@@ -461,18 +463,39 @@ class KerbFill(Field):
 LAWN_TAGS = {'landuse': ('grass', 'meadow', 'village_green', 'flowerbed'), 'natural': ('grassland', 'scrub', 'shrubbery')}
 
 
-def osm_lawns(nodes, ways):
+MOWN_TAGS = {'landuse': ('grass', 'village_green')}
+
+
+def osm_lawns(nodes, ways, tags=LAWN_TAGS, parts=False):
     """The areas OpenStreetMap maps as lawn or low planting (closed ways only)."""
     out = []
     for w in ways:
         tg = w.get('tags', {})
         nd = w['nodes']
-        if len(nd) < 4 or nd[0] != nd[-1] or not any(tg.get(k) in v for k, v in LAWN_TAGS.items()):
+        if len(nd) < 4 or nd[0] != nd[-1] or not any(tg.get(k) in v for k, v in tags.items()):
             continue
         pts = [to_u(*nodes[n]) for n in nd if n in nodes]
         if len(pts) >= 4:
             out.append(make_valid(Polygon(pts)))
-    return union_all(out)
+    return out if parts else union_all(out)
+
+
+def lawn_surface(nodes, ways, slope, taken, max_slope=0.30):
+    """The mown lawns as a surface like the paths: the terrain blends its ground over 1.1 m samples, so a lawn there
+    ends in a soft, pale seam a metre wide and carries blots of whatever the aerial image shows. Not on slopes
+    (a bank of grass follows the terrain better than 3 m cells do) and not where another surface or a house is."""
+    keep = []
+    for pg in osm_lawns(nodes, ways, MOWN_TAGS, parts=True):
+        for p in polys(pg):
+            if p.area < 8.0:
+                continue
+            c = np.asarray(p.exterior.coords)
+            c = np.vstack([c[::max(1, len(c) // 24)], [[p.representative_point().x, p.representative_point().y]]])
+            if np.median(slope(c[:, 0], c[:, 1])) <= max_slope:
+                keep.append(p)
+    if not keep:
+        return MultiPolygon()
+    return clean(union_all(keep).difference(taken), 0.5, 8.0)
 
 
 def canopy_masks(ground, dom, buildings, above=2.0, grow=2, near=4):
@@ -836,7 +859,18 @@ def main(geo, cd):
             h = max(h, lanes * 1.6 + 0.3)
         return h
 
-    def surface(tg, hw):
+    def surface(tg, hw, pts=None):
+        m = surface_of(tg, hw)
+        if m == 'asphalt' and pts is not None and len(pts):
+            # Around the Kaiser-Wilhelm-Denkmal there is no asphalt: the ways in front of the stairs and along the
+            # terrace are grey stone paving (aerial image, photos deutsches_eck_01/_02). As asphalt they crossed the
+            # light forecourt as black bands.
+            c = np.asarray(pts, np.float64)[:, :2].mean(axis=0)
+            if math.hypot(c[0] - DENKMAL[0], c[1] - DENKMAL[1]) < 130.0:
+                return 'paving'
+        return m
+
+    def surface_of(tg, hw):
         s = tg.get('surface')
         if s in UNPAVED:
             return None
@@ -880,7 +914,7 @@ def main(geo, cd):
     # its half-round lay on the paving as a dark oval: asphalt is cut first, so it won.
     meets = defaultdict(list)
     for (w, p, tg) in drive:
-        m = surface(tg, tg['highway'])
+        m = surface(tg, tg['highway'], p)
         if m is None:
             continue
         ns = w['nodes']
@@ -909,7 +943,7 @@ def main(geo, cd):
 
     for (w, p, tg) in drive:
         hw = tg['highway']
-        m = surface(tg, hw)
+        m = surface(tg, hw, p)
         if m is None:
             continue
         h = half_width(tg, hw)
@@ -955,11 +989,11 @@ def main(geo, cd):
     for (w, p, tg) in foot:
         if tg['highway'] == 'pedestrian':
             h = (fnum(tg.get('width')) or 9.0) / 2
-            m = surface(tg, 'pedestrian') or 'paving'
+            m = surface(tg, 'pedestrian', p) or 'paving'
             ped_lines.append((LineString(p).buffer(min(h, 6.0), cap_style='round', quad_segs=4), m))
     for pg, tg in ped_areas + squares:
         pg = make_valid(pg)
-        m = surface(tg, 'pedestrian') or 'paving'
+        m = surface(tg, 'pedestrian', [pg.centroid.coords[0]]) or 'paving'
         if tg.get('place') == 'square' and 'surface' not in tg and at_deutsches_eck(pg):
             # the forecourt of the Deutsches Eck: a wide, even, nearly white water-bound surface, no setts
             sq.append((pg, 'plaza'))
@@ -1019,7 +1053,7 @@ def main(geo, cd):
         hw = tg['highway']
         if hw == 'pedestrian':
             continue
-        m = surface(tg, hw)
+        m = surface(tg, hw, p)
         if m is None:
             continue
         W = fnum(tg.get('width')) or (2.0 if hw in ('footway', 'cycleway') else 1.6)
@@ -1085,8 +1119,13 @@ def main(geo, cd):
     # where a bridge sits on the ground at its ends, the bridge mesh is the road: no ground surface there
     LOW = union_all([c['low'] for c in bridge_info]) if bridge_info else MultiPolygon()
 
+    # No surface lies in the river. Dropping only the pieces whose middle is in the water kept a landing stage that
+    # starts on the bank whole: off the Deutsches Eck its paving lay as a pale slab under the water.
+    LANDQ = make_valid(quay.land.buffer(0.2, quad_segs=2))
+
     def not_water(g):
-        keep = [p for p in polys(g) if not water(p.representative_point().x, p.representative_point().y)]
+        keep = [p for p in polys(make_valid(g.intersection(LANDQ)))
+                if p.area > 0.3 and not water(p.representative_point().x, p.representative_point().y)]
         return MultiPolygon(keep) if keep else MultiPolygon()
 
     out = Out()
@@ -1110,6 +1149,13 @@ def main(geo, cd):
     layers += [('foot_' + m, not_water(g.difference(LOWQ)), S[m], 'foot', CELL) for m, g in FOOT_G.items()]
     layers.append(('sidewalk', not_water(SW_top.difference(LOWQ)), S['sidewalk'], 'sw', CELL))
     layers.append(('kerb_top', not_water(KERB.difference(LOWQ)), S['kerb'], 'sw', CELL))
+    # the mown lawns, flush with the paths
+    def slope(x, z):
+        return np.hypot(gfield(x + 1.0, z) - gfield(x - 1.0, z), gfield(x, z + 1.0) - gfield(x, z - 1.0)) / 2.0
+    taken3 = union_all([g for (name, g, sub, key, cell) in layers] + [LOWQ, B, quay.coping, quay.paving])
+    LAWN = not_water(lawn_surface(nodes, ways, slope, taken3).intersection(REGION))
+    print('lawn m²', round(LAWN.area), 'pieces', len(polys(LAWN)))
+    layers.append(('lawn', LAWN, S['lawn'], 'foot', CELL))
     # the coping runs on under a house standing at the water, so the wall below it has no gap
     layers.append(('quay_coping', quay.coping, S['coping'], 'quay', CELL))
     layers.append(('quay_paving', clean(quay.paving.difference(LOW).difference(B), 0.0, 0.05), S['paving'], 'quay', CELL))

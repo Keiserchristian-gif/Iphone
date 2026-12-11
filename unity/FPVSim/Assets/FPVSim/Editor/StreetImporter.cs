@@ -66,6 +66,9 @@ namespace FPVSim.EditorTools
             { "coping",   new Surface { tex = "Granite002A", tile = 1.2f, smooth = 0.22f, mean = 0.44f, tint = new Color(0.84f, 0.82f, 0.78f), mix = true, macro = 0.8f } },
             // the forecourt of the Deutsches Eck: a wide, even, nearly white water-bound surface (the scan is 6 m)
             { "plaza",    new Surface { tex = "Gravel028", tile = 6.0f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.27f, 1.30f, 1.37f), mix = true, macro = 0.7f, gloss = 0.2f } },
+            // mown lawns (streets.py, lawn_surface): the terrain's grass scan, going over into the drier, mossy meadow
+            { "lawn",     new Surface { tex = "Grass004", tile = 2.1f, smooth = 0.08f, mean = 0.136f, tint = new Color(1.0f, 1.01f, 0.96f),
+                                        mix = true, worn = "Ground037", wornTile = 3.1f, wornAmount = 0.7f, wornMean = 0.21f, macro = 1.0f, gloss = 0.2f } },
             // the Kaiser-Wilhelm-Denkmal (Denkmal.cs): the quay's ashlar, weathered nearly black
             { "denkmal",  new Surface { tex = "Bricks008", tile = 2.4f, smooth = 0.14f, mean = 0.27f, tint = new Color(0.56f, 0.56f, 0.57f),
                                         macro = 1.2f, gloss = 0.4f, meshUv = true } },
@@ -291,13 +294,15 @@ namespace FPVSim.EditorTools
                 m.SetColor("_EmissionColor", paint);
             }
             else if (sub == "marking") { m.SetColor("_BaseColor", MarkingPaint); m.SetTexture("_BaseMap", null); }
-            // Kerbs are drawn right after the ambient occlusion pass instead of before it. That pass works on the
-            // half-size depth image and darkens whatever stands in a crease, sunlight included: a kerb's 14 cm face
-            // is two or three of its pixels high and came out as a black, stepped band along every street. Drawn
-            // after it (still opaque, still writing depth) the stone keeps its own light and shadow.
-            // The same goes for the aprons that lead a surface's free edge into the terrain: before, the pass drew a
-            // black outline around every car park, path and lawn.
-            if (sub == "kerb" || rim) m.renderQueue = (int)RenderQueue.Transparent - 499;
+            // Every street surface is drawn right after the ambient occlusion pass instead of before it (still opaque,
+            // still writing depth). That pass works on the half-size depth image and darkens whatever stands in a
+            // crease, sunlight included. The surfaces lie 8 to 22 cm above the terrain, so for the pass each one ended
+            // in a step: it painted a black, dashed line along every free edge of a path, a car park or a lawn, a
+            // stepped band along every kerb and notches into the pavement beside it. With only kerbs and aprons
+            // drawn late (as before) the line stayed on the surface's own rim and the apron showed as a lighter strip.
+            // Now the pass sees the smooth terrain under the streets and nothing of them. The monument keeps its
+            // shading in the pass: its stairs and recesses are metres deep, not centimetres.
+            if (look != "denkmal") m.renderQueue = (int)RenderQueue.Transparent - 499;
             m.enableInstancing = true;
             AssetDatabase.CreateAsset(m, $"{gen}/Strasse_{sub}.mat");
             return m;

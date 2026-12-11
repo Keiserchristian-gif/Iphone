@@ -10,6 +10,9 @@ Shader "FPVSim/Laub"
         [MainColor] _BaseColor("Tönung", Color) = (1, 1, 1, 1)
         [NoScaleOffset][Normal] _BumpMap("Normalen", 2D) = "bump" {}
         _BumpScale("Normalenstärke", Float) = 1
+        // a second bark with its normals, only stored here: TreeField gives it to one tree variant as _BaseMap/_BumpMap
+        [NoScaleOffset] _AltMap("Zweite Rinde (Platane)", 2D) = "white" {}
+        [NoScaleOffset][Normal] _AltBump("Zweite Rinde: Normalen", 2D) = "bump" {}
         _Cutoff("Alpha-Schwelle (0 = aus)", Range(0, 1)) = 0
         _Translucency("Durchscheinen", Range(0, 2)) = 0
         _TransColor("Durchscheinendes Licht", Color) = (1, 0.93, 0.42, 1)

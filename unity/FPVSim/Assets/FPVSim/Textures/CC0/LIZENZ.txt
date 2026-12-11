@@ -23,3 +23,6 @@ Ground003         Erde mit lückigem Gras, unter Bäumen und an abgetretenen Ste
 Rock023           Schieferfels an Steilhängen (Bodendetail des Geländes)
 RoofingTiles004   Schieferschuppen der Steildächer (FPVSim/Dach)
 RoofingTiles014B  Flache Tonziegel der roten Steildächer (FPVSim/Dach)
+Bark003           Rinde der Stadtbäume (FPVSim/Laub)
+Bark009           Rinde der Platanen (eine der vier Baumvarianten)
+Grass004          auch Rasenflächen aus OpenStreetMap (surface=lawn), zusammen mit Ground037
