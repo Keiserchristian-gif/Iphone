@@ -22,7 +22,7 @@ namespace FPVSim.Game
 
         static readonly string[] Sections = { "Fliegen", "Schaden", "Grafik", "Kamera", "Funke", "Anzeige" };
         const float W = 920f, H = 580f, SideW = 200f;
-        int section;
+        public int section;        // the sidebar's chosen section (the photo mode opens the menu on one)
         MenuStyle S;
 
         public void Draw()

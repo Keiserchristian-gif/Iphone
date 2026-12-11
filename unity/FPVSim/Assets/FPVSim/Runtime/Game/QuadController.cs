@@ -119,6 +119,13 @@ namespace FPVSim.Game
             SpeedKmh = Body.linearVelocity.magnitude * 3.6f;
         }
 
+        /// <summary>Photo mode only: shows the damage of a hard crash (one prop gone, the arm folded) on a drone standing still.</summary>
+        public void PhotoDamage(int prop, float impact)
+        {
+            Dyn.PropBroken[prop] = true;
+            LastImpact = impact;
+        }
+
         void OnCollisionEnter(Collision c)
         {
             float impact = c.relativeVelocity.magnitude;

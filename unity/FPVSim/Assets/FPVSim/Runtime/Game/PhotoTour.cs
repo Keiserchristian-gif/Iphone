@@ -10,7 +10,9 @@ namespace FPVSim.Game
     ///   -photos &lt;folder&gt;       a picture of the window of every view, and the workshop's pages
     ///   -photos4k &lt;folder&gt;     every view rendered at 3840 x 2160, whatever the window's size (a folder of its own)
     ///   -photoviews a,b,c       only these views (names as in Views)
-    /// Both folders can be given in one run.
+    /// Both folders can be given in one run. With -photowiese the views are the meadow's: the grass, the three drones
+    /// standing still (drohne_*, one with a broken prop and a folded arm) and the open menu (menu_offen, section
+    /// Schaden; only the window picture shows it, the 4K one is the scene alone).
     /// </summary>
     public class PhotoTour : MonoBehaviour
     {
@@ -47,6 +49,10 @@ namespace FPVSim.Game
         struct View
         {
             public string name; public Vector3 pos, look; public float hfov; public bool agl;
+            // drone views (meadow only): preset id; pos.x/z is where it stands, yaw its heading, dist the camera's distance
+            // along dir (from the front, a little above), lift the height of the aim point above the frame
+            public string drone; public float yaw, dist, lift; public Vector3 dir; public bool damaged;
+            public int menu;   // 0 = no menu; else the menu is open on section menu - 1
             public View(string n, Vector3 p, Vector3 l, float f, bool aboveGround) { name = n; pos = p; look = l; hfov = f; agl = aboveGround; }
         }
 
@@ -135,6 +141,13 @@ namespace FPVSim.Game
             new View("wiese_ring",   new Vector3(20f, 0.8f, 55f),  new Vector3(0f, 3f, 80f),   100, false),   // low towards the tree line
             new View("wiese_hoch",   new Vector3(0f, 14f, -45f),   new Vector3(0f, 2f, 40f),   100, false),   // the whole course from above
             new View("wiese_boden",  new Vector3(3f, 0.5f, 3f),    new Vector3(10f, 0f, 12f),  85, false),    // the grass from close by
+            // the drones, standing still on the grass (only in the photo mode: SimManager.PhotoDrone); camera 1.2 to 1.5 m away, narrow lens
+            new View("drohne_whoop",   new Vector3(6f, 0f, 9f), Vector3.zero, 16, false) { drone = "meteor75pro", yaw = 200f, dist = 1.2f, lift = 0.02f, dir = new Vector3(0.55f, 0.38f, 0.75f) },
+            new View("drohne_cine",    new Vector3(6f, 0f, 9f), Vector3.zero, 22, false) { drone = "pavo20",      yaw = 200f, dist = 1.4f, lift = 0.04f, dir = new Vector3(0.55f, 0.38f, 0.75f) },
+            new View("drohne_5zoll",   new Vector3(6f, 0f, 9f), Vector3.zero, 36, false) { drone = "nazgul5",     yaw = 200f, dist = 1.5f, lift = 0.05f, dir = new Vector3(0.55f, 0.38f, 0.75f) },
+            new View("drohne_schaden", new Vector3(6f, 0f, 9f), Vector3.zero, 30, false) { drone = "nazgul5",     yaw = 200f, dist = 1.1f, lift = 0.04f, dir = new Vector3(0.6f, 0.45f, 0.65f), damaged = true },
+            // the pause menu over the meadow, on the section "Schaden"
+            new View("menu_offen",   new Vector3(0f, 1.6f, -8f),   new Vector3(0f, 2f, 30f),   100, false) { menu = 2 },
         };
 
         public Camera cam;
@@ -171,11 +184,31 @@ namespace FPVSim.Game
 
             yield return new WaitForSeconds(2f);   // traffic spreads out, trees and probes are ready
             int taken = 0;
+            var sim0 = FindAnyObjectByType<SimManager>();
             foreach (var v in views)
             {
                 if (System.Array.IndexOf(take, v.name) < 0) continue;
                 var pos = v.pos; var look = v.look;
                 var terrain = Terrain.activeTerrain;
+                if (sim0 != null) sim0.PhotoMenu(v.menu - 1);
+                if (v.drone != null && sim0 != null)
+                {
+                    // a drone standing on the grass, the camera in front of it and a little above
+                    var d = sim0.PhotoDrone(v.drone, v.pos.x, v.pos.z, v.yaw);
+                    if (d == null) continue;
+                    quad = d;
+                    for (int k = 0; k < 4; k++) yield return null;   // the rig is built and has seen the quad standing
+                    if (v.damaged) d.PhotoDamage(0, d.Spec.frame.crashSpeed * 1.3f);
+                    for (int k = 0; k < 2; k++) yield return null;
+                    Vector3 at = d.transform.position + Vector3.up * v.lift;
+                    Vector3 front = Quaternion.Euler(0f, v.yaw, 0f) * v.dir.normalized;
+                    pos = at + front * v.dist; look = at;
+                }
+                else if (quad != null)
+                {
+                    quad.transform.position = new Vector3(0f, -500f, 0f);
+                    quad.Body.isKinematic = true;
+                }
                 if (v.agl && terrain != null)
                 {
                     float g = terrain.SampleHeight(pos) + terrain.transform.position.y;
@@ -226,7 +259,8 @@ namespace FPVSim.Game
                 }
                 ws.Close();
             }
-            yield return new WaitForSeconds(0.5f);
+            if (sim0 != null) sim0.PhotoMenu(-1);
+            yield return new WaitForSecondsRealtime(0.5f);
             Debug.Log($"FPV Sim: Fotomodus fertig – {taken} Ansichten" + (dir != null ? $" in {dir}" : "") +
                       (dir4k != null ? $", {Width4K} x {Height4K} in {dir4k}" : ""));
             Application.Quit();

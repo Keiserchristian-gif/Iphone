@@ -109,10 +109,10 @@ namespace FPVSim.Game
         Vector3 SpawnPos(QuadSpec s) => (spawnPoint ? spawnPoint.position : transform.position) + Vector3.up * (s.frame.height * 0.5f + 0.03f);
         Quaternion SpawnRot => spawnPoint ? Quaternion.Euler(0f, spawnPoint.eulerAngles.y, 0f) : Quaternion.identity;
 
-        void Spawn(int index)
+        void Spawn(int index, bool remember = true)
         {
             current = index;
-            PlayerPrefs.SetInt("fpvsim.drone", index);
+            if (remember) PlayerPrefs.SetInt("fpvsim.drone", index);
             if (quad != null) Destroy(quad.gameObject);
             var spec = specs[index];
 
@@ -136,6 +136,29 @@ namespace FPVSim.Game
             rig.Attach(quad);
             osd.quad = quad;
             feed.quad = quad;
+        }
+
+        /// <summary>
+        /// Photo mode only (called by PhotoTour, never in a normal run): the drone with this preset id stands still on
+        /// the ground at x/z, nose to yaw degrees. Not remembered as the player's choice. Returns the new quad.
+        /// </summary>
+        public QuadController PhotoDrone(string id, float x, float z, float yaw)
+        {
+            int index = System.Array.FindIndex(presets, p => p.id == id);
+            if (index < 0) { Debug.LogError("FPV Sim: Fotomodus – unbekannte Drohne " + id); return null; }
+            Spawn(index, false);
+            var s = quad.Spec;
+            float ground = Physics.Raycast(new Vector3(x, 50f, z), Vector3.down, out var hit, 200f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? hit.point.y : 0f;
+            quad.Body.isKinematic = true;
+            quad.transform.SetPositionAndRotation(new Vector3(x, ground + 0.2f * s.frame.height + 0.002f, z), Quaternion.Euler(0f, yaw, 0f));
+            return quad;
+        }
+
+        /// <summary>Photo mode only: the menu open on this section (0 = Fliegen ...), or closed with -1.</summary>
+        public void PhotoMenu(int section)
+        {
+            if (section >= 0) menu.section = section;
+            menuOpen = section >= 0;
         }
 
         void ResetQuad() => quad.ResetTo(SpawnPos(quad.Spec), SpawnRot);
