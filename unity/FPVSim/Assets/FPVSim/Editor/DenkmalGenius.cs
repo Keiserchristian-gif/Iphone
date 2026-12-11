@@ -44,13 +44,13 @@ namespace FPVSim.EditorTools
                 S(GP(-0.05f, 9.0f, 0.0f), 0.36f, 0.31f).Off(0f, 0.20f), S(GP(-0.05f, 8.55f, -0.08f), 0.43f, 0.38f).Off(0f, 0.26f),
                 S(GP(-0.05f, 7.95f, -0.16f), 0.50f, 0.30f).Off(0f, 0.30f), S(GP(-0.02f, 7.3f, -0.22f), 0.52f, 0.2f).Off(0f, 0.30f)
             }, 18, 3, X, PGen - 0.05f, Auto, Auto);
-            Ell(m, GP(-0.05f, 8.2f, 0.56f), P(0f, -0.3f, 1f), 0.2f, 0.07f, 0.09f, PGen + 0.1f, 8);                    // nose
-            Ell(m, GP(-0.05f, 7.95f, 0.5f), P(0f, 0f, 1f), 0.10f, 0.15f, 0.05f, PGen + 0.1f, 8);                          // lips
+            Ell(m, GP(-0.05f, 8.2f, 0.58f), P(0f, -0.3f, 1f), 0.30f, 0.09f, 0.12f, PGen + 0.1f, 8);                    // nose
+            Ell(m, GP(-0.05f, 7.98f, 0.5f), P(0f, 0f, 1f), 0.12f, 0.20f, 0.07f, PGen + 0.1f, 8);                          // lips
             Ell(m, GP(-0.05f, 7.78f, 0.44f), P(0f, 0f, 1f), 0.08f, 0.12f, 0.05f, PGen + 0.1f, 8);                         // chin
             foreach (float sd in new[] { -1f, 1f })
             {
-                Ell(m, GP(-0.05f + sd * 0.17f, 8.5f, 0.53f), X, 0.15f, 0.05f, 0.04f, PGen + 0.12f, 8);                    // brow
-                Ring(m, GP(-0.05f + sd * 0.16f, 8.38f, 0.52f), P(0f, 0f, 1f), 0.085f, 0.02f, 0.02f, PGen + 0.1f, 10, 5);   // lids
+                Ell(m, GP(-0.05f + sd * 0.17f, 8.52f, 0.53f), X, 0.2f, 0.06f, 0.05f, PGen + 0.12f, 8);                    // brow
+                Ring(m, GP(-0.05f + sd * 0.16f, 8.38f, 0.52f), P(0f, 0f, 1f), 0.12f, 0.03f, 0.03f, PGen + 0.1f, 10, 5);   // lids
             }
             // her breast under the gown, a gathered fold from the shoulder across the chest to the hip
             foreach (float sd in new[] { -1f, 1f })
@@ -58,7 +58,7 @@ namespace FPVSim.EditorTools
             Tube(m, new[] { GP(-0.6f, 7.0f, 0.38f), GP(-0.15f, 6.2f, 0.62f), GP(0.5f, 5.3f, 0.7f), GP(0.65f, 4.4f, 0.45f) }, new[] { 0.14f, 0.2f, 0.17f, 0.12f }, PGen - 0.1f, 10, 4);
             foreach (float sd in new[] { -1f, 1f })
             {
-                Ell(m, GP(-0.05f + sd * 0.16f, 8.38f, 0.5f), X, 0.12f, 0.05f, 0.05f, PGen + 0.1f, 6);                    // eyes
+                Ell(m, GP(-0.05f + sd * 0.16f, 8.38f, 0.5f), X, 0.16f, 0.07f, 0.07f, PGen + 0.1f, 6);                    // eyes
                 Ell(m, GP(-0.05f + sd * 0.4f, 7.55f, 0.0f), P(0f, 1f, 0f), 0.35f, 0.11f, 0.15f, PGen + 0.05f, 8);        // neck muscles / shoulder line
             }
 

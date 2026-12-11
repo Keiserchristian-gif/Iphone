@@ -140,10 +140,10 @@ namespace FPVSim.EditorTools
             {
                 float Fr(float y) => BlockHalf + Batter * Mathf.InverseLerp(WallTop, WallFoot, y) + 0.02f;
                 float yb = WallTop - 1.45f;
-                stone.Box(L(0f, yb + 0.72f, Fr(yb)), rot, new Vector3(2f * BlockHalf - 1.2f, 0.12f, 0.12f));
-                stone.Box(L(0f, yb - 0.72f, Fr(yb)), rot, new Vector3(2f * BlockHalf - 1.2f, 0.12f, 0.12f));
-                float xl = -BlockHalf + 1.6f;
-                for (int q = 0; xl < BlockHalf - 2.2f; q++)
+                stone.Box(L(0f, yb + 0.72f, Fr(yb)), rot, new Vector3(19.6f, 0.12f, 0.12f));
+                stone.Box(L(0f, yb - 0.72f, Fr(yb)), rot, new Vector3(19.6f, 0.12f, 0.12f));
+                float xl = -9.2f;
+                for (int q = 0; xl < 8.6f; q++)
                 {
                     float wq = 0.55f + 0.45f * Hash01(q, 41);
                     if (Hash01(q, 5) > 0.17f) stone.Box(L(xl + wq * 0.5f, yb, Fr(yb)), rot, new Vector3(wq, 0.95f, 0.07f));
