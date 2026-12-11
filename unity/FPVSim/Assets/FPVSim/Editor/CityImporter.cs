@@ -156,11 +156,13 @@ namespace FPVSim.EditorTools
         static float riverSurface;
 
         /// <summary>
-        /// Presses the terrain under the street surfaces (terrain_cut.bin of tools/citypipeline/streets.py: sample index
-        /// and new height, as in terrain.raw). The elevation model has the real kerbs and edges in it; without the cut
-        /// they rise through the asphalt between two vertices of a street surface, as dark, ragged bands.
+        /// Fits the terrain to the street surfaces (terrain_cut.bin of tools/citypipeline/streets.py: sample index
+        /// and new height, as in terrain.raw). Lowered under the surfaces: the elevation model has the real kerbs and
+        /// edges in it; without the cut they rise through the asphalt between two vertices of a street surface, as
+        /// dark, ragged bands. Lifted behind the pavements, to their height: otherwise a pavement stands on the
+        /// ground like a plate, with a wall at its back.
         /// </summary>
-        static void CutUnderStreets(byte[] raw, string path)
+        static void FitToStreets(byte[] raw, string path)
         {
             if (!File.Exists(path)) return;
             var bytes = File.ReadAllBytes(path);
@@ -172,15 +174,18 @@ namespace FPVSim.EditorTools
                 bytes = ms.ToArray();
             }
             using var br = new BinaryReader(new MemoryStream(bytes));
-            int count = br.ReadInt32(), lowered = 0;
+            int count = br.ReadInt32(), lowered = 0, lifted = 0;
             for (int i = 0; i < count; i++)
             {
                 long k = br.ReadUInt32() * 2L;
                 ushort h = br.ReadUInt16();
                 if (k + 1 >= raw.Length) continue;
-                if (h < (raw[k] | (raw[k + 1] << 8))) { raw[k] = (byte)(h & 0xff); raw[k + 1] = (byte)(h >> 8); lowered++; }
+                int old = raw[k] | (raw[k + 1] << 8);
+                if (h == old) continue;
+                if (h < old) lowered++; else lifted++;
+                raw[k] = (byte)(h & 0xff); raw[k + 1] = (byte)(h >> 8);
             }
-            Debug.Log($"FPV Sim: Gelände unter den Straßen abgesenkt: {lowered} Punkte");
+            Debug.Log($"FPV Sim: Gelände an die Straßen angepasst: {lowered} Punkte abgesenkt, {lifted} angehoben");
         }
 
         static Terrain BuildTerrain(string dir, TerrainInfo t, Texture2D ortho)
@@ -191,7 +196,7 @@ namespace FPVSim.EditorTools
             int n = 33; while (n < 4097 && n < R) n = (n - 1) * 2 + 1;
             if (n > R) n = (n - 1) / 2 + 1;
             var raw = File.ReadAllBytes(Path.Combine(dir, "terrain.raw"));
-            CutUnderStreets(raw, Path.Combine(dir, "terrain_cut.bin"));
+            FitToStreets(raw, Path.Combine(dir, "terrain_cut.bin"));
             float RawAt(float fr, float fc)
             {
                 int r0 = Mathf.Min((int)fr, R - 2), c0 = Mathf.Min((int)fc, R - 2);

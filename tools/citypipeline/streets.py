@@ -15,10 +15,12 @@ citydata/terrain.raw|json, water_mask.png, features.json. Writes (Unity coordina
   features.json             roads on real bridges get their deck height (the traffic drives on the deck);
                             roads OSM calls bridges but which lie on the ground get bridge = false;
                             trees standing on a carriageway or footpath move to its edge
-  terrain_cut.bin           terrain samples pressed under the street surfaces (see cut_terrain)
+  terrain_cut.bin           terrain samples fitted to the street surfaces (see fit_terrain)
 
 Surfaces follow the terrain (citydata/terrain.raw, the same heightmap Unity's terrain uses) a few centimetres above
-it: polygons are cut into 3 m cells so no triangle spans a bump. Materials follow OSM surface=* (asphalt, sett,
+it: polygons are cut into 3 m cells so no triangle spans a bump. They form one seamless cover (simplify_together,
+narrow gaps closed), their free edges run down into the terrain (emit_aprons), and behind a pavement the ground and
+the paths lie at the pavement's height (KerbFill). Materials follow OSM surface=* (asphalt, sett,
 paving stones, concrete, gravel); without a tag the road type decides. Pavements come from sidewalk=* (both sides of
 urban roads when untagged) and from footway=sidewalk ways, minus buildings and carriageways; they stand 14 cm above the
 road with a granite kerb. Markings: centre and lane lines, zebra and signal crossings, stop and give-way lines.
@@ -169,10 +171,16 @@ def orient_up(P, I, up=True):
     return I
 
 
-def grid_pieces(geom, cell=CELL):
-    """The polygon cut into cells aligned to the map corner (first 64 m, then `cell`)."""
+def grid_pieces(geom, cell=CELL, simplify=0.06):
+    """The polygon cut into cells aligned to the map corner (first 64 m, then `cell`).
+    simplify = 0 for surfaces that share their edges with others (see simplify_together)."""
     out = []
-    geom = make_valid(geom.simplify(0.06)).intersection(REGION)
+    if simplify > 0:
+        geom = geom.simplify(simplify)
+    geom = make_valid(geom).intersection(REGION)
+    # the cells must cover the whole 64 m block: 21 cells of 3 m are 63 m, and the last metre of every block was
+    # missing (a trench across every street, every 64 m)
+    k = int(math.ceil(64 / cell - 1e-9))
     for pg in polys(geom):
         minx, minz, maxx, maxz = pg.bounds
         for cx in range(int((minx - X0) // 64), int((maxx - X0) // 64) + 1):
@@ -181,7 +189,6 @@ def grid_pieces(geom, cell=CELL):
                 part = pg.intersection(box(bx0, bz0, bx0 + 64, bz0 + 64))
                 if part.is_empty:
                     continue
-                k = int(64 // cell)
                 xs = bx0 + np.arange(k + 1) * cell; zs = bz0 + np.arange(k + 1) * cell
                 pminx, pminz, pmaxx, pmaxz = part.bounds
                 ix0 = max(int((pminx - bx0) // cell), 0); ix1 = min(int((pmaxx - bx0) // cell), k - 1)
@@ -195,10 +202,11 @@ def grid_pieces(geom, cell=CELL):
     return out
 
 
-def emit_surface(out, geom, sub, height, up=True, cell=CELL, mesh_of=None, uv_scale=1.0):
-    """Horizontal surface: geom cut into cells, each vertex at height(x, z)."""
+def emit_surface(out, geom, sub, height, up=True, cell=CELL, mesh_of=None, uv_scale=1.0, simplify=0.06, edges=None):
+    """Horizontal surface: geom cut into cells, each vertex at height(x, z).
+    edges: an EdgeList that notes the pieces' free edges for emit_aprons."""
     n = 0
-    for pg in grid_pieces(geom, cell):
+    for pg in grid_pieces(geom, cell, simplify):
         V, I = tri_poly(pg)
         if V is None:
             continue
@@ -208,6 +216,8 @@ def emit_surface(out, geom, sub, height, up=True, cell=CELL, mesh_of=None, uv_sc
         c = pg.representative_point()
         tm = mesh_of(c.x, c.y) if mesh_of else out.tiles[out.tile(c.x, c.y)]
         add_tris(tm, sub, P, I, (0, 1 if up else -1, 0), V * uv_scale)
+        if edges is not None:
+            edges.add(pg, height, sub, tm)
         n += len(I)
     out.tris += n
     return n
@@ -224,9 +234,10 @@ def densify(coords, step):
     return np.array(pts)
 
 
-def emit_walls(out, geom, sub, top, bottom, step=2.0, mesh_of=None, skip=None):
+def emit_walls(out, geom, sub, top, bottom, step=2.0, mesh_of=None, skip=None, probe=0.0):
     """Vertical faces along every ring of geom, facing outwards, from top(x, z) down to bottom(x, z).
-    skip(x, z) -> True leaves a segment out (e.g. where a bridge meets the road)."""
+    skip(x, z) -> True leaves a segment out (e.g. where a bridge meets the road); it is asked at the segment's
+    middle, moved `probe` metres outwards."""
     n = 0
     for pg in polys(make_valid(geom).intersection(REGION)):
         pg = orient(pg, 1.0)                      # exterior counter-clockwise: outward = right-hand side
@@ -240,6 +251,9 @@ def emit_walls(out, geom, sub, top, bottom, step=2.0, mesh_of=None, skip=None):
             ok = L > 1e-3
             if skip is not None:
                 mid = (a + b) / 2
+                if probe:
+                    Lq = np.where(L > 1e-9, L, 1.0)
+                    mid = mid + probe * np.column_stack([d[:, 1], -d[:, 0]]) / Lq[:, None]
                 ok &= ~np.array([skip(x, z) for x, z in mid])
             a, b, d, L = a[ok], b[ok], d[ok], L[ok]
             if len(a) == 0:
@@ -304,6 +318,151 @@ def write_gz(tm, path):
     return nv, nt
 
 
+# ------------------------------------------------------------------------------------------- seamless ground
+
+def simplify_together(layers, tol):
+    """Simplifies the surfaces as one cover, so that neighbours keep their common edge. Simplified one by one
+    (as before), two neighbours dropped different points of a shared curve and a ragged slit opened between
+    asphalt and paving, with the terrain showing through."""
+    from shapely import coverage_simplify
+    parts, owner = [], []
+    for k, lay in enumerate(layers):
+        for pg in polys(make_valid(lay[1])):
+            parts.append(pg); owner.append(k)
+    simp = coverage_simplify(np.array(parts, dtype=object), tol)
+    by = defaultdict(list)
+    for k, g in zip(owner, simp):
+        by[k].extend(p for p in polys(make_valid(g)) if p.area > 1e-4)
+    before = sum(len(p.exterior.coords) + sum(len(r.coords) for r in p.interiors) for p in parts)
+    after = sum(len(p.exterior.coords) + sum(len(r.coords) for r in p.interiors) for ps in by.values() for p in ps)
+    print('surfaces simplified together: points', before, '->', after)
+    return [(lay[0], MultiPolygon(by[k]) if by[k] else MultiPolygon()) + tuple(lay[2:]) for k, lay in enumerate(layers)]
+
+
+class Field:
+    """A grid over the terrain (`per_m` samples a metre), read bilinearly at Unity x/z (arrays or numbers)."""
+
+    def __init__(self, A, ground, per_m):
+        self.A, self.x0, self.z0, self.k = A, ground.x0, ground.z0, per_m
+
+    def __call__(self, x, z):
+        A = self.A
+        c = np.clip((np.asarray(x, np.float64) - self.x0) * self.k, 0, A.shape[1] - 1.001)
+        r = np.clip((np.asarray(z, np.float64) - self.z0) * self.k, 0, A.shape[0] - 1.001)
+        c0, r0 = c.astype(np.int64), r.astype(np.int64)
+        tx, ty = c - c0, r - r0
+        return ((A[r0, c0] * (1 - tx) + A[r0, c0 + 1] * tx) * (1 - ty)
+                + (A[r0 + 1, c0] * (1 - tx) + A[r0 + 1, c0 + 1] * tx) * ty)
+
+
+def raster(geom, ground, per_m):
+    """geom as a mask on a grid of `per_m` samples a metre over the terrain (sample = pixel centre)."""
+    import cv2
+    m = (ground.n - 1) * per_m + 1
+    img = np.zeros((m, m), np.uint8)
+    SH = 4
+    for pg in polys(geom):
+        rings = [pg.exterior] + list(pg.interiors)
+        pts = [np.round((np.asarray(r.coords)[:, :2] - (ground.x0, ground.z0)) * per_m * (1 << SH)).astype(np.int32)
+               for r in rings]
+        cv2.fillPoly(img, pts, 1, shift=SH)       # even-odd: the holes stay empty
+    return img > 0
+
+
+class KerbFill(Field):
+    """How far the ground is lifted to the pavements' height, 0..1 (times KERB_H).
+
+    The elevation model has no kerbs worth the name: a pavement 14 cm above the carriageway stood as a plate on
+    the ground, with a wall of 22 cm at its back, towards the houses. In reality the ground behind a kerb lies at
+    the pavement's height. So the ground is lifted where a pavement is and for `reach` metres beyond it, falling
+    off; never at a carriageway or car park and `clear` metres around them (there the kerb is the step)."""
+
+    def __init__(self, ground, pavements, road_level, reach=2.0, clear=0.8, ramp=0.9):
+        from scipy.ndimage import distance_transform_edt
+        k = 2
+        sw = raster(pavements, ground, k)
+        road = raster(road_level, ground, k)
+        d_sw = distance_transform_edt(~sw).astype(np.float32) / k
+        d_road = distance_transform_edt(~road).astype(np.float32) / k
+        w = np.clip(1 - d_sw / reach, 0, 1) * np.clip((d_road - clear) / ramp, 0, 1)
+        super().__init__(w.astype(np.float32), ground, k)
+        print('ground lifted to the pavements: %.1f %% of the terrain' % (100 * float((w > 0.05).mean())))
+
+
+class EdgeList:
+    """The free edges of the surface pieces: those on the rim of everything paved, not against a building."""
+
+    def __init__(self, cover, buildings):
+        cover = make_valid(cover).intersection(REGION)
+        segs = []
+        for pg in polys(cover):
+            for ring in [pg.exterior] + list(pg.interiors):
+                c = np.asarray(ring.coords)[:, :2]
+                for i in range(0, len(c) - 1, 8):
+                    segs.append(LineString(c[i:i + 9]))
+        self.rim = STRtree(segs)
+        self.buildings = buildings
+        self.rings = []                     # (xz ring without the closing point, heights, sub, mesh)
+
+    def add(self, pg, height, sub, tm):
+        pg = orient(pg, 1.0)                # exterior counter-clockwise: outward = right-hand side
+        for ring in [pg.exterior] + list(pg.interiors):
+            c = np.asarray(ring.coords)[:-1, :2]
+            if len(c) >= 3:
+                self.rings.append((c, np.asarray(height(c[:, 0], c[:, 1]), np.float64), sub, tm))
+
+
+def emit_aprons(out, edges, terrain, width=0.3, below=0.06):
+    """Every free edge of a surface gets a strip that falls from the edge into the terrain, `width` metres out.
+    The surfaces lie 8 to 22 cm above the terrain (so the coarser terrain in the distance cannot cut them); their
+    rim stood in the air and one saw under it from a whoop's height."""
+    from shapely import points, contains_xy
+    n = 0
+    # all edges at once: is the middle on the rim?
+    mids, where = [], []
+    for k, (c, y, sub, tm) in enumerate(edges.rings):
+        m = (c + np.roll(c, -1, axis=0)) / 2
+        mids.append(m); where.append(np.full(len(m), k))
+    if not mids:
+        return 0
+    mids = np.vstack(mids); where = np.concatenate(where)
+    hit = edges.rim.query(points(mids), predicate='dwithin', distance=1e-4)[0]
+    free = np.zeros(len(mids), bool); free[hit] = True
+    start = np.r_[0, np.cumsum([len(r[0]) for r in edges.rings])]
+    prepare(edges.buildings)
+    for k, (c, y, sub, tm) in enumerate(edges.rings):
+        f = free[start[k]:start[k + 1]]
+        if not f.any():
+            continue
+        nxt = np.roll(c, -1, axis=0)
+        d = nxt - c
+        L = np.linalg.norm(d, axis=1)
+        f &= L > 1e-3
+        nrm = np.column_stack([d[:, 1], -d[:, 0]]) / np.where(L > 1e-9, L, 1.0)[:, None]
+        # not into a house: the wall stands in the terrain anyway
+        mid = (c + nxt) / 2 + nrm * 0.2
+        f &= ~contains_xy(edges.buildings, mid[:, 0], mid[:, 1])
+        if not f.any():
+            continue
+        # direction at each vertex: between its two edges where both are free (no notch at a corner)
+        prev_f, prev_n = np.roll(f, 1), np.roll(nrm, 1, axis=0)
+        for i in np.nonzero(f)[0]:
+            j = (i + 1) % len(c)
+            da = nrm[i] + prev_n[i] if prev_f[i] else nrm[i]
+            db = nrm[i] + nrm[j] if f[j] else nrm[i]
+            da = da / max(np.dot(da, nrm[i]), 0.7); db = db / max(np.dot(db, nrm[i]), 0.7)
+            pa, pb = c[i] + da * width, c[j] + db * width
+            ya, yb = y[i], y[j]
+            ta = min(float(terrain(pa[0], pa[1])) - below, ya - 0.10)
+            tb = min(float(terrain(pb[0], pb[1])) - below, yb - 0.10)
+            P = np.array([[c[i][0], ya, c[i][1]], [c[j][0], yb, c[j][1]], [pb[0], tb, pb[1]], [pa[0], ta, pa[1]]])
+            I = orient_up(P, np.array([[0, 1, 2], [0, 2, 3]]))
+            add_tris(tm, sub, P, I, (0, 1, 0), P[:, [0, 2]])
+            n += 2
+    out.tris += n
+    return n
+
+
 # ------------------------------------------------------------------------------------------- main
 
 def main(geo, cd):
@@ -337,6 +496,7 @@ def main(geo, cd):
 
     # ---------------------------------------------------------------- classify ways
     drive, foot, sidewalk_ways, lots, ped_areas, squares, bridges = [], [], [], [], [], [], []
+    platforms = []
     for w in ways:
         tg = w.get('tags', {})
         hw = tg.get('highway')
@@ -355,6 +515,11 @@ def main(geo, cd):
         if hw in ('pedestrian', 'footway') and closed and (tg.get('area') == 'yes' or hw == 'pedestrian') and not under:
             ped_areas.append((Polygon(p), tg))
             continue
+        if (hw == 'platform' or (tg.get('public_transport') == 'platform' and 'railway' not in tg)) and not under \
+                and not is_bridge:
+            # bus platforms: a strip of pavement at the kerb (the paths to it ended in the open without it)
+            platforms.append(Polygon(p) if closed else LineString(p).buffer(1.25, cap_style='flat'))
+            continue
         if under or tg.get('area') == 'yes' or hw is None:
             if is_bridge and tg.get('railway') in ('rail', 'light_rail') and not under:
                 bridges.append((w, p, tg))
@@ -368,9 +533,12 @@ def main(geo, cd):
             drive.append((w, p, tg))
         elif hw == 'footway' and tg.get('footway') == 'sidewalk':
             sidewalk_ways.append((w, p, tg))
-        elif hw in FOOT and tg.get('footway') != 'crossing' and tg.get('cycleway') != 'crossing' and hw != 'steps':
+        elif hw in FOOT:
+            # crossings too: the carriageway cuts them, and what is left joins the path to the kerb (without them
+            # every path ended a metre short of the road, in a round stub)
             foot.append((w, p, tg))
-    print('ways: drive', len(drive), 'foot', len(foot), 'sidewalk ways', len(sidewalk_ways), 'lots', len(lots),
+    print('ways: drive', len(drive), 'foot', len(foot), 'sidewalk ways', len(sidewalk_ways), 'platforms', len(platforms),
+          'lots', len(lots),
           'pedestrian areas', len(ped_areas), 'squares', len(squares), 'bridge ways', len(bridges))
 
     def half_width(tg, hw):
@@ -505,12 +673,10 @@ def main(geo, cd):
     for (w, p, tg) in sidewalk_ways:
         W = fnum(tg.get('width')) or 2.0
         sw.append(LineString(p).buffer(W / 2, cap_style='round', quad_segs=4))
+    sw += [make_valid(g) for g in platforms]
     SW = union_all(sw)
     SW = SW.difference(C).difference(LOTS).difference(union_all(list(PED.values())) if PED else MultiPolygon()).difference(B)
     SW = clean(SW, 0.3, 2.0)
-    KERB = clean(SW.intersection(union_all([C, LOTS]).buffer(0.25)), 0.0, 0.05)
-    SW_top = clean(SW.difference(KERB), 0.0, 0.05)
-    print('pavement m²', int(SW.area))
 
     # ---------------------------------------------------------------- footpaths
     taken3 = union_all([C, LOTS, SW] + list(PED.values()))
@@ -530,6 +696,58 @@ def main(geo, cd):
         FOOT_G[m] = g
         taken3 = union_all([taken3, g])
 
+    # ---------------------------------------------------------------- narrow gaps
+    # A strip of bare terrain under 1.5 m between two surfaces (a bus platform and its carriageway, a path and the
+    # pavement beside it) is a mapping gap, not a verge: it lay as a ditch between them. It goes to the pavement if
+    # it touches one, else to the path or square, else to the car park or carriageway next to it.
+    owners = [('sw', None)] + [('foot', m) for m in FOOT_G] + [('ped', m) for m in PED] + [('lot', None)] \
+        + [('road', m) for m in carriage]
+
+    def geom_of(o):
+        return {'sw': lambda: SW, 'foot': lambda: FOOT_G[o[1]], 'ped': lambda: PED[o[1]], 'lot': lambda: LOTS,
+                'road': lambda: carriage[o[1]]}[o[0]]()
+
+    ALL = union_all([geom_of(o) for o in owners])
+    gaps = polys(clean(ALL.buffer(0.75, quad_segs=3).buffer(-0.75, quad_segs=3).difference(ALL).difference(B), 0.0, 0.05))
+    grown = [g.buffer(0.12) for g in gaps]
+    add = defaultdict(list)
+    cand = {o: geom_of(o) for o in owners}
+    for o in owners:
+        prepare(cand[o])
+    for g, gb in zip(gaps, grown):
+        best, share = None, 0.0
+        for o in owners:
+            if not cand[o].intersects(gb):
+                continue
+            a = cand[o].intersection(gb).area
+            if o[0] == 'sw' and a > 0.02:
+                best = o
+                break
+            if o[0] in ('foot', 'ped'):
+                a *= 4.0                      # rather a path than asphalt
+            if a > share:
+                best, share = o, a
+        if best is not None:
+            add[best].append(g)
+    for o, gs in add.items():
+        g = union_all([geom_of(o)] + gs)
+        if o[0] == 'sw':
+            SW = clean(g, 0.0, 2.0)
+        elif o[0] == 'foot':
+            FOOT_G[o[1]] = clean(g, 0.0, 1.0)
+        elif o[0] == 'ped':
+            PED[o[1]] = clean(g, 0.0, 2.0)
+        elif o[0] == 'lot':
+            LOTS = clean(g, 0.0, 4.0)
+        else:
+            carriage[o[1]] = clean(g, 0.0, 0.5)
+    C = clean(union_all(list(carriage.values())), 0.0, 0.5)
+    print('narrow gaps closed:', len(gaps), 'm²', int(sum(g.area for g in gaps)),
+          {o[0] + ('_' + o[1] if o[1] else ''): len(gs) for o, gs in add.items()})
+    KERB = clean(SW.intersection(union_all([C, LOTS]).buffer(0.25)), 0.0, 0.05)
+    SW_top = clean(SW.difference(KERB), 0.0, 0.05)
+    print('pavement m²', int(SW.area))
+
     # where a bridge sits on the ground at its ends, the bridge mesh is the road: no ground surface there
     LOW = union_all([c['low'] for c in bridge_info]) if bridge_info else MultiPolygon()
 
@@ -539,23 +757,39 @@ def main(geo, cd):
 
     out = Out()
 
-    def hfun(lift):
-        return lambda x, z: gvec(x, z) + lift
+    gfield = Field(ground.H.astype(np.float64), ground, 1)     # the terrain, read like Ground but for whole arrays
 
+    def hfun(lift):
+        return lambda x, z: gfield(x, z) + lift
+
+    # ---------------------------------------------------------------- the surfaces, as one seamless cover
+    # (name, geometry, sub-mesh, lift key, cell)
+    layers = [('road_' + m, not_water(g.difference(LOW)), S[m], 'road', CELL) for m, g in carriage.items()]
+    layers.append(('lots', not_water(LOTS.difference(LOW)), S['asphalt'], 'lot', CELL))
+    layers += [('ped_' + m, not_water(g.difference(LOW)), S[m], 'ped', CELL) for m, g in PED.items()]
+    layers += [('foot_' + m, not_water(g.difference(LOW)), S[m], 'foot', 4.0) for m, g in FOOT_G.items()]
+    layers.append(('sidewalk', not_water(SW_top.difference(LOW)), S['sidewalk'], 'sw', CELL))
+    layers.append(('kerb_top', not_water(KERB.difference(LOW)), S['kerb'], 'sw', 6.0))
+    layers = simplify_together(layers, 0.06)
+    SWg = union_all([g for (name, g, sub, key, cell) in layers if key == 'sw'])
+    road_level = union_all([g for (name, g, sub, key, cell) in layers if key in ('road', 'lot')] + [LOW])
+    COVER = union_all([g for (name, g, sub, key, cell) in layers] + [LOW])
+
+    # behind a pavement the ground lies at the pavement's height, not 14 cm lower at the carriageway's: see KerbFill
+    fill = KerbFill(ground, SWg, road_level)
+    heights = {'road': hfun(LIFT['road']), 'lot': hfun(LIFT['lot']), 'sw': hfun(SIDEWALK_TOP),
+               'ped': lambda x, z: gfield(x, z) + LIFT['ped'] + KERB_H * fill(x, z),
+               'foot': lambda x, z: gfield(x, z) + LIFT['foot'] + KERB_H * fill(x, z)}
     stats = {}
-    for m, g in carriage.items():
-        g = not_water(g.difference(LOW))
-        stats['road_' + m] = emit_surface(out, g, S[m], hfun(LIFT['road']))
-    stats['lots'] = emit_surface(out, not_water(LOTS.difference(LOW)), S['asphalt'], hfun(LIFT['lot']))
-    for m, g in PED.items():
-        stats['ped_' + m] = emit_surface(out, not_water(g.difference(LOW)), S[m], hfun(LIFT['ped']))
-    for m, g in FOOT_G.items():
-        stats['foot_' + m] = emit_surface(out, not_water(g.difference(LOW)), S[m], hfun(LIFT['foot']), cell=4.0)
-    SWg = not_water(SW_top.difference(LOW)); KBg = not_water(KERB.difference(LOW))
-    stats['sidewalk'] = emit_surface(out, SWg, S['sidewalk'], hfun(SIDEWALK_TOP))
-    stats['kerb_top'] = emit_surface(out, KBg, S['kerb'], hfun(SIDEWALK_TOP), cell=6.0)
-    stats['kerb_faces'] = emit_walls(out, not_water(SW.difference(LOW)).simplify(0.12), S['kerb'], hfun(SIDEWALK_TOP),
-                                     hfun(-0.1), step=3.0)
+    edges = EdgeList(COVER, B)
+    for (name, g, sub, key, cell) in layers:
+        stats[name] = emit_surface(out, g, sub, heights[key], cell=cell, simplify=0.0, edges=edges)
+    # kerb faces where a pavement meets another surface (flush where the ground is lifted to it, a kerb at the
+    # carriageway); its free edges get an apron like every other surface's
+    others = union_all([g for (name, g, sub, key, cell) in layers if key != 'sw'] + [LOW]).buffer(0.03)
+    prepare(others)
+    stats['kerb_faces'] = emit_walls(out, SWg, S['kerb'], hfun(SIDEWALK_TOP), hfun(-0.1), step=3.0,
+                                     skip=lambda x, z: not others.contains(Point(x, z)), probe=0.1)
 
     # ---------------------------------------------------------------- markings
     marks, bridge_marks = road_markings(road_lines + [(LineString(p), half_width(tg, tg['highway']), tg['highway'], w, tg)
@@ -573,6 +807,13 @@ def main(geo, cd):
         n = build_bridge(c, tm, ground, gvec, BM)
         bridge_meshes.append((c, tm, n))
 
+    # ---------------------------------------------------------------- the terrain under and beside the streets
+    terrain = fit_terrain(cd, ground, [tm for tm in out.tiles.values() if tm.count] + [tm for (c, tm, n) in bridge_meshes],
+                          B, fill)
+    # a surface's free edge runs down into the terrain: no surface ends as a plate floating over the ground
+    stats['aprons'] = emit_aprons(out, edges, terrain)
+    print('aprons', stats['aprons'])
+
     # ---------------------------------------------------------------- write
     for f in glob.glob(os.path.join(cd, 'street_*.citymesh')) + glob.glob(os.path.join(cd, 'bridge_*.citymesh')):
         os.remove(f)
@@ -588,9 +829,6 @@ def main(geo, cd):
         blist.append({'k': k, 'name': c['name'], 'verts': nv, 'tris': nt, 'stone': c['stone']})
     total_ground = sum(t['tris'] for t in tiles)
     print('street tiles', len(tiles), 'tris', total_ground, '| bridges', [(b['name'], b['tris']) for b in blist])
-
-    # ---------------------------------------------------------------- the terrain under the streets
-    cut_terrain(cd, ground, [tm for tm in out.tiles.values() if tm.count] + [tm for (c, tm, n) in bridge_meshes], B)
 
     # ---------------------------------------------------------------- traffic on the decks
     update_features(cd, bridge_info, ground)
@@ -1079,14 +1317,16 @@ def update_features(cd, bridge_info, ground):
     print('features: roads on bridge decks', nb, '| on the ground', nf)
 
 
-def cut_terrain(cd, ground, meshes, buildings, margin=0.0, deepest=0.5, deepest_at_walls=0.35):
-    """Writes terrain_cut.bin: the terrain samples that must lie lower so no street surface is cut by the terrain.
+def fit_terrain(cd, ground, meshes, buildings, fill, margin=0.0, deepest=0.5, deepest_at_walls=0.35):
+    """Writes terrain_cut.bin: the terrain samples that change so the terrain fits the street surfaces.
+    Returns the fitted terrain as a Field.
 
-    The surfaces follow the terrain at their vertices, a few centimetres above it. But the elevation model has the
-    real kerbs, ruts and edges in it, a metre apart: between two vertices the terrain rises through the asphalt and
-    shows as a dark, ragged band, mostly along kerbs. So where a surface lies (and a metre around it), the terrain is
-    pressed under the surface's own plane, by at most `deepest` (a wall of rock that a path crosses stays). The
-    surfaces themselves do not change, nor does terrain.raw: Unity applies the cut when it builds its terrain
+    Lowered: the surfaces follow the terrain at their vertices, a few centimetres above it. But the elevation model
+    has the real kerbs, ruts and edges in it, a metre apart: between two vertices the terrain rises through the
+    asphalt and shows as a dark, ragged band, mostly along kerbs. So where a surface lies (and a metre around it), the
+    terrain is pressed under the surface's own plane, by at most `deepest` (a wall of rock that a path crosses stays).
+    Lifted: behind a pavement, to the pavement's height (see KerbFill).
+    The surfaces themselves do not change, nor does terrain.raw: Unity applies the samples when it builds its terrain
     (CityImporter.BuildTerrain).  Format: int32 count, then count x (uint32 row * n + col, uint16 height as in
     terrain.raw), little-endian, gzip-compressed."""
     from scipy.ndimage import minimum_filter
@@ -1104,7 +1344,8 @@ def cut_terrain(cd, ground, meshes, buildings, margin=0.0, deepest=0.5, deepest_
             I = I[nrm[I[:, 0], 1] > 0.5]              # upward faces only
             if len(I) == 0:
                 continue
-            lift = SIDEWALK_TOP if SUBS[sub] in ('sidewalk', 'kerb') else ROAD_LIFT
+            # a pavement: the terrain may come up to 8.5 cm under it (the lifted ground), not only to the carriageway's
+            lift = 0.085 if SUBS[sub] in ('sidewalk', 'kerb') else ROAD_LIFT
             a, b, c = pos[I[:, 0]].astype(np.float64), pos[I[:, 1]].astype(np.float64), pos[I[:, 2]].astype(np.float64)
             # bridge decks and piers: only where they lie on the ground
             cx, cz = (a[:, 0] + b[:, 0] + c[:, 0]) / 3, (a[:, 2] + b[:, 2] + c[:, 2]) / 3
@@ -1140,28 +1381,35 @@ def cut_terrain(cd, ground, meshes, buildings, margin=0.0, deepest=0.5, deepest_
                     np.minimum.at(fine, (pz[sel].astype(np.int64), px[sel].astype(np.int64)), y.astype(np.float32))
     direct = fine[::2, ::2]
     around = minimum_filter(fine, size=5, mode='nearest')[::2, ::2]      # +- 1 m
-    rr, cc = np.nonzero(np.isfinite(around) & (around - margin < H))
+    from shapely import contains_xy
+    rr, cc = np.nonzero(np.isfinite(around))
+    at_wall = np.zeros((n, n), bool)
     if len(rr):
-        from shapely import contains_xy
-        at_wall = contains_xy(buildings.buffer(1.0), cc + ground.x0, rr + ground.z0)
-    else:
-        at_wall = np.zeros(0, bool)
+        at_wall[rr, cc] = contains_xy(buildings.buffer(1.0), cc + ground.x0, rr + ground.z0)
     # at a building only the surface right there counts, and less deep: the walls reach 0.6 m into the terrain
-    limit = np.where(at_wall, direct[rr, cc], around[rr, cc]) - margin
-    old = H[rr, cc]
-    new = np.maximum(limit, old - np.where(at_wall, deepest_at_walls, deepest))
-    keep = np.isfinite(new) & (new < old - 0.01)
-    rr, cc, new, old = rr[keep], cc[keep], new[keep], old[keep]
+    limit = np.where(at_wall, direct, around) - margin
+    lifted = H + KERB_H * fill.A[::2, ::2]
+    new = np.minimum(lifted, limit)
+    new = np.maximum(new, H - np.where(at_wall, deepest_at_walls, deepest))
+    change = np.isfinite(new) & (np.abs(new - H) > 0.01)
+    rr, cc = np.nonzero(change)
+    old, val = H[rr, cc], new[rr, cc]
     t = json.load(open(os.path.join(cd, 'terrain.json')))
-    q = np.floor((new - t['hmin']) / (t['hmax'] - t['hmin']) * 65535).clip(0, 65535).astype('<u2')
+    q = np.floor((val - t['hmin']) / (t['hmax'] - t['hmin']) * 65535).clip(0, 65535).astype('<u2')
     rec = np.zeros(len(rr), dtype=[('i', '<u4'), ('h', '<u2')])
     rec['i'] = rr * n + cc; rec['h'] = q
     with open(os.path.join(cd, 'terrain_cut.bin'), 'wb') as fo, \
             gzip.GzipFile(fileobj=fo, mode='wb', compresslevel=9, mtime=0, filename='') as f:
         f.write(np.int32(len(rec)).tobytes()); f.write(rec.tobytes())
-    print('terrain cut under the streets: samples', len(rec), '| mean %.2f m, deepest %.2f m' %
-          (float((old - new).mean()) if len(rec) else 0, float((old - new).max()) if len(rec) else 0),
-          '| over 10 cm:', int(((old - new) > 0.1).sum()))
+    low, up = val < old, val > old
+    print('terrain fitted to the streets: samples', len(rec),
+          '| lowered %d, mean %.2f m, deepest %.2f m, over 10 cm: %d' %
+          (int(low.sum()), float((old - val)[low].mean()) if low.any() else 0,
+           float((old - val).max()) if low.any() else 0, int(((old - val) > 0.1).sum())),
+          '| lifted %d, mean %.2f m' % (int(up.sum()), float((val - old)[up].mean()) if up.any() else 0))
+    fitted = H.astype(np.float64).copy()
+    fitted[rr, cc] = t['hmin'] + q / 65535.0 * (t['hmax'] - t['hmin'])
+    return Field(fitted, ground, 1)
 
 
 def clear_trees(cd, hard, buildings, ground, reach=3.5, beyond=0.8):
