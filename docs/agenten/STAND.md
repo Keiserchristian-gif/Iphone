@@ -1,72 +1,81 @@
 # Stand (kurz halten, höchstens 90 Zeilen; wer etwas ändert, schreibt diese Datei neu statt anzuhängen)
 
-Zuletzt geändert: Karten-Agent B, Runde 5 (Prüfung von `c45c3ea`), 11.12.2026
+Zuletzt geändert: Karten-Agent B, Runde 6 (Bau bis `326ed56`), 11.12.2026
 
 ## Was gilt
-- **Gebaut in Unity (Mac):** alles bis `c45c3ea`. Arbeits-App, Fotos `photos_k7c` (69), 4K `photos_k7c_4k`
-  (`seilbahn_berg`, `seilbahn_tal_boden` und weitere), dazu `photos_k7a_4k` (Denkmal, Stütze, Talstation) und
-  `photos_k7b_4k` (`gasse_fpv`, Läden, Schloss). Nichts steht nur im Container.
-- **Logs `k7a` bis `k7c` (grep):** Import und Bau EXIT 0, 0 `error CS`, 0 `warning CS`, keine Ausnahme in den Fotoläufen
-  (die 18 Treffer „Exception“ in `build_k7*.log` sind Dateinamen der Größenliste, gleiche Zahl wie in `build_k6c.log`).
-  Import meldet weiter „Gebäudeprüfung: offen 1, Löcher 2, umgedrehte Flächen 8“ (nicht untersucht).
-- **Tests:** **89 von 89** bei `c45c3ea` (Prüfer Runde 5, `logs/test_r5b.xml`; direkt in `ci` mit Import k7c, ohne
-  Abgleich mit `repo`, Editor blieb offen).
-- **fps:** Sauber (Editor zu) gilt weiter 112,8 / 67,7 bei `2976734`. Bei `c45c3ea` gemessen, **während der Editor des
-  Nutzers mit rund 230 % CPU lief**: 1440×900 **62,8 / 41,5** (`logs/bench_k7c.txt`), 3840×2160 **49,8 / 36,0**
-  (`logs/bench_k7c_4k.txt`, gerechnet 1852×1042 und hochskaliert). Beide Werte sind gestört (CPU-Hauptthread 13 ms statt
-  rund 6 ms) und kein Vergleich mit dem Ziel 90 / 60. Die saubere Messung für `c45c3ea` fehlt; sie ist Sache des Abschlusses.
-- **Neu in Runde 5 (Bau):**
-  - `SeilbahnBuilder.cs`: Stationen mit tiefer Schale (hinten und seitlich heruntergezogen, über der Einfahrt nur ein Rand),
-    zwei Betonpfeiler zwischen den Spuren, sechs Stahlsäulen, Sockel im Umriss des Dachs mit Geländer und Treppen, Kies liegt
-    auf dem Gelände statt auf einer Platte. Stützenkopf als Fachwerk aus Rohr, Mast schlanker. Kabinen gerundet, schwarz
-    und silber, Gehänge gebogen. Stahl und Schale aus dem Scan `Metal009` (neu, CC0, in `LIZENZ.txt`).
-    `Covers()` + `CityImporter.BuildTrees`: keine Bäume in und an den Stationen.
-  - `Denkmal.cs`: Block unter der Halle als Rechteck mit runden Ecken, Anzug, Gesims und Adler-Relief (`Loft()`);
-    Pfeilerhalle mit schweren Pfeilern und hohem Gebälk, Endtürme höher. `StreetImporter.cs`: `denkmal_stufen` heller.
-  - `GroundDetail.cs` + `streets.py` (`ground_hint.png` neu, Rot 30 / 50 = Kiesweg): heller Boden neben Kieswegen ist Erde
-    statt Pflaster; harter Boden im Grünen ohne Straße und Haus wird Rasen (1188 Punkte).
-  - `FacadeInput.hlsl`: Auslagen in gedeckten Warenfarben (`FacadeGoods`), Flaschen mit Hals.
-  - `Benchmark.cs`, `Quality.cs`: Schalter `-benchmark4k`, Aufruf `./bench_work.sh <tag> 40 -benchmark4k`.
-- **Mac:** `_host: mac`, am Netzteil. **Der Editor ist offen, auf Wunsch des Nutzers** (seit 11.12. 12:50 UTC, Prozess
-  89112, Projekt `repo`). Nicht schließen: Der Nutzer sieht sich die Karte an. Läufe in `work` und `ci` gehen daneben.
-  fps misst du mit offenem Editor und schreibst das dazu; die Schlussmessung macht der Abschluss. `repo` nicht vorziehen,
-  solange der Editor offen ist (sonst importiert er neu). `work` und `ci` auf `c45c3ea`, `repo` auf `5668a3f`.
-- **Werkzeug:** `tmp/r2a/sheet.swift out.jpg <spalten> <zellbreite> a.jpg "b.png@x,y,w,h" …`. Prüfbilder Runde 5:
-  `tmp/r5a/vor.jpg` (vorher), `k7a_c1.jpg` (Talstation, Stütze, Denkmal in 4K-Ausschnitten), `k7b_c1.jpg` (Plateau, Laden),
-  `k7c_c1.jpg` (beide Stationen), `k7c_1.jpg` (sechs kleine Ansichten gegen Rückschritte).
-- **4K-Fotos:** `VIEWS4K="a,b" ./work_cycle.sh <tag> import`; `WIESE=1` die Testwiese. Ein Lauf dauert rund 4 Minuten.
+- **Gebaut in Unity (Mac):** alles bis `326ed56`. Arbeits-App und Fotos `photos_k8c` (70), 4K `photos_k8c_4k`
+  (`seilbahn_tal_boden`, `seilbahn_tal`, `seilbahn_berg`); `photos_k8a_4k` hat zusätzlich `dach_schiefer`.
+  Nichts steht nur im Container.
+- **Logs `k8a` bis `k8c` (grep):** Import und Bau EXIT 0, 0 `error CS`, 0 `warning CS`, keine Ausnahme in den Fotoläufen.
+  Die Meldungen des Imports stehen in `logs/imp_<tag>.log` (nicht `import_`). Import meldet weiter
+  „Gebäudeprüfung: offen 1, Löcher 2, umgedrehte Flächen 8“ (R5-03, nicht untersucht).
+- **Tests:** zuletzt **89 von 89** bei `c45c3ea`. **Seit Runde 6 nicht gelaufen.** Der Prüfer muss sie fahren, vor allem
+  `SeilbahnTests` (Kabinenboden > Gelände + 0,8 m, Kabinen frei von der Station): Die Stationen sind neu gebaut,
+  `CabinDrop` ist 5,0 statt 6,6 m, das Gelände unter dem Bahnsteig ist 0,6 m abgesenkt (damit der Test ohne Änderung hält).
+- **fps:** Sauber gilt weiter nur 112,8 / 67,7 bei `2976734`. Bei `326ed56` gemessen: **61,7 / 36,0**
+  (`logs/bench_k8c.txt`, 1440×900, 40 s, Netzteil). **Gestört:** Währenddessen lief das Spiel des Nutzers „TRYP FPV“
+  (Prozess 92169, 185 % CPU, GPU geteilt) und der Editor war offen (dort nur 1 % CPU); Auslagerung 7,8 von 9,2 GB.
+  Kein Vergleich mit dem Ziel 90 / 60. Vor der nächsten Messung mit `ps -axo pid,pcpu,comm | sort -k2 -nr | head` prüfen,
+  was läuft. Auch die Werte der Runde 5 (62,8 / 41,5) können so gestört gewesen sein.
+- **Neu in Runde 6 (Bau):**
+  - `GroundDetail.cs`: Ursache von R5-01 behoben. Kiesflächen (Hinweis Rot 30) zählen bei der Abstimmung unter Dächern
+    wieder als das, was das Luftbild zeigt; „Erde neben Kies“ und „harter Boden im Grünen wird Rasen“ gelten nicht an
+    Häusern. Haus = überdecktes Stück, das einen Gebäudegrundriss enthält (`Houses()`, Hinweis Blau 170 aus `streets.py`);
+    freistehende Punkte der Kronenmaske (junge Bäume, Masten) sind kein Haus.
+  - `streets.py`: `flatten_stations` (Gelände an beiden Stationen eben, Mulde unter dem Bahnsteig), `station_ground`
+    (keine Straßenflächen auf dem Kies der Stationen; der Laden an der Bergstation, den es nur in OpenStreetMap gibt, ist
+    kein Gebäude mehr), Blau 170 = Gebäudegrundriss. `ground_hint.png`, `streets.json`, `terrain_cut.bin`, Kacheln neu.
+  - `SeilbahnBuilder.cs`: Stationen nach `seilbahn_04` und `_07` neu: ebenerdig ohne Sockel und Treppe; Dach als ein
+    flaches Oval aus drei Schuppen, das an der Unterkante der Halle ansetzt (Öffnung 4,1 m); zur Strecke dünner Rand,
+    dahinter eine Wand aus Paneelen mit Fugen bis zu einer dünnen Lippe; ebene Untersicht, zwischen den Spuren offen;
+    ein Betonkern, schräge Stahlstreben, Stahlzäune mit Stäben, heller Kies in Ringen. Kabinen hängen kürzer.
+    Neues Material `Seilbahn_Paneel` (Scan `Metal009`).
+  - `PhotoTour.cs`: `seilbahn_tal_boden` steht jetzt baumfrei vor dem offenen Ende.
+- **Mac:** `_host: mac`, am Netzteil. **Der Editor ist offen, auf Wunsch des Nutzers** (Prozess 89112, Projekt `repo`),
+  außerdem spielt der Nutzer zeitweise „TRYP FPV“. Beides nicht schließen. Läufe in `work` und `ci` gehen daneben.
+  `repo` nicht vorziehen, solange der Editor offen ist. `work` auf `326ed56`, `ci` auf `c45c3ea`, `repo` auf `5668a3f`.
+- **Werkzeug:** `tmp/r2a/sheet.swift out.jpg <spalten> <zellbreite> a.jpg "b.png@x,y,w,h" …`. Prüfbilder Runde 6 in
+  `tmp/r6b/`: `k8c_1.jpg` (Talstation 4K und von oben), `k8c_berg.jpg` (Bergstation k7c gegen k8c, 4K),
+  `k8b_1.jpg` (vier Ansichten klein, darin `dach_schiefer`), `rueck.jpg` (vier Ansichten k7c gegen k8b).
+- **Boden im Container nachrechnen (ohne Unity):** `scratchpad/r6/classify.py <citydata> <out.npz> fix` rechnet
+  `GroundDetail.Classify` in numpy nach, `crop.py` und `project.py` zeichnen daraus Karte und Kamerasicht. Der Ordner
+  kann nach einem Neustart fehlen.
+- **4K-Fotos:** `VIEWS4K="a,b" ./work_cycle.sh <tag> import`; `WIESE=1` die Testwiese. Ein Lauf dauert rund 8 Minuten.
 - **Pipeline im Container:** Rohdaten unter `scratchpad/geo`; `python3 tools/citypipeline/streets.py <geo> data/citydata`
-  läuft einige Minuten und verschiebt dabei fünf Bäume um Zentimeter (danach `git checkout data/citydata/features.json`).
+  läuft rund 4 Minuten (danach `git checkout data/citydata/features.json`). Viele Kacheln ändern sich dabei nur in
+  der Reihenfolge der Punkte (geprüft: gleiche Werte, höchstens 8 mm).
 - **Echte Fotos:** `docs/agenten/REFERENZ.md`. **Reihenfolge (Nutzer):** erst die Karte fertig, dann die Drohnen.
 
-## Mängel (Prüfer Runde 5, Karten-Agent B; Bilder `tmp/r5b/c4k_1.jpg`, `c4k_2.jpg`, `rueck.jpg`, `vgl.jpg`)
+## Mängel (Stand nach Bau Runde 6; noch nicht geprüft)
 | id | Schwere | Stand (Beleg) |
 |---|---|---|
-| R1-02 | wichtig | Schrägböschung Rhein, Stufen Schloss, Geländer, Moselseite; dazu dunkler Fleck mit Versprung an der Kaimauer vorn links (`k7c_4k/eck_spitze`) |
-| R1-03 | wichtig | Kerbe am Fahrbahnrand, Linie in der Kehle des Mauerabsatzes; nicht angefasst |
-| R1-04 | wichtig | Block und Halle gut. Rest gegen `deutsches_eck_04`: Reiter aus einfachen Formen; Treppen neben dem Block im Schatten so dunkel wie die Mauer; Quader glatt statt grob (`k7c_4k/denkmal_front`) |
-| R1-05 | wichtig | Bergstation: vier graue Flecken im Rasen und ausgefranste Kiesränder deutlich im 4K-Bild (`k7c_4k/seilbahn_berg`); Ufer Ehrenbreitstein offen |
-| R1-07 | wichtig | Attika und Aufbauten fehlen |
-| R1-08 | wichtig | Waren gedeckt, aber Auslage = wenige helle Kästen und Flaschen auf leerem braunem Boden; Regale flache Farbklötze (`k7b_4k/gasse_fpv`, `k7c_4k/laden_nah`); Punkt 24 |
-| R1-11 | wichtig | Tore dünne Rahmen in einer Farbe; Linien im Rasen nicht untersucht |
-| R2-02 | wichtig | Gegen `seilbahn_04`: Sockel 1,1 m mit Treppe statt ebenerdig; dicker Betonpfeiler in der Mitte statt schlanker Stützen; Schale wulstig geschlossen statt dünnem Rand mit heller gemusterter Unterseite; dunkle Schmutzstreifen auf den Stufen; Kabinen kantiger; keine Stahlzäune (`k7c_4k/seilbahn_tal_boden`) |
-| R2-03 | wichtig | Pflaster über Geländebuckeln, Fels-Textur neben der Alten Burg |
-| R5-01 | wichtig | Neu (Rückschritt aus `GroundDetail`): Pflaster vor den Häusern neben der Kapelle ist Rasen, Rasen stößt an die Hauswand, Weg zum Platz fehlt (`k6c` gegen `k7c` `dach_schiefer`, `tmp/r5b/vgl.jpg`) |
-| R1-20 | wichtig | Saubere fps-Messung bei `c45c3ea` fehlt (gestört 62,8 / 41,5); Ziel 3 damit nicht belegt |
-| R5-02 | klein | Stützenkopf als breiter Kastenträger, breiter und flacher als im Vorbild (`seilbahn_05`, `k7c_4k/seilbahn_berg`) |
-| R5-03 | klein | Import: „offen 1, Löcher 2, umgedrehte Flächen 8“ (z. B. Gebäude 1652); im Bild nicht gesehen |
-| R2-04 | klein | Gehweg-Flecken mit welligen Rändern |
-| R2-05 | klein | 0,03 km Stufen über 20 mm, größte 0,233 m bei (179,8 / 632,5) |
-| R3-02 | klein | Kerbe und Naht zwischen hellem Belag und Pflaster (`boden_oben`) |
-| R1-18 | klein | Balduinbrücke einfarbig braun |
+| R5-01 | wichtig | **Behoben laut Bau:** Pflaster vor den Häusern und Weg zum Platz wieder da (`photos_k8b/small/dach_schiefer.jpg`, `tmp/r6b/k8b_1.jpg`); vier weitere Ansichten ohne Rückschritt (`rueck.jpg`) |
+| R1-05 | wichtig | Bergstation **behoben laut Bau:** keine grauen Flecken im Rasen, Kiesrand glatt (`tmp/r6b/k8c_berg.jpg`). Rest: rechts neben dem Kies eine helle Wegfläche mit welligem Rand; Ufer Ehrenbreitstein offen |
+| R2-02 | wichtig | **Weitgehend behoben laut Bau** gegen `seilbahn_04` (`tmp/r6b/k8c_1.jpg`): ebenerdig, dünner Rand, Paneelwand mit Fugen, Zäune, keine Schmutzstreifen. Rest: Oval höher als im Vorbild (rund 7 m auf 23 m Breite, echt flacher und unten eingezogen); in der Wand ein Schlitz für Seil und Gehänge, davor ragen Laufschienen heraus; Betonkern bleibt kräftig |
+| R1-02 | wichtig | offen: Schrägböschung Rhein, Stufen Schloss, Geländer, Moselseite; dunkler Fleck mit Versprung an der Kaimauer (`k7c_4k/eck_spitze`) |
+| R1-03 | wichtig | offen: Kerbe am Fahrbahnrand, Linie in der Kehle des Mauerabsatzes |
+| R1-04 | wichtig | offen: Reiter aus einfachen Formen; Treppen neben dem Block im Schatten zu dunkel; Quader glatt |
+| R1-07 | wichtig | offen: Attika und Aufbauten fehlen |
+| R1-08 | wichtig | offen: Auslagen fast leer, Regale flache Farbklötze; Punkt 24 |
+| R1-11 | wichtig | offen: Tore dünne Rahmen; Linien im Rasen nicht untersucht |
+| R2-03 | wichtig | offen: Pflaster über Geländebuckeln, Fels-Textur neben der Alten Burg |
+| R1-20 | wichtig | offen: saubere fps-Messung fehlt (gestört 61,7 / 36,0 bei `326ed56`, Spiel des Nutzers lief) |
+| R5-02 | klein | offen: Stützenkopf breiter und flacher als im Vorbild |
+| R5-03 | klein | offen: Import „offen 1, Löcher 2, umgedrehte Flächen 8“ |
+| R2-04 | klein | offen: Gehweg-Flecken mit welligen Rändern |
+| R2-05 | klein | offen: Stufen über 20 mm auf 0,03 km, größte 0,233 m bei (179,8 / 632,5) |
+| R3-02 | klein | offen: Kerbe und Naht zwischen hellem Belag und Pflaster (`boden_oben`) |
+| R1-18 | klein | offen: Balduinbrücke einfarbig braun |
 | R1-12 bis R1-17 | klein | offen wie in Runde 1 |
 
-Behoben (Prüfer Runde 5): R4-01 (keine Krone im Dach), R4-02 (Rohr-Fachwerk). Rückschritte: 16 kleine Ansichten
-(`tmp/r5b/rueck.jpg`), außer R5-01 keine. Urteile unverändert (24, 26 bis 29 ausbaufähig).
+Neu gesehen (klein, noch ohne Nummer): An der Talstation ist die Grenze zwischen Kies und Pflaster am Weg zum Ufer
+gezackt (`photos_k8c/small/seilbahn_tal.jpg`, unten Mitte).
 
 ## Nächste Schritte
-1. Bau: R5-01 zurücknehmen (Rasen nur, wo kein Haus angrenzt), R1-05 Flecken, R2-02 Sockel und Pfeiler.
+1. Prüfer: Tests bei `326ed56` (vor allem `SeilbahnTests`), 4K-Vergleich der Stationen, Rückschritte am Boden in
+   weiteren Ansichten (die Bodenregel ändert rund 24 000 von 4,2 Mio. Punkten).
 2. Bau: R1-02 (`quay.py`: Schräge am Rhein, Stufen am Schloss, Geländer; Punkt 26), R1-07 (Attika), R2-03, R1-03, R1-11.
-3. Reste: Reiter (R1-04), graue Flecken am Plateau und Ufer Ehrenbreitstein (R1-05), Auslagen (R1-08, Punkt 24),
-   Plattenfugen der Schale (R2-02), Punkt 27 (Testwiese), kleine Mängel.
-4. Abschluss: Editor schließen (nur mit dem Nutzer), fps bei 1440×900 und mit `-benchmark4k` sauber messen.
+3. Reste: Reiter und Treppen (R1-04), Ufer Ehrenbreitstein (R1-05), Auslagen (R1-08, Punkt 24), Oval flacher und
+   Schlitz der Station (R2-02), Punkt 27 (Testwiese), Punkt 29, kleine Mängel.
+4. Abschluss: fps bei 1440×900 und mit `-benchmark4k` messen, wenn weder das Spiel noch der Editor läuft (nur mit
+   dem Nutzer). Liegt der saubere Wert unter 90 / 60, die Ursache seit `2976734` suchen.

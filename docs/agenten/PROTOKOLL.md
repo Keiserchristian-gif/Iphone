@@ -649,3 +649,23 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
 - Rückschritte: 16 kleine Ansichten (`tmp/r5b/rueck.jpg`). Neu **R5-01 wichtig**: in `dach_schiefer` ist Pflaster vor
   den Häusern neben der Kapelle seit k7c Rasen bis an die Hauswand (`tmp/r5b/vgl.jpg`, k6c gegen k7c).
 - Urteile unverändert. fertig = nein (11 wichtige Mängel, fps nicht belegt).
+
+## Runde 6, Karten-Agent B (Bau), 11.12.2026, `8e2d4a3` bis `326ed56`
+- Mac verbunden, am Netzteil. Editor des Nutzers offen (89112), nicht angefasst. Läufe `k8a`, `k8b`, `k8c` in `work`:
+  je Import und Bau EXIT 0, 0 `error CS`, 0 `warning CS`, keine Ausnahme in den Fotoläufen, 70 Fotos.
+- **R5-01 Ursache:** Runde 5 hatte Kiesflächen im Hinweisbild als „auf Straße“ markiert (Rot 30). Dadurch fielen sie
+  aus der Abstimmung unter Dächern, Häuser an einem gekiesten Platz stimmten für Rasen, und „Erde neben Kies“ lief bis
+  an die Hauswand. Im Container mit `scratchpad/r6/classify.py` nachgerechnet (k6c gegen k7c gegen neu), dann behoben:
+  Kies zählt wieder mit, beide Regeln gelten nicht an Häusern (`Houses()`, Gebäudegrundriss als Blau 170).
+  Gegen k7c ändern sich 24 471 von 4 194 304 Punkten. Beleg: `photos_k8b/small/dach_schiefer.jpg`.
+- **R1-05 Bergstation:** Gelände an den Stationen eben (`flatten_stations`), Kies als Ringe mit glattem Rand, keine
+  Straßenflächen auf dem Kies, Laden (nur OpenStreetMap) kein Gebäude mehr. Beleg: `tmp/r6b/k8c_berg.jpg` (k7c gegen k8c).
+- **R2-02 Stationen** nach `seilbahn_04` und `_07` in drei Schritten neu (k8a Grundform ebenerdig, k8b tiefe Untersicht,
+  k8c ein Oval ab Unterkante mit Paneelwand bis zur Lippe). Beleg: `tmp/r6b/k8c_1.jpg`. Rest: Oval höher als im Vorbild,
+  Schlitz für Seil und Gehänge in der Wand. Damit der Test „Kabinenboden > Gelände + 0,8 m“ unverändert hält, liegt
+  unter dem Bahnsteig eine 0,6 m tiefe Mulde im Gelände; `CabinDrop` 5,0 m.
+- Rückschritte: `boden_platz`, `platz_plan`, `schloss`, `festung` k7c gegen k8b ohne Unterschied (`tmp/r6b/rueck.jpg`).
+- **fps** bei `326ed56`: 61,7 / 36,0 (`logs/bench_k8c.txt`). Gestört: Das Spiel „TRYP FPV“ des Nutzers lief mit 185 % CPU,
+  der Editor war offen, Auslagerung 7,8 von 9,2 GB. R1-20 bleibt offen.
+- Tests nicht gefahren (Sache des Prüfers); `SeilbahnTests` sind durch den Umbau betroffen.
+- Nicht angefasst: R1-02, R1-03, R1-04, R1-07, R1-08, R1-11, R2-03, kleine Mängel, Punkte 24, 26, 27, 29.
