@@ -167,6 +167,49 @@ def main():
            "Zoom der Zwischenschnitte (C1 bis C4) steht in der EDL als Kommentar und im FCPXML als Skalierung.",
            "Zeitlupe: S02, S03, S04 (0,86 bis 0,88), S07 (0,91). In FCPXML als timeMap, in der EDL als M2-Zeile."]
     (R / "uebergaenge.txt").write_text("\n".join(tl) + "\n")
+
+    # (5) README
+    readme = """# FPV KOBLENZ: Paket fuer DaVinci Resolve (kostenlose Version)
+
+Alles liegt in diesem Ordner. Frames pro Sekunde: 30, Aufloesung 1920x1080, Tonabtastrate 48 kHz.
+Der fertige Film zum Vergleichen: `../FPV_Koblenz.mp4`.
+
+## Inhalt
+- `clips/`  die verwendeten Kamera-Clips (stumm, mit je 0,5 s Vorlauf und Nachlauf), Dateinamen wie im Schnitt.
+- `sprecher.wav`, `musik.wav`, `effekte.wav`  die drei Tonspuren, 48 kHz, 24 Bit, Stereo, exakt so lang wie der Film
+  (%.2f s), Start bei 0. `effekte.wav` enthaelt Effekte (Whoosh, Riser, Impact) und Atmo (Wind, Wasser, Propeller).
+  Die Spuren sind unbearbeitet: ohne Ducking der Musik und ohne Lautheitsanpassung (der Film ist auf -14 LUFS normalisiert).
+- `sprecher_einzeln/`  jeder Satz des Sprechers als eigene Datei (V1a bis V7b). Die Versaetze (J-Cuts) stehen in der Schnittliste.
+- `titel_FPV_KOBLENZ.png`  Titelgrafik (1920x1080, transparent), erscheint ab %.2f s.
+- `FPV_Koblenz.fcpxml`  Zeitleiste (FCPXML 1.9) mit Bildspur, Zwischenschnitten, Zeitlupen, Titel, Sprechersaetzen an ihren
+  J-Cut-Positionen, Musik und Effekten.
+- `schnittliste_video.edl`  CMX3600-Schnittliste nur fuer die Bildspur (Notfall, falls der FCPXML-Import nicht klappt).
+- `uebergaenge.txt`  Liste aller Schnittpunkte und Uebergaenge mit Zeiten.
+
+## Schritte in Resolve
+1. Neues Projekt, unter Projekteinstellungen: Zeitleisten-Aufloesung 1920x1080, Bildrate 30.
+2. Medienseite: den Ordner `clips/` in den Medienpool ziehen (und `sprecher_einzeln/`, die drei WAV-Dateien und das PNG).
+3. Datei > Importieren > Zeitleiste > FCPXML (...) und `FPV_Koblenz.fcpxml` waehlen. Wenn Resolve nach den Medien fragt,
+   den Ordner `clips/` bzw. diesen Ordner angeben. Die Zeitleiste heisst "FPV Koblenz Schnitt".
+4. Falls das nicht geht: Datei > Importieren > Zeitleiste > AAF/EDL/XML... und `schnittliste_video.edl` waehlen (nur Bild).
+   Danach Tonspuren und Titel von Hand auf Spuren legen: `sprecher.wav`, `musik.wav`, `effekte.wav` auf Position 00:00:00:00
+   (bei einer Zeitleiste mit Startzeit 01:00:00:00 auf deren Anfang), das PNG ab %.2f s.
+5. Hinweise: Der Peitschenschwenk (%s), die dunklen Streifen und die Wand sind im Import harte Schnitte. Im fertigen Film
+   sind sie als kurze Uebergaenge gerechnet (Beschreibung in `uebergaenge.txt`); in Resolve ersetzt du sie durch eigene
+   Uebergaenge oder importierst den fertigen Film als Referenz. Die Zeitlupen von S02 bis S04 und S07 stehen als
+   Geschwindigkeitsaenderung in der Zeitleiste (der Film rechnet Zwischenbilder durch Ueberblenden).
+6. Musik absenken, wenn der Sprecher spricht: Fairlight-Seite, Spur `musik` mit Automations-Kurve oder dem Dynamics-Ducker
+   (etwa 8 dB, schneller Einsatz 40 ms, Rueckkehr 450 ms). Zielwerte des fertigen Films: Lautheit -14 LUFS, Spitze unter -1 dBTP.
+
+## Grenzen (ehrlich)
+- Die Schnittliste konnte ohne Resolve nicht im Programm geprueft werden. Geprueft wurden: gueltiges XML, Zeitcodes lueckenlos,
+  Summe der Dauern = Filmlaenge (%d Bilder), alle Medienpfade zeigen auf diesen Ordner. Wenn der Import Fehler meldet,
+  die EDL und die WAV-Spuren benutzen.
+- Farbkorrektur (Tag warm, Nacht kuehl, Vignette) ist hier nicht enthalten, sie ist im fertigen Film eingebrannt.
+"""
+    t_sw = edl["audio"]["t_title"]
+    whip_at = [("%.1f s" % ((it["start"] + it["frames"]) / FPS)) for it in items if it["tr"][0] == "whip"]
+    (R / "README.md").write_text(readme % (total / FPS, t_sw, t_sw, ", ".join(whip_at), total))
     # checks
     ET.parse(R / "FPV_Koblenz.fcpxml")
     s = sum(it["frames"] for it in items)
