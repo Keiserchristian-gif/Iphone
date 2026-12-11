@@ -530,3 +530,22 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   R2-05 Stufe 0,233 m. Testwiese: Schachbrett-Kacheln im Überflug (R1-11).
 - R1-10 bestätigt (runde Zunge, `k4g_4k/boden_oben`). R1-01: in `k4c_4k` kein Spalt, Nachweis am aktuellen Stand fehlt.
 - Urteile: keine Änderung. Ergebnis: **nicht fertig** (14 wichtige Mängel, fps ungültig). Mängeltabelle in `STAND.md`.
+
+## Runde 3, Karten-Agent A (Bau), 11.12.2026
+- Stand vorher `2eb9505`, nachher `cce6337`. Läufe auf dem Mac: `k5a` bis `k5e`, alle Import und Bau EXIT 0, je 66 Fotos,
+  4K 13 / 15 / 17 / 20 / 21 Ansichten, Testwiese in `k5b`. Logs `k5e` ohne `error CS`, `warning CS`, Shader-Fehler.
+- Neu: Gelände-Shader `FPVSim/Gelaende` (ein Durchgang, kubisch gefilterte Gewichte, harte Kante nach Scan-Relief,
+  Böden wie die Straßenflächen aus `StreetImporter.Look`). Damit R1-06 behoben, Gelände-Asphalt gleich Fahrbahn.
+- Klassifikation: Mehrheit 10 m, Asphaltflecken im Grünen werden Rasen (28457 Punkte), Höfe mit einem Boden (1215).
+- Flachdach: Ursache gefunden, Kies-Scan war in `Dach_Flach.mat` nie gebunden (`SetTexture` vor `m.shader`); behoben,
+  Korn im 4K sichtbar (`tmp/r3a/c4.jpg`). Attika und Aufbauten fehlen weiter.
+- Platz am Eck: Tönung (1,50 / 1,54 / 1,64), Makro 0,15: gleichmäßig hell (`k5d_4k/eck_spitze`). Makro-Rauschen jetzt
+  verzerrtes Gradientenrauschen; Schachbrett der Testwiese weg (`k5b_wiese/wiese_hoch`).
+- Widerlegt: R1-10 als Geometrie (Schatten des Hochhauses, Fahrbahn durchgehend 13 m; Tonsprung behoben), R2-04
+  Rechteck (Haltlinie der Seitenstraße, `tmp/r3a/tongue.jpg`). R1-01: 4K-Nachweis `k5d_4k/boden_bordstein`.
+- fps `k5e`, Editor des Nutzers offen, Netzteil, 1440×900: **120,0 / 68,3** (`logs/bench_k5e_open.txt`), GPU 12,01 ms.
+  Editor 78263 nicht beendet (gehört dem Nutzer). 4K-fps nicht gemessen.
+- Echte Fotos angesehen: `deutsches_eck_01`, `_02`, `alte_burg_04`, `seilbahn_04`.
+- Nicht gelaufen: Unity-Tests (Prüfer), Kern-Tests (kein Kern-Code geändert).
+- Offen: R1-02, R1-03-Rest, R1-04-Rest, R1-05-Rest, R1-07-Rest, R1-08 / Punkt 24, R1-11-Rest, R2-02 Talstation, R2-03,
+  R2-05, R1-12 bis R1-18, neu R3-01 (Pflasterkeil im Parkplatz am Ufer), Punkte 26 und 27. Tabelle in `STAND.md`.
