@@ -250,6 +250,21 @@ def write_lossless(frames, path, W, H):
 # ----------------------------------------------------------------------------------------------------------------
 # title graphic
 # ----------------------------------------------------------------------------------------------------------------
+def make_workshop_title(path):
+    """Replacement for the panel title of the workshop clips (no brand/product name in the picture)."""
+    from PIL import Image, ImageDraw, ImageFont
+    font_path = FILM / "assets" / "fonts" / "Montserrat-VF.ttf"
+    f = ImageFont.truetype(str(font_path), 24)
+    try:
+        f.set_variation_by_axes([600])
+    except Exception:
+        pass
+    img = Image.new("RGBA", (540, 34), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.text((16, 2), "Werkstatt \u2013 5-Zoll (eigener Quad)", font=f, fill=(238, 238, 238, 255))
+    img.save(path)
+
+
 def make_title(W, H, path):
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
     font_path = FILM / "assets" / "fonts" / "Montserrat-VF.ttf"
@@ -459,6 +474,9 @@ def grade_filter(g, enable):
                                                                p["gh"], p["bh"], enable, p["sat"], p["con"], enable))
 
 
+WORKSHOP_IDS = ('S10a', 'S10b', 'S10c')
+
+
 def build_video(items, total, avail, args, W, H, info, out_path):
     ff = ffmpeg_exe()
     src_root = Path(args.src_root)
@@ -503,7 +521,21 @@ def build_video(items, total, avail, args, W, H, info, out_path):
         crop = ("crop=iw/%.4f:ih/%.4f," % (z, z)) if z != 1.0 else ""
         nsrc = int(round(n * spd))
         slow = ("setpts=PTS/%.4f,minterpolate=fps=%d:mi_mode=blend," % (spd, FPS)) if spd != 1.0 else ""
-        if p2 is None:
+        if p2 is None and sid in WORKSHOP_IDS:
+            # cover the panel title (contains a product name) with a clean patch + replacement text; the title
+            # drifts up/left by the slow zoom of the source clip (measured: -10 px/s in y, -7 px/s in x)
+            wt = WORK / "workshop_title.png"
+            make_workshop_title(wt)
+            cmd += ["-i", str(path), "-loop", "1", "-framerate", str(FPS), "-i", str(wt)]
+            chains.append("[%d:v]trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS,fps=%d,split=2[rtA%d][rtB%d]"
+                          % (nin, s0, s0 + nsrc, FPS, si, si))
+            chains.append("[rtB%d]crop=360:34:1030:130,scale=540:34[rtP%d]" % (si, si))
+            chains.append("[%d:v]format=rgba[rtT%d]" % (nin + 1, si))
+            chains.append("[rtA%d][rtP%d]overlay=x='476-7.06*t':y='139-10*t':eval=frame[rtO%d]" % (si, si, si))
+            chains.append("[rtO%d][rtT%d]overlay=x='476-7.06*t':y='139-10*t':eval=frame:shortest=1[rtQ%d]" % (si, si, si))
+            chains.append(("[rtQ%d]%s" + common + "[v%d]") % (si, slow, n, crop, si))
+            nin += 2
+        elif p2 is None:
             cmd += ["-i", str(path)]
             chains.append(("[%d:v]trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS,%s" + common + "[v%d]")
                           % (nin, s0, s0 + nsrc, slow, n, crop, si))
