@@ -60,3 +60,13 @@ Quelle/Importmoment, Funkeln beim Nachtmodus, sanfter Riser vor dem Schluss. Zie
   der Zeit). `render_story.js` rendert Bild für Bild mit Playwright, `audio_story.py` mischt den Ton, `build_story.sh`
   führt alles aus (`build_story.sh 9x16` oder `16x9`). `snap.js` und `sheet.py` zum Prüfen einzelner Bilder.
 - Ausgabe: `film/out_story/FPV_Koblenz_Story.mp4` (nicht im Git).
+
+## Ingame-Fassung (Clips statt reiner Illustration)
+- Die Illustrationen (Schleife, Karten A/B, Ebenen, Funke, Checkliste) bleiben als Erklärteil. Dazwischen belegen echte Ingame-Clips
+  jeden Satz: Neon-Fenster (abgerundetes Rechteck, Leuchtkante, Pille mit Ortsname, Drohne läuft am Rand entlang) und zwei
+  Vollbild-Momente (Tag wird Nacht, Finale) mit dunklen Verläufen unter Titel und Untertiteln.
+- Technik: `prep_clips.js` schneidet jeden Clip pro Verwendung zu und schreibt JPEG-Bildfolgen (Hochformat nativ aus `film/shots916`,
+  wenn READY vorhanden, sonst 16:9-Zuschnitt); `clips.js` zeigt sie in `foreignObject`-Fenstern, `render_story.js` wartet je Bild auf
+  `flushDecodes()`. Mac-Build: `film/story/sync_story.sh`, dann `build_mac.sh quick|full all`. Ton: `audio_story.py` erzeugt
+  `assets/audio_ingame.m4a` (Stimme, Musik mit Ducking, Effekte, Atmo, -14 LUFS).
+- Ausgabe: `film/out_story/FPV_Koblenz_Story_Ingame.mp4` (nicht im Git).

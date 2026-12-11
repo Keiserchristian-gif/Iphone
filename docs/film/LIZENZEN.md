@@ -32,3 +32,12 @@ Stock-Musik und keine Sound-Bibliotheken benutzt.
 | Kartenquellen (nur als Angabe im Schlussbild) | „Daten: LVermGeo RLP, OpenStreetMap“ | dl-de/by-2-0 und ODbL |
 - Das fremde Reel diente nur als Stilvorlage (Dramaturgie, Aufbau, Rhythmus). Weder Texte, Grafiken, Maskottchen, Namen
   noch die Stimme wurden übernommen oder nachgebildet. Keine Firmennamen oder Logos im Bild.
+
+## Ergänzung: Ingame-Fassung des Erklärvideos (`FPV_Koblenz_Story_Ingame.mp4`, 11.12.2026)
+| Bestandteil | Herkunft | Lizenz |
+|---|---|---|
+| Ingame-Aufnahmen (Koblenz Tag und Nacht, Werkstatt) | eigene Renderings des Simulators (Kamera-Agent, `film/shots`, `film/shots916`), stumm; Gelände und Gebäude aus LVermGeo RLP (dl-de/by-2-0) und OpenStreetMap (ODbL) | eigenes Werk, Datenquellen siehe oben |
+| Atmosphäre (Wind, Wasser, Nacht, Propeller) | selbst erzeugt (`tools/film/sfx.py`, `tools/story/atmo_loops.py`) | eigenes Werk |
+| Schriften | Montserrat und JetBrains Mono liegen als TTF in `tools/story/assets/fonts/` | SIL Open Font License 1.1 |
+| Sprecherstimme, Musik, Grafik | wie oben (Thorsten CC0, selbst erzeugt) | CC0 / eigenes Werk |
+- Der Titel der Werkstatt-Aufnahmen wird durch den Zuschnitt nicht gezeigt. Keine Referenzfotos, keine fremden Reels als Material.
