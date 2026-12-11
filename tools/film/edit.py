@@ -33,12 +33,12 @@ HANDLE = 15  # frames of handle at head and tail of each clip file
 # ----------------------------------------------------------------------------------------------------------------
 EDL = [
     dict(id="S01", src="S01_wiese", ss=-0.3, d=6.2, tr=("hard", 0)),
-    dict(id="S02", src="S02_gelaende", ss=-0.5, d=3.93, speed=0.9, tr=("dissolve", 6)),
-    dict(id="S03", src="S03_rohbau", ss=-0.3, d=3.6, speed=0.9, tr=("dissolve", 6)),
-    dict(id="S04", src="S04_fertig", ss=-0.3, d=3.1, speed=0.9, tr=("streak", 10)),
+    dict(id="S02", src="S02_gelaende", ss=-0.5, d=3.93, speed=0.86, tr=("dissolve", 6)),
+    dict(id="S03", src="S03_rohbau", ss=-0.4, d=3.6, speed=0.88, tr=("dissolve", 6)),
+    dict(id="S04", src="S04_fertig", ss=-0.4, d=3.1, speed=0.88, tr=("streak", 10)),
     dict(id="S05", src="S05_denkmal_tag", ss=0.0, d=2.5, tr=("hard", 0)),
     dict(id="S06", src="S06_gasse_tag", ss=1.0, d=2.5, tr=("wall", 8)),
-    dict(id="S07", src="S07_seilbahn", ss=0.0, d=4.4, speed=0.91, tr=("hard", 0)),
+    dict(id="S07", src="S07_seilbahn", ss=-0.5, d=4.4, speed=0.91, tr=("hard", 0)),
     dict(id="S08", src="S08_whoop_spielplatz", ss=0.4, d=2.0, tr=("whip", 8)),
     dict(id="S09", src="S09_freestyler_rhein", ss=0.0, d=3.7, tr=("hard", 0)),
     dict(id="C1", src="S08_whoop_spielplatz", ss=2.4, d=1.6, zoom=1.12, tr=("hard", 0)),      # cutaway: whoop
@@ -489,9 +489,9 @@ def build_video(items, total, avail, args, W, H, info, out_path):
         crop = ("crop=iw/%.4f:ih/%.4f," % (z, z)) if z != 1.0 else ""
         nsrc = int(round(n * spd))
         slow = ("setpts=PTS/%.4f,minterpolate=fps=%d:mi_mode=blend," % (spd, FPS)) if spd != 1.0 else ""
-        chains.append("[%d:v]trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS,%sfps=%d,%sscale=%d:%d:flags=bicubic,"
+        chains.append("[%d:v]trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS,%sfps=%d,tpad=stop_mode=clone:stop=60,trim=end_frame=%d,setpts=PTS-STARTPTS,%sscale=%d:%d:flags=bicubic,"
                       "setsar=1,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv,format=yuv420p[v%d]"
-                      % (si, s0, s0 + nsrc, slow, FPS, crop, W, H, si))
+                      % (si, s0, s0 + nsrc, slow, FPS, n, crop, W, H, si))
         labels.append("[v%d]" % si)
     ncount = len(seg_list)
     # title input
