@@ -173,8 +173,9 @@ scene({id: 'werte', b0: 'N2', b1: 'N2', title: ['DEIN QUAD', 'DEINE WERTE'], ini
   const chips = [['RATES', 100, s.t0 + 0.3, tP], ['PIDs', 250, tP, tG], ['GASKURVE', 400, tG, s.t1]].map(([n, x, a, b]) => ({g: labelPill(g, x + 20, R.y + R.h - 26, n, 14), a, b}));
   const pill = igPill(g, R.x + 62, R.y - 16, 'werkstatt');
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
-  dscale(s.t0 - 0.1, s.t0 + 0.4, 1.0);
-  fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.1 + u * 1.0), E.io);
+  dscale(s.t0 - 0.1, s.t0 + 0.4, 0.8);
+  go(s.t0 + 0.05, s.t0 + 0.7, [70, 692], {arc: 30});
+  fly(s.t0 + 0.7, s.t1 - 0.1, u => [70 + 400 * E.io(u) + 6 * Math.sin(u * 9), 692 + 5 * Math.sin(u * 7)], E.lin);
   ev(s.t0 + 0.3, 'pop'); ev(tP, 'pop'); ev(tG, 'pop'); ev(tB, 'chime', 0.5);
   dfx(tB, 'spin');
   return (t, lt) => {
@@ -193,7 +194,8 @@ scene({id: 'import', b0: 'N3', b1: 'N3', title: ['DEIN SETUP', 'PER EINFÜGEN'],
   const tag = labelPill(g, 270, R.y + 40, 'setup per einfügen', 14);
   const ok = G(g); circ(ok, 0, 0, 22, 'ln fd', {}); const okk = checkIcon(ok, 'ln'); okk.style.stroke = '#ff6a2b';
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
-  fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.62 + u * 1.0), E.io);
+  go(s.t0 + 0.05, s.t0 + 0.6, [470, 692], {arc: 20});
+  fly(s.t0 + 0.6, s.t1 - 0.1, u => [470 - 380 * E.io(u) + 6 * Math.sin(u * 9), 692 + 5 * Math.sin(u * 7)], E.lin);
   ev(s.t0 + 0.3, 'pop'); ev(tE, 'tick'); ev(tF + 0.4, 'chime', 0.6);
   return (t, lt) => {
     const e = E.out(prog(lt, 0.0, 0.55)); const r = popRect(R, e);
