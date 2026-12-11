@@ -389,3 +389,39 @@ Wird laufend ergänzt. Ausgangsstand `b1d6679` (Code und Daten von Runde 2, bis 
   Die Tests sind grün, die letzte Prüfung meldet aber zwei Blocker (R1-01, R1-02). R1-02 ist am Foto `k3a` weiter
   da. `Build/FPV Sim Koblenz.app` (Stand `3d1c2ff`) und `Build/vorher` sind unverändert.
 - Der neueste Stand liegt als Arbeits-App unter `Build/work/FPV Sim Koblenz.app` (Stand `b1d6679`).
+
+### Vergleichsseite
+- `Vergleich_Boden.html` auf der SSD (neben `Vergleich_Grafik.html`): Bildpaare `photos_fin` (App des Nutzers, Stand
+  `3d1c2ff`) gegen `photos_k3a` (Stand `b1d6679`) für Boden, Straßen, Dächer und Ufer; dazu `photos_k2e` gegen
+  `photos_k3a` für den Bordstein am Friedrich-Ebert-Ring. Alle 47 Bildpfade geprüft, keiner fehlt.
+- Was auf dem rechten Bild noch nicht gut ist, steht orange darunter. Ansichten, die es vorher nicht gab, sind so
+  beschriftet.
+- Drohnen: Es gibt kein Bildpaar. Die Fototour hat keine Ansicht einer Drohne von außen; `werkstatt_teile` zeigt nur
+  das Menü, und das ist in `photos_fin` und `photos_k3a` gleich.
+
+### Editor des Nutzers wieder offen
+- Unity-Editor auf `repo/unity/FPVSim` gestartet wie in `logs/editor_open2.log` (`-executeMethod
+  FPVSim.EditorTools.CityImporter.ImportAndOpenFromCommandLine`), Prozess-ID 78263, Log `logs/editor_open3.log`.
+- „Koblenz importiert“ steht in Zeile 2335, keine Ausnahme, kein `error CS`. `repo` steht auf `67ee966` und hat
+  keine geänderten verfolgten Dateien. Die späteren Commits ändern nur dieses Protokoll.
+
+### Punkt 30 (Drohnen): nicht begonnen
+- Seit `37f9581` gibt es keinen Commit an `QuadVisual.cs`, `Presets.cs` oder `PartsLibrary.cs`, keinen Abschnitt
+  eines Drohnen-Agenten in diesem Protokoll, keine 4K-Ansichten der Drohnen in der Fototour und keine Prüfung.
+
+### Stand am Ende
+- Tests: Unity 86 von 86 (`logs/test_fin.xml`), Container 71 von 71. fps: 103,6 / 62,3 und 103,7 / 61,5.
+- Arbeits-App `Build/work/FPV Sim Koblenz.app` = Stand `b1d6679`. App des Nutzers `Build/FPV Sim Koblenz.app` =
+  Stand `3d1c2ff`, nicht ersetzt (Blocker R1-02 offen).
+- R1-01 ist nach meinem Foto behoben, aber von keinem Prüfer bestätigt. Eine Prüfung des Stands `b1d6679` gab es
+  nicht: Die Runden wurden beendet, als der Mac weg war.
+- Offen: R1-02 bis R1-20 (außer R1-01), die Punkte 24, 26, 27 (nicht begonnen), 29 (Schlitze, weiche Rasenränder,
+  Asphaltzungen), 30 (nicht begonnen). Der Umbau der Eckenschattierung für R1-03 ist nur ein Vorschlag (Runde 2).
+- Von `k3a` habe ich 20 der 62 Ansichten angesehen. Flackern ist an Fotos nicht prüfbar und nicht geprüft.
+
+### Was auf dem Mac verändert wurde
+- `repo`: Fast-Forward von `3d1c2ff` auf `67ee966`; der Editor hat Koblenz dort neu importiert. `work` steht auf `b1d6679`.
+- Neu: `photos_k3a/`, `Vergleich_Boden.html`, `logs/*k3a*`, `logs/imp_fin.*`, `logs/test_fin.*`, `logs/bench_fin_*`,
+  `logs/ci_*_fin.out`, `logs/editor_open3.log`, `tmp/vergleich_boden_paths.txt`, `tmp/eck_note.txt`.
+- Die Arbeits-App ist neu gebaut. `Build/FPV Sim Koblenz.app` und `Build/vorher` sind unberührt.
+- Kein Prozess beendet. Gestartet und noch offen: der Unity-Editor des Nutzers (78263).
