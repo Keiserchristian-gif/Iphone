@@ -487,3 +487,28 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
 - Beobachtung: `GroundProbe.SurfaceHeight(…, false)` meldet Straßen nur bis 0,2 m über dem Gelände; `Koblenz_StreetTilesHaveColliders` prüft die Höhe also nicht.
 - Offen: alles, was Unity braucht (Import, Fotos, 4K-Ausschnitte neben den echten Fotos, fps, Unity-Tests), R1-03,
   R1-06 bis R1-09, R1-11 (Punkt 27), Punkt 24, kleine Mängel; Stufen vor dem Schloss, Geländer auf den Mauern.
+
+## Karten-Agent B, Runde 2 (Bau), sechster Durchgang – mit Mac, Läufe k4a bis k4g
+- `k4a` (`83fb1ce`): erster Unity-Bau der Container-Arbeit. Kein `error CS`, kein Shader-Fehler, 66 Fotos, 4K-Schalter
+  geht. Gesehen: Kaimauern da, aber mit waagerechten Streifen; Denkmal in gezeichneter Textur; Platte unter Wasser.
+- Ursache Streifen: Unity packt uv0 im Player in 16 Bit, die Mauer-uv zählt Meter bis 4000. Behoben über
+  `VertexChannelCompressionMask` (4054 → 4038). `k4b`: Quader sauber (`tmp/crop_k4/b_eck.jpg`, `b_mosel.jpg`).
+- Ursache R1-03: die Eckenschattierung sah Straßenflächen als Stufe von 8 bis 22 cm über dem Gelände. Alle
+  Straßenflächen laufen jetzt nach der Eckenschattierung (Queue 2501). `k4c`: Linien an Weg-, Rasen- und Kaikante
+  weg (`c_rhein.jpg`); fps mit offenem Editor 98,6/60,4 vorher, 101,3/59,1 nachher.
+- Rasen als eigene Fläche: in `k4c` Falten und Zickzack auf Böschungen (`c_rasen.jpg`). Seit `f63efe7` nur noch auf
+  ebenem Boden (Neigung bis 0,12 je 3-m-Zelle): 159 544 → 106 603 m². `k4d/boden_rasen`: sauber.
+- Flachdächer: erster Versuch (`k4d`, `k4e`) zeigte weiter die Schattenformen des Luftbilds (`e_dach.jpg`); seit
+  `96e2bb8` kommen sie erst ab 120 m. `k4f/boden_oben`: einheitlich grau mit Flecken. Kieskorn aus 30 m nicht zu sehen.
+- Grüne Flecken neben Straßen: erste Regel griff nicht, weil Grün unter den Straßenflächen alle Flecken zu einem
+  großen Rasen verband. Seit `96e2bb8` zählt verdecktes Gelände nicht mit (Gras 29 → 28 %). `g_oben.jpg`: Flecken
+  sind Pflaster, aber mit weichem dunklem Fleck zur Fahrbahn; das Gras des Geländes hat weiter weiche Ränder.
+- Testwiese (`b88f68e`): Rasen-Scan und Stadtbäume, `k4e_wiese/wiese_start` gesehen. Drei weitere Ansichten und
+  4K liegen vor, sind aber nicht angesehen.
+- Nicht gelungen: Editor schließen (`kill 78263` wurde verweigert, nicht umgangen). Alle fps-Werte dieser Runde
+  sind deshalb mit offenem Editor gemessen: `k4g` 99,7 / 60,4 (`logs/bench_k4g_open.txt`).
+- Nicht gelaufen: Unity-Tests. Kern-Tests 71 von 71 (`dotnet test`).
+- `check_streets.py seams` nach dem letzten Pipeline-Lauf: Flächen ohne Gehweg 2,3 km Naht, 0,03 km mit Stufe über
+  20 mm, größte 0,233 m bei (179,8 / 632,5).
+- Offen: R1-01 nicht neu geprüft, R1-05, R1-06 (Gras des Geländes), R1-08/Punkt 24, R1-10 am Foto, Kerben am
+  Fahrbahnrand, kleine Mängel, Stufen und Geländer am Ufer, 4K-Ausschnitt des Flachdachs nach der letzten Änderung.
