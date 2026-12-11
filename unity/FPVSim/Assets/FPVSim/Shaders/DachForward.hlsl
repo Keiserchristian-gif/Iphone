@@ -50,6 +50,8 @@ void DachSurface(float3 positionWS, float3 n, float2 uv, bool clay, inout Surfac
     half3 raw = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, uv, 2.5).rgb;
     half3 soft = raw * (clay ? half3(0.78, 0.66, 0.60) : _BaseColor.rgb);
     half3 base = lerp(sd.albedo, soft, near * 0.9);
+    // fired clay is never as dark as the aerial photo shows a roof in the shade of a tree or a tower
+    if (clay) base *= max(dot(base, half3(0.299, 0.587, 0.114)), 0.085) / max(dot(base, half3(0.299, 0.587, 0.114)), 0.004);
 
     half3 scan;
     half3 nt;
@@ -76,7 +78,7 @@ void DachSurface(float3 positionWS, float3 n, float2 uv, bool clay, inout Surfac
     half lichen = smoothstep(0.60, 0.80, patch.b) * smoothstep(0.42, 0.62, streak) * near;
 
     col *= wear;
-    col = lerp(col, col * half3(1.02, 1.10, 0.72) + half3(0.02, 0.025, 0.0), lichen * 0.45);
+    col = lerp(col, col * half3(1.02, 1.10, 0.72) + half3(0.02, 0.025, 0.0), lichen * 0.28);
     sd.albedo = col;
     sd.smoothness = lerp(sd.smoothness, (clay ? 0.12 : 0.30) * (0.6 + 0.4 * saturate(rel)) * (0.75 + 0.5 * patch.a), near) * (1.0 - 0.5 * lichen);
     normalWS = normalize(along * nt.x + up * nt.y + n * nt.z);

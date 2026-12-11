@@ -31,7 +31,7 @@ namespace FPVSim.Game
         static readonly View[] Views =
         {
             new View("eck_fpv",        new Vector3(-10, 1.5f, 22),   new Vector3(-60, 8, -45),    110, true),
-            new View("rheinufer_fpv",  new Vector3(-38, 2.5f, -150), new Vector3(-95, 3, -420),   110, true),
+            new View("rheinufer_fpv",  new Vector3(-36.5f, 2.5f, -156), new Vector3(-95, 3, -420),   110, true),
             new View("eck_hoch",       new Vector3(120, 70, 120),    new Vector3(-80, 0, -80),    95,  false),
             new View("festung",        new Vector3(-120, 45, 40),    new Vector3(450, 60, -150),  100, false),
             new View("felsen_nah",     new Vector3(120, 20, -120),   new Vector3(380, 70, -170),  100, false),

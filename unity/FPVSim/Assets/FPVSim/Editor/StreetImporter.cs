@@ -276,6 +276,11 @@ namespace FPVSim.EditorTools
                 m.SetColor("_EmissionColor", paint);
             }
             else if (sub == "marking") { m.SetColor("_BaseColor", MarkingPaint); m.SetTexture("_BaseMap", null); }
+            // Kerbs are drawn right after the ambient occlusion pass instead of before it. That pass works on the
+            // half-size depth image and darkens whatever stands in a crease, sunlight included: a kerb's 14 cm face
+            // is two or three of its pixels high and came out as a black, stepped band along every street. Drawn
+            // after it (still opaque, still writing depth) the stone keeps its own light and shadow.
+            if (sub == "kerb") m.renderQueue = (int)RenderQueue.Transparent - 499;
             m.enableInstancing = true;
             AssetDatabase.CreateAsset(m, $"{gen}/Strasse_{sub}.mat");
             return m;
