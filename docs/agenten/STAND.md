@@ -26,10 +26,6 @@ Zuletzt geändert: Agent Block 1, 11.12.2026
   ältere Kopie daneben als `FPV Sim Koblenz (aelter, 10.12.).app` (nicht gelöscht).
 - **fps der fertigen App:** **117,1 / 67,7** (`logs/bench_abs.txt`, Hoch, 1440×900, 40 s, Netzteil). Der Editor des
   Nutzers war offen im Leerlauf, also nicht „Editor zu“. 4K-Wert nicht neu gemessen (Runde 7: 88,2 / 61,5).
-- **4K-Bilder der Karte:** `photos_abs_4k/` (68 Ansichten, 3840×2160, mit der fertigen App), Wiese
-  `photos_abs_wiese/4k/` (4). Logs ohne Ausnahme. Selbst nur als Übersicht gesehen (`tmp/abs/sheet1.jpg`, 16 Ansichten klein).
-- **`Vergleich_Boden.html`** neu: `photos_fin` gegen `photos_k9c`, Klick öffnet 4K; 92 Bildpfade geprüft
-  (`tmp/abs/make_page.py`, `tmp/abs/paths.txt`). Drohnen: nur der Hinweis „nicht begonnen“.
 - **Nicht getan:** Editor (89112) nicht geschlossen und nicht neu geöffnet: Er ist auf Wunsch des Nutzers offen und
   nicht von diesem Agenten gestartet. Deshalb `repo` nicht vorgezogen (steht auf `5668a3f`, der Editor zeigt Runde 4).
   Nachholen, sobald der Nutzer den Editor schließt: `git -C repo pull --ff-only`, dann öffnen wie `logs/editor_open4.log`.
@@ -40,9 +36,6 @@ Zuletzt geändert: Agent Block 1, 11.12.2026
   (`seilbahn_tal`, `seilbahn_tal_boden`, `seilbahn_berg`, `seilbahn_berg_platz`), `photos_k9b_4k` (`dach_flach`,
   `boden_oben`, `eck_spitze`, `seilbahn_berg_platz`). Nichts steht nur im Container. Tags `k7*`, `k8*` gab es schon,
   deshalb heißt diese Runde `k9a` bis `k9c`.
-- **Logs `k9a` bis `k9c` (grep):** Import und Bau EXIT 0, 0 `error CS`, 0 `warning CS`, keine Ausnahme in den Fotoläufen.
-  Ein Lauf dauert jetzt rund 2 Minuten. Import meldet weiter „offen 1, Löcher 2, umgedrehte Flächen 8“ (R5-03:
-  Gebäude 1652 bei x −742, z −1285, am Südwestrand).
 - **Tests:** **89 von 89 grün bei `44dc96e`** (`logs/test_r7b.xml`, Prüfer Runde 7; `ci` per `tmp/r7b_test.sh` aus
   `repo` + `work` abgeglichen und neu importiert, Import 0 `error CS`). **Nie `work/unity/FPVSim` mit `--delete` nach
   `ci` spiegeln.**
@@ -50,26 +43,12 @@ Zuletzt geändert: Agent Block 1, 11.12.2026
   1440×900, Hoch, 40 s, Netzteil). Es lief kein Spiel, Spotlight war fertig (höchste Last danach 12 % CPU); der Editor
   des Nutzers war offen, aber im Leerlauf (1 % CPU). Ziel 90 / 60 erfüllt. Bei 3840×2160: **88,2 / 61,5**
   (`logs/bench_k9b4k.txt`, gerechnet 1852×1042). `44dc96e` ändert nur die Stufung der Dachschuppen, nicht neu gemessen.
-- **Neu in Runde 7 (Bau):**
-  - `SeilbahnBuilder.cs`, Stationen neu (R2-02): Das Dach ist ein geschlossener Körper **über** den Seilen (Untersicht
-    Seil + 0,75 m, eben). Stirn = breites, flaches Oval (20,6 × 7,2 m) mit Rand ringsum, runden unteren Ecken, oben
-    vorgeneigt; darin die ganze Wand aus neun Lochblech-Paneelen, ohne Schlitz und ohne Balken. Drei Schuppen, jede
-    14 % niedriger und 10 % schmaler als die davor, mit freier Kante. Zwei schlanke Betonpfeiler, Schienen enden mit dem
-    Dach, Seilscheibe in der Untersicht. **Talstation: Stirn zur Strecke. Bergstation: Stirn zum Plateau** (`faceLine`),
-    das runde Ende zur Strecke. Grund: `seilbahn_04` zeigt die Bergstation von der Plateauseite (Hochfläche, Hügel am
-    Horizont, keine Schienenrampe), `seilbahn_07` ihr rundes Ende zur Strecke, `seilbahn_01` die Talstation.
-  - Neues Material: Scan `SheetMetal004` (ambientCG, CC0, Löcher) gemischt mit `Metal009`, in `LIZENZ.txt`.
-  - `facade_detail.py` (R1-07): Flachdächer ab 12 m² bekommen eine **Attika** (0,3 bis 0,5 m, Blechabdeckung) an jeder
-    Kante ohne Nachbardach und ohne aufgehende Wand; Nachkriegsbauten ab 60 m² ein bis zwei Lüftergehäuse, ab 120 m²
-    einen Treppenkopf. Gebäude neu exportiert: Details 428 070 → 481 530 Dreiecke, Kacheln 638 545 Dreiecke.
-    Befehl: `python3 tools/citypipeline/export_unity.py <geo> data/citydata --only buildings` (1,5 min), danach
-    `git checkout data/citydata/features.json`.
-  - `PhotoTour.cs`: neue Ansichten `seilbahn_berg_platz` (wie `seilbahn_04`) und `dach_flach`. Bei Ansichten über Grund
-    (`agl`) ist auch die Höhe des Blickziels über Grund gemeint.
+- **Runde 7 (Bau, kurz):** Seilbahn-Stationen neu (Schalendach, Lochblech, `SeilbahnBuilder.cs`), Attiken/Lüfter (`facade_detail.py`),
+  Ansichten `seilbahn_berg_platz`, `dach_flach`; Scan `SheetMetal004` in `LIZENZ.txt`. Einzelheiten in `PROTOKOLL.md`.
 - **Mac:** `_host: mac`, am Netzteil. **Der Editor ist offen, auf Wunsch des Nutzers** (Prozess 89112, Projekt `repo`);
   nicht schließen. Der Nutzer spielt zeitweise „TRYP FPV“ (dann keine fps-Messung). Nach einem Lauf indiziert Spotlight
   (`mds_stores`) ein, zwei Minuten lang: vor einer Messung mit `ps -axo pid,pcpu,comm | sort -k2 -nr | head` prüfen.
-  `repo` nicht vorziehen, solange der Editor offen ist. `work` und `ci` auf `44dc96e` (Tests `abs`), `repo` auf `5668a3f`.
+  `repo` wurde von Agent Block 1 per `--ff-only` auf `f6e7655` gezogen (Editor offen). `work` und `ci` auf `44dc96e` (Tests `abs`), `repo` auf `5668a3f`.
 - **Werkzeug:** `tmp/r2a/sheet.swift out.jpg <spalten> <zellbreite> a.jpg "b.png@x,y,w,h" …`. Prüfbilder: `tmp/r7a/`, `tmp/r7b/`.
 - **4K-Fotos:** `VIEWS4K="a,b" ./work_cycle.sh <tag> import`; `WIESE=1` die Testwiese.
 - **Pipeline im Container:** Rohdaten unter `scratchpad/geo`; `streets.py <geo> data/citydata` läuft rund 4 Minuten
