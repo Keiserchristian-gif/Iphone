@@ -353,6 +353,8 @@ namespace FPVSim.EditorTools
                 float nx = (tr[0] - t.x0) / t.size, nz = (tr[2] - t.z0) / t.size;
                 if (nx < 0 || nx > 1 || nz < 0 || nz > 1) continue;
                 if (Denkmal.Covers(tr[0], tr[2])) continue;   // no trunk inside the monument's walls
+                // no tree in a cable car station, and none whose crown would reach into its shell roof
+                if (SeilbahnBuilder.Covers(dir, tr[0], tr[2], Mathf.Clamp(tr[3] * 0.3f, 1.5f, 6f))) continue;
                 float s = Mathf.Clamp(tr[3] / 10f, 0.35f, 3f);
                 float g = 0.8f + 0.2f * (float)rnd.NextDouble();
                 spots.Add(new Vector3(nx, nz, 2.6f * s));

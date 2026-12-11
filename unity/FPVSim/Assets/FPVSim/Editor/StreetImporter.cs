@@ -79,7 +79,9 @@ namespace FPVSim.EditorTools
             { "denkmal",  new Surface { tex = "Bricks008", tile = 2.4f, smooth = 0.14f, mean = 0.27f, tint = new Color(0.74f, 0.71f, 0.67f),
                                         macro = 1.2f, gloss = 0.4f, meshUv = true, solid = true } },
             // its stairs, the terrace's floor and the slab under the statue: long granite slabs, lighter than the walls
-            { "denkmal_stufen", new Surface { tex = "Granite002A", tile = 1.2f, smooth = 0.20f, mean = 0.44f, tint = new Color(0.60f, 0.57f, 0.52f),
+            // (photo deutsches_eck_02: the stairs are a mid grey-brown, about half again as light as the ashlar; at 0.60
+            // they came out as dark as the walls)
+            { "denkmal_stufen", new Surface { tex = "Granite002A", tile = 1.2f, smooth = 0.20f, mean = 0.44f, tint = new Color(1.02f, 0.97f, 0.89f),
                                         mix = true, macro = 0.9f, gloss = 0.4f, meshUv = true, solid = true } },
             // the cable car's stations (SeilbahnBuilder.cs): fair-faced concrete, and round them light sandy gravel
             // (photo seilbahn_04; the forecourt's water-bound scan with a warm tint)
