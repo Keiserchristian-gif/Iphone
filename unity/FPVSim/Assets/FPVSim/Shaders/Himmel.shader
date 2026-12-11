@@ -51,10 +51,13 @@ Shader "FPVSim/Himmel"
                 c = lerp(c, zenith, smoothstep(0.25, 0.95, d.y));
 
                 // stars: one in a few hundred cells of a fine grid shines, the brighter ones are rarer
-                float3 cell = floor(d * 260.0);
+                float3 g = d * 340.0;
+                float3 cell = floor(g);
                 float h = Hash13(cell);
-                float star = smoothstep(0.9965, 1.0, h);
+                float star = smoothstep(0.9955, 1.0, h);
                 star *= 0.6 + 1.4 * Hash13(cell + 7.7);
+                float3 f = frac(g) - 0.5 - (Hash13(cell + 3.3) - 0.5) * 0.4;    // a round dot, not a square cell
+                star *= smoothstep(0.34, 0.05, length(f));
                 float aboveGlow = smoothstep(0.08, 0.45, d.y);
 
                 // clouds: the panorama's clouds are white and its sky is blue, so the red channel tells them apart

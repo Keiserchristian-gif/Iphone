@@ -208,6 +208,20 @@ half FacadeDisplay(float2 p, int kind, float cx, float seed, out half3 col)
     return cov;
 }
 
+float _Night;     // global, set by Look: 0 day, 1 night
+
+// Night: which windows are lit and with what light. Shops mostly, flats about four in ten; warm lamp light, now and
+// then the blue flicker of a television. Returns the colour of the light (black = dark window).
+half3 NightWindow(float cx, float fl, float seed, bool shop)
+{
+    half3 nh = FacadeHash3(float2(cx, fl) + seed + 211.0);
+    half lit = step(nh.x, shop ? 0.92 : 0.44);
+    half3 warm = lerp(half3(1.0, 0.58, 0.26), half3(1.0, 0.80, 0.50), nh.z);
+    half3 tv = half3(0.46, 0.64, 1.0);
+    half3 col = shop ? half3(1.0, 0.86, 0.62) : (nh.y < 0.13 ? tv : warm);
+    return col * lit;
+}
+
 // The room behind a window ("interior mapping"): the view ray is followed from the glass into a box as wide as the
 // bay and as high as the floor, and the wall, floor or ceiling it meets is shaded. m = point on the glass in metres
 // along the wall and above its foot. Returns the light coming out of the window.
@@ -291,6 +305,13 @@ half3 FacadeRoom(float2 m, float seed)
         // flat: daylight through the window, fading into the room
         light = half3(0.95, 0.98, 1.0) * lerp(0.085, 0.015, depth) * (0.5 + rh.y);
     }
+    if (_Night > 0.5)
+    {
+        // lit rooms: the lamp light on the walls, brightest near the glass and fading into the room
+        half3 lamp = NightWindow(cx, fl, seed, shop);
+        half amount = shop ? 2.6 : lerp(1.2, 2.3, rh.y);
+        return c * lamp * amount * lerp(1.0, 0.45, depth);
+    }
     half sun = max(_MainLightColor.r, max(_MainLightColor.g, _MainLightColor.b));
     return c * light * sun;
 }
@@ -326,6 +347,14 @@ void FacadeSign(float2 m, float2 mdx, float2 mdy, float gy, float bayW, float se
     col = lerp(col, lightBoard ? dark : light, border * 0.6);
     sd.albedo = lerp(sd.albedo, col, band);
     sd.smoothness = lerp(sd.smoothness, 0.45, band);
+    if (_Night > 0.5)
+    {
+        // lit board; one in four is neon: bright cyan or pink lettering
+        bool neon = sh.z > 0.74;
+        half3 neonCol = sh2.x < 0.5 ? half3(0.12, 0.85, 1.0) : half3(1.0, 0.16, 0.55);
+        half3 glow = neon ? lerp(col * 0.35, neonCol * 3.2, text) : col * (lightBoard ? 0.85 : 0.35 + 1.1 * text);
+        sd.emission += glow * band * 1.25;
+    }
 }
 
 void FacadeSurface(float2 uv, inout SurfaceData sd)
@@ -379,6 +408,7 @@ void FacadeSurface(float2 uv, inout SurfaceData sd)
     // windows of the upper floors: what hangs in and in front of each one
     half fabric = 0.0;
     half3 fabricCol = half3(0.8, 0.8, 0.8);
+    half3 fabricGlow = 0;
     if (_SpecColor.x > 0.01 && m.y > floor0)
     {
         float cx = floor(m.x / bayW), fl = floor((m.y - floor0) / floorH);
@@ -426,6 +456,7 @@ void FacadeSurface(float2 uv, inout SurfaceData sd)
                 fabricCol = half3(0.86, 0.86, 0.84);
             }
             fabricCol *= folds * 0.7;                    // behind the glass, in the shade of the room
+            if (_Night > 0.5) fabricGlow = NightWindow(cx, fl, seed, false);
         }
     }
 
@@ -441,6 +472,7 @@ void FacadeSurface(float2 uv, inout SurfaceData sd)
         // double glazing mirrors about 15 % head-on
         sd.albedo = lerp(sd.albedo, half3(0.16, 0.17, 0.18), open);
         sd.albedo = lerp(sd.albedo, fabricCol, fabric * glass);
+        sd.emission += fabricGlow * fabricCol * (fabric * glass * 2.4);     // a lit curtain glows
         sd.metallic = glass * lerp(0.25, 0.9, (1.0 - curtain) * (1.0 - fabric));
         sd.smoothness = lerp(sd.smoothness, 0.95, glass);
         // a mirror image going down or level shows the street and the houses opposite, not the sky

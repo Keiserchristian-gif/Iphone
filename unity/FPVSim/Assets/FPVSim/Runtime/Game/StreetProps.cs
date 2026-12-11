@@ -35,6 +35,11 @@ namespace FPVSim.Game
 
         public int Count => props.Length / 5;
 
+        // night: the lamp glass glows and every lamp throws a pool of light on what is below it
+        Material poolMast, poolLantern;
+        readonly List<Matrix4x4> poolsMast = new List<Matrix4x4>(256), poolsLantern = new List<Matrix4x4>(256);
+        const float PoolDistance = 170f;
+
         Mesh[] meshes;
         int[][] slots;                 // per kind: material slot of each sub-mesh
         Matrix4x4[] mats;
@@ -71,6 +76,14 @@ namespace FPVSim.Game
             near = new List<Matrix4x4>[KindCount]; far = new List<Matrix4x4>[KindCount];
             for (int k = 0; k < KindCount; k++) { near[k] = new List<Matrix4x4>(128); far[k] = new List<Matrix4x4>(256); }
             if (materials == null || materials.Length < SlotCount) materials = DefaultMaterials();
+            // own copies of the lamp materials (the importer's assets stay as they are): colour by day, glow by night
+            materials = (Material[])materials.Clone();
+            materials[LampGlass] = Nachtlicht.Lamp(new Color(0.95f, 0.93f, 0.85f), new Color(5.5f, 3.6f, 1.7f));
+            materials[RedLight] = Nachtlicht.Lamp(new Color(0.9f, 0.1f, 0.05f), new Color(4.6f, 0.22f, 0.10f));
+            materials[GreenLight] = Nachtlicht.Lamp(new Color(0.1f, 0.85f, 0.3f), new Color(0.35f, 4.2f, 1.1f));
+            var warm = new Color(1.0f, 0.68f, 0.34f);
+            poolMast = Nachtlicht.Pool(warm, 10f, 8f, 1.35f);
+            poolLantern = Nachtlicht.Pool(warm, 6.5f, 4f, 1.0f);
         }
 
         void OnDisable()
@@ -91,6 +104,8 @@ namespace FPVSim.Game
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
             var cp = cam.transform.position;
             for (int k = 0; k < KindCount; k++) { near[k].Clear(); far[k].Clear(); }
+            poolsMast.Clear(); poolsLantern.Clear();
+            bool night = Look.Night && Application.isPlaying;
             float s2 = ShadowDistance * ShadowDistance;
             var size = new Vector3(3f, 9f, 3f);
             for (int i = 0; i < mats.Length; i++)
@@ -99,6 +114,19 @@ namespace FPVSim.Game
                 float d2 = (centres[i] - cp).sqrMagnitude;
                 float dd = DrawDistance((Kind)k);
                 if (d2 > dd * dd) continue;
+                if (night && d2 < PoolDistance * PoolDistance && (k == (int)Kind.LampMast || k == (int)Kind.LampLantern))
+                {
+                    bool mast = k == (int)Kind.LampMast;
+                    float r = mast ? 10f : 6.5f, h = mast ? 8f : 4f;
+                    var pc = new Vector3(props[i * 5], props[i * 5 + 1], props[i * 5 + 2]);
+                    if (GeometryUtility.TestPlanesAABB(planes, new Bounds(pc + Vector3.up * (h * 0.5f), new Vector3(r * 2f, h + 4f, r * 2f))))
+                    {
+                        // a mast's lamp hangs 1.5 m out from its foot, over the road: the pool is centred under it
+                        var q = Quaternion.Euler(0f, props[i * 5 + 3], 0f);
+                        if (mast) pc += q * new Vector3(0f, 0f, 1.5f);
+                        (mast ? poolsMast : poolsLantern).Add(Matrix4x4.TRS(pc, Quaternion.identity, new Vector3(r * 2f, h * 2f + 2f, r * 2f)));
+                    }
+                }
                 bool shadow = d2 < s2;
                 if (!shadow && !GeometryUtility.TestPlanesAABB(planes, new Bounds(centres[i] + Vector3.up * 3f, size))) continue;
                 (shadow ? near[k] : far[k]).Add(mats[i]);
@@ -113,6 +141,19 @@ namespace FPVSim.Game
                     Render(mesh, s, mat, far[k], false);
                 }
             }
+            if (night) { RenderPools(poolMast, poolsMast); RenderPools(poolLantern, poolsLantern); }
+        }
+
+        static void RenderPools(Material mat, List<Matrix4x4> list)
+        {
+            if (mat == null || list.Count == 0) return;
+            var rp = new RenderParams(mat)
+            {
+                shadowCastingMode = ShadowCastingMode.Off,
+                receiveShadows = false,
+                worldBounds = new Bounds(Vector3.zero, Vector3.one * 5000f),
+            };
+            Graphics.RenderMeshInstanced(rp, Nachtlicht.Box, 0, list);
         }
 
         static void Render(Mesh mesh, int sub, Material mat, List<Matrix4x4> list, bool shadows)

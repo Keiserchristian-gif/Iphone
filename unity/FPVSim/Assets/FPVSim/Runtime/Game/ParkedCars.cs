@@ -21,6 +21,7 @@ namespace FPVSim.Game
         public float[] cars = new float[0];
         public Material[] paints;
         public Material glass, tyre, silver, tailLight;
+        Material headLight;
 
         Traffic.CarType[] models;
         Matrix4x4[] mats;          // per car, built once
@@ -61,7 +62,8 @@ namespace FPVSim.Game
             if (glass == null) glass = Traffic.MakeMaterial(Traffic.GlassColour, Traffic.GlassSmoothness, Traffic.GlassMetallic);
             if (tyre == null) tyre = Traffic.MakeMaterial(Traffic.TyreColour, 0.2f);
             if (silver == null) silver = Traffic.MakeMaterial(Traffic.SilverColour, Traffic.SilverSmoothness, Traffic.SilverMetallic);
-            if (tailLight == null) tailLight = Traffic.MakeMaterial(Traffic.TailLightColour, Traffic.TailLightSmoothness);
+            if (tailLight == null || tailLight.shader == null || tailLight.shader.name != "FPVSim/Leuchte") tailLight = Traffic.TailLightMaterial();
+            if (headLight == null) headLight = Traffic.HeadLightMaterial();
         }
 
         void OnDisable()
@@ -121,6 +123,7 @@ namespace FPVSim.Game
                     Render(mesh, CarBody.Dark, tyre, modelLists[t, m], shadows);
                     Render(mesh, CarBody.Silver, silver, modelLists[t, m], shadows);
                     Render(mesh, CarBody.TailLight, tailLight, modelLists[t, m], shadows);
+                    Render(mesh, CarBody.HeadLight, headLight, modelLists[t, m], shadows);
                 }
         }
 

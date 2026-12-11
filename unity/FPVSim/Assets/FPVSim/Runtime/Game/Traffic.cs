@@ -38,6 +38,7 @@ namespace FPVSim.Game
         public Material tyre;
         public Material silver;
         public Material tailLight;
+        Material headLight;
 
         public static readonly Color[] PaintColours =
         {
@@ -528,7 +529,7 @@ namespace FPVSim.Game
             go.transform.SetParent(transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = type.mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterials = new[] { paint, glass, tyre, silver, tailLight };
+            mr.sharedMaterials = new[] { paint, glass, tyre, silver, tailLight, headLight };
 
             // kinematic: the car follows its lane no matter what, the drone bounces off it
             var rb = go.AddComponent<Rigidbody>();
@@ -874,8 +875,13 @@ namespace FPVSim.Game
             if (glass == null) glass = MakeMaterial(GlassColour, GlassSmoothness, GlassMetallic);
             if (tyre == null) tyre = MakeMaterial(TyreColour, 0.2f);
             if (silver == null) silver = MakeMaterial(SilverColour, SilverSmoothness, SilverMetallic);
-            if (tailLight == null) tailLight = MakeMaterial(TailLightColour, TailLightSmoothness);
+            // lamps: the colour of the day, a glow at night (FPVSim/Leuchte)
+            if (tailLight == null || tailLight.shader == null || tailLight.shader.name != "FPVSim/Leuchte") tailLight = TailLightMaterial();
+            if (headLight == null) headLight = HeadLightMaterial();
         }
+
+        internal static Material TailLightMaterial() => Nachtlicht.Lamp(TailLightColour, new Color(4.2f, 0.16f, 0.10f));
+        internal static Material HeadLightMaterial() => Nachtlicht.Lamp(new Color(0.80f, 0.81f, 0.82f), new Color(5.0f, 4.4f, 3.4f));
 
         /// <summary>Car paint is glossy and slightly metallic, glass mirrors the sky.</summary>
         public const float PaintSmoothness = 0.86f, PaintMetallic = 0.25f, GlassSmoothness = 0.95f, GlassMetallic = 0.9f;

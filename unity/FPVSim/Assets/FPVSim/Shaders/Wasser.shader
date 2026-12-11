@@ -175,7 +175,7 @@ Shader "FPVSim/Wasser"
                 {
                     half4 m = NightMirror(positionWS, R, N, slope);
                     sky = lerp(sky, m.rgb, m.a);
-                    sunSpec *= 6.0;                       // moon glitter
+                    sunSpec *= 2.5;                       // moon glitter
                     reflect_ = saturate(fresnel * 2.2 + 0.16);
                 }
                 half3 color = lerp(body, sky, reflect_) + sunSpec;

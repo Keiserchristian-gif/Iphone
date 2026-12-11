@@ -13,8 +13,8 @@ namespace FPVSim.Game
     /// </summary>
     public static class CarBody
     {
-        /// <summary>Sub-meshes of a car: paint, glass, tyres and dark plastic, silver (rims, headlights, plates), tail lights.</summary>
-        public const int Paint = 0, Glass = 1, Dark = 2, Silver = 3, TailLight = 4, SubMeshes = 5;
+        /// <summary>Sub-meshes of a car: paint, glass, tyres and dark plastic, silver (rims, plates), tail lights, headlights.</summary>
+        public const int Paint = 0, Glass = 1, Dark = 2, Silver = 3, TailLight = 4, HeadLight = 5, SubMeshes = 6;
 
         const int Ring = 13;   // points per cross-section: 6 right, centre line, 6 left
 
@@ -208,7 +208,7 @@ namespace FPVSim.Game
                 Box(v, nrm, tris[Dark], -hl + 0.5f, hl - 0.5f, floor - 0.02f, floor + 0.12f, hw + 0.015f, 0f, 0f, 0f);
                 foreach (float side in new[] { -1f, 1f })
                 {
-                    Slab(v, nrm, tris[Silver], side * (hw - 0.4f), side * (hw - 0.06f), top + 0.06f, top + 0.3f, hl - 0.02f, hl + 0.02f);
+                    Slab(v, nrm, tris[HeadLight], side * (hw - 0.4f), side * (hw - 0.06f), top + 0.06f, top + 0.3f, hl - 0.02f, hl + 0.02f);
                     Slab(v, nrm, tris[TailLight], side * (hw - 0.3f), side * (hw - 0.06f), top + 0.06f, top + 0.42f, -hl - 0.02f, -hl + 0.02f);
                 }
                 Slab(v, nrm, tris[Dark], -(hw - 0.42f), hw - 0.42f, top + 0.06f, top + 0.28f, hl - 0.015f, hl + 0.025f);
@@ -229,7 +229,7 @@ namespace FPVSim.Game
             foreach (float side in new[] { -1f, 1f })
             {
                 // headlights at the corners of the nose
-                Slab(v, nrm, tris[Silver], side * (we - 0.34f), side * (we - 0.03f), noseTop - 0.16f, noseTop - 0.04f, hl - 0.02f, hl + 0.016f);
+                Slab(v, nrm, tris[HeadLight], side * (we - 0.34f), side * (we - 0.03f), noseTop - 0.16f, noseTop - 0.04f, hl - 0.02f, hl + 0.016f);
                 // tail lights: tall on the van, a band at the corners on the cars
                 if (van) Slab(v, nrm, tris[TailLight], side * (we - 0.13f), side * (we - 0.02f), 0.85f, 1.35f, -hl - 0.014f, -hl + 0.02f);
                 else Slab(v, nrm, tris[TailLight], side * (we - 0.30f), side * (we - 0.03f), tailTop - 0.17f, tailTop - 0.04f, -hl - 0.014f, -hl + 0.02f);

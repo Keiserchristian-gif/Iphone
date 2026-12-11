@@ -28,7 +28,7 @@ namespace FPVSim.Game
         /// <summary>The panorama's colour just above the horizon: haze and the sky below the horizon take it.</summary>
         public static readonly Color Horizon = new Color(0.45f, 0.485f, 0.585f);
         /// <summary>The haze at night: the warm glow of the city over the horizon (linear light).</summary>
-        public static readonly Color NightHaze = new Color(0.115f, 0.075f, 0.105f);
+        public static readonly Color NightHaze = new Color(0.105f, 0.075f, 0.090f);
 
         public static Quaternion SunRotation => Quaternion.Euler(SunElevation, SunYaw, 0f);
 
@@ -130,7 +130,7 @@ namespace FPVSim.Game
             wb.temperature.Override(9f);
             wb.tint.Override(4f);
             var lgg = Get<LiftGammaGain>(p);      // shadows lean a little towards violet, so the dark is not flat grey
-            lgg.lift.Override(new Vector4(1.02f, 0.98f, 1.06f, 0.0f));
+            lgg.lift.Override(new Vector4(1.0f, 1.0f, 1.02f, 0.0f));
             var bloom = Get<Bloom>(p);
             bloom.threshold.Override(0.85f);
             bloom.intensity.Override(0.85f);
@@ -193,7 +193,7 @@ namespace FPVSim.Game
                 {
                     // the sun light becomes the moon: cool and dim, still casting soft shadows
                     sun.color = new Color(0.52f, 0.64f, 1f);
-                    sun.intensity = 0.34f;
+                    sun.intensity = 0.55f;
                     sun.shadowStrength = 0.7f;
                     sun.transform.rotation = MoonRotation;
                 }
@@ -215,8 +215,8 @@ namespace FPVSim.Game
             {
                 // warm ground bounce and cool sky: the dark has colour, shadows are not flat blue
                 RenderSettings.ambientMode = AmbientMode.Trilight;
-                RenderSettings.ambientSkyColor = new Color(0.10f, 0.13f, 0.26f);
-                RenderSettings.ambientEquatorColor = new Color(0.17f, 0.12f, 0.15f);
+                RenderSettings.ambientSkyColor = new Color(0.09f, 0.12f, 0.22f);
+                RenderSettings.ambientEquatorColor = new Color(0.19f, 0.14f, 0.13f);
                 RenderSettings.ambientGroundColor = new Color(0.16f, 0.09f, 0.06f);
                 RenderSettings.ambientIntensity = 1f;
                 RenderSettings.reflectionIntensity = 0.7f;

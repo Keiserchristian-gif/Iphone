@@ -44,6 +44,7 @@ namespace FPVSim.EditorTools
             ProjectSettingsSetup.Apply();
             SceneBuilder.RegisterScenes();
             KeepRuntimeShaderVariants();
+            NachtlichtAssets.Ensure();
 
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, "de.fpvsim.koblenz");
             PlayerSettings.productName = AppName;
