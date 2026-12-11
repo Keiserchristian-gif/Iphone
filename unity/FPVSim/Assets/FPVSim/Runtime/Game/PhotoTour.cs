@@ -73,6 +73,18 @@ namespace FPVSim.Game
             new View("denkmal_nah",    new Vector3(-44, 33, -31),    new Vector3(-55.5f, 30, -56), 90, false),
             new View("denkmal_front",  new Vector3(-20, 6.5f, -5),   new Vector3(-55.5f, 17, -56), 75, false),   // as photo deutsches_eck_02
             new View("denkmal_mauer",  new Vector3(-82, 17, -47),    new Vector3(-48, 13, -92),   100, false),
+            // the equestrian statue (group centre about (-55, 32.6, -56.6); the horse looks to yaw 35 deg, i.e. towards +x +z): the group from
+            // the front, the horse's right (as photo deutsches_eck_03) and left, behind; head, genius and rider close up; night
+            new View("dk_front",       new Vector3(-38.9f, 33f, -33.7f),  new Vector3(-55.2f, 32.2f, -56.6f), 40, false),
+            new View("dk_seite",       new Vector3(-30.4f, 34f, -73.9f),  new Vector3(-55.6f, 32.6f, -56.4f), 40, false),
+            new View("dk_seite_links", new Vector3(-79.6f, 34f, -39.4f),  new Vector3(-55.6f, 32.6f, -56.4f), 40, false),
+            new View("dk_hinten",      new Vector3(-72.2f, 34f, -81.2f),  new Vector3(-55.2f, 32.6f, -56.6f), 40, false),
+            new View("dk_kopf",        new Vector3(-37.6f, 36.2f, -47.3f), new Vector3(-51.9f, 35.5f, -52f), 30, false),
+            new View("dk_genius",      new Vector3(-59.4f, 32f, -35.4f),  new Vector3(-56.3f, 31f, -53f),    40, false),
+            new View("dk_reiter_nah",  new Vector3(-50f, 36.5f, -59.9f),  new Vector3(-54.9f, 36.2f, -56.5f), 60, false),   // 6 m from the rider
+            new View("dk_kopf_nah",    new Vector3(-46.2f, 37f, -50.1f),  new Vector3(-51.9f, 35.6f, -52f),  60, false),    // 6 m from the horse's head
+            new View("dk_genius_nah",  new Vector3(-57.3f, 31.5f, -47.1f), new Vector3(-56.3f, 31.2f, -53f), 60, false),    // 6 m from the genius
+            new View("dk_nacht",       new Vector3(-21.8f, 30f, -45.7f),  new Vector3(-55.2f, 33f, -56.4f),  45, false),    // with -night
             // low flights through the Altstadt: lanes, squares, crossings, car parks, landmarks
             new View("gasse_firmung",  new Vector3(-468.5f, 2.5f, -453.9f), new Vector3(-585, 3, -424),  100, true),
             new View("gasse_gemuese",  new Vector3(-752, 2.5f, -352), new Vector3(-735, 3, -292),  100, true),

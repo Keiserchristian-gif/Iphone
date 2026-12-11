@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="UnityStub.cs" />
+    <Compile Include="../../unity/FPVSim/Assets/FPVSim/Editor/DenkmalFigur*.cs" />
+    <Compile Include="../../unity/FPVSim/Assets/FPVSim/Editor/DenkmalPferd.cs" />
+    <Compile Include="../../unity/FPVSim/Assets/FPVSim/Editor/DenkmalReiter.cs" Condition="Exists('../../unity/FPVSim/Assets/FPVSim/Editor/DenkmalReiter.cs')" />
+    <Compile Include="../../unity/FPVSim/Assets/FPVSim/Editor/DenkmalGenius.cs" Condition="Exists('../../unity/FPVSim/Assets/FPVSim/Editor/DenkmalGenius.cs')" />
+  </ItemGroup>
+</Project>

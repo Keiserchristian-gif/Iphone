@@ -16,7 +16,8 @@ namespace FPVSim.EditorTools
     ///     of about 13.4 m radius), its axis points north-east towards the forecourt and the tip (about 35 deg)
     ///   - the terrace ends to the south-west in a half-round retaining wall: centre (-59, -58), radius 33 m,
     ///     from 128 to 290 deg, top about 16.5 m
-    /// The stone is granite ashlar, the statue is bronze with a green patina. One mesh collider.
+    /// The stone is granite ashlar, the statue is bronze with a green patina (DenkmalFigur.cs: a lofted horse, rider and genius).
+    /// One mesh collider for the stone, rough boxes for the bronze group.
     /// </summary>
     public static class Denkmal
     {
@@ -31,6 +32,11 @@ namespace FPVSim.EditorTools
         // and one flight over the whole width from the landing to the plaza
         const float TerraceFront = 7.5f, LandingFront = 20.4f, StairFoot = 24f, StairHalf = 26.5f;
         const float Landing = 6.6f, Plaza = 4.75f, Deep = 3.0f;
+        // the slab under the group: 9.8 m across (the genius's wing reaches 5 m from the horse's axis), 13 m along; the group
+        // stands on it a little off the monument's axis (the horse right of it, the genius left, photo deutsches_eck_00)
+        const float SlabW = 9.8f, SlabL = 13.0f, SlabH = 0.84f, StatueTop = 39.7f - (PedestalTop + SlabH);
+        static readonly Vector2 FigShift = new Vector2(0.76f, -0.25f);
+        static Vector3 figOrigin; static float figScale;
 
         /// <summary>True where a tree trunk would stand inside the monument (the importer leaves those trees out).</summary>
         public static bool Covers(float x, float z)
@@ -152,12 +158,29 @@ namespace FPVSim.EditorTools
             {
                 float f = k / 3f;
                 stone.Box(L(0f, 23.9f + 0.275f * (k + 0.5f), 0f), rot,
-                          new Vector3(Mathf.Lerp(Wa - 0.8f, 7.6f, f), 0.275f, Mathf.Lerp(La - 0.8f, 13.0f, f)));
+                          new Vector3(Mathf.Lerp(Wa - 0.8f, SlabW, f), 0.275f, Mathf.Lerp(La - 0.8f, SlabL, f)));
             }
 
-            // ---------------- equestrian statue (bronze), 14.5 m tall, on a light stone slab
-            steps.Box(basePos + Vector3.up * (PedestalTop + 0.42f), rot, new Vector3(5.6f, 0.84f, 10.2f) * 1.2f);
-            Statue(bronze, basePos + Vector3.up * PedestalTop, rot, 1.2f);   // 1.2 x 11.5 m model + 25 m = 38.8 m (DOM: 39.7 with the spike)
+            // ---------------- equestrian statue (bronze): the lofted group of DenkmalFigur.cs on a light stone slab as wide as the
+            // top step (photo deutsches_eck_00: horse, emperor and genius stand on one slab). The group is scaled so its highest
+            // point, the tip of the plume, reaches the surface model's 39.7 m.
+            steps.Box(basePos + Vector3.up * (PedestalTop + SlabH * 0.5f), rot, new Vector3(SlabW, SlabH, SlabL - 0.1f));
+            var fig = DenkmalFigur.Build();
+            float figTop = 0f;
+            foreach (var p in fig.V) figTop = Mathf.Max(figTop, p.y);
+            float fs = StatueTop / figTop;
+            figOrigin = basePos + Vector3.up * (PedestalTop + SlabH) + rot * new Vector3(FigShift.x, 0f, FigShift.y);
+            figScale = fs;
+            {
+                int b0 = bronze.v.Count;
+                for (int i = 0; i < fig.V.Count; i++)
+                {
+                    bronze.v.Add(figOrigin + rot * (fig.V[i] * fs));
+                    bronze.n.Add((rot * fig.N[i]).normalized);
+                    bronze.uv.Add(new Vector2(fig.UV[i].x, 0.25f + 0.5f * fig.UV[i].y));       // u = patina, v = the ramp's plain or worn row
+                }
+                foreach (int t in fig.T) bronze.t.Add(b0 + t);
+            }
 
             // ---------------- the pillared hall in a half-round to the south-west, on the terrace's retaining wall
             TerraceWall(stone);
@@ -168,6 +191,10 @@ namespace FPVSim.EditorTools
             var mesh = new Mesh { name = "Denkmal", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             Combine(mesh, parts);
             AssetDatabase.CreateAsset(mesh, folder + "/DenkmalMesh.asset");
+            // the collision mesh: the stone only; the bronze group gets a few boxes and a capsule (rough is enough)
+            var colMesh = new Mesh { name = "DenkmalKollision", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            Combine(colMesh, new[] { stone, steps, dark });
+            AssetDatabase.CreateAsset(colMesh, folder + "/DenkmalKollision.asset");
 
             var go = new GameObject("Deutsches Eck – Kaiser-Wilhelm-Denkmal");
             go.isStatic = true;
@@ -180,8 +207,9 @@ namespace FPVSim.EditorTools
                 BronzeMaterial(folder),
                 DarkMaterial(folder)
             };
-            go.AddComponent<MeshCollider>().sharedMesh = mesh;
-            Debug.Log($"FPV Sim: Denkmal am Deutschen Eck – {mesh.vertexCount} Ecken, {mesh.triangles.Length / 3} Dreiecke");
+            go.AddComponent<MeshCollider>().sharedMesh = colMesh;
+            FigureColliders(go.transform, rot);
+            Debug.Log($"FPV Sim: Denkmal am Deutschen Eck – {mesh.vertexCount} Ecken, {mesh.triangles.Length / 3} Dreiecke (Bronzegruppe {bronze.t.Count / 3}, Maßstab {fs:F3})");
 
             Flags(folder);
         }
@@ -321,69 +349,32 @@ namespace FPVSim.EditorTools
 
         // ------------------------------------------------------------------ statue
 
-        /// <summary>Horse in walk with the emperor in a cloak, a winged genius striding beside it on the left.</summary>
-        static void Statue(MeshB m, Vector3 at, Quaternion rot, float s)
+        /// <summary>
+        /// Rough colliders for the bronze group, in a child of the monument placed at the group's origin and scaled like it:
+        /// the horse's body, neck and head, the legs, the rider with his cloak, the genius with her wings.
+        /// </summary>
+        static void FigureColliders(Transform parent, Quaternion rot)
         {
-            Vector3 P(float x, float y, float z) => at + rot * (new Vector3(x, y, z) * s);
-            Quaternion R(float pitch, float yaw = 0f, float roll = 0f) => rot * Quaternion.Euler(pitch, yaw, roll);
-            Vector3 S(float x, float y, float z) => new Vector3(x, y, z) * s;
-
-            // horse: body, chest, croup
-            m.Ellipsoid(P(0f, 4.9f, 0.1f), R(-4f), S(1.6f, 1.85f, 3.4f));
-            m.Ellipsoid(P(0f, 5.1f, 2.1f), R(-15f), S(1.55f, 1.95f, 1.6f));
-            m.Ellipsoid(P(0f, 5.2f, -2.2f), R(5f), S(1.65f, 1.8f, 1.6f));
-            // neck and head, slightly bent down and to the side
-            m.Capsule(P(0f, 5.6f, 2.5f), P(0.1f, 8.0f, 3.9f), 1.15f * s, 0.68f * s);
-            m.Ellipsoid(P(0.15f, 8.05f, 4.65f), R(42f, 6f), S(0.52f, 0.66f, 1.4f));
-            m.Ellipsoid(P(0f, 7.4f, 3.05f), R(-55f), S(0.24f, 0.55f, 1.6f));     // mane
-            // ears
-            m.Capsule(P(-0.22f, 8.6f, 4.15f), P(-0.25f, 9.15f, 4.0f), 0.1f * s, 0.04f * s);
-            m.Capsule(P(0.32f, 8.6f, 4.15f), P(0.36f, 9.15f, 4.0f), 0.1f * s, 0.04f * s);
-            // legs: front left lifted in the walk, the others on the plate
-            Leg(m, P(-0.75f, 4.0f, 2.3f), P(-0.8f, 2.4f, 3.2f), P(-0.8f, 1.3f, 2.8f), s);
-            Leg(m, P(0.75f, 4.0f, 2.3f), P(0.8f, 2.2f, 2.4f), P(0.8f, 0.7f, 2.5f), s);
-            Leg(m, P(-0.75f, 4.2f, -2.5f), P(-0.8f, 2.2f, -2.9f), P(-0.8f, 0.7f, -2.4f), s);
-            Leg(m, P(0.75f, 4.2f, -2.5f), P(0.8f, 2.4f, -2.2f), P(0.8f, 0.7f, -1.6f), s);
-            // tail
-            m.Capsule(P(0f, 5.8f, -3.4f), P(0f, 3.0f, -4.2f), 0.42f * s, 0.25f * s);
-            m.Capsule(P(0f, 3.0f, -4.2f), P(0f, 1.5f, -4.0f), 0.25f * s, 0.12f * s);
-
-            // rider: saddle cloth, legs, torso, cloak, arms, head with helmet
-            m.Ellipsoid(P(0f, 6.45f, 0.2f), R(0f), S(1.6f, 0.35f, 1.5f));
-            m.Capsule(P(-0.9f, 6.9f, 0.5f), P(-1.55f, 5.3f, 0.9f), 0.42f * s, 0.32f * s);
-            m.Capsule(P(-1.55f, 5.3f, 0.9f), P(-1.6f, 3.8f, 0.55f), 0.32f * s, 0.24f * s);
-            m.Capsule(P(0.9f, 6.9f, 0.5f), P(1.55f, 5.3f, 0.9f), 0.42f * s, 0.32f * s);
-            m.Capsule(P(1.55f, 5.3f, 0.9f), P(1.6f, 3.8f, 0.55f), 0.32f * s, 0.24f * s);
-            m.Capsule(P(0f, 7.1f, 0.25f), P(0f, 9.4f, 0.1f), 0.85f * s, 0.7f * s);
-            m.Ellipsoid(P(0f, 8.0f, -0.5f), R(-12f), S(1.25f, 2.0f, 0.75f));   // cloak falling back over the croup
-            m.Ellipsoid(P(0f, 7.0f, -1.3f), R(-30f), S(1.35f, 0.9f, 1.1f));
-            m.Capsule(P(-0.75f, 9.3f, 0.2f), P(-0.95f, 8.2f, 1.1f), 0.28f * s, 0.24f * s);
-            m.Capsule(P(-0.95f, 8.2f, 1.1f), P(-0.5f, 7.9f, 1.9f), 0.24f * s, 0.2f * s);   // reins
-            m.Capsule(P(0.75f, 9.3f, 0.2f), P(1.25f, 8.3f, 0.7f), 0.28f * s, 0.24f * s);
-            m.Capsule(P(1.25f, 8.3f, 0.7f), P(1.35f, 7.4f, 1.1f), 0.24f * s, 0.2f * s);    // hand on the hip / sword
-            m.Capsule(P(0f, 9.6f, 0.15f), P(0f, 10.0f, 0.15f), 0.36f * s, 0.32f * s);       // neck
-            m.Ellipsoid(P(0f, 10.45f, 0.2f), R(0f), S(0.42f, 0.5f, 0.46f));                 // head
-            m.Ellipsoid(P(0f, 10.75f, 0.15f), R(0f), S(0.47f, 0.32f, 0.5f));                // helmet
-            m.Capsule(P(0f, 11.0f, 0.15f), P(0f, 11.45f, 0.15f), 0.07f * s, 0.02f * s);     // spike
-
-            // genius (winged woman with the imperial crown) walking along the horse's left side
-            var g = new Vector3(-2.35f, 0.7f, 1.0f);
-            m.Cone(P(g.x, g.y, g.z), P(g.x, g.y + 3.4f, g.z + 0.15f), 1.0f * s, 0.55f * s, 14);   // long robe
-            m.Capsule(P(g.x, g.y + 3.3f, g.z + 0.15f), P(g.x, g.y + 5.1f, g.z + 0.25f), 0.55f * s, 0.45f * s);
-            m.Ellipsoid(P(g.x, g.y + 5.75f, g.z + 0.3f), R(0f), S(0.34f, 0.42f, 0.38f));
-            m.Capsule(P(g.x + 0.35f, g.y + 4.9f, g.z + 0.3f), P(g.x + 0.7f, g.y + 6.2f, g.z + 1.0f), 0.18f * s, 0.15f * s);
-            m.Ellipsoid(P(g.x + 0.75f, g.y + 6.5f, g.z + 1.15f), R(0f), S(0.4f, 0.28f, 0.4f));    // crown held up
-            m.Capsule(P(g.x - 0.4f, g.y + 4.9f, g.z + 0.2f), P(g.x - 0.6f, g.y + 3.9f, g.z + 0.6f), 0.17f * s, 0.14f * s);
-            // wings: long flat ellipsoids swept up and back
-            m.Ellipsoid(P(g.x - 0.55f, g.y + 6.0f, g.z - 0.9f), R(-35f, -18f, 12f), S(0.18f, 2.3f, 0.95f));
-            m.Ellipsoid(P(g.x + 0.45f, g.y + 6.1f, g.z - 0.95f), R(-35f, 18f, -12f), S(0.18f, 2.3f, 0.95f));
-        }
-
-        static void Leg(MeshB m, Vector3 hip, Vector3 knee, Vector3 hoof, float s)
-        {
-            m.Capsule(hip, knee, 0.6f * s, 0.3f * s);
-            m.Capsule(knee, hoof, 0.28f * s, 0.22f * s);
-            m.Ellipsoid(hoof + Vector3.down * 0.05f * s, Quaternion.identity, new Vector3(0.32f, 0.24f, 0.36f) * s);
+            var c = new GameObject("Reiterstandbild Kollision");
+            c.transform.SetParent(parent, false);
+            c.transform.position = figOrigin; c.transform.rotation = rot; c.transform.localScale = Vector3.one * figScale;
+            c.isStatic = true;
+            void Box(float x, float y, float z, float sx, float sy, float sz)
+            {
+                var b = c.AddComponent<BoxCollider>(); b.center = new Vector3(x, y, z); b.size = new Vector3(sx, sy, sz);
+            }
+            Box(0f, 6.1f, -0.2f, 2.8f, 4.2f, 8.6f);                    // horse's barrel
+            Box(-0.1f, 9.3f, 4.6f, 1.7f, 3.4f, 3.0f);                  // neck and head
+            Box(0.95f, 2.2f, 2.8f, 0.9f, 4.4f, 1.1f);                  // right fore
+            Box(-0.95f, 3.8f, 4.5f, 0.9f, 3.8f, 1.6f);                 // left fore, raised
+            Box(-0.95f, 2.2f, -3.4f, 1.0f, 4.4f, 1.4f);                // left hind
+            Box(0.95f, 2.2f, -4.4f, 1.0f, 4.4f, 1.6f);                 // right hind
+            Box(0f, 10.2f, 0.1f, 2.6f, 5.2f, 2.4f);                    // the rider
+            Box(2.7f, 6.2f, -1.9f, 1.3f, 8.4f, 3.0f);                  // cloak, right
+            Box(-2.7f, 6.2f, -1.9f, 1.3f, 8.4f, 3.0f);                 // cloak, left
+            var g = c.AddComponent<CapsuleCollider>();                 // the genius
+            g.center = new Vector3(-3.3f, 4.6f, 2.3f); g.radius = 1.15f; g.height = 9.2f; g.direction = 1;
+            Box(-4.4f, 8.0f, 1.6f, 2.4f, 2.4f, 1.6f);                  // her wings
         }
 
         // ------------------------------------------------------------------ colonnade
@@ -507,13 +498,28 @@ namespace FPVSim.EditorTools
             return m;
         }
 
+        /// <summary>
+        /// Bronze from a colour ramp (DenkmalFigur.RampColour): the mesh's uv.x says how green a point is (rain, hollows, noise are in
+        /// the vertices), uv.y whether it is polished metal on a worn edge; so the horse is chocolate brown, the cloak and the genius
+        /// green, edges light, as in photos deutsches_eck_00 and _04.
+        /// </summary>
         static Material BronzeMaterial(string folder)
         {
-            var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            // dark, nearly black bronze with a green cast (photo deutsches_eck_00), not verdigris all over
-            m.SetColor("_BaseColor", new Color(0.150f, 0.205f, 0.175f));
-            m.SetFloat("_Metallic", 0.45f);
-            m.SetFloat("_Smoothness", 0.38f);
+            const int w = 128;
+            var tex = new Texture2D(w, 2, TextureFormat.RGBA32, false) { name = "DenkmalBronzeRamp", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int row = 0; row < 2; row++)
+                for (int x = 0; x < w; x++)
+                {
+                    var c = DenkmalFigur.RampColour(x / (w - 1f), row);
+                    tex.SetPixel(x, row, new Color(c.x, c.y, c.z, 1f));
+                }
+            tex.Apply(false, false);
+            AssetDatabase.CreateAsset(tex, folder + "/DenkmalBronzeRamp.asset");
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Bronze" };
+            m.SetTexture("_BaseMap", tex);
+            m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_Metallic", 0.55f);
+            m.SetFloat("_Smoothness", 0.40f);
             AssetDatabase.CreateAsset(m, folder + "/Bronze.mat");
             return m;
         }
