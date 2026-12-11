@@ -20,10 +20,10 @@ namespace FPVSim.Game
     public static class PlaySlot
     {
         public const int Wood = 0, WoodDark = 1, Steel = 2, Chute = 3, Red = 4, Blue = 5, Yellow = 6, Green = 7,
-            Rubber = 8, Sand = 9, Stone = 10, Pebble = 11, Mound = 12, Chain = 13, Count = 14;
+            Rubber = 8, Sand = 9, Stone = 10, Pebble = 11, Mound = 12, Chain = 13, Basalt = 14, Count = 15;
         public static readonly string[] Names =
         {
-            "Holz", "HolzDunkel", "Stahl", "Rutsche", "Rot", "Blau", "Gelb", "Gruen", "Gummi", "Sand", "Stein", "Kiesel", "Huegel", "Kette",
+            "Holz", "HolzDunkel", "Stahl", "Rutsche", "Rot", "Blau", "Gelb", "Gruen", "Gummi", "Sand", "Stein", "Kiesel", "Huegel", "Kette", "Basalt",
         };
     }
 
@@ -66,7 +66,7 @@ namespace FPVSim.Game
     }
 
     [Serializable]
-    public class PlayFile { public PlayGround[] playgrounds; }
+    public class PlayFile { public PlayGround[] playgrounds; public PlayItem[] props; }   // props: single landmarks (Kastorbrunnen) built like equipment
 
     /// <summary>Collects the triangles of the models: a visual mesh (normals, uv, one list per material slot) and a collision mesh.</summary>
     public sealed class PlayMesh
@@ -393,6 +393,7 @@ namespace FPVSim.Game
                 case "log": PlayItems.Log(this, it); break;
                 case "stump": PlayItems.Stump(this, it, 0.30f, 0.16f); break;
                 case "post": PlayItems.Stump(this, it, 1.0f, 0.09f); break;
+                case "kastorbrunnen": PlayItems.Kastorbrunnen(this, it); break;
                 default: throw new ArgumentException("unbekanntes Spielplatzgerät: " + it.type);
             }
         }
@@ -464,6 +465,7 @@ namespace FPVSim.Game
                 case "log": return 0.5f * Mathf.Sqrt(P(it, 0, 3f) * P(it, 0, 3f) + P(it, 1, 0f) * P(it, 1, 0f)) + 0.3f;
                 case "stump": return 0.35f;
                 case "post": return 0.3f;
+                case "kastorbrunnen": return 3.2f * s;
             }
             return 1f;
         }
@@ -691,6 +693,27 @@ namespace FPVSim.Game
                 var p = Vector3.Lerp(foot, top, (float)i / (rungs + 0.5f));
                 m.Cyl(PlaySlot.Steel, p + new Vector3(-0.25f, 0.02f, 0), p + new Vector3(0.25f, 0.02f, 0), 0.015f, 0.015f, 6, true, true);
             }
+        }
+
+        // ---------------------------------------------------------------------------------------------- Kastorbrunnen
+        // a[0] width (3.0), a[1] depth (2.4), a[2] height (4.6). The Kastorbrunnen of 1812 (photo kastor_01): a block of dark basalt
+        // ashlar with a stepped cap, a shallow basin on its front (+z) at the foot, on two low steps.
+        public static void Kastorbrunnen(PlayMesh m, PlayItem it)
+        {
+            float w = P(it, 0, 3f), d = P(it, 1, 2.4f), h = P(it, 2, 4.6f);
+            m.Box(PlaySlot.Stone, new Vector3(0, 0.08f - 0.1f, 0), new Vector3(w + 1.4f, 0.36f, d + 1.4f));
+            m.Box(PlaySlot.Stone, new Vector3(0, 0.24f, 0), new Vector3(w + 0.7f, 0.16f, d + 0.7f));
+            float bodyH = h - 0.32f - 0.55f;
+            m.Box(PlaySlot.Basalt, new Vector3(0, 0.32f + bodyH * 0.5f, 0), new Vector3(w, bodyH, d));
+            // courses: thin ledges every 0.7 m, so the block reads as ashlar
+            for (float y = 1.0f; y < bodyH; y += 0.7f)
+                m.Box(PlaySlot.Basalt, new Vector3(0, 0.32f + y, 0), new Vector3(w + 0.04f, 0.04f, d + 0.04f), false);
+            m.Box(PlaySlot.Basalt, new Vector3(0, h - 0.43f, 0), new Vector3(w + 0.25f, 0.25f, d + 0.25f));
+            m.Box(PlaySlot.Basalt, new Vector3(0, h - 0.15f, 0), new Vector3(w + 0.1f, 0.3f, d + 0.1f));
+            // the basin: a stone dish on the front face, half sunk into the block
+            var c = new Vector3(0, 1.0f, d * 0.5f + 0.15f);
+            m.Cyl(PlaySlot.Basalt, c + Vector3.down * 0.25f, c + Vector3.up * 0.05f, 0.6f, 0.95f, 16, true, true);
+            m.Ring(PlaySlot.Basalt, c + Vector3.up * 0.02f, 0.8f, 0.98f, 0.1f, 16);
         }
 
         // ---------------------------------------------------------------------------------------------- water play (P1)

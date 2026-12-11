@@ -46,6 +46,12 @@ namespace FPVSim.EditorTools
                     if (dx * dx + dz * dz < r * r) return true;
                 }
             }
+            if (cache.props != null)
+                foreach (var it in cache.props)
+                {
+                    float r = PlayItems.Radius(it) + 0.7f, dx = x - it.x, dz = z - it.z;
+                    if (dx * dx + dz * dz < r * r) return true;
+                }
             return false;
         }
 
@@ -55,7 +61,7 @@ namespace FPVSim.EditorTools
         public static void Build(string dir, string gen)
         {
             var file = Load(dir);
-            if (file.playgrounds.Length == 0) { Debug.Log("FPV Sim: keine Spielplätze (playgrounds.py)"); return; }
+            if (file.playgrounds.Length == 0 && (file.props == null || file.props.Length == 0)) { Debug.Log("FPV Sim: keine Spielplätze (playgrounds.py)"); return; }
             var root = new GameObject(RootName);
             var noise = StreetImporter.Noise(gen);
             var floorMats = new Dictionary<string, Material>();
@@ -80,8 +86,42 @@ namespace FPVSim.EditorTools
                 go.isStatic = true;
             }
             root.isStatic = true;
+            BuildProps(file, mats, gen);
             Physics.SyncTransforms();
             Debug.Log($"FPV Sim: Spielplätze – {file.playgrounds.Length} Plätze, {items} Teile, {tris} Dreiecke");
+        }
+
+        /// <summary>Single landmarks (Kastorbrunnen): one mesh and one mesh collider each, under "Wahrzeichen".</summary>
+        static void BuildProps(PlayFile file, Material[] mats, string gen)
+        {
+            if (file.props == null || file.props.Length == 0) return;
+            var root = new GameObject("Wahrzeichen");
+            int k = 0;
+            foreach (var it in file.props)
+            {
+                var pm = new PlayMesh();
+                pm.AddItem(it, FootprintY(it));
+                var mesh = new Mesh { name = $"Wahrzeichen_{k}_{it.type}", indexFormat = IndexFormat.UInt32 };
+                mesh.SetVertices(pm.V); mesh.SetNormals(pm.N); mesh.SetUVs(0, pm.UV);
+                var used = new List<int>();
+                for (int s = 0; s < PlaySlot.Count; s++) if (pm.T[s].Count > 0) used.Add(s);
+                mesh.subMeshCount = used.Count;
+                var mm = new Material[used.Count];
+                for (int j = 0; j < used.Count; j++) { mesh.SetTriangles(pm.T[used[j]], j); mm[j] = mats[used[j]]; }
+                mesh.RecalculateBounds();
+                AssetDatabase.CreateAsset(mesh, $"{gen}/{mesh.name}.asset");
+                var go = new GameObject(char.ToUpper(it.type[0]) + it.type.Substring(1));
+                go.transform.SetParent(root.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterials = mm;
+                var col = new Mesh { name = mesh.name + "_Kollision", indexFormat = IndexFormat.UInt32 };
+                col.SetVertices(pm.CV); col.SetTriangles(pm.CT, 0);
+                AssetDatabase.CreateAsset(col, $"{gen}/{col.name}.asset");
+                go.AddComponent<MeshCollider>().sharedMesh = col;
+                go.isStatic = true;
+                k++;
+            }
+            root.isStatic = true;
         }
 
         // ------------------------------------------------------------------ floors
@@ -218,6 +258,7 @@ namespace FPVSim.EditorTools
             m[PlaySlot.Pebble] = Mat(gen, "Spiel_Kiesel", new Color(0.58f, 0.56f, 0.52f), 0.25f, "Gravel022");
             m[PlaySlot.Mound] = Mat(gen, "Spiel_Huegel", new Color(0.82f, 0.62f, 0.56f), 0.08f, "Ground054");
             m[PlaySlot.Chain] = Mat(gen, "Spiel_Kette", new Color(0.34f, 0.35f, 0.36f), 0.5f, null, 0.8f);
+            m[PlaySlot.Basalt] = Mat(gen, "Wahrzeichen_Basalt", new Color(0.30f, 0.30f, 0.31f), 0.22f, "Granite002A");
             return m;
         }
 

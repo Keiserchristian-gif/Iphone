@@ -278,7 +278,11 @@ def main(geo, cd, ortho=None):
         result.append(rec)
 
     result.sort(key=lambda r: r['id'])
-    json.dump({'playgrounds': result}, open(os.path.join(cd, 'playgrounds.json'), 'w'), separators=(',', ':'))
+    props = []
+    for pr in spec.get('props', []):
+        props.append({'type': pr['type'], 'x': pr['x'], 'z': pr['z'], 'yaw': pr.get('yaw', 0.0), 's': pr.get('s', 1.0), 'a': pr.get('a', []),
+                      'source': pr['source'], 'yaw_source': pr.get('yaw_source', 'geschaetzt'), 'note': pr.get('note', '')})
+    json.dump({'playgrounds': result, 'props': props}, open(os.path.join(cd, 'playgrounds.json'), 'w'), separators=(',', ':'))
     for r in result:
         kinds = {}
         for i in r['items']:

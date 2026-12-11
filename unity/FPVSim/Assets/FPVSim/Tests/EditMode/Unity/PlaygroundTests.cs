@@ -12,7 +12,7 @@ namespace FPVSim.Tests
     {
         static readonly string[] Types =
         {
-            "slide", "swing", "springy", "sandpit", "seesaw", "balance", "roundabout", "tower", "basin", "mound", "ringseat", "log", "stump", "post",
+            "slide", "swing", "springy", "sandpit", "seesaw", "balance", "roundabout", "tower", "basin", "mound", "ringseat", "log", "stump", "post", "kastorbrunnen",
         };
 
         [TestCaseSource(nameof(Types))]
@@ -33,7 +33,7 @@ namespace FPVSim.Tests
             foreach (var p in m.V)
             {
                 Assert.LessOrEqual(new Vector2(p.x - it.x, p.z - it.z).magnitude, r * 1.6f, type + ": Ausdehnung");
-                Assert.That(p.y, Is.InRange(0.8f, 5f), type + ": Höhe");
+                Assert.That(p.y, Is.InRange(0.8f, 6.5f), type + ": Höhe");
             }
         }
 

@@ -241,5 +241,23 @@
    "fence_h": 1.1,
    "name": "Spielplatz Peter-Altmeier-Ufer"
   }
- }
+ },
+ "props": [
+  {
+   "type": "kastorbrunnen",
+   "name": "Kastorbrunnen",
+   "osm": "node/4741368751",
+   "x": -210.0,
+   "z": -228.0,
+   "yaw": 270.0,
+   "a": [
+    3.0,
+    2.4,
+    4.6
+   ],
+   "source": "foto",
+   "yaw_source": "foto",
+   "note": "position from OSM (historic=memorial, Kastorbrunnen); form and heights from the free photo kastor_01 (heights estimated by comparison with people)"
+  }
+ ]
 }

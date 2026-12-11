@@ -55,7 +55,7 @@ static class Program
             ("balance", new PlayItem { type = "balance" }, 4f), ("roundabout", new PlayItem { type = "roundabout" }, 2f),
             ("tower", new PlayItem { type = "tower" }, 4f), ("basin", new PlayItem { type = "basin" }, 4f),
             ("mound", new PlayItem { type = "mound" }, 4f), ("ringseat", new PlayItem { type = "ringseat" }, 3f),
-            ("log", new PlayItem { type = "log", a = new[] { 3f, 1f } }, 5f), ("stump", new PlayItem { type = "stump" }, 1f), ("post", new PlayItem { type = "post" }, 2f),
+            ("log", new PlayItem { type = "log", a = new[] { 3f, 1f } }, 5f), ("stump", new PlayItem { type = "stump" }, 1f), ("post", new PlayItem { type = "post" }, 2f), ("kastorbrunnen", new PlayItem { type = "kastorbrunnen" }, 6f),
         };
         foreach (var (name, it, extent) in items)
         {
