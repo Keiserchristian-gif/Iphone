@@ -31,14 +31,14 @@ end
 shot S02_gelaende
 note Gelaende und Wasser, Anflug ueber den Rhein auf das Eck, steigend
 dur 2.5 ; state gelaende ; ease 0.3 ; sub 2
-opt pfov 0.9
+opt pfov 0.62
 key 0.0  250 45 150   look -50 10 -60   fov 70
 key 2.5  150 80 60    look -50 12 -60   fov 70
 end
 shot S03_rohbau
 note Rohbau: weisse Klotzgebaeude wachsen von der Mitte nach aussen
 dur 2.5 ; state rohbau ; ease 0.3 ; sub 2
-opt pfov 0.9
+opt pfov 0.62
 opt reveal 0.2 2.2 -150 -150 1500 200
 key 0.0  250 45 150   look -50 10 -60   fov 70
 key 2.5  150 80 60    look -50 12 -60   fov 70
@@ -46,7 +46,7 @@ end
 shot S04_fertig
 note fertig: das Spiel
 dur 2.5 ; state fertig ; ease 0.3 ; sub 2
-opt pfov 0.9
+opt pfov 0.62
 key 0.0  250 45 150   look -50 10 -60   fov 70
 key 2.5  150 80 60    look -50 12 -60   fov 70
 end
