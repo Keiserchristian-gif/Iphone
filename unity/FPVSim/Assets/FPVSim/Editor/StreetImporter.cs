@@ -36,6 +36,7 @@ namespace FPVSim.EditorTools
             public string tex; public float tile, tileY, smooth, mean; public Color tint;
             public bool mix; public string worn; public float wornTile, wornAmount, wornMean, macro = 1f, gloss = 0.6f;
             public bool meshUv;     // upright faces take the mesh's uv (metres along the wall, height) instead of the world position
+            public bool solid;      // a built thing metres high (monument, station): shaded by the ambient occlusion like a house
         }
 
         static readonly Dictionary<string, Surface> Surfaces = new Dictionary<string, Surface>
@@ -74,8 +75,17 @@ namespace FPVSim.EditorTools
             { "lawn",     new Surface { tex = "Grass004", tile = 2.1f, smooth = 0.08f, mean = 0.136f, tint = new Color(1.0f, 1.01f, 0.96f),
                                         mix = true, worn = "Ground037", wornTile = 3.1f, wornAmount = 0.7f, wornMean = 0.21f, macro = 1.0f, gloss = 0.2f } },
             // the Kaiser-Wilhelm-Denkmal (Denkmal.cs): the quay's ashlar, weathered nearly black
-            { "denkmal",  new Surface { tex = "Bricks008", tile = 2.4f, smooth = 0.14f, mean = 0.27f, tint = new Color(0.56f, 0.56f, 0.57f),
-                                        macro = 1.2f, gloss = 0.4f, meshUv = true } },
+            // (dark grey-brown, not black: at 0.56 the shaded front was one black block without courses or steps)
+            { "denkmal",  new Surface { tex = "Bricks008", tile = 2.4f, smooth = 0.14f, mean = 0.27f, tint = new Color(0.74f, 0.71f, 0.67f),
+                                        macro = 1.2f, gloss = 0.4f, meshUv = true, solid = true } },
+            // its stairs, the terrace's floor and the slab under the statue: long granite slabs, lighter than the walls
+            { "denkmal_stufen", new Surface { tex = "Granite002A", tile = 1.2f, smooth = 0.20f, mean = 0.44f, tint = new Color(0.60f, 0.57f, 0.52f),
+                                        mix = true, macro = 0.9f, gloss = 0.4f, meshUv = true, solid = true } },
+            // the cable car's stations (SeilbahnBuilder.cs): fair-faced concrete, and round them light sandy gravel
+            // (photo seilbahn_04; the forecourt's water-bound scan with a warm tint)
+            { "seilbahn_beton", new Surface { tex = "Concrete034", tile = 3.0f, tileY = 1.5f, smooth = 0.15f, mean = 0.48f, tint = new Color(0.74f, 0.73f, 0.71f),
+                                        mix = true, macro = 1.0f, solid = true } },
+            { "seilbahn_kies", new Surface { tex = "Gravel028", tile = 6.0f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.46f, 1.36f, 1.18f), mix = true, macro = 0.3f, gloss = 0.2f } },
         };
         /// <summary>The look of a street surface, for the terrain: its ground beside a street is the same ground.</summary>
         internal static Surface Look(string name) => Surfaces[name];
@@ -309,7 +319,7 @@ namespace FPVSim.EditorTools
             // drawn late (as before) the line stayed on the surface's own rim and the apron showed as a lighter strip.
             // Now the pass sees the smooth terrain under the streets and nothing of them. The monument keeps its
             // shading in the pass: its stairs and recesses are metres deep, not centimetres.
-            if (look != "denkmal") m.renderQueue = (int)RenderQueue.Transparent - 499;
+            if (!s.solid) m.renderQueue = (int)RenderQueue.Transparent - 499;
             m.enableInstancing = true;
             AssetDatabase.CreateAsset(m, $"{gen}/Strasse_{sub}.mat");
             return m;

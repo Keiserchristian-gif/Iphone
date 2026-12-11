@@ -109,9 +109,9 @@ namespace FPVSim.EditorTools
             Turn(back0, -r * Gauge, -u * Gauge);
 
             // ---------------- static parts: stations and towers (steel, glass, concrete), ropes
-            var steel = new Denkmal.MeshB(); var glass = new Denkmal.MeshB(); var concrete = new Denkmal.MeshB();
-            StationBuilding(steel, glass, concrete, P(0), Flat(P(1) - P(0)), p[0].ground);
-            StationBuilding(steel, glass, concrete, P(m - 1), Flat(P(m - 2) - P(m - 1)), p[m - 1].ground);
+            var steel = new Denkmal.MeshB(); var shell = new Denkmal.MeshB(); var concrete = new Denkmal.MeshB(); var gravel = new Denkmal.MeshB();
+            StationBuilding(steel, shell, concrete, gravel, P(0), Flat(P(1) - P(0)), p[0].ground);
+            StationBuilding(steel, shell, concrete, gravel, P(m - 1), Flat(P(m - 2) - P(m - 1)), p[m - 1].ground);
             for (int i = 1; i < m - 1; i++) Tower(steel, concrete, P(i), u, r, p[i].ground);
 
             var rope = new Denkmal.MeshB();
@@ -129,11 +129,11 @@ namespace FPVSim.EditorTools
 
             var root = new GameObject("Rheinseilbahn");
             var mats = Materials(folder);
-            var bau = ToMesh("SeilbahnBauwerke", folder, steel, glass, concrete);
+            var bau = ToMesh("SeilbahnBauwerke", folder, steel, shell, concrete, gravel);
             var go = new GameObject("Stationen und Stützen"); go.isStatic = true;
             go.transform.SetParent(root.transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = bau;
-            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { mats.steel, mats.glass, mats.concrete };
+            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { mats.steel, mats.shell, mats.concrete, mats.gravel };
             go.AddComponent<MeshCollider>().sharedMesh = bau;
 
             var ropeMesh = ToMesh("SeilbahnSeile", folder, rope);
@@ -205,8 +205,13 @@ namespace FPVSim.EditorTools
 
         // ------------------------------------------------------------------ buildings
 
-        /// <summary>Glass hall on a concrete base, open towards the line, with the bullwheel at the back.</summary>
-        static void StationBuilding(Denkmal.MeshB steel, Denkmal.MeshB glass, Denkmal.MeshB concrete, Vector3 node, Vector3 toLine, float ground)
+        /// <summary>
+        /// The station as it stands (photos seilbahn_01, _04, _05): a big rounded shell roof of silver-white metal on
+        /// concrete columns, open underneath, a smaller shell lapping over it at the back; a concrete platform with
+        /// steel railings; light sandy gravel around. The bullwheel hangs under the roof at the back.
+        /// </summary>
+        static void StationBuilding(Denkmal.MeshB steel, Denkmal.MeshB shell, Denkmal.MeshB concrete, Denkmal.MeshB gravel,
+                                    Vector3 node, Vector3 toLine, float ground)
         {
             var q = Quaternion.LookRotation(toLine);
             float rope = node.y;
@@ -216,34 +221,31 @@ namespace FPVSim.EditorTools
             float rearEnd = -(StationLength + Gauge + 3f), frontEnd = 1f;   // along the axis, from the entry
             float len = frontEnd - rearEnd;
             var mid = front + toLine * ((frontEnd + rearEnd) * 0.5f);
-            float floor = ground + 1.1f, roofLo = rope + 2.6f, roofHi = rope + 3.3f;
+            float floor = ground + 1.1f, roofLo = rope + 2.6f;
 
             Vector3 At(float along, float y, float side) { var c = front + toLine * along + q * Vector3.right * side; c.y = y; return c; }
 
             // base and platforms
             concrete.Box(new Vector3(mid.x, (ground - 8f + floor) * 0.5f, mid.z), q, new Vector3(halfW * 2f, floor - ground + 8f, len));
-            // roof with overhang
-            steel.Box(new Vector3(mid.x, (roofLo + roofHi) * 0.5f, mid.z), q, new Vector3(halfW * 2f + 3f, roofHi - roofLo, len + 3f));
-            // columns along both sides and across the back
+            // the shell: it ends over the entry, where the ropes still run level (further out the carriages climb)
+            float shellRear = rearEnd - 2f, shellB = -shellRear * 0.5f, shellA = halfW + 1.5f;
+            Shell(shell, At(shellRear * 0.5f, 0f, 0f), q, shellA, shellB, rope + 1.4f, roofLo, rope + 4.6f, 1.1f);
+            Shell(shell, At(shellRear * 0.5f - shellB * 0.42f, 0f, 0f), q, shellA * 0.80f, shellB * 0.56f, rope + 4.0f, rope + 4.5f, rope + 6.3f, 0.9f);
+            // round concrete columns under the roof, inside its rounded corners
+            float colSide = halfW - 2.5f;
             int cols = Mathf.CeilToInt(len / 8f);
             for (int i = 0; i <= cols; i++)
             {
-                float along = Mathf.Lerp(rearEnd, frontEnd, (float)i / cols);
-                foreach (float side in new[] { -halfW, halfW })
-                    steel.Box(At(along, (floor + roofLo) * 0.5f, side), q, new Vector3(0.4f, roofLo - floor, 0.4f));
+                float along = Mathf.Lerp(rearEnd + 1.5f, frontEnd - 1.5f, (float)i / cols);
+                foreach (float side in new[] { -colSide, colSide })
+                    concrete.Cone(At(along, floor - 0.2f, side), At(along, roofLo + 0.1f, side), 0.42f, 0.42f, 16);
             }
-            for (int i = 1; i < 4; i++)
-                steel.Box(At(rearEnd, (floor + roofLo) * 0.5f, Mathf.Lerp(-halfW, halfW, i / 4f)), q, new Vector3(0.4f, roofLo - floor, 0.4f));
-            // glass on the long sides and at the back, a steel band at the floor and under the roof
-            foreach (float side in new[] { -halfW, halfW })
-            {
-                glass.Box(At((frontEnd + rearEnd) * 0.5f, (floor + roofLo) * 0.5f, side), q, new Vector3(0.12f, roofLo - floor - 0.6f, len));
-                steel.Box(At((frontEnd + rearEnd) * 0.5f, roofLo - 0.25f, side), q, new Vector3(0.3f, 0.5f, len));
-                steel.Box(At((frontEnd + rearEnd) * 0.5f, floor + 0.05f, side), q, new Vector3(0.3f, 0.3f, len));
-            }
-            glass.Box(At(rearEnd, (floor + roofLo) * 0.5f, 0f), q, new Vector3(halfW * 2f, roofLo - floor - 0.6f, 0.12f));
+            // railings of steel on the platform's long sides and at the back
+            Railing(steel, At(frontEnd - 0.3f, floor, -halfW + 0.15f), At(rearEnd + 0.15f, floor, -halfW + 0.15f));
+            Railing(steel, At(rearEnd + 0.15f, floor, -halfW + 0.15f), At(rearEnd + 0.15f, floor, halfW - 0.15f));
+            Railing(steel, At(rearEnd + 0.15f, floor, halfW - 0.15f), At(frontEnd - 0.3f, floor, halfW - 0.15f));
             // the open entry: a portal beam that carries the rope saddles
-            steel.Box(At(frontEnd, rope + 1.8f, 0f), q, new Vector3(halfW * 2f, 1.6f, 0.8f));
+            steel.Box(At(frontEnd, rope + 1.8f, 0f), q, new Vector3(halfW * 2f - 3f, 1.6f, 0.8f));
             // guide rails along each track, hung from the roof; bullwheel at the back
             foreach (float side in new[] { -Gauge, Gauge })
             {
@@ -257,20 +259,140 @@ namespace FPVSim.EditorTools
             steel.Box(new Vector3(back.x, (rope + 1.1f + roofLo) * 0.5f, back.z), q, new Vector3(1.2f, roofLo - rope - 1.1f, 1.2f));
             // boarding platforms between and beside the tracks
             concrete.Box(At(-StationLength * 0.5f, floor + 0.1f, 0f), q, new Vector3(2f * Gauge - 3.2f, 0.2f, StationLength - 6f));
+
+            // the ground round the station: light, sandy gravel, a rounded apron 6 m wide, reaching into the ground
+            var apron = new List<Vector2>();
+            var c0 = At(shellRear * 0.5f, 0f, 0f);
+            for (int j = 0; j < 40; j++)
+            {
+                var o = Oval(shellA + 6f, shellB + 6f, Mathf.PI * 2f * j / 40f, out _);
+                var w = c0 + q * new Vector3(o.x, 0f, o.y);
+                apron.Add(new Vector2(w.x, w.z));
+            }
+            gravel.Prism(apron, ground - 3f, ground + 0.24f);
         }
 
-        /// <summary>Steel portal tower: two legs, a cross beam above the ropes and saddles hung below it, one per track.</summary>
+        /// <summary>A point on a rounded rectangle (superellipse of the 4th degree) and the outward direction there.</summary>
+        static Vector2 Oval(float a, float b, float t, out Vector2 outward)
+        {
+            float c = Mathf.Cos(t), sn = Mathf.Sin(t);
+            float x = a * Mathf.Sign(c) * Mathf.Sqrt(Mathf.Abs(c)), z = b * Mathf.Sign(sn) * Mathf.Sqrt(Mathf.Abs(sn));
+            outward = new Vector2(Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(x / a), 3f) / a, Mathf.Sign(sn) * Mathf.Pow(Mathf.Abs(z / b), 3f) / b).normalized;
+            return new Vector2(x, z);
+        }
+
+        /// <summary>
+        /// A rounded shell roof: a band that bulges outwards round an oval, from <paramref name="lo"/> to
+        /// <paramref name="hi"/>, with a flat ceiling at <paramref name="ceil"/> inside and a deck on top.
+        /// </summary>
+        static void Shell(Denkmal.MeshB m, Vector3 centre, Quaternion q, float a, float b, float lo, float ceil, float hi, float bulge)
+        {
+            const int seg = 64;
+            // the band's section: distance outwards and height, from the ceiling's rim round the outside up to the deck
+            float h = hi - lo;
+            var prof = new[]
+            {
+                new Vector2(-0.25f, ceil), new Vector2(-0.05f, lo + 0.05f), new Vector2(bulge * 0.35f, lo + h * 0.04f), new Vector2(bulge * 0.80f, lo + h * 0.22f),
+                new Vector2(bulge, lo + h * 0.50f), new Vector2(bulge * 0.85f, lo + h * 0.78f), new Vector2(bulge * 0.45f, lo + h * 0.95f), new Vector2(0f, hi)
+            };
+            int rows = prof.Length, start = m.v.Count;
+            for (int j = 0; j <= seg; j++)
+            {
+                var o = Oval(a, b, Mathf.PI * 2f * j / seg, out var dir);
+                for (int k = 0; k < rows; k++)
+                {
+                    var tan = prof[Mathf.Min(k + 1, rows - 1)] - prof[Mathf.Max(k - 1, 0)];
+                    var pn = new Vector2(tan.y, -tan.x).normalized;       // the section's normal: outwards for a rising line
+                    var pos = centre + q * new Vector3(o.x + dir.x * prof[k].x, 0f, o.y + dir.y * prof[k].x);
+                    pos.y = prof[k].y;
+                    m.v.Add(pos);
+                    m.n.Add((q * new Vector3(dir.x * pn.x, 0f, dir.y * pn.x) + Vector3.up * pn.y).normalized);
+                    m.uv.Add(new Vector2(j, k));
+                }
+            }
+            for (int j = 0; j < seg; j++)
+                for (int k = 0; k + 1 < rows; k++)
+                {
+                    int i0 = start + j * rows + k, i1 = i0 + rows, i2 = i1 + 1, i3 = i0 + 1;
+                    Face(m, i0, i1, i2, i3, m.n[i0] + m.n[i2]);
+                }
+            // ceiling (seen from below) and deck (seen from above)
+            foreach (bool top in new[] { false, true })
+            {
+                int c = m.v.Count, row = top ? rows - 1 : 0;
+                var mid = centre; mid.y = top ? hi : ceil;
+                var nn = top ? Vector3.up : Vector3.down;
+                m.v.Add(mid); m.n.Add(nn); m.uv.Add(Vector2.zero);
+                for (int j = 0; j <= seg; j++) { m.v.Add(m.v[start + j * rows + row]); m.n.Add(nn); m.uv.Add(new Vector2(j, 0f)); }
+                for (int j = 0; j < seg; j++)
+                {
+                    int i0 = c + 1 + j, i1 = c + 2 + j;
+                    if (Vector3.Dot(Vector3.Cross(m.v[i0] - m.v[c], m.v[i1] - m.v[c]), nn) > 0f) { m.t.Add(c); m.t.Add(i0); m.t.Add(i1); }
+                    else { m.t.Add(c); m.t.Add(i1); m.t.Add(i0); }
+                }
+            }
+        }
+
+        /// <summary>Two triangles over four corners in order round the face, wound to face along <paramref name="outward"/>.</summary>
+        static void Face(Denkmal.MeshB m, int i0, int i1, int i2, int i3, Vector3 outward)
+        {
+            if (Vector3.Dot(Vector3.Cross(m.v[i1] - m.v[i0], m.v[i2] - m.v[i0]), outward) > 0f)
+            { m.t.Add(i0); m.t.Add(i1); m.t.Add(i2); m.t.Add(i0); m.t.Add(i2); m.t.Add(i3); }
+            else { m.t.Add(i0); m.t.Add(i2); m.t.Add(i1); m.t.Add(i0); m.t.Add(i3); m.t.Add(i2); }
+        }
+
+        /// <summary>A steel railing from a to b: posts about every 2.4 m, a handrail and two rails below it.</summary>
+        static void Railing(Denkmal.MeshB steel, Vector3 a, Vector3 b)
+        {
+            const float h = 1.3f;
+            float len = (b - a).magnitude;
+            int n = Mathf.Max(1, Mathf.RoundToInt(len / 2.4f));
+            for (int i = 0; i <= n; i++)
+            {
+                var foot = Vector3.Lerp(a, b, (float)i / n);
+                steel.Box(foot + Vector3.up * h * 0.5f, Quaternion.identity, new Vector3(0.07f, h, 0.07f));
+            }
+            foreach (float y in new[] { 0.35f, 0.8f, h })
+                steel.Cone(a + Vector3.up * y, b + Vector3.up * y, y == h ? 0.035f : 0.02f, y == h ? 0.035f : 0.02f, 6);
+        }
+
+        /// <summary>
+        /// A tower as it stands (photos seilbahn_05, _07): one lattice mast of steel tubes between the two tracks, four
+        /// legs drawing together towards the top, rings and crossed braces in every panel; on top a cross beam with a
+        /// saddle hung from it over either track.
+        /// </summary>
         static void Tower(Denkmal.MeshB steel, Denkmal.MeshB concrete, Vector3 top, Vector3 u, Vector3 r, float ground)
         {
             var q = Quaternion.LookRotation(u);
-            float rope = top.y, legX = Gauge + 2.6f, beamY = rope + 4.6f;
+            float rope = top.y, beamY = rope + 4.6f, h = beamY - ground;
+            var axis = new Vector3(top.x, 0f, top.z);
+            // half widths across and along the line: slim where the cabins pass (they hang 1.3 m wide at 4.2 m from the axis)
+            const float topR = 1.25f, topU = 1.5f;
+            float botR = Mathf.Min(topR + 0.085f * h, 3.4f), botU = topU + 0.12f * h;
+            Vector3 Leg(int k, float t)
+            {
+                float sr = k == 0 || k == 3 ? -1f : 1f, su = k < 2 ? -1f : 1f;
+                return axis + r * (sr * Mathf.Lerp(botR, topR, t)) + u * (su * Mathf.Lerp(botU, topU, t)) + Vector3.up * (ground + t * h);
+            }
+            int panels = Mathf.Max(2, Mathf.RoundToInt(h / 5.5f));
+            for (int k = 0; k < 4; k++)
+            {
+                var foot = Leg(k, 0f);
+                concrete.Box(foot + Vector3.down * 0.5f, q, new Vector3(1.6f, 1.8f, 1.6f));
+                steel.Cone(foot + Vector3.down * 0.3f, Leg(k, 1f), 0.27f, 0.22f, 12);
+                for (int i = 0; i < panels; i++)
+                {
+                    float t0 = (float)i / panels, t1 = (i + 1f) / panels;
+                    int k2 = (k + 1) % 4;
+                    steel.Cone(Leg(k, t0), Leg(k2, t1), 0.10f, 0.10f, 8);
+                    steel.Cone(Leg(k2, t0), Leg(k, t1), 0.10f, 0.10f, 8);
+                    steel.Cone(Leg(k, t1), Leg(k2, t1), 0.12f, 0.12f, 8);
+                }
+            }
             foreach (float side in new[] { -1f, 1f })
             {
-                var foot = new Vector3(top.x, ground, top.z) + r * side * legX;
-                concrete.Box(foot + Vector3.up * 0.2f, q, new Vector3(3f, 1.6f, 3f));
-                steel.Cone(foot + Vector3.down * 1f, foot + Vector3.up * (beamY - ground + 0.5f), 0.8f, 0.5f, 12);
                 // saddle hung from the beam: two struts outside the carriage, two rails under the ropes
-                var c = new Vector3(top.x, 0f, top.z) + r * side * Gauge;
+                var c = axis + r * side * Gauge;
                 foreach (float o in new[] { -0.95f, 0.95f })
                     foreach (float a in new[] { -2.2f, 2.2f })
                     {
@@ -288,14 +410,11 @@ namespace FPVSim.EditorTools
                         var s = c + r * (o * 0.6f) + u * a;
                         steel.Box(new Vector3(s.x, rope - 0.45f, s.z), q, new Vector3(0.75f, 0.2f, 0.4f));
                     }
+                // the cross beam's two chords along the line, tied to the mast's head
+                foreach (float a in new[] { -2.2f, 2.2f })
+                    steel.Cone(axis + u * a + Vector3.up * beamY, c + r * (side * 1.3f) + u * a + Vector3.up * beamY, 0.2f, 0.2f, 10);
             }
-            steel.Box(new Vector3(top.x, beamY, top.z), q, new Vector3(2f * legX + 1.6f, 1.1f, 1.6f));
-            // a second beam well below the cabins on tall towers
-            if (rope - ground > 16f)
-            {
-                float y = rope - CabinDrop - 3f;
-                steel.Box(new Vector3(top.x, y, top.z), q, new Vector3(2f * legX, 0.9f, 1.0f));
-            }
+            steel.Box(new Vector3(top.x, beamY, top.z), q, new Vector3(2f * Gauge + 3.2f, 0.9f, 1.4f));
         }
 
         /// <summary>Round tube along a polyline.</summary>
@@ -352,7 +471,7 @@ namespace FPVSim.EditorTools
             return mesh;
         }
 
-        struct Mats { public Material steel, glass, concrete, rope, cabin; }
+        struct Mats { public Material steel, glass, concrete, rope, cabin, shell, gravel; }
 
         static Mats Materials(string folder)
         {
@@ -366,9 +485,14 @@ namespace FPVSim.EditorTools
             }
             return new Mats
             {
-                steel = Make("Seilbahn_Stahl", new Color(0.66f, 0.68f, 0.70f), 0.4f, 0.45f),
+                // galvanised steel: grey, matt
+                steel = Make("Seilbahn_Stahl", new Color(0.56f, 0.58f, 0.60f), 0.35f, 0.5f),
                 glass = Make("Seilbahn_Glas", new Color(0.10f, 0.13f, 0.15f), 0.93f, 0.25f),
-                concrete = Make("Seilbahn_Beton", new Color(0.60f, 0.60f, 0.58f), 0.15f, 0f),
+                // fair-faced concrete and the sandy gravel round the stations: photo scans in their real size
+                concrete = StreetImporter.SurfaceMaterial("seilbahn_beton", folder, StreetImporter.Noise(folder)),
+                gravel = StreetImporter.SurfaceMaterial("seilbahn_kies", folder, StreetImporter.Noise(folder)),
+                // the shell roofs: silver-white coated metal
+                shell = Make("Seilbahn_Schale", new Color(0.84f, 0.85f, 0.86f), 0.55f, 0.3f),
                 rope = Make("Seilbahn_Seil", new Color(0.16f, 0.16f, 0.17f), 0.5f, 0.6f),
                 cabin = Make("Seilbahn_Kabine", new Color(0.80f, 0.81f, 0.83f), 0.6f, 0.45f),
             };

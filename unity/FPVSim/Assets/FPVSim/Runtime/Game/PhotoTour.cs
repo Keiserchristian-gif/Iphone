@@ -64,6 +64,7 @@ namespace FPVSim.Game
             new View("baum_gegenlicht", new Vector3(-55, 2.2f, -175), new Vector3(-36, 39, -202),  100, true),   // up through a crown, into the sun
             new View("baum_krone",     new Vector3(-22, 9f, -204),   new Vector3(-39, 11, -204),  70,  true),   // crowns from outside the grove
             new View("denkmal_nah",    new Vector3(-44, 33, -31),    new Vector3(-55.5f, 30, -56), 90, false),
+            new View("denkmal_front",  new Vector3(-20, 6.5f, -5),   new Vector3(-55.5f, 17, -56), 75, false),   // as photo deutsches_eck_02
             new View("denkmal_mauer",  new Vector3(-82, 17, -47),    new Vector3(-48, 13, -92),   100, false),
             // low flights through the Altstadt: lanes, squares, crossings, car parks, landmarks
             new View("gasse_firmung",  new Vector3(-468.5f, 2.5f, -453.9f), new Vector3(-585, 3, -424),  100, true),
@@ -109,6 +110,8 @@ namespace FPVSim.Game
             new View("deutschherren",  new Vector3(-60, 8f, -245),    new Vector3(-107, 6, -209),  100, true),
             // the Rheinseilbahn: valley station by St. Kastor, the span over the Rhine, the towers below the fortress
             new View("seilbahn_tal",   new Vector3(-96.2f, 21.7f, -342.3f), new Vector3(-92, 11, -290), 100, false),
+            new View("seilbahn_tal_boden", new Vector3(-90.7f, 6.9f, -328.7f), new Vector3(-109, 12, -305), 85, false),   // as photo seilbahn_04
+            new View("seilbahn_stuetze", new Vector3(-82, 9, -244),   new Vector3(-58.5f, 17, -266), 85, false),
             new View("seilbahn_rhein", new Vector3(380, 45, -154),    new Vector3(250, 60, -10),   100, false),
             new View("seilbahn_berg",  new Vector3(595, 150, 215),    new Vector3(640, 124, 278),  100, false),
             // the Europabrücke (B9) over the Moselle, in the strip added in the west

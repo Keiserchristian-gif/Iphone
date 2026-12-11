@@ -46,72 +46,192 @@ namespace FPVSim.EditorTools
 
         public static void Build(string folder)
         {
-            var stone = new MeshB(); var bronze = new MeshB();
+            // stone = dark ashlar (walls, bastion, pedestal), steps = lighter granite slabs (stairs, terrace floor, the
+            // slab under the statue), bronze = the statue
+            var stone = new MeshB(); var steps = new MeshB(); var bronze = new MeshB();
             var rot = Quaternion.Euler(0f, Yaw, 0f);
             var basePos = new Vector3(Centre.x, 0f, Centre.z);
+            Vector3 L(float x, float y, float z) => basePos + rot * new Vector3(x, 0f, z) + Vector3.up * y;
 
-            // ---------------- base: round platform in two steps, then the square plinth, reaching into the ground
-            // (high enough to cover the terrain's mound of 13-16 m under the monument)
-            // the round bastion between the two flights of stairs stands on the landing
-            stone.Cylinder(basePos + Vector3.up * Deep, 13.4f, 8f - Deep, 64);
-            stone.Cylinder(basePos + Vector3.up * 8f, 13.4f, 14.6f - 8f, 64);
+            // ---------------- the round bastion between the two flights of stairs, standing on the landing and reaching
+            // into the ground (high enough to cover the terrain's mound of 13-16 m under the monument): a plinth course,
+            // the wall, a projecting course under its top, and a second, smaller ring
+            stone.Cylinder(basePos + Vector3.up * Deep, 13.4f, 14.6f - Deep, 64);
+            stone.Cylinder(basePos + Vector3.up * Deep, 13.85f, Landing + 1.0f - Deep, 64);
+            stone.Cylinder(basePos + Vector3.up * 13.75f, 13.7f, 0.4f, 64);
             stone.Cylinder(basePos + Vector3.up * 8f, 12.7f, 15.4f - 8f, 64);
-            stone.Box(basePos + Vector3.up * ((8f + 16f) * 0.5f), rot, new Vector3(17.5f, 16f - 8f, 17.5f));
-            // stair block on the front face up to the pedestal
-            for (int s = 0; s < 6; s++)
+
+            // ---------------- three steps of ashlar on the bastion (photos deutsches_eck_00, _04)
+            const float Wh = 13.4f, Lh = 16.0f;   // the hall, across and along the horse
+            float[] grow = { 3.4f, 2.4f, 1.2f };
+            for (int k = 0; k < 3; k++)
             {
-                float h = 16f - (s + 1) * 0.43f;
-                var c = basePos + rot * new Vector3(0f, 0f, 8.75f + s * 0.45f + 0.225f);
-                stone.Box(new Vector3(c.x, (8f + h) * 0.5f, c.z), rot, new Vector3(7f, h - 8f, 0.45f));
+                float top = 16.0f + 0.6f * k;
+                stone.Box(L(0f, (15.0f + top) * 0.5f, 0f), rot, new Vector3(Wh + grow[k], top - 15.0f, Lh + grow[k] - (k == 0 ? 0.5f : 0.2f)));
             }
 
-            // ---------------- pedestal: plinth, body with pilasters, cornice
-            const float W = 10.6f, L = 14.6f;   // pedestal body, across and along the horse
-            stone.Box(basePos + Vector3.up * 16.6f, rot, new Vector3(W + 1.8f, 1.2f, L + 1.8f));
-            stone.Box(basePos + Vector3.up * 20.1f, rot, new Vector3(W, 5.8f, L));
-            for (int k = 0; k < 4; k++)
-            {
-                var r2 = rot * Quaternion.Euler(0f, 90f * k, 0f);
-                float half = (k % 2 == 0 ? L : W) * 0.5f, span = (k % 2 == 0 ? W : L) * 0.5f - 0.7f;
-                foreach (float sx in new[] { -span, 0f, span })
+            // ---------------- the hall under the statue: massive corner piers, two pillars between them on every side,
+            // open in between (one looks through it), a core in the middle
+            const float floor = 17.2f, eaves = 21.2f, pier = 3.0f;
+            foreach (float sx in new[] { -1f, 1f })
+                foreach (float sz in new[] { -1f, 1f })
+                    stone.Box(L(sx * (Wh - pier) * 0.5f, (floor + eaves) * 0.5f, sz * (Lh - pier) * 0.5f), rot, new Vector3(pier, eaves - floor, pier));
+            float pw = (Wh - 2f * pier) / 5f, pl = (Lh - 2f * pier) / 5f;    // three openings and two pillars of the same width
+            foreach (float s in new[] { -1f, 1f })
+                foreach (float e in new[] { -1f, 1f })
                 {
-                    var p = basePos + r2 * new Vector3(sx, 0f, half + 0.25f) + Vector3.up * 20.1f;
-                    stone.Box(p, r2, new Vector3(sx == 0f ? 3.2f : 1.4f, 5.8f, 0.5f));
+                    stone.Box(L(e * pw, (floor + eaves) * 0.5f, s * (Lh * 0.5f - 0.65f)), rot, new Vector3(pw, eaves - floor, 1.3f));
+                    stone.Box(L(s * (Wh * 0.5f - 0.65f), (floor + eaves) * 0.5f, e * pl), rot, new Vector3(1.3f, eaves - floor, pl));
+                }
+            stone.Box(L(0f, (floor + eaves) * 0.5f, 0f), rot, new Vector3(3.6f, eaves - floor, 5.0f));
+            // frieze, cornice in two courses
+            stone.Box(L(0f, 21.85f, 0f), rot, new Vector3(Wh, 1.3f, Lh));
+            stone.Box(L(0f, 22.675f, 0f), rot, new Vector3(Wh + 0.7f, 0.35f, Lh + 0.7f));
+            stone.Box(L(0f, 23.025f, 0f), rot, new Vector3(Wh + 1.4f, 0.35f, Lh + 1.4f));
+            // attic with three small slots on every side
+            float Wa = Wh - 0.6f, La = Lh - 0.6f;
+            stone.Box(L(0f, 23.55f, 0f), rot, new Vector3(Wa - 1.0f, 0.7f, La - 1.0f));
+            stone.Box(L(0f, 23.275f, 0f), rot, new Vector3(Wa, 0.15f, La));
+            stone.Box(L(0f, 23.8f, 0f), rot, new Vector3(Wa, 0.2f, La));
+            for (int side = 0; side < 4; side++)
+            {
+                bool alongX = side % 2 == 0;
+                float half = (alongX ? Wa : La) * 0.5f, off = (alongX ? La : Wa) * 0.5f - 0.25f, sgn = side < 2 ? 1f : -1f;
+                float[] cuts = { -half, -2.55f, -1.85f, -0.35f, 0.35f, 1.85f, 2.55f, half };
+                for (int k = 0; k < 8; k += 2)
+                {
+                    float mid = (cuts[k] + cuts[k + 1]) * 0.5f, len = cuts[k + 1] - cuts[k];
+                    if (alongX) stone.Box(L(mid, 23.525f, sgn * off), rot, new Vector3(len, 0.35f, 0.5f));
+                    else stone.Box(L(sgn * off, 23.525f, mid), rot, new Vector3(0.5f, 0.35f, len));
                 }
             }
-            stone.Box(basePos + Vector3.up * 23.35f, rot, new Vector3(W + 1.2f, 0.7f, L + 1.2f));
-            stone.Box(basePos + Vector3.up * 24.0f, rot, new Vector3(W + 0.4f, 0.6f, L + 0.4f));
-            stone.Box(basePos + Vector3.up * 24.6f, rot, new Vector3(W - 1.0f, 0.6f, L - 1.0f));
+            // stepped roof up to the slab under the statue
+            for (int k = 0; k < 4; k++)
+            {
+                float f = k / 3f;
+                stone.Box(L(0f, 23.9f + 0.275f * (k + 0.5f), 0f), rot,
+                          new Vector3(Mathf.Lerp(Wa - 0.8f, 7.6f, f), 0.275f, Mathf.Lerp(La - 0.8f, 13.0f, f)));
+            }
 
-            // ---------------- equestrian statue (bronze), 14.5 m tall, on a stone slab
-            stone.Box(basePos + rot * new Vector3(0f, 0f, 0f) + Vector3.up * (PedestalTop + 0.42f), rot, new Vector3(5.6f, 0.84f, 10.2f) * 1.2f);
+            // ---------------- equestrian statue (bronze), 14.5 m tall, on a light stone slab
+            steps.Box(basePos + Vector3.up * (PedestalTop + 0.42f), rot, new Vector3(5.6f, 0.84f, 10.2f) * 1.2f);
             Statue(bronze, basePos + Vector3.up * PedestalTop, rot, 1.2f);   // 1.2 x 11.5 m model + 25 m = 38.8 m (DOM: 39.7 with the spike)
 
-            // ---------------- the terrace's half-round wall to the south-west
+            // ---------------- the pillared hall in a half-round to the south-west, on the terrace's retaining wall
             TerraceWall(stone);
             // ---------------- the terrace itself and the stairs down to the plaza
-            BuildTerrace(stone, basePos, rot);
+            BuildTerrace(steps, basePos, rot);
 
+            var parts = new[] { stone, steps, bronze };
             var mesh = new Mesh { name = "Denkmal", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            int baseCount = stone.v.Count;
-            var verts = new List<Vector3>(stone.v); verts.AddRange(bronze.v);
-            var nrm = new List<Vector3>(stone.n); nrm.AddRange(bronze.n);
-            var uv = new List<Vector2>(stone.uv); uv.AddRange(bronze.uv);
-            var bt = new List<int>(bronze.t.Count);
-            foreach (int i in bronze.t) bt.Add(i + baseCount);
-            mesh.SetVertices(verts); mesh.SetNormals(nrm); mesh.SetUVs(0, uv);
-            mesh.subMeshCount = 2;
-            mesh.SetTriangles(stone.t, 0); mesh.SetTriangles(bt, 1);
-            mesh.RecalculateBounds();
-            mesh.RecalculateTangents();
+            Combine(mesh, parts);
             AssetDatabase.CreateAsset(mesh, folder + "/DenkmalMesh.asset");
 
             var go = new GameObject("Deutsches Eck – Kaiser-Wilhelm-Denkmal");
             go.isStatic = true;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { GraniteMaterial(folder), BronzeMaterial(folder) };
+            var noise = StreetImporter.Noise(folder);
+            go.AddComponent<MeshRenderer>().sharedMaterials = new[]
+            {
+                StreetImporter.SurfaceMaterial("denkmal", folder, noise),
+                StreetImporter.SurfaceMaterial("denkmal_stufen", folder, noise),
+                BronzeMaterial(folder)
+            };
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
-            Debug.Log($"FPV Sim: Denkmal am Deutschen Eck – {verts.Count} Ecken, {(stone.t.Count + bt.Count) / 3} Dreiecke");
+            Debug.Log($"FPV Sim: Denkmal am Deutschen Eck – {mesh.vertexCount} Ecken, {mesh.triangles.Length / 3} Dreiecke");
+
+            Flags(folder);
+        }
+
+        static void Combine(Mesh mesh, IList<MeshB> parts)
+        {
+            var verts = new List<Vector3>(); var nrm = new List<Vector3>(); var uv = new List<Vector2>();
+            var tris = new List<List<int>>();
+            foreach (var p in parts)
+            {
+                int b = verts.Count;
+                verts.AddRange(p.v); nrm.AddRange(p.n); uv.AddRange(p.uv);
+                var t = new List<int>(p.t.Count);
+                foreach (int i in p.t) t.Add(i + b);
+                tris.Add(t);
+            }
+            mesh.SetVertices(verts); mesh.SetNormals(nrm); mesh.SetUVs(0, uv);
+            mesh.subMeshCount = parts.Count;
+            for (int i = 0; i < parts.Count; i++) mesh.SetTriangles(tris[i], i);
+            mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
+        }
+
+        // ------------------------------------------------------------------ flags
+
+        // plain colours of a flag's stripes, top to bottom (indices into Palette); no arms, no lettering
+        static readonly Color[] Palette =
+        {
+            new Color(0.03f, 0.03f, 0.03f), new Color(0.72f, 0.05f, 0.05f), new Color(0.95f, 0.72f, 0.05f), new Color(0.90f, 0.90f, 0.88f),
+            new Color(0.05f, 0.22f, 0.60f), new Color(0.05f, 0.42f, 0.16f), new Color(0.80f, 0.81f, 0.82f), new Color(0.35f, 0.36f, 0.38f)
+        };
+        static readonly int[][] Stripes =
+        {
+            new[] { 0, 1, 2 }, new[] { 0, 2 }, new[] { 3, 4 }, new[] { 1, 3, 1 }, new[] { 1, 3 }, new[] { 3, 1 },
+            new[] { 4, 3, 1 }, new[] { 5, 3, 1 }, new[] { 3, 5 }, new[] { 2, 0 }, new[] { 4, 2, 1 }, new[] { 0, 1, 2 }
+        };
+
+        /// <summary>
+        /// The rows of flag poles along both edges of the forecourt and one at the tip (aerial image: a pole about
+        /// every 7 m, 3 m inside the quay's edge; photo deutsches_eck_01). Poles of 11 m, cloth 3 x 1.8 m in the wind.
+        /// </summary>
+        static void Flags(string folder)
+        {
+            var m = new MeshB();
+            var feet = new List<Vector3>();
+            for (int i = 0; i < 8; i++) feet.Add(Vector3.Lerp(new Vector3(2.0f, 0f, -13f), new Vector3(15.0f, 0f, 39f), i / 7f));      // Rhine side
+            for (int i = 0; i < 8; i++) feet.Add(Vector3.Lerp(new Vector3(-40.3f, 0f, 14.3f), new Vector3(5.7f, 0f, 46.1f), i / 7f));  // Mosel side
+            feet.Add(new Vector3(12f, 0f, 45.5f));                                                                                  // the tip
+            var wind = new Vector3(0.83f, 0f, 0.56f); var side = new Vector3(-0.56f, 0f, 0.83f);
+            const float poleH = 11f, len = 3.0f, hgt = 1.8f;
+            Vector2 Cell(int i) => new Vector2((i + 0.5f) / Palette.Length, 0.5f);
+
+            var go = new GameObject("Deutsches Eck – Fahnen");
+            go.isStatic = true;
+            for (int f = 0; f < feet.Count; f++)
+            {
+                var foot = feet[f] + Vector3.up * Plaza;
+                int b = m.v.Count;
+                m.Cone(foot + Vector3.down * 1.5f, foot + Vector3.up * poleH, 0.075f, 0.05f, 10);
+                m.Ellipsoid(foot + Vector3.up * poleH, Quaternion.identity, Vector3.one * 0.09f, 8, 6);
+                m.Paint(b, Cell(6));
+                var col = go.AddComponent<CapsuleCollider>();
+                col.center = foot + Vector3.up * poleH * 0.5f; col.radius = 0.08f; col.height = poleH; col.direction = 1;
+
+                var stripes = f == feet.Count - 1 ? Stripes[0] : Stripes[f % Stripes.Length];
+                float phase = f * 1.7f, top = poleH - 0.15f;
+                const int segs = 10;
+                Vector3 P(float u, float w)      // u along the cloth, w down from its top edge
+                {
+                    float wave = Mathf.Sin(u * 7.5f + phase) * 0.16f * Mathf.Sqrt(u) + Mathf.Sin(u * 3.1f + phase * 0.6f) * 0.10f * u;
+                    return foot + Vector3.up * (top - w * hgt - 0.28f * u * u) + wind * (0.06f + u * len * 0.96f) + side * wave;
+                }
+                for (int s = 0; s < stripes.Length; s++)
+                    for (int k = 0; k < segs; k++)
+                    {
+                        float u0 = (float)k / segs, u1 = (k + 1f) / segs, w0 = (float)s / stripes.Length, w1 = (s + 1f) / stripes.Length;
+                        m.Quad2(P(u0, w0), P(u1, w0), P(u1, w1), P(u0, w1), Cell(stripes[s]));
+                    }
+            }
+            var mesh = new Mesh { name = "Fahnen" };
+            Combine(mesh, new[] { m });
+            AssetDatabase.CreateAsset(mesh, folder + "/FahnenMesh.asset");
+
+            var tex = new Texture2D(Palette.Length, 1, TextureFormat.RGBA32, false) { name = "FahnenFarben", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels(Palette); tex.Apply();
+            AssetDatabase.CreateAsset(tex, folder + "/FahnenFarben.asset");
+            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Fahnen" };
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Smoothness", 0.25f);
+            AssetDatabase.CreateAsset(mat, folder + "/Fahnen.mat");
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
         // ------------------------------------------------------------------ statue
@@ -183,10 +303,13 @@ namespace FPVSim.EditorTools
 
         // ------------------------------------------------------------------ colonnade
 
-        /// <summary>Retaining wall with a coping and buttresses, rising about 4.5 m above the terrace.</summary>
+        /// <summary>
+        /// The retaining wall round the terrace and, on it, the pillared hall (photos deutsches_eck_01, _02, _04): a low
+        /// parapet, two rows of square pillars, a heavy beam with a coping, and a tower-like block at either end.
+        /// </summary>
         static void TerraceWall(MeshB m)
         {
-            const float top = 16.5f, bottom = 3.5f, thick = 2.2f;
+            const float top = 16.5f, bottom = 3.5f, thick = 2.2f, sill = Terrace + 0.6f, beam = top - 0.9f;
             float a0 = ArcFrom * Mathf.Deg2Rad, a1 = ArcTo * Mathf.Deg2Rad;
             Vector3 At(float a, float r, float y) => new Vector3(ArcCentre.x + Mathf.Sin(a) * r, y, ArcCentre.z + Mathf.Cos(a) * r);
             int segs = 48;
@@ -195,20 +318,36 @@ namespace FPVSim.EditorTools
                 float a = Mathf.Lerp(a0, a1, (i + 0.5f) / segs);
                 var q = Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f);
                 float step = (a1 - a0) / segs;
-                m.Box(At(a, ArcR, (bottom + top) * 0.5f), q, new Vector3(step * ArcR + 0.08f, top - bottom, thick));
+                m.Box(At(a, ArcR, (bottom + sill) * 0.5f), q, new Vector3(step * ArcR + 0.08f, sill - bottom, thick));
+                m.Box(At(a, ArcR, (beam + top) * 0.5f), q, new Vector3(step * ArcR + 0.08f, top - beam, thick));
                 m.Box(At(a, ArcR, top + 0.2f), q, new Vector3(step * (ArcR + 0.3f) + 0.08f, 0.4f, thick + 0.6f));   // coping
             }
-            // buttresses on the outside, about every 8 m
+            // pillars in pairs, about every 2.6 m
+            int bays = Mathf.RoundToInt((a1 - a0) * ArcR / 2.6f);
+            for (int i = 1; i < bays; i++)
+            {
+                float a = Mathf.Lerp(a0, a1, (float)i / bays);
+                var q = Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f);
+                foreach (float dr in new[] { -0.7f, 0.7f })
+                    m.Box(At(a, ArcR + dr, (sill + beam) * 0.5f), q, new Vector3(0.72f, beam - sill, 0.72f));
+            }
+            // buttresses on the outside, about every 8 m, up to the sill
             int n = Mathf.RoundToInt((a1 - a0) * ArcR / 8f);
             for (int i = 0; i <= n; i++)
             {
                 float a = Mathf.Lerp(a0, a1, (float)i / n);
                 var q = Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f);
-                m.Box(At(a, ArcR + thick * 0.5f + 0.5f, (bottom + top - 1f) * 0.5f), q, new Vector3(1.6f, top - 1f - bottom, 1.0f));
+                m.Box(At(a, ArcR + thick * 0.5f + 0.5f, (bottom + sill - 0.4f) * 0.5f), q, new Vector3(1.6f, sill - 0.4f - bottom, 1.0f));
             }
-            // end blocks
+            // the end blocks: taller than the hall, with a stepped cap
             foreach (float a in new[] { a0, a1 })
-                m.Box(At(a, ArcR, (bottom + top + 1.2f) * 0.5f), Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f), new Vector3(2.4f, top + 1.2f - bottom, 3.2f));
+            {
+                var q = Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f);
+                m.Box(At(a, ArcR, (bottom + 18.2f) * 0.5f), q, new Vector3(4.2f, 18.2f - bottom, 4.2f));
+                m.Box(At(a, ArcR, 18.45f), q, new Vector3(5.0f, 0.5f, 5.0f));
+                m.Box(At(a, ArcR, 19.0f), q, new Vector3(3.4f, 0.6f, 3.4f));
+                m.Box(At(a, ArcR, 19.6f), q, new Vector3(2.2f, 0.6f, 2.2f));
+            }
         }
 
         /// <summary>
@@ -262,19 +401,13 @@ namespace FPVSim.EditorTools
 
         // ------------------------------------------------------------------ materials
 
-        /// <summary>The monument's stone: weathered, nearly black granite ashlar. A photo scan (ambientCG Bricks008, the
-        /// quay walls' ashlar) in its real size through the ground shader, upright faces laid by the mesh's uv.</summary>
-        static Material GraniteMaterial(string folder)
-        {
-            return StreetImporter.SurfaceMaterial("denkmal", folder, StreetImporter.Noise(folder));
-        }
-
         static Material BronzeMaterial(string folder)
         {
             var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            m.SetColor("_BaseColor", new Color(0.29f, 0.42f, 0.37f));   // verdigris green
-            m.SetFloat("_Metallic", 0.55f);
-            m.SetFloat("_Smoothness", 0.48f);
+            // dark, nearly black bronze with a green cast (photo deutsches_eck_00), not verdigris all over
+            m.SetColor("_BaseColor", new Color(0.150f, 0.205f, 0.175f));
+            m.SetFloat("_Metallic", 0.45f);
+            m.SetFloat("_Smoothness", 0.38f);
             AssetDatabase.CreateAsset(m, folder + "/Bronze.mat");
             return m;
         }
@@ -328,6 +461,26 @@ namespace FPVSim.EditorTools
                     // Unity's front face: Cross(b - a, c - a) points outwards
                     if (Vector3.Dot(tri, wn) > 0f) { t.Add(b); t.Add(b + 1); t.Add(b + 2); t.Add(b); t.Add(b + 2); t.Add(b + 3); }
                     else { t.Add(b); t.Add(b + 2); t.Add(b + 1); t.Add(b); t.Add(b + 3); t.Add(b + 2); }
+                }
+            }
+
+            /// <summary>Gives every vertex from <paramref name="from"/> on the same uv (one cell of a colour palette).</summary>
+            public void Paint(int from, Vector2 cell)
+            {
+                for (int i = from; i < uv.Count; i++) uv[i] = cell;
+            }
+
+            /// <summary>A quad seen from both sides (cloth), all of one palette cell.</summary>
+            public void Quad2(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 cell)
+            {
+                var nr = Vector3.Cross(b - a, d - a).normalized;
+                for (int sideIdx = 0; sideIdx < 2; sideIdx++)
+                {
+                    int s0 = v.Count;
+                    var nn = sideIdx == 0 ? nr : -nr;
+                    foreach (var p in new[] { a, b, c, d }) { v.Add(p); n.Add(nn); uv.Add(cell); }
+                    if (sideIdx == 0) { t.Add(s0); t.Add(s0 + 1); t.Add(s0 + 2); t.Add(s0); t.Add(s0 + 2); t.Add(s0 + 3); }
+                    else { t.Add(s0); t.Add(s0 + 2); t.Add(s0 + 1); t.Add(s0); t.Add(s0 + 3); t.Add(s0 + 2); }
                 }
             }
 
