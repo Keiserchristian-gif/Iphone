@@ -129,7 +129,7 @@ namespace FPVSim.EditorTools
                 Ell(m, HeadPt(0.62f, sd * 0.46f, 0.40f), new Vector3(sd, 0.2f, 0f), 0.28f, 0.07f, 0.09f, PHead, 8);               // brow
                 Ell(m, HeadPt(2.72f, sd * 0.20f, 0.40f), HAxis, 0.14f, 0.1f, 0.08f, PHead, 8);                                    // nostril
                 // ear: upright, pointing a little forward
-                Sweep(m, new[] { S(HeadPt(-0.1f, sd * 0.27f, -0.15f), 0.13f, 0.10f), S(HeadPt(-0.45f, sd * 0.31f, -0.10f), 0.14f, 0.09f), S(HeadPt(-0.95f, sd * 0.36f, 0.05f), 0.06f, 0.04f) }, 10, 2, X, PHead, 0f, Auto, 1);
+                Sweep(m, new[] { S(HeadPt(-0.1f, sd * 0.27f, -0.15f), 0.15f, 0.09f), S(HeadPt(-0.45f, sd * 0.31f, -0.10f), 0.19f, 0.07f), S(HeadPt(-0.95f, sd * 0.36f, 0.05f), 0.07f, 0.035f) }, 10, 2, X, PHead, 0f, Auto, 1);
             }
         }
 
@@ -137,16 +137,16 @@ namespace FPVSim.EditorTools
         {
             // tufts along the crest, hanging to the right side, and the forelock between the ears
             Vector3[] crest = { P(0f, 8.5f, 1.5f), P(0f, 9.1f, 2.4f), P(0f, 9.9f, 3.2f), P(0f, 10.4f, 4.1f), P(0f, 10.85f, 5.1f) };
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < 12; i++)
             {
-                float t = i / 9f * (crest.Length - 1);
+                float t = i / 11f * (crest.Length - 1);
                 int k = Mathf.Min((int)t, crest.Length - 2);
                 var c = Vector3.Lerp(crest[k], crest[k + 1], t - k) + new Vector3(0.1f, -0.05f, 0f);
-                float len = Mathf.Lerp(1.7f, 1.0f, i / 9f), sway = 0.12f * Mathf.Sin(i * 1.7f);
+                float len = Mathf.Lerp(1.7f, 1.0f, i / 11f), sway = 0.12f * Mathf.Sin(i * 1.7f);
                 Sweep(m, new[]
                 {
-                    S(c, 0.07f, 0.28f), S(c + new Vector3(0.30f + sway, -0.45f * len, -0.10f), 0.10f, 0.30f),
-                    S(c + new Vector3(0.45f, -len, -0.25f), 0.08f, 0.26f), S(c + new Vector3(0.38f - sway, -len * 1.2f, -0.30f), 0.03f, 0.12f)
+                    S(c, 0.12f, 0.28f), S(c + new Vector3(0.30f + sway, -0.45f * len, -0.10f), 0.20f, 0.30f),
+                    S(c + new Vector3(0.45f, -len, -0.25f), 0.17f, 0.26f), S(c + new Vector3(0.38f - sway, -len * 1.2f, -0.30f), 0.05f, 0.12f)
                 }, 8, 2, Vector3.forward, PMane, 0f, Auto, 1);
             }
             foreach (float dx in new[] { -0.14f, 0.0f, 0.15f })
