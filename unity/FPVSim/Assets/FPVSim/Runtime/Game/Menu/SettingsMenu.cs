@@ -77,7 +77,9 @@ namespace FPVSim.Game
             GUILayout.BeginArea(new Rect(r.x + 10, r.y + 16, r.width - 20, r.height - 28));
             GUILayout.Label("FPV Sim", S.Brand_);
             string drone = presets != null && current >= 0 && current < presets.Length ? presets[current].displayName : "";
-            GUILayout.Label(SceneManager.GetActiveScene().name + "  ·  " + drone, S.Hint);
+            int paren = drone.IndexOf(" (");
+            if (paren > 0) drone = drone.Substring(0, paren);
+            GUILayout.Label(SceneManager.GetActiveScene().name + "  ·  " + drone, S.HintInline);
             GUILayout.Space(10);
             for (int i = 0; i < Sections.Length; i++)
             {
@@ -127,7 +129,7 @@ namespace FPVSim.Game
                         bool can = Application.CanStreamedLevelBeLoaded(map);
                         bool active = SceneManager.GetActiveScene().name == map;
                         GUI.enabled = can && !active;
-                        if (GUILayout.Button(map == "Wiese" ? "Testwiese" : "Koblenz Altstadt", active ? S.SegOn : S.SegOff, GUILayout.Height(30)))
+                        if (GUILayout.Button(map == "Wiese" ? "Testwiese" : "Koblenz Altstadt", active ? S.SegOn : S.SegOff, GUILayout.Height(30), GUILayout.ExpandWidth(true)))
                         { Time.timeScale = 1f; SceneManager.LoadScene(map); }
                         GUI.enabled = true;
                     }
@@ -136,17 +138,16 @@ namespace FPVSim.Game
             Group("Drohne");
             Card(() =>
             {
-                Row("Modell", () =>
-                {
-                    for (int i = 0; i < presets.Length; i++)
-                        if (GUILayout.Button(presets[i].displayName, i == current ? S.SegOn : S.SegOff, GUILayout.Height(30))) selectDrone(i);
-                });
+                GUILayout.BeginHorizontal(GUILayout.Height(44));
+                for (int i = 0; i < presets.Length; i++)
+                    if (GUILayout.Button(presets[i].displayName, i == current ? S.SegOn : S.SegOff, GUILayout.Height(36), GUILayout.ExpandWidth(true))) selectDrone(i);
+                GUILayout.EndHorizontal();
                 Divider();
                 DroneStats();
                 Divider();
                 Row("Werkstatt (G)", () =>
                 {
-                    GUILayout.Label("Teile, Rates, PIDs, Betaflight-Import", S.Hint);
+                    GUILayout.Label("Teile, Rates, PIDs, Betaflight-Import", S.HintInline);
                     GUILayout.FlexibleSpace();
                     if (GUILayout.Button("Öffnen", S.Button, GUILayout.Width(100), GUILayout.Height(30))) openWorkshop();
                 });
@@ -156,9 +157,9 @@ namespace FPVSim.Game
             {
                 Row("Zurücksetzen", () =>
                 {
-                    if (GUILayout.Button("Hier aufstellen (R)", S.Button, GUILayout.Height(30))) resetHere();
+                    if (GUILayout.Button("Hier aufstellen (R)", S.Button, GUILayout.Height(30), GUILayout.ExpandWidth(true))) resetHere();
                     GUILayout.Space(6);
-                    if (GUILayout.Button("Zum Start (2x R)", S.Button, GUILayout.Height(30))) resetStart();
+                    if (GUILayout.Button("Zum Start (2x R)", S.Button, GUILayout.Height(30), GUILayout.ExpandWidth(true))) resetStart();
                 });
             });
         }
@@ -198,7 +199,7 @@ namespace FPVSim.Game
                 bool now = on;
                 Row("Schaden aktiv", () =>
                 {
-                    GUILayout.Label(on ? "Props brechen, der Rahmen reißt" : "Aufprälle bleiben folgenlos", S.Hint);
+                    GUILayout.Label(on ? "Props brechen, der Rahmen reißt" : "Aufprälle bleiben folgenlos", S.HintInline);
                     GUILayout.FlexibleSpace();
                     now = Switch(on);
                 });
@@ -241,7 +242,7 @@ namespace FPVSim.Game
                 bool vs = MenuPrefs.VSync;
                 Row("Vertikale Synchronisation", () =>
                 {
-                    GUILayout.Label("verhindert Reißen im Bild", S.Hint);
+                    GUILayout.Label("verhindert Reißen im Bild", S.HintInline);
                     GUILayout.FlexibleSpace();
                     bool nv = Switch(vs);
                     if (nv != vs) MenuPrefs.VSync = nv;
@@ -298,7 +299,7 @@ namespace FPVSim.Game
                 Divider();
                 Row("Signalverlust", () =>
                 {
-                    GUILayout.Label("durch Entfernung und Gebäude", S.Hint);
+                    GUILayout.Label("durch Entfernung und Gebäude", S.HintInline);
                     GUILayout.FlexibleSpace();
                     bool sl = Switch(feed.signalLoss);
                     if (sl != feed.signalLoss) feed.SetSignalLoss(sl);
@@ -377,7 +378,7 @@ namespace FPVSim.Game
             {
                 Row("OSD (O)", () =>
                 {
-                    GUILayout.Label("Akku, Gas, Zeit und Warnungen im Bild", S.Hint);
+                    GUILayout.Label("Akku, Gas, Zeit und Warnungen im Bild", S.HintInline);
                     GUILayout.FlexibleSpace();
                     osd.visible = Switch(osd.visible);
                 });
@@ -434,7 +435,7 @@ namespace FPVSim.Game
                 Key("Pfeile", "Rollen und Nicken");
                 Key("Leertaste", "Scharf und unscharf");
                 Key("M", "Angle und Acro");
-                Key("T", "Turtle: nach dem Crash umdrehen");
+                Key("T", "Turtle (umdrehen)");
             });
             GUILayout.Label("Mit Funke legst du Scharf, Angle, Turtle und Reset unter Funke fest.", S.Hint);
             GUILayout.EndVertical();
@@ -459,9 +460,9 @@ namespace FPVSim.Game
         {
             GUILayout.BeginHorizontal(GUILayout.Height(MenuStyle.RowH + 8));
             GUILayout.Label(label, S.RowLabel, GUILayout.Width(MenuStyle.LabelW), GUILayout.Height(MenuStyle.RowH + 8));
-            GUILayout.BeginVertical();
+            GUILayout.BeginVertical(GUILayout.ExpandWidth(true), GUILayout.Height(MenuStyle.RowH + 8));
             GUILayout.FlexibleSpace();
-            GUILayout.BeginHorizontal();
+            GUILayout.BeginHorizontal(GUILayout.ExpandWidth(true));
             right();
             GUILayout.EndHorizontal();
             GUILayout.FlexibleSpace();
@@ -506,7 +507,7 @@ namespace FPVSim.Game
         {
             int res = selected;
             for (int i = 0; i < names.Length; i++)
-                if (GUILayout.Button(names[i], i == selected ? S.SegOn : S.SegOff, GUILayout.Height(30), GUILayout.MinWidth(90))) res = i;
+                if (GUILayout.Button(names[i], i == selected ? S.SegOn : S.SegOff, GUILayout.Height(30), GUILayout.ExpandWidth(true), GUILayout.MinWidth(60))) res = i;
             return res;
         }
 

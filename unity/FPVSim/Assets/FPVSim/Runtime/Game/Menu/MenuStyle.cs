@@ -17,7 +17,7 @@ namespace FPVSim.Game
         public const float RowH = 38f, LabelW = 230f, ValueW = 72f, Pad = 28f;
 
         public readonly GUIStyle Panel, Sidebar, Brand_, SideItem, SideItemOn, Title, Desc, GroupTitle, Card,
-            RowLabel, Hint, Value, Button, ButtonPrimary, SegOff, SegOn, SwitchOn, SwitchOff, Divider, SliderClear, Thumb, Footer,
+            RowLabel, Hint, HintInline, Value, Button, ButtonPrimary, SegOff, SegOn, SwitchOn, SwitchOff, Divider, SliderClear, Thumb, Footer,
             TrackOn, TrackOff, TrackBar, Fill, Chip, ChipValue, ChipLabel, Gimbal, LampOn, LampOff, KeyCap, BarLabel, BarValue;
         public readonly Texture2D KnobTex, DotTex, DimTex, WhiteTex, AccentTex;
 
@@ -40,6 +40,7 @@ namespace FPVSim.Game
             GroupTitle.margin = new RectOffset(4, 0, 6, 6);
             RowLabel = Label(Body, FontStyle.Normal, Text); RowLabel.alignment = TextAnchor.MiddleLeft;
             Hint = Label(Small, FontStyle.Normal, Dim); Hint.wordWrap = true; Hint.padding = new RectOffset(0, 0, 0, 8);
+            HintInline = Label(Small, FontStyle.Normal, Dim); HintInline.alignment = TextAnchor.MiddleLeft; HintInline.wordWrap = false;
             Value = Label(Body, FontStyle.Bold, Accent); Value.alignment = TextAnchor.MiddleRight;
             Footer = Label(11, FontStyle.Normal, Dim); Footer.wordWrap = true;
 
