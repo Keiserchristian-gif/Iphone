@@ -268,11 +268,13 @@ namespace FPVSim.EditorTools
                 {
                     if (seen[start] || !OpenHard(kind, hints, start)) continue;
                     part.Clear(); stack.Push(start); seen[start] = true;
-                    int nPaved = 0;
+                    int nPaved = 0, mapPaved = 0, mapTar = 0;
                     while (stack.Count > 0)
                     {
                         int i = stack.Pop(); part.Add(i);
                         if (kind[i] == Paved) nPaved++;
+                        int hs = hints[i] & HintStreet;
+                        if (hs == 1) mapPaved++; else if (hs == 2) mapTar++;
                         int x = i % n, y = i / n;
                         if (x > 0 && !seen[i - 1] && OpenHard(kind, hints, i - 1)) { seen[i - 1] = true; stack.Push(i - 1); }
                         if (x < n - 1 && !seen[i + 1] && OpenHard(kind, hints, i + 1)) { seen[i + 1] = true; stack.Push(i + 1); }
@@ -280,7 +282,11 @@ namespace FPVSim.EditorTools
                         if (y < n - 1 && !seen[i + n] && OpenHard(kind, hints, i + n)) { seen[i + n] = true; stack.Push(i + n); }
                     }
                     if (part.Count > YardMax || nPaved == 0 || nPaved == part.Count) continue;
-                    byte to = 2 * nPaved >= part.Count ? Paved : Tar;
+                    // Where the map knows the ground along the piece's edges (a tenth of it or more lies beside a street),
+                    // the map decides, else the photo: the strip under the trees beside the car park at the Rhine was
+                    // asphalt along the car park and, by the photo's majority, paving as a whole - a wedge of setts
+                    // in the car park's asphalt.
+                    byte to = 10 * (mapPaved + mapTar) >= part.Count ? (mapPaved >= mapTar ? Paved : Tar) : (2 * nPaved >= part.Count ? Paved : Tar);
                     foreach (int i in part) kind[i] = to;
                     yards++;
                 }
@@ -362,7 +368,11 @@ namespace FPVSim.EditorTools
                     {
                         int nl = Box(lawn, n, x, y, r), np = Box(paved, n, x, y, r), nt = Box(tar, n, x, y, r);
                         if (nl + np + nt < (crown ? 3 * Enough : Enough)) continue;
-                        kind[i] = nl > np + nt ? Lawn : np >= nt ? Paved : Tar;
+                        // under a crown hard ground needs a clear majority (two to one): a tree in a park that stands
+                        // near a path or a building has earth under it, and with a bare majority it stood in a blot of
+                        // paving the shape of its crown; in a paved square there is no lawn to outvote
+                        if (crown) kind[i] = np + nt > 2 * nl ? (np >= nt ? Paved : Tar) : Lawn;
+                        else kind[i] = nl > np + nt ? Lawn : np >= nt ? Paved : Tar;
                         done = true;
                     }
                     if (done) voted++;
