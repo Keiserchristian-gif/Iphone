@@ -18,12 +18,14 @@ namespace FPVSim.EditorTools
         const float Paving = 0.80f, Grass = 0.78f, Asphalt = 0.85f, Earth = 0.65f;
         const int MaxFill = 14;           // pixels an undecided spot looks for its neighbours' ground
         const float UnderTreeGrass = 0.8f;
+        // under a crown or a roof the aerial image shows the crown, not the ground: the scan stands alone there
+        const float CoveredHard = 0.96f, CoveredGrass = 0.9f;
         const int Layers = 7, MeadowLayer = 5, EarthLayer = 6;
 
         /// <param name="isRiver">(u, v) on the terrain, 0..1: true where the river is; it keeps the plain aerial image</param>
-        /// <param name="streetHint">(u, v) on the terrain: 1 = the streets say paving here, 2 = asphalt, 0 = nothing (see StreetHint)</param>
+        /// <param name="hint">(u, v) on the terrain: what the map knows about the ground there, see GroundHint</param>
         public static float[,,] Apply(TerrainData data, TerrainLayer orthoLayer, Texture2D ortho, string folder, System.Func<float, float, bool> isRiver = null,
-                                      System.Func<float, float, int> streetHint = null)
+                                      System.Func<float, float, int> hint = null)
         {
             // every scan at (about) its real size; the lawn is three scans that take turns, so it is no carpet
             var pave = Layer(folder, "Pflaster", "PavingStones108", PavingTex, 2.4f, 0.9f, 0.16f, new Color(0.98f, 0.98f, 0.96f));
@@ -36,15 +38,16 @@ namespace FPVSim.EditorTools
             data.alphamapResolution = MapRes;
 
             var px = Small(ortho, MapRes);
-            var kind = Classify(px, isRiver, streetHint);
+            var kind = Classify(px, isRiver, hint);
             var a = new float[MapRes, MapRes, Layers];
             int nPave = 0, nGrass = 0, nAsph = 0, nRock = 0;
             for (int y = 0; y < MapRes; y++)
                 for (int x = 0; x < MapRes; x++)
                 {
-                    byte k = kind[y * MapRes + x];
-                    bool river = k == River;
-                    float wPave = k == Paved ? Paving : 0f, wGrass = k == Lawn ? Grass : 0f, wAsph = k == Tar ? Asphalt : 0f;
+                    byte k = (byte)(kind[y * MapRes + x] & ~Covered);
+                    bool river = k == River, covered = (kind[y * MapRes + x] & Covered) != 0;
+                    float wPave = k == Paved ? (covered ? CoveredHard : Paving) : 0f, wGrass = k == Lawn ? (covered ? CoveredGrass : Grass) : 0f;
+                    float wAsph = k == Tar ? (covered ? CoveredHard : Asphalt) : 0f;
                     float wSoil = k == Soil ? Earth : 0f;
                     if (wPave > 0) nPave++; else if (wGrass > 0) nGrass++; else if (wAsph > 0) nAsph++;
                     // steep slopes (the cliffs under Ehrenbreitstein, quay walls): the aerial image only sees them from
@@ -72,6 +75,9 @@ namespace FPVSim.EditorTools
         }
 
         const byte Unknown = 0, Lawn = 1, Paved = 2, Tar = 3, Soil = 4, River = 5;
+        const byte Covered = 0x80;         // flag on a kind: the aerial image shows a crown or a roof there, not the ground
+        /// <summary>Bits of a ground hint: the hard ground beside a street (1 paving, 2 asphalt), lawn, covered, under a street.</summary>
+        public const int HintStreet = 3, HintLawn = 4, HintCovered = 8, HintOnStreet = 16;
 
         /// <summary>
         /// What the ground is at each pixel of the (reduced) aerial image, row 0 = south. Colour decides where it is
@@ -79,17 +85,22 @@ namespace FPVSim.EditorTools
         /// shadows of buildings and trees (dark and blue in the image) and on anything coloured (cars, awnings, pitches):
         /// such a spot takes the ground of its nearest clear neighbours, so a street stays a street in the shade.
         /// Before, those spots showed the plain aerial image: blue, blurred stains beside every tall house.
+        /// Where the image shows a tree crown or a roof (hint), its colour says nothing about the ground: the open
+        /// ground around decides. Read as ground, every crown was a blot of lawn on the paving under it.
+        /// The result carries the flag Covered on those pixels.
         /// </summary>
-        static byte[] Classify(Color[] px, System.Func<float, float, bool> isRiver, System.Func<float, float, int> streetHint)
+        static byte[] Classify(Color[] px, System.Func<float, float, bool> isRiver, System.Func<float, float, int> hint)
         {
             int n = MapRes;
             var kind = new byte[n * n];
-            var queue = new System.Collections.Generic.Queue<int>(n * n / 2);
+            var hints = new byte[n * n];
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                 {
                     int i = y * n + x;
                     if (isRiver != null && isRiver((x + 0.5f) / n, (y + 0.5f) / n)) { kind[i] = River; continue; }
+                    if (hint != null) hints[i] = (byte)hint((x + 0.5f) / n, (y + 0.5f) / n);
+                    if ((hints[i] & HintLawn) != 0) { kind[i] = Lawn; continue; }
                     Color.RGBToHSV(px[i], out float h, out float s, out float v);
                     bool green = h > 0.17f && h < 0.45f && s > 0.18f && v > 0.18f;
                     // dark and greenish-blue: a shadow (the rivers are known from the terrain, not from their colour)
@@ -100,10 +111,14 @@ namespace FPVSim.EditorTools
                     else if ((h < 0.14f || h > 0.92f) && s < 0.26f) kind[i] = v > 0.52f ? Paved : Tar;   // sandstone, warm light
                     else if ((h < 0.14f || h > 0.92f) && s < 0.50f) kind[i] = Soil;
                     else kind[i] = Unknown;
-                    // bare earth does not spread: a tiled roof is as warm as earth, and its shadow is a street
-                    if (kind[i] == Lawn || kind[i] == Paved || kind[i] == Tar) queue.Enqueue(i);
                 }
-            // nearest clear neighbour, breadth first, at most MaxFill pixels away
+            VoteUnderCover(kind, hints, n);
+
+            // nearest clear neighbour, breadth first, at most MaxFill pixels away.
+            // Bare earth does not spread: a tiled roof is as warm as earth, and its shadow is a street
+            var queue = new System.Collections.Generic.Queue<int>(n * n / 2);
+            for (int i = 0; i < kind.Length; i++)
+                if (kind[i] == Lawn || kind[i] == Paved || kind[i] == Tar) queue.Enqueue(i);
             var dist = new byte[n * n];
             while (queue.Count > 0)
             {
@@ -127,44 +142,104 @@ namespace FPVSim.EditorTools
             // hard ground: paving or asphalt by the majority within 4 m. Per pixel, every bright stripe of sunlight
             // between two houses' shadows became a band of paving in the asphalt
             const int R = 3;
-            var paved = new int[(n + 1) * (n + 1)]; var hard = new int[(n + 1) * (n + 1)];
+            int w = n + 1;
+            var paved = new int[w * w]; var hard = new int[w * w];
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                 {
                     byte k = kind[y * n + x];
-                    int i = (y + 1) * (n + 1) + x + 1;
-                    paved[i] = (k == Paved ? 1 : 0) + paved[i - 1] + paved[i - n - 1] - paved[i - n - 2];
-                    hard[i] = (k == Paved || k == Tar ? 1 : 0) + hard[i - 1] + hard[i - n - 1] - hard[i - n - 2];
+                    int i = (y + 1) * w + x + 1;
+                    paved[i] = (k == Paved ? 1 : 0) + paved[i - 1] + paved[i - w] - paved[i - w - 1];
+                    hard[i] = (k == Paved || k == Tar ? 1 : 0) + hard[i - 1] + hard[i - w] - hard[i - w - 1];
                 }
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                 {
                     int i = y * n + x;
                     if (kind[i] != Paved && kind[i] != Tar) continue;
-                    int x0 = Mathf.Max(0, x - R), x1 = Mathf.Min(n, x + R + 1), y0 = Mathf.Max(0, y - R), y1 = Mathf.Min(n, y + R + 1);
-                    int a = y1 * (n + 1) + x1, b = y0 * (n + 1) + x1, c = y1 * (n + 1) + x0, d = y0 * (n + 1) + x0;
-                    int np = paved[a] - paved[b] - paved[c] + paved[d], nh = hard[a] - hard[b] - hard[c] + hard[d];
-                    kind[i] = 2 * np > nh ? Paved : Tar;
+                    kind[i] = 2 * Box(paved, n, x, y, R) > Box(hard, n, x, y, R) ? Paved : Tar;
                 }
             // beside a street the streets know better than the photo, which cannot tell paving from asphalt in a
             // house's shade: hard ground beside a pavement or a path is paving, beside a carriageway asphalt
-            if (streetHint != null)
-                for (int y = 0; y < n; y++)
-                    for (int x = 0; x < n; x++)
-                    {
-                        int i = y * n + x;
-                        if (kind[i] != Paved && kind[i] != Tar) continue;
-                        int h = streetHint((x + 0.5f) / n, (y + 0.5f) / n);
-                        if (h == 1) kind[i] = Paved; else if (h == 2) kind[i] = Tar;
-                    }
+            for (int i = 0; i < kind.Length; i++)
+            {
+                if (kind[i] != Paved && kind[i] != Tar) continue;
+                int h = hints[i] & HintStreet;
+                if (h == 1) kind[i] = Paved; else if (h == 2) kind[i] = Tar;
+            }
+            // noise of the photo: a single pixel of lawn in hard ground, a single pixel of hard ground in a lawn
+            var before = (byte[])kind.Clone();
+            for (int y = 1; y < n - 1; y++)
+                for (int x = 1; x < n - 1; x++)
+                {
+                    int i = y * n + x;
+                    byte k = before[i];
+                    if (k == River || k == Unknown) continue;
+                    int nl = 0, np = 0, nt = 0;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            byte o = before[i + dy * n + dx];
+                            if (o == Lawn) nl++; else if (o == Paved) np++; else if (o == Tar) nt++;
+                        }
+                    if (k == Lawn && nl <= 3 && np + nt > 0 && (hints[i] & HintLawn) == 0) kind[i] = np >= nt ? Paved : Tar;
+                    else if (k != Lawn && nl >= 7) kind[i] = Lawn;
+                }
+            for (int i = 0; i < kind.Length; i++)
+                if ((hints[i] & HintCovered) != 0 && kind[i] != River) kind[i] |= Covered;
             return kind;
         }
 
+        /// <summary>Sum of a summed-area table (n + 1 wide) over the pixels within r of (x, y).</summary>
+        static int Box(int[] sum, int n, int x, int y, int r)
+        {
+            int x0 = Mathf.Max(0, x - r), x1 = Mathf.Min(n, x + r + 1), y0 = Mathf.Max(0, y - r), y1 = Mathf.Min(n, y + r + 1);
+            return sum[y1 * (n + 1) + x1] - sum[y0 * (n + 1) + x1] - sum[y1 * (n + 1) + x0] + sum[y0 * (n + 1) + x0];
+        }
+
         /// <summary>
-        /// ground_hint.png of tools/citypipeline/streets.py as a function of (u, v) on the terrain: 1 = paving,
-        /// 2 = asphalt, 0 = no hint. Null if the file is missing.
+        /// The ground under crowns and roofs: what most of the open ground around is, within the smallest of a few
+        /// windows (4 to 32 pixels) of which enough is open. The nearest clear pixel alone will not do: the rim of
+        /// a crown is green, and one such pixel turned the ground under a whole row of trees into lawn.
+        /// Ground under a street does not count (the terrain is not seen there, and a wood beside a road is no
+        /// asphalt). Where too little is open, deep in a wood, the image's colour stays: green, so forest floor.
         /// </summary>
-        public static System.Func<float, float, int> StreetHint(string path)
+        static void VoteUnderCover(byte[] kind, byte[] hints, int n)
+        {
+            int w = n + 1;
+            var lawn = new int[w * w]; var paved = new int[w * w]; var tar = new int[w * w];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    int j = y * n + x;
+                    byte k = (hints[j] & (HintOnStreet | HintCovered)) == 0 || (hints[j] & HintLawn) != 0 ? kind[j] : Unknown;
+                    int i = (y + 1) * w + x + 1;
+                    lawn[i] = (k == Lawn ? 1 : 0) + lawn[i - 1] + lawn[i - w] - lawn[i - w - 1];
+                    paved[i] = (k == Paved ? 1 : 0) + paved[i - 1] + paved[i - w] - paved[i - w - 1];
+                    tar[i] = (k == Tar ? 1 : 0) + tar[i - 1] + tar[i - w] - tar[i - w - 1];
+                }
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    int i = y * n + x;
+                    if ((hints[i] & HintCovered) == 0 || (hints[i] & HintLawn) != 0 || kind[i] == River) continue;
+                    for (int r = 4; r <= 32; r *= 2)
+                    {
+                        int nl = Box(lawn, n, x, y, r), np = Box(paved, n, x, y, r), nt = Box(tar, n, x, y, r);
+                        if (nl + np + nt < Mathf.Max(10, (2 * r + 1) * (2 * r + 1) / 25)) continue;
+                        kind[i] = nl > np + nt ? Lawn : np >= nt ? Paved : Tar;
+                        break;
+                    }
+                }
+        }
+
+        /// <summary>
+        /// ground_hint.png of tools/citypipeline/streets.py as a function of (u, v) on the terrain. Bits:
+        /// HintStreet (1 = hard ground here is paving, 2 = asphalt), HintLawn (the map has a lawn here),
+        /// HintCovered (the aerial image shows a crown or a roof here, not the ground), HintOnStreet (a street's
+        /// surface lies over the terrain here). Null if the file is missing.
+        /// </summary>
+        public static System.Func<float, float, int> GroundHint(string path)
         {
             if (!File.Exists(path)) return null;
             var t = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
@@ -174,15 +249,18 @@ namespace FPVSim.EditorTools
             Object.DestroyImmediate(t);
             return (u, v) =>
             {
-                byte r = px[Mathf.Clamp((int)(v * h), 0, h - 1) * w + Mathf.Clamp((int)(u * w), 0, w - 1)].r;
-                return r < 60 ? 0 : r < 180 ? 1 : 2;
+                var c = px[Mathf.Clamp((int)(v * h), 0, h - 1) * w + Mathf.Clamp((int)(u * w), 0, w - 1)];
+                return (c.r < 60 ? 0 : c.r < 180 ? 1 : 2) | (c.g > 127 ? HintLawn : 0) | (c.b > 127 ? HintCovered : 0)
+                       | ((c.r > 90 && c.r < 110) || (c.r > 210 && c.r < 230) ? HintOnStreet : 0);
             };
         }
 
         /// <summary>
         /// Under tree crowns the aerial image shows the crowns from above (dark green), which looks like a
-        /// black hole once our own trees stand there and cast shadow. Those spots get mostly grass instead.
-        /// Paving under trees (alleys on plazas) stays paving. Spots: x, z normalised, crown radius in metres.
+        /// black hole once our own trees stand there and cast shadow. Lawn and bare ground there get mostly grass
+        /// instead, thin towards the trunk. Hard ground under trees (alleys on plazas, a promenade, a car park)
+        /// stays what it is: as grass, every tree stood in a round blot of lawn. Spots: x, z normalised, crown
+        /// radius in metres.
         /// </summary>
         public static void UnderTrees(TerrainData data, System.Collections.Generic.List<Vector3> spots)
         {
@@ -204,7 +282,7 @@ namespace FPVSim.EditorTools
                     {
                         float dx = x + 0.5f - cx, dz = z + 0.5f - cz;
                         if (dx * dx + dz * dz > rad * rad) continue;
-                        if (a[z, x, 1] > 0f || done[z, x]) continue;                     // paving, or already done
+                        if (a[z, x, 1] > 0f || a[z, x, 3] > 0f || done[z, x]) continue;    // paving, asphalt, or already done
                         if (nl > 4 && a[z, x, 4] > 0.3f) continue;       // rock on a steep slope stays
                         done[z, x] = true;
                         // in the shade of a crown the lawn is thin: earth with sparse grass towards the trunk, lawn at the rim

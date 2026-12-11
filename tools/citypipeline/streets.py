@@ -393,23 +393,61 @@ class KerbFill(Field):
         print('ground lifted to the pavements: %.1f %% of the terrain' % (100 * float((w > 0.05).mean())))
 
 
-def write_ground_hint(cd, ground, layers, low, reach=8.0):
-    """ground_hint.png (1 m per pixel, row 0 = north): what the hard ground beside the streets is. 120 = paving
-    (the nearest surface within `reach` metres is a pavement, a path, a square), 240 = asphalt, 0 = no hint.
-    The terrain's ground is read from the aerial photo, which cannot tell paving from asphalt in the shade of a
-    house: beside a pavement lay stains of asphalt, beside a carriageway stains of paving (GroundDetail.Classify)."""
+LAWN_TAGS = {'landuse': ('grass', 'meadow', 'village_green', 'flowerbed'), 'natural': ('grassland', 'scrub', 'shrubbery')}
+
+
+def osm_lawns(nodes, ways):
+    """The areas OpenStreetMap maps as lawn or low planting (closed ways only)."""
+    out = []
+    for w in ways:
+        tg = w.get('tags', {})
+        nd = w['nodes']
+        if len(nd) < 4 or nd[0] != nd[-1] or not any(tg.get(k) in v for k, v in LAWN_TAGS.items()):
+            continue
+        pts = [to_u(*nodes[n]) for n in nd if n in nodes]
+        if len(pts) >= 4:
+            out.append(make_valid(Polygon(pts)))
+    return union_all(out)
+
+
+def canopy_mask(ground, dom, above=2.0, grow=2):
+    """Where the aerial photo does not show the ground but something standing on it: the surface model lies more
+    than `above` metres over the terrain (tree crowns, roofs, bridge decks). Grown by `grow` metres, because the
+    rim of a crown is lower than that and just as green. On the terrain's grid, row 0 = south."""
+    from scipy.ndimage import binary_dilation
+    n = ground.n
+    r0 = int(dom.y1 - (ground.z0 + OY)); c0 = int(ground.x0 + OX - dom.x0)
+    rows = np.clip(r0 - np.arange(n), 0, dom.h.shape[0] - 1); cols = np.clip(c0 + np.arange(n), 0, dom.h.shape[1] - 1)
+    nd = np.nan_to_num(dom.h[np.ix_(rows, cols)] - OZ - ground.H, nan=0.0)
+    return binary_dilation(nd > above, iterations=grow)
+
+
+def write_ground_hint(cd, ground, layers, low, lawns, canopy, reach=8.0):
+    """ground_hint.png (1 m per pixel, row 0 = north): what the map knows about the ground and the aerial photo
+    cannot see (GroundDetail.Classify reads the ground from the photo's colour).
+    Red: the hard ground beside the streets. 120 = paving (the nearest surface within `reach` metres is a
+    pavement, a path, a square), 240 = asphalt, 0 = no hint; 100 and 220 = under such a surface itself. The photo
+    cannot tell paving from asphalt in the shade of a house: beside a pavement lay stains of asphalt, beside a
+    carriageway stains of paving.
+    Green: 255 = lawn or planting according to OpenStreetMap.
+    Blue: 255 = the photo shows a tree crown or a roof here, not the ground (see canopy_mask). Read as ground,
+    every crown was a blot of lawn on the paving under it and its shadow a blot of asphalt on the lawn."""
     from scipy.ndimage import distance_transform_edt
     paved = union_all([g for (name, g, sub, key, cell) in layers
                        if SUBS[sub] in ('sett', 'paving', 'sidewalk', 'kerb', 'concrete', 'square')])
     tar = union_all([g for (name, g, sub, key, cell) in layers if SUBS[sub] == 'asphalt'] + [low])
     dp = distance_transform_edt(~raster(paved, ground, 1))
     dt = distance_transform_edt(~raster(tar, ground, 1))
-    hint = np.zeros(dp.shape, np.uint8)
-    hint[(dt < dp) & (dt < reach)] = 240
-    hint[(dp <= dt) & (dp < reach)] = 120
+    hint = np.zeros(dp.shape + (3,), np.uint8)
+    hint[(dt < dp) & (dt < reach), 0] = 240
+    hint[(dp <= dt) & (dp < reach), 0] = 120
+    hint[(dt < 0.5) | (dp < 0.5), 0] -= 20          # 220, 100: under a street surface itself
+    hint[raster(lawns, ground, 1), 1] = 255
+    hint[canopy, 2] = 255
     Image.fromarray(hint[::-1]).save(os.path.join(cd, 'ground_hint.png'), optimize=True)
-    print('ground hint: paving %.1f %%, asphalt %.1f %% of the terrain' %
-          (100 * float((hint == 120).mean()), 100 * float((hint == 240).mean())))
+    print('ground hint: paving %.1f %%, asphalt %.1f %%, lawn %.1f %%, crowns and roofs %.1f %% of the terrain' %
+          tuple(100 * float(m.mean()) for m in ((hint[..., 0] > 60) & (hint[..., 0] < 180), hint[..., 0] > 180,
+                                                hint[..., 1] > 0, hint[..., 2] > 0)))
 
 
 class EdgeList:
@@ -800,7 +838,7 @@ def main(geo, cd):
     road_level = union_all([g for (name, g, sub, key, cell) in layers if key in ('road', 'lot')] + [LOW])
     COVER = union_all([g for (name, g, sub, key, cell) in layers] + [LOW])
 
-    write_ground_hint(cd, ground, layers, LOW)
+    write_ground_hint(cd, ground, layers, LOW, osm_lawns(nodes, ways), canopy_mask(ground, dom))
 
     # behind a pavement the ground lies at the pavement's height, not 14 cm lower at the carriageway's: see KerbFill
     fill = KerbFill(ground, SWg, road_level)
