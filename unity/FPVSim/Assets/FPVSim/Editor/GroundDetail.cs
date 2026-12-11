@@ -306,6 +306,7 @@ namespace FPVSim.EditorTools
         public static void Persist(TerrainData data, float[,,] weights)
         {
             data.SetAlphamaps(0, 0, weights);
+            WriteLayerMap(weights);
             int added = 0;
             foreach (var tex in data.alphamapTextures)
                 if (tex != null && !AssetDatabase.Contains(tex))
@@ -317,6 +318,33 @@ namespace FPVSim.EditorTools
             EditorUtility.SetDirty(data);
             AssetDatabase.SaveAssets();
             Debug.Log($"FPV Sim: Bodendetails gespeichert ({data.alphamapTextures.Length} Splat-Texturen, {added} neu angehängt)");
+        }
+
+        /// <summary>
+        /// Logs/ground_layers.png in the project folder: the ground as the terrain got it, north up, one pixel per
+        /// alphamap pixel. Paving light, asphalt dark grey, lawn green, meadow yellow-green, earth brown, rock mid
+        /// grey, the plain aerial image magenta; mixed where layers mix. To check the ground against the aerial
+        /// image without flying there.
+        /// </summary>
+        static void WriteLayerMap(float[,,] a)
+        {
+            int n = a.GetLength(0), nl = Mathf.Min(a.GetLength(2), Layers);
+            var cols = new[] { new Color(1f, 0f, 1f), new Color(0.84f, 0.80f, 0.70f), new Color(0.27f, 0.67f, 0.24f), new Color(0.35f, 0.35f, 0.39f),
+                               new Color(0.55f, 0.55f, 0.55f), new Color(0.60f, 0.75f, 0.24f), new Color(0.59f, 0.43f, 0.27f) };
+            var px = new Color[n * n];
+            for (int z = 0; z < n; z++)
+                for (int x = 0; x < n; x++)
+                {
+                    Color c = Color.black;
+                    for (int l = 0; l < nl; l++) c += cols[l] * a[z, x, l];
+                    c.a = 1f;
+                    px[z * n + x] = c;
+                }
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            t.SetPixels(px); t.Apply(false);
+            Directory.CreateDirectory("Logs");
+            File.WriteAllBytes("Logs/ground_layers.png", t.EncodeToPNG());
+            Object.DestroyImmediate(t);
         }
 
         /// <summary>
