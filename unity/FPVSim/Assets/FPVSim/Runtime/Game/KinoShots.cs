@@ -17,11 +17,12 @@ dur 5.5 ; scene wiese ; ease 0.5 ; sub 8 ; dof 3.2 ; shake 0.02 0.0006
 opt sun 16 -40 1.5 1.0 0.80 0.58
 opt drone meteor75pro 0 4 0
 opt spin 2.0 3.4 26000
-opt lift 4.0 5.6 0.28
+opt lift 4.0 5.6 0.26
 key 0.0  -0.26 0.10 3.70   look 0 0.04 4.0   fov 42
 key 2.0  -0.21 0.085 3.76  look 0 0.04 4.0   fov 40
 key 3.6  -0.17 0.075 3.80  look 0 0.05 4.0   fov 38
-key 5.5  -0.17 0.12 3.72   look 0 0.27 4.0   fov 42
+key 4.6  -0.20 0.11 3.76   look 0 0.12 4.0   fov 40
+key 5.5  -0.30 0.24 3.62   look 0 0.30 4.0   fov 42
 end
 
 # ---- S02 / S03 / S04: one path, three states (gelaende = clay terrain and water only, rohbau = white blocks that rise from
