@@ -161,6 +161,7 @@ def main():
     meta = dict(total=round(total, 3), lead=a.lead, beats=tl)
     (WORK / "timeline.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
     (WORK / "timeline.js").write_text("window.TL = " + json.dumps(meta, ensure_ascii=False) + ";\n")
+    (Path(__file__).resolve().parent / "assets" / "timeline.js").write_text("window.TL = " + json.dumps(meta, ensure_ascii=False) + ";\n")
     print("Gesamt %.2f s, Sprache %.1f LUFS" % (total, lufs(out)))
 
 

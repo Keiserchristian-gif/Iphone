@@ -37,34 +37,6 @@ scene({id: 'finte1', b0: 'F1', b1: 'F1', title: ['SCHRITT 3', 'DIE FINTE'], init
   };
 }});
 
-scene({id: 'finte2', b0: 'F2', b1: 'F2', title: ['A ERWARTET', 'B BEKOMMEN'], init(g, s) {
-  const ax = 95, bx = 285, cy0 = 300, cw = 160, ch = 232;
-  const gA = G(g); const gl = G(gA, {class: 'glow'});
-  rect(gl, ax, cy0, cw, ch, 20, 'ln', {}); rect(gA, ax, cy0, cw, ch, 20, 'fs', {});
-  txt(gA, ax + cw / 2, cy0 + 110, 'A', 'mont', 96); fakeCity(gA, ax + cw / 2, cy0 + 200, 0.95, 'dash');
-  const gB = G(g); const bglow = G(gB, {class: 'glow'});
-  const back = G(bglow); rect(back, bx, cy0, cw, ch, 20, 'ln'); rect(back, bx, cy0, cw, ch, 20, 'fs', {}); txt(back, bx + cw / 2, cy0 + 110, 'B', 'mont', 96);
-  const front = G(bglow); const ff = rect(front, bx, cy0, cw, ch, 20, 'fw', {}); ff.style.filter = 'drop-shadow(0 0 16px rgba(255,255,255,.65))';
-  mapFace(front, bx + cw / 2, cy0 + 100, 0.95);
-  const lab = txt(front, bx + cw / 2, cy0 + 204, 'ECHT', 'mont', 26); lab.style.fill = '#0d0e11';
-  const lab2 = txt(front, bx + cw / 2, cy0 + 224, 'amtlich vermessen', 'mono', 11); lab2.style.fill = '#2b2e35';
-  const dashp = el('path', {d: `M${ax + cw / 2 + 20} ${cy0 + 280} Q ${(ax + bx + cw) / 2} ${cy0 + 340} ${bx + cw / 2 - 10} ${cy0 + 280}`, class: 'dash'}, g);
-  dashp.style.stroke = '#ff6a2b';
-  const cap = chip(g, bx + cw / 2, cy0 + 272 + 36, 'amtliche daten');
-  const tFl = s.t0 + 0.55, tB = W('F2', 'bekommst');
-  const dx0 = ax + cw / 2 + 20, dx1 = bx + cw / 2 - 10, dy = cy0 + 280;
-  go(s.t0 + 0.05, tFl, [dx0, dy], {from: dend(), arc: 0}); fly(tFl, tFl + 0.9, u => [lerp(dx0, dx1, u), dy + 60 * Math.sin(Math.PI * u)], E.io);
-  dfx(tFl + 0.9, 'pop'); ev(tFl + 0.35, 'chime'); ev(s.t0 + 0.1, 'tick', 0.5);
-  return (t, lt) => {
-    const f = prog(t, tFl, 0.6); const k = E.io(f);
-    const sx = Math.abs(Math.cos(Math.PI * k)); const frontOn = k > 0.5;
-    T(gB, bx + cw / 2, cy0 + ch / 2, 1, 0); gB.setAttribute('transform', `translate(${bx + cw / 2} ${cy0 + ch / 2}) scale(${Math.max(sx, 0.001).toFixed(4)} ${(1 + 0.06 * Math.sin(Math.PI * k)).toFixed(3)}) translate(${-(bx + cw / 2)} ${-(cy0 + ch / 2)})`);
-    back.style.display = frontOn ? 'none' : ''; front.style.display = frontOn ? '' : 'none';
-    gA.setAttribute('opacity', lerp(0.9, 0.26, E.io(prog(t, tFl - 0.1, 0.6))).toFixed(3));
-    D(dashp, 1); dashp.style.strokeDasharray = ''; dashp.style.strokeDashoffset = ''; dashp.setAttribute('opacity', 0.9 * prog(t, tFl - 0.2, 0.4));
-    O(cap, prog(t, tFl + 0.7, 0.4));
-  };
-}});
 
 function isoBox(g, sx, sy, w, h, cls) {   // Quader auf iso-Flaeche; (sx,sy) Fusspunkt (Mitte)
   const top = [[sx, sy - h - w / 2], [sx + w, sy - h], [sx, sy - h + w / 2], [sx - w, sy - h]];
@@ -109,36 +81,3 @@ scene({id: 'ebenen', b0: 'F3', b1: 'F3', title: ['ECHTE DATEN', 'VIER EBENEN'], 
   };
 }});
 
-scene({id: 'haus', b0: 'F4', b1: 'F4', title: ['HAUS FÜR HAUS', 'AM ECHTEN PLATZ'], init(g, s) {
-  const gl = G(g, {class: 'glow'});
-  const mx0 = 75, mx1 = 465, my0 = 262, my1 = 612;
-  const gridH = [0, 1, 2, 3].map(i => line(g, mx0, my0 + 30 + i * 100, mx1, my0 + 30 + i * 100, 'l3', {}));
-  const gridV = [0, 1, 2, 3].map(i => line(g, mx0 + 40 + i * 100, my0, mx0 + 40 + i * 100, my1, 'l3', {}));
-  const frame = rect(gl, mx0 - 10, my0 - 10, mx1 - mx0 + 20, my1 - my0 + 20, 22, 'l2');
-  const river = path(gl, 'M65 560 C150 500 220 600 290 520 C360 440 410 470 475 380', 'ln'); river.style.strokeWidth = 5; river.style.opacity = 0.9;
-  const river2 = path(g, 'M65 584 C150 524 220 624 290 544 C360 464 410 494 475 404', 'l3');
-  const rnd = seeded(21), hs = [];
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) {
-    const cx0 = mx0 + 40 + c * 100 + 12, cy0 = my0 + 30 + r * 100 + 12;   // Block zwischen den Strassen
-    const slots = [[0, 0], [44, 0], [0, 44], [44, 44]];
-    slots.forEach(([ox, oy]) => { if (rnd() < 0.22) return;
-      const w = 24 + rnd() * 14, h = 20 + rnd() * 14; hs.push({x: cx0 + ox + rnd() * (40 - w + 8), y: cy0 + oy + rnd() * (40 - h + 8), w, h}); });
-  }
-  hs.sort((a, b) => (a.x + a.y * 0.4) - (b.x + b.y * 0.4));
-  const tH = W('F4', 'Haus'), tP = W('F4', 'echten');
-  const hel = hs.map((h, i) => { const e = rect(g, -h.w / 2, -h.h / 2, h.w, h.h, 3, 'l2', {}); e.style.fill = 'rgba(255,255,255,.14)'; e.style.stroke = '#dfe1e6'; h.t = tH - 0.05 + i * (tP - tH + 0.3) / hs.length; return e; });
-  hs.forEach(h => ev(h.t, 'tick', 0.18));
-  const pg = G(g, {class: 'glowa'}); const pn = pinIcon(pg, 'acs'); pn.querySelectorAll('*').forEach(e => { e.style.stroke = '#ff6a2b'; });
-  const pt = hs[Math.floor(hs.length * 0.55)];
-  const ring1 = circ(g, pt.x, pt.y, 10, 'acs', {}), ring2 = circ(g, pt.x, pt.y, 10, 'acs', {});
-  fly(s.t0 + 0.1, be('F4') + 0.1, u => [lerp(90, 450, u), 330 + 90 * Math.sin(u * Math.PI * 3.2) + 60 * u], E.io);
-  go(be('F4') + 0.1, be('F4') + 0.6, [pt.x + 70, pt.y - 60], {arc: -20});
-  ev(tP, 'pop'); ev(s.t0 + 0.3, 'pop');
-  return (t, lt) => {
-    [...gridH, ...gridV].forEach((e, i) => D(e, prog(lt, 0.1 + i * 0.05, 0.5))); D(frame, E.out(prog(lt, 0.05, 0.8))); D(river, prog(lt, 0.3, 0.9)); D(river2, prog(lt, 0.5, 0.9));
-    hs.forEach((h, i) => { const k = spring(t, h.t, 17, 0.5); hel[i].setAttribute('transform', `translate(${h.x + h.w / 2} ${h.y + h.h / 2}) scale(${Math.max(k, 0.001).toFixed(3)})`); hel[i].style.display = k > 0 ? '' : 'none'; });
-    const pk = spring(t, tP + 0.15, 14, 0.5); const drop = (1 - E.out(prog(t, tP + 0.05, 0.3))) * -60;
-    T(pg, pt.x, pt.y - 22 + drop, pk);
-    [ring1, ring2].forEach((r, i) => { const u = prog(t, tP + 0.3 + i * 0.25, 0.9); r.setAttribute('r', (10 + 44 * E.out(u)).toFixed(2)); r.setAttribute('opacity', (u > 0 && u < 1 ? 0.8 * (1 - u) : 0).toFixed(3)); r.style.display = (u > 0 && u < 1) ? '' : 'none'; });
-  };
-}});

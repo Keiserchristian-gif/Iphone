@@ -110,3 +110,6 @@ function go(t0, t1, to, o = {}) {   // gerade/gebogene Fahrt von der letzten Pos
 function fly(t0, t1, f, ease) { DSEG.push({t0, t1, f, ease}); }
 function dscale(t0, t1, s) { DSCALE.push({t0, t1, s}); }
 function dfx(t, type) { DFX.push({t, type}); }
+
+const ATMO = [];                  // Atmo-Betten {t0,t1,type,gain}
+function atmo(t0, t1, type, gain = 1) { ATMO.push({t0: +t0.toFixed(2), t1: +t1.toFixed(2), type, gain}); }

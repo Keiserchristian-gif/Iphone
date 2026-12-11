@@ -1,57 +1,5 @@
 // ===== Szenen 1: Hook, Schleife, Einsatz, grosse Frage =====
-scene({id: 'hook1', b0: 'H1', b1: 'H2', title: ['STELL DIR VOR', 'DEINE STADT'], init(g, s) {
-  const gl = G(g, {class: 'glow'});
-  const globe = G(gl); T(globe, 270, 342);
-  const rim = circ(globe, 0, 0, 86, 'ln');
-  const lats = [-56, -28, 0, 28, 56].map(a => { const r = 86 * Math.cos(a * Math.PI / 180), y = 86 * Math.sin(a * Math.PI / 180); return ell(globe, 0, y, r, r * 0.2, 'l2'); });
-  const mer = [0, 1, 2, 3].map(() => ell(globe, 0, 0, 40, 86, 'l2'));
-  const sk = skyline(gl, 58, 596, 1, true);
-  const check = G(g); const chk = G(check); circ(chk, 0, 0, 17, 'ln fd', {}); const ck = checkIcon(chk);
-  const tDurch = W('H1', 'durch'), tStadt = W('H1', 'Stadt'), tHeil = W('H2', 'heil');
-  const orb = a => [270 + 150 * Math.cos(a), 336 + 60 * Math.sin(a)], a0 = -0.5;
-  go(0.05, 0.85, orb(a0), {from: [640, 170], arc: -50});
-  fly(0.85, tDurch + 0.1, u => orb(a0 + u * 2 * Math.PI), E.io);
-  go(tDurch + 0.1, tDurch + 0.7, [110, 520], {arc: 40});
-  const t1 = be('H2') - 0.1;
-  fly(tDurch + 0.7, t1, u => [110 + u * 330, 520 + 36 * Math.sin(u * Math.PI * 3.5)], E.io);
-  go(t1, t1 + 0.5, [420, 470], {arc: -25});
-  dfx(tHeil - 0.15, 'spin'); dfx(tHeil + 0.05, 'pop');
-  ev(0.6, 'pop'); ev(tStadt, 'pop', 0.6); ev(tHeil, 'tick');
-  return (t, lt) => {
-    D(rim, E.out(prog(lt, 0.2, 1.1)));
-    lats.forEach((e, i) => D(e, prog(lt, 0.3 + i * 0.09, 0.9)));
-    mer.forEach((e, i) => { const a = lt * 0.55 + i * Math.PI / 4; e.setAttribute('rx', (86 * Math.abs(Math.cos(a)) + 0.4).toFixed(2)); D(e, prog(lt, 0.45 + i * 0.09, 0.9)); });
-    const dim = lerp(1, 0.28, E.io(prog(t, tDurch, 0.5)));
-    globe.setAttribute('opacity', dim.toFixed(3));
-    sk.bl.forEach((b, i) => { D(b.p, E.out(prog(lt, 1.0 + i * 0.14, 0.7))); b.wins.forEach(w => O(w, prog(lt, 1.7 + i * 0.1, 0.4))); });
-    D(sk.river, prog(lt, 2.3, 1.2)); sk.river.style.opacity = 0.7;
-    sk.g.setAttribute('opacity', (lerp(0.55, 1, E.io(prog(t, tDurch, 0.5)))).toFixed(3));
-    const k = spring(t, tHeil, 16, 0.5);
-    T(check, 410, 424, k); D(ck, prog(t, tHeil + 0.1, 0.35));
-  };
-}});
 
-scene({id: 'hook2', b0: 'H3', b1: 'H3', title: ['DER WUNSCH', 'EINES PILOTEN'], init(g, s) {
-  const gl = G(g, {class: 'glow'});
-  const bub = rect(gl, 156, 258, 228, 138, 52, 'ln');
-  const d1 = circ(gl, 246, 420, 8, 'l2', {}), d2 = circ(gl, 236, 442, 5, 'l2', {});
-  const sk = skyline(gl, 176, 372, 0.44, false);
-  const pg = G(gl); const pl = pilot(pg); T(pg, 270, 508, 1.3);
-  const lab = chip(g, 270, 640, 'fpv-pilot');
-  const tP = W('H3', 'FPV'), tM = W('H3', 'mir');
-  go(s.t0 + 0.2, tP, [420, 520], {from: dend(), arc: 20});
-  go(tP, tP + 0.7, [330, 330], {arc: -40});
-  go(tM, tM + 0.6, [300, 556], {arc: 30});
-  ev(s.t0 + 0.3, 'pop'); ev(tP, 'pop');
-  return (t, lt) => {
-    pl.parts.forEach((p, i) => D(p, prog(lt, 0.15 + i * 0.1, 0.7)));
-    pl.g.querySelectorAll('rect').forEach(r => O(r, prog(lt, 0.5, 0.4)));
-    T(pg, 270, 508, 1.3 * (0.94 + 0.06 * E.out(prog(lt, 0, 0.6))));
-    D(bub, E.out(prog(lt, 0.3, 0.8))); O(d1, spring(t, s.t0 + 0.6, 14, 0.6)); O(d2, spring(t, s.t0 + 0.7, 14, 0.6));
-    sk.bl.forEach((b, i) => D(b.p, E.out(prog(lt, 0.8 + i * 0.07, 0.5)))); D(sk.river, prog(lt, 1.3, 0.6));
-    O(lab, prog(lt, 0.7, 0.4));
-  };
-}});
 
 scene({id: 'loop', b0: 'L1', b1: 'L1', title: ['VIER TORE', 'EINE SCHLEIFE'], init(g, s) {
   const tk = makeTrack(g);

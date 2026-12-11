@@ -73,7 +73,10 @@ def main():
     # Musik
     nacht = [e["t"] for e in EVS if e["type"] == "sparkle"]
     night_t = (nacht[0] + 0.3) if nacht else TOTAL * 0.75
-    mus = music.build(TOTAL, night_t)
+    # Akkordfolge fuer die laengere Laufzeit verlaengern (music.py ist auf <= 8 Akkorde ausgelegt)
+    music.PROG = music.PROG[:7] + [music.AM11, music.GM9, music.DM9]
+    music.ROOT = music.ROOT[:7] + [33, 31, 38]
+    mus = music.build(TOTAL - 0.1, night_t)
     mus = mus[:N] if len(mus) >= N else np.pad(mus, ((0, N - len(mus)), (0, 0)))
     # Stimme
     vo, _ = read_wav(WORK / "voice_story.wav")
@@ -117,6 +120,15 @@ def main():
     scenes = json.loads((WORK / "scenes.json").read_text())
     for i, s in enumerate(scenes[1:], 1):
         place(sf, sfx.whoosh(0.55, "up" if i % 2 else "pass", seed=20 + i, bright=0.8, pan=0.25 * (1 if i % 2 else -1)), s["t0"] - 0.12, 0.17)
+    # Atmo-Betten (Wind, Wasser, Nachtstadt, Propeller) leise unter allem
+    import atmo_loops
+    for a in json.loads((WORK / "atmo.json").read_text()):
+        t0, t1 = a["t0"], min(a["t1"], TOTAL)
+        x = atmo_loops.bed(a["type"], t1 - t0 + 0.1)
+        if x is None:
+            continue
+        x = fade(x, 0.5, 0.6)
+        place(sf, x, t0, atmo_loops.LEVEL[a["type"]] * a["gain"] / 0.6)
     # sanfter Riser vor dem Schluss
     rs = [s for s in scenes if s["id"] == "ende1"][0]["t0"]
     place(sf, sfx.riser(1.9, seed=3), rs - 1.6, 0.17)
@@ -143,6 +155,7 @@ def main():
            % (js["input_i"], js["input_tp"], js["input_lra"], js["input_thresh"], js["target_offset"]))
     out = WORK / "audio_story.wav"
     subprocess.run([ff, "-hide_banner", "-y", "-i", str(raw), "-af", flt + ",alimiter=limit=0.84:level=false", "-ar", "48000", "-c:a", "pcm_s24le", str(out)], check=True, capture_output=True)
+    subprocess.run([ff, "-hide_banner", "-y", "-i", str(out), "-c:a", "aac", "-b:a", "256k", str(WORK / "audio_ingame.m4a")], check=True, capture_output=True)
     print("gemessen vorher:", js["input_i"], "LUFS, TP", js["input_tp"])
 
 
