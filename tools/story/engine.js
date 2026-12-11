@@ -24,11 +24,17 @@ FS.forEach(f => {
 function renderFS(t) {
   let tx = 0;
   FS.forEach(f => {
-    const a = E.out(prog(t, f.tIn, f.fin || 0.4)) * (1 - E.io(prog(t, f.tOut - (f.fout || 0.3), f.fout || 0.3)));
+    const fin = f.fin || 0.4, fout = f.fout || 0.3;
+    const ein = prog(t, f.tIn, fin), aus = prog(t, f.tOut - fout, fout);
+    const a = (f.whipIn ? clamp(ein * 3) : E.out(ein)) * (1 - (f.whipOut ? clamp((aus - 0.5) * 2) : E.io(aus)));
     if (a <= 0.002) { f.el.style.display = 'none'; return; }
     f.el.style.display = ''; f.el.style.opacity = a.toFixed(3); f.upd(t);
+    let x = 0, bl = f.blur ? f.blur(t) : 0;
+    if (f.whipIn && ein < 1) { const e = E.out(ein); x += (1 - e) * 55; bl += (1 - e) * 22; }
+    if (f.whipOut && aus > 0) { const e = E.io(aus); x -= e * 45; bl += e * 22; }
+    f.el.style.transform = x ? `translateX(${x.toFixed(2)}%)` : '';
     const dm = f.dim ? f.dim(t) : 0; f.dimEl.style.opacity = dm.toFixed(3);
-    const bl = f.blur ? f.blur(t) : 0; f.inner.style.filter = bl > 0.05 ? `blur(${bl.toFixed(2)}px)` : '';
+    f.inner.style.filter = bl > 0.05 ? `blur(${bl.toFixed(2)}px)` : '';
     tx = Math.max(tx, a * (f.text ? f.text(t) : 1) * (1 - 0.6 * dm));
   });
   document.getElementById('gtop').style.opacity = tx.toFixed(3); document.getElementById('gbot').style.opacity = tx.toFixed(3);
@@ -62,8 +68,6 @@ function dscaleAt(t) {
 function dscale1(t) {   // zurueck auf Normalgroesse am Anfang jeder Szene ohne Eintrag
   return dscaleAt(t);
 }
-// Skalierungen: Funke-Szene gross, danach wieder klein
-(function () { const f = scenes.find(s => s.id === 'funke'); const n = scenes.find(s => s.id === 'werte'); DSCALE.push({t0: n.t0 - 0.1, t1: n.t0 + 0.4, s: 1.0}); })();
 function renderDrone(t) {
   const p = dpos(t), p2 = dpos(t + 0.04), p0 = dpos(t - 0.04);
   const vx = (p2[0] - p0[0]) / 0.08, vy = (p2[1] - p0[1]) / 0.08;
@@ -124,9 +128,9 @@ function makeChunks() {
     words.forEach(w => { const l = w.w.length + 1; const li = Math.min(n - 1, Math.floor((cum + l / 2) / per)); lines[li].push(w); cum += l; });
     lines.filter(l => l.length).forEach(ws => {
       const d = document.createElement('div'); d.className = 'line'; d.style.fontSize = LAY.subSize + 'px';
-      d.innerHTML = '<div class="box"></div>' + ws.map(w => `<span class="w">${w.w}</span>`).join('');
+      d.innerHTML = ws.map(() => '<div class="box"></div>').join('') + ws.map(w => `<span class="w">${w.w}</span>`).join('');
       subsEl.appendChild(d);
-      chunks.push({ws, el: d, box: d.querySelector('.box'), spans: [...d.querySelectorAll('.w')], t0: ws[0].s, t1: ws[ws.length - 1].e});
+      chunks.push({ws, el: d, boxes: [...d.querySelectorAll('.box')], spans: [...d.querySelectorAll('.w')], t0: ws[0].s, t1: ws[ws.length - 1].e});
     });
   });
   chunks.sort((a, b) => a.t0 - b.t0);
@@ -135,6 +139,8 @@ function makeChunks() {
     const W0 = c.el.getBoundingClientRect().width;
     const sc = W0 > LAY.subMaxW ? LAY.subMaxW / W0 : 1; c.sc = sc; c.W0 = W0;
     c.rects = c.spans.map(sp => ({x: sp.offsetLeft, w: sp.offsetWidth}));
+    c.boxes.forEach((bx, i) => { bx.style.left = c.rects[i].x + 'px'; bx.style.width = c.rects[i].w + 'px'; bx.style.opacity = 0; });
+    c.es = []; c.ws.forEach((w, i) => c.es.push(i === 0 ? w.s : Math.max(w.s, c.es[i - 1] + 0.075)));   // jedes Wort min. 2 Bilder
     c.el.style.marginLeft = (-W0 / 2) + 'px';
   });
 }
@@ -149,20 +155,18 @@ function renderSubs(t) {
   const v = vin * (1 - vout);
   c.el.style.visibility = v > 0.001 ? 'visible' : 'hidden'; c.el.style.opacity = v.toFixed(3);
   c.el.style.transform = `translateY(${((1 - vin) * 8).toFixed(2)}px) scale(${c.sc.toFixed(4)})`;
-  // aktives Wort
-  let k = 0; c.ws.forEach((w, i) => { if (w.s <= t) k = i; });
-  const prevR = c.rects[Math.max(0, k - 1)], curR = c.rects[k];
-  const g = k === 0 ? 1 : E.out(prog(t, c.ws[k].s - 0.02, 0.07));
-  const x = lerp(prevR.x, curR.x, g), w = lerp(prevR.w, curR.w, g);
-  c.box.style.left = x + 'px'; c.box.style.width = w + 'px';
-  const boxOn = t < c.t1 + 0.12 ? 1 : 1 - prog(t, c.t1 + 0.12, 0.12);
-  c.box.style.opacity = (boxOn * (k === 0 ? E.out(prog(t, c.t0 - 0.04, 0.1)) : 1)).toFixed(3);
-  const bOn = parseFloat(c.box.style.opacity) > 0.3;
-  c.spans.forEach((sp, i) => {
-    const r = c.rects[i]; const ov = Math.max(0, Math.min(x + w, r.x + r.w) - Math.max(x, r.x)) / r.w;
-    const active = bOn && ov > 0.5;
-    sp.style.color = active ? '#0b0c0e' : (i <= k && !(i === k && g <= 0.5 && k > 0 && false)) ? 'rgba(255,255,255,.97)' : 'rgba(255,255,255,.33)';
-    sp.style.textShadow = active ? 'none' : '0 2px 14px rgba(0,0,0,.7)';
+  // Aktives Wort: je Wort eine eigene Box, weich ueberblendet (kein Gleiten, jedes Wort mind. 2 Bilder sichtbar)
+  const es = c.es;
+  c.ws.forEach((w, i) => {
+    const on = E.out(prog(t, es[i] - 0.015, 0.09));
+    const offT = i < c.ws.length - 1 ? es[i + 1] - 0.015 : Math.max(c.t1 + 0.14, es[i] + 0.2);
+    const off = i < c.ws.length - 1 ? E.io(prog(t, offT, 0.09)) : E.io(prog(t, offT, 0.14));
+    const al = on * (1 - off);
+    c.boxes[i].style.opacity = al.toFixed(3);
+    const spoken = t >= es[i] - 0.015 ? 1 : 0;
+    const base = spoken ? 0.97 : 0.33; const col = Math.round(lerp(255, 11, al));
+    c.spans[i].style.color = `rgba(${col},${col},${Math.round(lerp(255, 12, al))},${lerp(base, 1, al).toFixed(3)})`;
+    c.spans[i].style.textShadow = al > 0.5 ? 'none' : '0 2px 14px rgba(0,0,0,.7)';
   });
 }
 

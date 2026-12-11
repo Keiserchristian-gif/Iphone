@@ -116,6 +116,10 @@ def main():
             place(sf, sfx.whoosh(1.4, "down", seed=5, bright=0.5), t, 0.18)
         elif k == "sparkle":
             place(sf, sparkle(), t, 0.3)
+        elif k == "whip":      # Peitschenschwenk zwischen Vollbild-Aufnahmen
+            place(sf, sfx.whoosh(0.5, "pass", seed=40 + int(t * 10) % 7, bright=0.9, pan=0.3 * (1 if int(t * 10) % 2 else -1)), t - 0.05, 0.2)
+        elif k == "riser":     # Anlauf zum Tag-zu-Nacht-Moment
+            place(sf, sfx.riser(2.0, seed=7), t, 0.2)
     # Whoosh bei jedem Titelwechsel (kurz, leise, abwechselnde Richtung)
     scenes = json.loads((WORK / "scenes.json").read_text())
     for i, s in enumerate(scenes[1:], 1):

@@ -1,21 +1,23 @@
-// ===== Szenen mit echten Ingame-Aufnahmen (Fenster im Neon-Stil und Vollbild) =====
-useClip('city', 'S04', 900, 680, {cx: 0.55});
-useClip('blocks', 'S03', 900, 680, {cx: 0.55});
-useClip('bubble', 'S01', 580, 344, {cy: 0.62, zoom: 1.5});
-useClip('gel', 'S02', 780, 640);
-useClip('o1', 'S05', 688, 860, {cy: 0.45, p916: true});
-useClip('o2', 'S06', 688, 860, {p916: true});
-useClip('o3', 'S07', 688, 860, {p916: true});
-useClip('whoop', 'S08', 900, 600);
-useClip('free', 'S09', 900, 600);
-useClip('wr', 'Wr', 900, 720, {cx: 0.5, cy: 0.563, zoom: 1.298});
-useClip('wp', 'Wp', 900, 720, {cx: 0.5, cy: 0.563, zoom: 1.298});
-useClip('wi', 'Wi', 900, 720, {cx: 0.5, cy: 0.563, zoom: 1.298});
-useClip('nt', 'S11t', 1080, 1920, {p916: true});
-useClip('nn', 'S11n', 1080, 1920, {p916: true});
-useClip('s12', 'S12', 800, 880, {p916: true});
-useClip('s13', 'S13', 800, 880, {p916: true});
-useClip('fin', 'S14', 1080, 1920, {p916: true});
+// ===== Szenen mit echten Ingame-Aufnahmen v2: Vollbild (Hochformat), Fenster fuer kleine Belege, Werkstatt-Kamerafahrt =====
+useClip('hfs', 'S04', 1080, 1920, {p916: true, grade: 'day'});
+useClip('blocks', 'S03', 980, 900, {p916: true, cy: 0.4, grade: 'day'});
+useClip('city', 'S04', 980, 900, {p916: true, cy: 0.4, grade: 'day'});
+useClip('bubble', 'S01', 880, 524, {cy: 0.62, zoom: 1.35, grade: 'day'});
+useClip('gel', 'S02', 960, 860, {p916: true, cy: 0.4, grade: 'day'});
+useClip('o1', 'S05', 1080, 1920, {p916: true, grade: 'day'});
+useClip('o2', 'S06', 1080, 1920, {p916: true, grade: 'day'});
+useClip('o3', 'S07', 1080, 1920, {p916: true, grade: 'day'});
+useClip('whoop', 'S08', 1080, 1920, {p916: true, grade: 'day'});
+useClip('free', 'S09', 1080, 1920, {p916: true, grade: 'day'});
+// Werkstatt: Panel ab y=192 (Titel mit Modellname bleibt ausserhalb des Bildes), Kamerafahrt per cam
+useClip('wr', 'Wr', 1040, 790, {cx: 0.5, cy: 0.5435, zoom: 1.367});
+useClip('wp', 'Wp', 1040, 790, {cx: 0.5, cy: 0.5435, zoom: 1.367});
+useClip('wi', 'Wi', 1040, 790, {cx: 0.5, cy: 0.5435, zoom: 1.367});
+useClip('nt', 'S11t', 1080, 1920, {p916: true, grade: 'day'});
+useClip('nn', 'S11n', 1080, 1920, {p916: true, grade: 'night'});
+useClip('s12', 'S12', 1080, 1920, {p916: true, grade: 'night'});
+useClip('s13', 'S13', 1080, 1920, {p916: true, grade: 'night'});
+useClip('fin', 'S14', 1080, 1920, {p916: true, grade: 'night'});
 
 function popRect(R, e) {                  // Fenster poppt aus 90 % auf, mittig
   const k = 0.9 + 0.1 * e, w = R.w * k, h = R.h * k;
@@ -23,44 +25,50 @@ function popRect(R, e) {                  // Fenster poppt aus 90 % auf, mittig
 }
 function igPill(g, x, y, str) { const p = labelPill(g, x, y, str, 12); return p; }
 
+
+// kleine Ortsangabe fuer Vollbild-Szenen (auf Video lesbar)
+function fsPill(g, str) { return labelPill(g, 270, 668, str, 13); }
+const push = (a, b, z0 = 1.0, z1 = 1.1, u = 0.5, v = 0.5) => camPath([[a, u, v, 1 / z0], [b, u, v, 1 / z1]]);
+
 scene({id: 'hook1', b0: 'H1', b1: 'H2', title: ['STELL DIR VOR', 'DEINE STADT'], init(g, s) {
-  const R = {x: 45, y: 238, w: 450, h: 340, r: 30};
-  const cv = clipView(g, [{use: 'city', t0: 0.1, ss: 0.45, speed: 0.62}], R.r);
-  const pill = igPill(g, R.x + 52, R.y + 24, 'ingame');
-  const per = rrPath(R.x, R.y, R.w, R.h, R.r, 24);
-  const tHeil = W('H2', 'heil'), tD = W('H1', 'durch');
-  go(0.05, 0.9, ptAt(per, 0.13), {from: [640, 170], arc: -50});
-  fly(0.9, tHeil + 0.3, u => ptAt(per, 0.13 + u * 0.97), E.io);
-  go(tHeil + 0.3, tHeil + 0.8, [420, 618], {arc: 20});
+  const tHeil = W('H2', 'heil'), tD = W('H1', 'durch'), tEnd = s.t1;
+  fullscreen({scene: s, tIn: -1, tOut: tEnd, fin: 0.01, fout: 0.3, whipOut: true,
+    segs: [{use: 'hfs', t0: 0, map: ramp(0, 0.5, [[0, 0.55], [tHeil, 0.5], [tEnd, 0.45]]), cam: push(0, tEnd, 1.0, 1.14, 0.5, 0.52)}],
+    dim: t => 0, text: t => 1});
+  const pill = fsPill(g, 'ingame: koblenz, deutsches eck');
+  dscale(0, 0.5, 0.85);
+  go(0.05, 0.9, [486, 250], {from: [640, 170], arc: -50});
+  fly(0.9, tHeil + 0.1, u => [486 + 8 * Math.sin(u * 5), 250 + 300 * E.io(u)], E.lin);
+  go(tHeil + 0.1, tHeil + 0.7, [470, 600], {arc: 20});
   const check = G(g); const chk = G(check); circ(chk, 0, 0, 17, 'ln fd', {}); const ck = checkIcon(chk);
   dfx(tHeil - 0.15, 'spin'); dfx(tHeil + 0.05, 'pop');
-  ev(0.3, 'pop'); ev(tD, 'tick', 0.6); ev(tHeil, 'tick');
+  ev(0.3, 'pop'); ev(tD, 'tick', 0.6); ev(tHeil, 'tick'); ev(tEnd - 0.2, 'whip');
   atmo(0.2, s.t1, 'wind', 0.8); atmo(1.0, s.t1, 'water', 0.7);
   return (t, lt) => {
-    const e = E.out(prog(lt, 0.05, 0.55)); const r = popRect(R, e);
-    cv.set(t, r[0], r[1], r[2], r[3], R.r, e, prog(lt, 0.0, 0.7)); O(pill, prog(lt, 0.7, 0.4));
-    const k = spring(t, tHeil, 16, 0.5); T(check, R.x + R.w - 8, R.y + R.h + 8, k); D(ck, prog(t, tHeil + 0.1, 0.35));
+    O(pill, prog(lt, 0.7, 0.4) * (1 - prog(t, tHeil - 0.5, 0.4)));
+    const k = spring(t, tHeil, 16, 0.5); T(check, 440, 640, k); D(ck, prog(t, tHeil + 0.1, 0.35));
   };
 }});
 
 scene({id: 'hook2', b0: 'H3', b1: 'H3', title: ['DER WUNSCH', 'EINES PILOTEN'], init(g, s) {
-  const R = {x: 125, y: 240, w: 290, h: 172, r: 42};
+  const R = {x: 50, y: 214, w: 440, h: 262, r: 46};
   const gl = G(g, {class: 'glow'});
-  const d1 = circ(gl, 238, 436, 8, 'l2', {}), d2 = circ(gl, 228, 458, 5, 'l2', {});
+  const d1 = circ(gl, 246, 494, 8, 'l2', {}), d2 = circ(gl, 236, 515, 5, 'l2', {});
   const cv = clipView(g, [{use: 'bubble', t0: 0.1, ss: 0.3, speed: 0.7}], R.r);
-  const pg = G(gl); const pl = pilot(pg); T(pg, 270, 520, 1.22);
-  const lab = chip(g, 270, 676, 'fpv-pilot');
+  const pg = G(gl); const pl = pilot(pg); T(pg, 270, 590, 1.12);
+  const lab = chip(g, 270, 690, 'fpv-pilot');
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
   const tP = W('H3', 'FPV'), tM = W('H3', 'mir');
-  go(s.t0 + 0.2, tP, [420, 560], {arc: 20});
+  dscale(s.t0 - 0.2, s.t0 + 0.4, 1.0);
+  go(s.t0 + 0.2, tP, [440, 620], {arc: 20});
   fly(tP, tM + 0.6, u => ptAt(per, 0.62 + u * 0.8), E.io);
-  go(tM + 0.6, tM + 1.1, [340, 600], {arc: 20});
+  go(tM + 0.6, tM + 1.1, [400, 640], {arc: 20});
   ev(s.t0 + 0.3, 'pop'); ev(tP, 'pop');
   atmo(s.t0 + 0.5, s.t1, 'prop_whoop', 0.8);
   return (t, lt) => {
     pl.parts.forEach((p, i) => D(p, prog(lt, 0.15 + i * 0.1, 0.7)));
     pl.g.querySelectorAll('rect').forEach(r => O(r, prog(lt, 0.5, 0.4)));
-    T(pg, 270, 520, 1.22 * (0.94 + 0.06 * E.out(prog(lt, 0, 0.6))));
+    T(pg, 270, 590, 1.12 * (0.94 + 0.06 * E.out(prog(lt, 0, 0.6))));
     O(d1, spring(t, s.t0 + 0.6, 14, 0.6)); O(d2, spring(t, s.t0 + 0.7, 14, 0.6));
     const e = E.out(prog(lt, 0.2, 0.6)); const r = popRect(R, e);
     cv.set(t, r[0], r[1], r[2], r[3], R.r, e, prog(lt, 0.2, 0.8)); O(lab, prog(lt, 0.7, 0.4));
@@ -69,7 +77,7 @@ scene({id: 'hook2', b0: 'H3', b1: 'H3', title: ['DER WUNSCH', 'EINES PILOTEN'], 
 
 scene({id: 'finte2', b0: 'F2', b1: 'F2', title: ['A ERWARTET', 'B BEKOMMEN'], init(g, s) {
   const ax = 95, bx = 285, cy0 = 300, cw = 160, ch = 232;
-  const R = {x: 75, y: 244, w: 390, h: 320, r: 28};
+  const R = {x: 30, y: 226, w: 480, h: 430, r: 30};
   const gA = G(g); const gl = G(gA, {class: 'glow'});
   rect(gl, ax, cy0, cw, ch, 20, 'ln', {}); rect(gA, ax, cy0, cw, ch, 20, 'fs', {});
   txt(gA, ax + cw / 2, cy0 + 110, 'A', 'mont', 96); fakeCity(gA, ax + cw / 2, cy0 + 200, 0.95, 'dash');
@@ -80,7 +88,7 @@ scene({id: 'finte2', b0: 'F2', b1: 'F2', title: ['A ERWARTET', 'B BEKOMMEN'], in
   const lab = txt(front, bx + cw / 2, cy0 + 204, 'ECHT', 'mont', 26); lab.style.fill = '#0d0e11';
   const lab2 = txt(front, bx + cw / 2, cy0 + 224, 'amtlich vermessen', 'mono', 11); lab2.style.fill = '#2b2e35';
   const cv = clipView(g, [{use: 'gel', t0: s.t0 + 1.1, ss: 0.5, speed: 0.55}], R.r);
-  const pill = igPill(g, R.x + R.w / 2, R.y + R.h + 34, 'gelände aus amtlichen daten');
+  const pill = igPill(g, R.x + R.w / 2, R.y + R.h - 26, 'gelände aus amtlichen daten');
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
   const tFl = s.t0 + 0.5, tG = tFl + 0.7;
   const dx0 = ax + cw / 2 + 20, dx1 = bx + cw / 2 - 10, dy = cy0 + 280;
@@ -103,10 +111,10 @@ scene({id: 'finte2', b0: 'F2', b1: 'F2', title: ['A ERWARTET', 'B BEKOMMEN'], in
 }});
 
 scene({id: 'haus', b0: 'F4', b1: 'F4', title: ['HAUS FÜR HAUS', 'AM ECHTEN PLATZ'], init(g, s) {
-  const R = {x: 45, y: 240, w: 450, h: 340, r: 30};
-  const tP = W('F4', 'echten') - 0.1, sp = 0.6, ss0 = 1.0;
-  const cv = clipView(g, [{use: 'blocks', t0: s.t0 + 0.1, ss: ss0, speed: sp},
-                          {use: 'city', t0: tP, ss: ss0 + (tP - (s.t0 + 0.1)) * sp, speed: sp, fade: 0.55}], R.r);
+  const R = {x: 25, y: 226, w: 490, h: 450, r: 30};
+  const tP = W('F4', 'echten') - 0.1, ss0 = 0.9, sp = 0.62;
+  const cv = clipView(g, [{use: 'blocks', t0: s.t0 + 0.1, ss: ss0, speed: sp, cam: push(s.t0, s.t1, 1.0, 1.1)},
+                          {use: 'city', t0: tP, ss: ss0 + (tP - (s.t0 + 0.1)) * sp, speed: sp, fade: 0.55, cam: push(s.t0, s.t1, 1.05, 1.12)}], R.r);
   const p1 = igPill(g, R.x + 70, R.y + R.h - 28, 'rohbau'), p2 = igPill(g, R.x + 70, R.y + R.h - 28, 'fertig');
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
   fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.88 + u * 0.7), E.io);
@@ -120,107 +128,117 @@ scene({id: 'haus', b0: 'F4', b1: 'F4', title: ['HAUS FÜR HAUS', 'AM ECHTEN PLAT
 }});
 
 scene({id: 'orte', b0: 'P1', b1: 'P1', title: ['ECHTE ORTE', 'IM SIMULATOR'], init(g, s) {
-  const R = {x: 98, y: 230, w: 344, h: 430, r: 30};
-  const t2 = W('P1', 'Gassen') - 0.15, t3 = W('P1', 'Seilbahn') - 0.2;
-  const cv = clipView(g, [{use: 'o1', t0: s.t0 + 0.1, ss: 0.6, speed: 0.75}, {use: 'o2', t0: t2, ss: 0.6, speed: 0.8, fade: 0.25},
-                          {use: 'o3', t0: t3, ss: 0.5, speed: 0.8, fade: 0.25}], R.r);
-  const pills = ['deutsches eck', 'altstadt', 'seilbahn'].map(n => igPill(g, R.x + R.w / 2, R.y + R.h - 30, n));
-  const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
-  fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.5 + u * 1.3), E.io);
-  ev(s.t0 + 0.3, 'pop'); ev(t2, 'tick'); ev(t3, 'tick');
+  const t1 = s.t0 + 0.05, t2 = W('P1', 'Gassen') - 0.12, t3 = W('P1', 'Seilbahn') - 0.18, tE = s.t1;
+  fullscreen({scene: s, tIn: s.t0, tOut: tE, fin: 0.3, fout: 0.3, whipIn: true, whipOut: true,
+    segs: [{use: 'o1', t0: t1, map: ramp(t1, 0.6, [[t1, 0.85], [t2, 0.6]]), cam: push(t1, t2 + 0.4, 1.0, 1.1)},
+           {use: 'o2', t0: t2, map: ramp(t2, 0.6, [[t2, 0.7], [t3, 1.0]]), whip: true, fade: 0.28, cam: push(t2, t3 + 0.4, 1.12, 1.0)},
+           {use: 'o3', t0: t3, map: ramp(t3, 0.5, [[t3, 0.9], [tE, 0.6]]), whip: true, fade: 0.28, cam: push(t3, tE + 0.4, 1.0, 1.12)}],
+    dim: t => 0, text: t => 1});
+  const pills = ['deutsches eck', 'altstadtgasse', 'seilbahn'].map(n => fsPill(g, n));
+  dscale(s.t0 - 0.1, s.t0 + 0.4, 0.85);
+  go(s.t0 + 0.05, s.t0 + 0.7, [488, 330], {arc: -30});
+  fly(s.t0 + 0.7, tE - 0.1, u => [488 - 10 * Math.sin(u * 6), 330 + 220 * u], E.io);
+  ev(s.t0 - 0.1, 'whip'); ev(t2 - 0.08, 'whip'); ev(t3 - 0.08, 'whip'); ev(s.t0 + 0.3, 'pop');
   atmo(s.t0, t2, 'wind', 0.6); atmo(t3, s.t1, 'wind', 0.6);
   return (t, lt) => {
-    const e = E.out(prog(lt, 0.0, 0.55)); const r = popRect(R, e);
-    cv.set(t, r[0], r[1], r[2], r[3], R.r, e, prog(lt, 0, 0.6));
-    pills.forEach((p, i) => { const a = i === 0 ? prog(lt, 0.4, 0.3) * (1 - prog(t, t2, 0.2)) : i === 1 ? prog(t, t2 + 0.1, 0.25) * (1 - prog(t, t3, 0.2)) : prog(t, t3 + 0.1, 0.25); O(p, a); });
+    pills.forEach((p, i) => { const a = i === 0 ? prog(lt, 0.3, 0.3) * (1 - prog(t, t2, 0.2)) : i === 1 ? prog(t, t2 + 0.15, 0.25) * (1 - prog(t, t3, 0.2)) : prog(t, t3 + 0.15, 0.25); O(p, a); });
   };
 }});
 
 scene({id: 'flug', b0: 'N1b', b1: 'N1b', title: ['WHOOP UND', 'FREESTYLER'], init(g, s) {
-  const R = {x: 45, y: 262, w: 450, h: 300, r: 30};
-  const t2 = W('N1b', 'Freestyler') - 0.25;
-  const cv = clipView(g, [{use: 'whoop', t0: s.t0 + 0.1, ss: 0.5, speed: 1.0}, {use: 'free', t0: t2, ss: 0.6, speed: 1.0, fade: 0.25}], R.r);
-  const pills = ['whoop', '5-zoll-freestyler'].map(n => igPill(g, R.x + R.w / 2, R.y + R.h - 28, n));
-  const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
-  fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.3 + u * 1.2), E.io);
-  ev(s.t0 + 0.3, 'pop'); ev(t2 + 0.1, 'tick');
+  const t1 = s.t0 + 0.05, t2 = W('N1b', 'Freestyler') - 0.3, tE = s.t1;
+  fullscreen({scene: s, tIn: s.t0, tOut: tE, fin: 0.3, fout: 0.3, whipIn: true, whipOut: true,
+    segs: [{use: 'whoop', t0: t1, map: ramp(t1, 0.55, [[t1, 1.0], [t2 - 0.8, 1.0], [t2, 0.5]]), cam: push(t1, t2 + 0.4, 1.0, 1.1)},
+           {use: 'free', t0: t2, map: ramp(t2, 0.55, [[t2, 0.45], [t2 + 0.9, 1.15], [tE, 0.9]]), whip: true, fade: 0.28, cam: push(t2, tE + 0.4, 1.12, 1.0)}],
+    dim: t => 0, text: t => 1});
+  const pills = ['whoop: spielplatz', '5-zoll-freestyler: rhein'].map(n => fsPill(g, n));
+  dscale(s.t0 - 0.1, s.t0 + 0.4, 0.85);
+  go(s.t0 + 0.05, s.t0 + 0.7, [50, 330], {arc: 30});
+  fly(s.t0 + 0.7, tE - 0.1, u => [50 + 8 * Math.sin(u * 5), 330 + 230 * u], E.io);
+  ev(s.t0 - 0.1, 'whip'); ev(t2 - 0.08, 'whip'); ev(s.t0 + 0.3, 'pop');
   atmo(s.t0, t2 + 0.2, 'prop_whoop', 0.9); atmo(t2, s.t1, 'prop_free', 0.9); atmo(s.t0, s.t1, 'wind', 0.5);
-  return (t, lt) => {
-    const e = E.out(prog(lt, 0.0, 0.55)); const r = popRect(R, e);
-    cv.set(t, r[0], r[1], r[2], r[3], R.r, e, prog(lt, 0, 0.6));
-    O(pills[0], prog(lt, 0.4, 0.3) * (1 - prog(t, t2, 0.2))); O(pills[1], prog(t, t2 + 0.1, 0.25));
-  };
+  return (t, lt) => { O(pills[0], prog(lt, 0.3, 0.3) * (1 - prog(t, t2, 0.2))); O(pills[1], prog(t, t2 + 0.15, 0.25)); };
 }});
 
+const WR = {x: 20, y: 214, w: 500, h: 452, r: 26};
 scene({id: 'werte', b0: 'N2', b1: 'N2', title: ['DEIN QUAD', 'DEINE WERTE'], init(g, s) {
-  const R = {x: 45, y: 262, w: 450, h: 360, r: 26};
-  const tP = W('N2', 'PIDs') - 0.12, tG = W('N2', 'Gaskurve') - 0.12, tB = W('N2', 'Betaflight');
-  const cv = clipView(g, [{use: 'wr', t0: s.t0 + 0.1, ss: 0.0, speed: 0.85}, {use: 'wp', t0: tP, ss: 0.2, speed: 0.85, fade: 0.2},
-                          {use: 'wr', t0: tG, ss: 1.4, speed: 0.85, fade: 0.2}], R.r);
-  const chips = [['RATES', 140, s.t0 + 0.3, tP], ['PIDs', 270, tP, tG], ['GASKURVE', 400, tG, s.t1]].map(([n, x, a, b]) => ({g: chip(g, x, 668, n, 15), a, b}));
+  const R = WR;
+  const tP = W('N2', 'PIDs') - 0.12, tG = W('N2', 'Gaskurve') - 0.12, tB = W('N2', 'Betaflight'), tE = s.t1;
+  // 1,6x Zoom (f = 0,625 der Panelbreite), sanfter Zug von der Rate-Kurve zur Gaskurve
+  const camR = camPath([[s.t0, 0.31, 0.43, 0.66], [tP, 0.34, 0.5, 0.62], [tG, 0.34, 0.5, 0.62], [tG + 1.0, 0.69, 0.56, 0.6], [tE, 0.7, 0.6, 0.58]]);
+  const camP = camPath([[tP, 0.5, 0.4, 0.8], [tG, 0.5, 0.52, 0.7]]);
+  const cv = clipView(g, [{use: 'wr', t0: s.t0 + 0.1, ss: 0.0, speed: 0.85, cam: camR},
+                          {use: 'wp', t0: tP, ss: 0.2, speed: 0.85, fade: 0.2, cam: camP},
+                          {use: 'wr', t0: tG, ss: 1.4, speed: 0.85, fade: 0.2, cam: camR}], R.r);
+  const chips = [['RATES', 100, s.t0 + 0.3, tP], ['PIDs', 250, tP, tG], ['GASKURVE', 400, tG, s.t1]].map(([n, x, a, b]) => ({g: labelPill(g, x + 20, R.y + R.h - 26, n, 14), a, b}));
   const pill = igPill(g, R.x + 62, R.y - 16, 'werkstatt');
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
-  fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.1 + u * 1.2), E.io);
+  dscale(s.t0 - 0.1, s.t0 + 0.4, 1.0);
+  fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.1 + u * 1.0), E.io);
   ev(s.t0 + 0.3, 'pop'); ev(tP, 'pop'); ev(tG, 'pop'); ev(tB, 'chime', 0.5);
   dfx(tB, 'spin');
   return (t, lt) => {
     const e = E.out(prog(lt, 0.0, 0.55)); const r = popRect(R, e);
     cv.set(t, r[0], r[1], r[2], r[3], R.r, e, prog(lt, 0, 0.6)); O(pill, prog(lt, 0.5, 0.3));
-    chips.forEach(c => { const on = t >= c.a - 0.02 && t < c.b ? 1 : 0; O(c.g, 0.4 + 0.6 * on); c.g.style.opacity = 0.4 + 0.6 * on; const sc = 1 + 0.08 * on * (1 - E.out(prog(t, c.a, 0.3))); });
+    chips.forEach(c => { const on = t >= c.a - 0.02 && t < c.b ? 1 : 0; c.g.setAttribute('opacity', (e * (0.4 + 0.6 * on)).toFixed(3)); });
   };
 }});
 
 scene({id: 'import', b0: 'N3', b1: 'N3', title: ['DEIN SETUP', 'PER EINFÜGEN'], init(g, s) {
-  const R = {x: 45, y: 262, w: 450, h: 360, r: 26};
+  const R = WR;
   const tE = W('N3', 'importierst'), tF = W('N3', 'Einfügen');
-  const cv = clipView(g, [{use: 'wi', t0: s.t0 + 0.1, ss: 0.0, speed: 0.8}], R.r);
+  const camI = camPath([[s.t0, 0.5, 0.4, 0.9], [tE, 0.5, 0.42, 0.72], [tF - 0.3, 0.42, 0.62, 0.62], [s.t1, 0.4, 0.64, 0.6]]);
+  const cv = clipView(g, [{use: 'wi', t0: s.t0 + 0.1, ss: 0.0, speed: 0.8, cam: camI}], R.r);
   const pill = igPill(g, R.x + 62, R.y - 16, 'werkstatt');
-  const tag = chip(g, 270, 668, 'einfügen', 15);
+  const tag = labelPill(g, 270, R.y + 40, 'setup per einfügen', 14);
   const ok = G(g); circ(ok, 0, 0, 22, 'ln fd', {}); const okk = checkIcon(ok, 'ln'); okk.style.stroke = '#ff6a2b';
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
-  fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.6 + u * 1.1), E.io);
+  fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.62 + u * 1.0), E.io);
   ev(s.t0 + 0.3, 'pop'); ev(tE, 'tick'); ev(tF + 0.4, 'chime', 0.6);
   return (t, lt) => {
     const e = E.out(prog(lt, 0.0, 0.55)); const r = popRect(R, e);
     cv.set(t, r[0], r[1], r[2], r[3], R.r, e, prog(lt, 0, 0.6)); O(pill, prog(lt, 0.5, 0.3));
-    O(tag, prog(t, tE, 0.3)); const ks = spring(t, tF + 0.35, 14, 0.5); T(ok, R.x + R.w - 8, R.y + 18, ks); D(okk, prog(t, tF + 0.45, 0.3));
+    O(tag, prog(t, tE, 0.3)); const ks = spring(t, tF + 0.35, 14, 0.5); T(ok, R.x + R.w - 14, R.y + 22, ks); D(okk, prog(t, tF + 0.45, 0.3));
   };
 }});
 
 scene({id: 'nacht', b0: 'N4', b1: 'N4', title: ['TAG UND NACHT', 'KOBLENZ LEUCHTET'], init(g, s) {
   const tU = W('N4', 'untergeht'), tL = W('N4', 'leuchten');
-  const ss0 = 0.5, sp = 0.8, t0 = s.t0 + 0.05;
-  fullscreen({scene: s, tIn: s.t0, tOut: s.t1, fin: 0.45, fout: 0.3,
-    segs: [{use: 'nt', t0, ss: ss0, speed: sp}, {use: 'nn', t0: tU - 0.35, ss: ss0 + (tU - 0.35 - t0) * sp, speed: sp, fade: 1.3}],
+  const t0 = s.t0 + 0.05, tX = tU - 0.45, cam = push(t0, s.t1 + 0.6, 1.0, 1.16, 0.5, 0.52);
+  const m = t => 0.5 + (t - t0) * 0.62;
+  fullscreen({scene: s, tIn: s.t0, tOut: s.t1, fin: 0.35, fout: 0.35, whipIn: true, whipOut: true,
+    segs: [{use: 'nt', t0, map: m, cam}, {use: 'nn', t0: tX, map: m, fade: 1.5, cam}],
     dim: t => 0, text: t => 1});
-  const pill = igPill(g, 270, 262, 'ingame: tag zu nacht');
-  go(s.t0 + 0.1, s.t0 + 1.0, [90, 520], {from: dend(), arc: -40});
-  fly(s.t0 + 1.0, s.t1 - 0.2, u => [90 + 360 * u, 520 + 60 * Math.sin(u * 5) - 60 * u], E.io);
-  ev(s.t0 + 0.3, 'pop'); ev(tU, 'sweep'); ev(tL - 0.3, 'sparkle');
-  atmo(s.t0, tU + 0.3, 'wind', 0.5); atmo(tU - 0.2, s.t1, 'night', 1.0);
-  return (t, lt) => { O(pill, prog(lt, 0.6, 0.3) * (1 - prog(t, tU, 0.4))); bloomNight = prog(t, tL - 0.9, 1.5) * 0; };
+  const pill = fsPill(g, 'ingame: tag zu nacht');
+  dscale(s.t0 - 0.1, s.t0 + 0.4, 0.85);
+  go(s.t0 + 0.1, s.t0 + 1.0, [48, 330], {from: dend(), arc: -40});
+  fly(s.t0 + 1.0, s.t1 - 0.2, u => [48 + 10 * Math.sin(u * 5), 330 + 280 * u], E.io);
+  ev(s.t0 - 0.1, 'whip'); ev(s.t0 + 0.3, 'pop'); ev(tU - 1.6, 'riser'); ev(tU, 'sweep'); ev(tL - 0.3, 'sparkle');
+  atmo(s.t0, tU + 0.3, 'wind', 0.5); atmo(tU - 0.2, s.t1 + 2.2, 'night', 1.0);
+  return (t, lt) => { O(pill, prog(lt, 0.6, 0.3) * (1 - prog(t, tU - 0.6, 0.4))); bloomNight = 0; };
 }});
 
 scene({id: 'nacht2', b0: 'N4b', b1: 'N4b', title: ['NACHTS IN', 'KOBLENZ'], init(g, s) {
-  const R = {x: 70, y: 226, w: 400, h: 440, r: 30};
-  const t2 = W('N4b', 'Rhein') - 0.25;
-  const cv = clipView(g, [{use: 's13', t0: s.t0 + 0.1, ss: 0.5, speed: 0.9}, {use: 's12', t0: t2, ss: 0.5, speed: 0.9, fade: 0.3}], R.r);
-  const pills = ['altstadtgasse', 'rhein'].map(n => igPill(g, R.x + R.w / 2, R.y + R.h - 28, n));
-  const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
-  fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.2 + u * 1.2), E.io);
-  ev(s.t0 + 0.3, 'pop'); ev(t2 + 0.1, 'tick');
+  const t1 = s.t0 + 0.05, t2 = W('N4b', 'Rhein') - 0.3, tE = s.t1;
+  fullscreen({scene: s, tIn: s.t0, tOut: tE, fin: 0.3, fout: 0.3, whipIn: true, whipOut: true,
+    segs: [{use: 's13', t0: t1, map: ramp(t1, 0.55, [[t1, 0.9], [t2, 0.7]]), cam: push(t1, t2 + 0.4, 1.0, 1.1)},
+           {use: 's12', t0: t2, map: ramp(t2, 0.55, [[t2, 0.7], [tE, 0.55]]), whip: true, fade: 0.28, cam: push(t2, tE + 0.4, 1.12, 1.0)}],
+    dim: t => 0, text: t => 1});
+  const pills = ['altstadtgasse, nachts', 'rhein, nachts'].map(n => fsPill(g, n));
+  dscale(s.t0 - 0.1, s.t0 + 0.4, 0.85);
+  go(s.t0 + 0.05, s.t0 + 0.7, [488, 330], {arc: -30});
+  fly(s.t0 + 0.7, tE - 0.1, u => [488 - 10 * Math.sin(u * 6), 330 + 220 * u], E.io);
+  ev(t2 - 0.08, 'whip'); ev(s.t0 + 0.3, 'pop');
   atmo(s.t0, s.t1, 'night', 1.0);
-  return (t, lt) => {
-    const e = E.out(prog(lt, 0.0, 0.55)); const r = popRect(R, e);
-    cv.set(t, r[0], r[1], r[2], r[3], R.r, e, prog(lt, 0, 0.6));
-    O(pills[0], prog(lt, 0.4, 0.3) * (1 - prog(t, t2, 0.2))); O(pills[1], prog(t, t2 + 0.1, 0.25));
-  };
+  return (t, lt) => { O(pills[0], prog(lt, 0.3, 0.3) * (1 - prog(t, t2, 0.2))); O(pills[1], prog(t, t2 + 0.15, 0.25)); };
 }});
 
 scene({id: 'ende1', b0: 'S1', b1: 'S2', title: ['FPV KOBLENZ', 'DAS ERGEBNIS'], init(g, s) {
   const tS2 = B.S2.start;
-  fullscreen({scene: s, tIn: s.t0, tOut: TOTAL + 0.2, fin: 0.6, fout: 0.1, segs: [{use: 'fin', t0: s.t0, ss: 0.5, speed: 0.6}],
-    dim: t => 0.5, blur: t => 0, text: t => 1});
+  fullscreen({scene: s, tIn: s.t0, tOut: TOTAL + 0.2, fin: 0.5, fout: 0.1, whipIn: true,
+    segs: [{use: 'fin', t0: s.t0, map: ramp(s.t0, 0.45, [[s.t0, 0.62], [s.t0 + 4, 0.5], [TOTAL, 0.45]]), cam: camPath([[s.t0, 0.5, 0.5, 1 / 1.0], [TOTAL, 0.5, 0.5, 1 / 1.1]])}],
+    dim: t => 0.42, blur: t => 0, text: t => 1});
+  dscale(s.t0 - 0.1, s.t0 + 0.4, 0.9); ev(s.t0 - 0.1, 'whip');
   const gl = G(g, {class: 'glow'});
   const card = rect(gl, 100, 256, 340, 388, 26, 'ln'); const cf = rect(g, 100, 256, 340, 388, 26, 'fs', {}); cf.style.display = ''; cf.setAttribute('fill', 'rgba(6,7,10,.7)');
   const hd = txt(g, 270, 304, 'FPV KOBLENZ', 'mont', 25); const hl = line(g, 140, 322, 400, 322, 'l3');
