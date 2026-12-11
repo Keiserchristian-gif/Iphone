@@ -768,3 +768,17 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   Der helle Sand wirkt nachts leicht leuchtend gegen den dunklen Rasen.
 - Tests 111 grün / 1 übersprungen; fps unter Editorlast 43,9/28,9 vor, 44,8/29,3 nach (nicht aussagekräftig); App neu gebaut.
 - Lehre: `SetColor` auf Lit/Boden-Tönen wirkt wie sRGB: Faktoren über 1 sind linear stärker, als man denkt (Sand erst orange, dann weiß).
+
+## Agent Kino (Render der Film-Clips), 11.12.2026
+- Aufnahmesystem `Runtime/Game/Kino.cs` (Argumente `-kino <Id|S0|all|MAP|S10>`, `-kinoout`, `-kinofps`, `-kinosub`, `-kinoss`, `-kinosize`,
+  `-kinonight`, `-kinostate`, `-kinorange`, `-kinoshots <Datei>`), Pfaddaten `Runtime/Game/KinoShots.cs`, Pfadmathematik (Catmull-Rom, Easing,
+  FPV-Rollen, Handkamera, Textformat) in `Runtime/Core/KinoPath.cs` mit 13 Tests (`unity/CoreTests`, 97 von 97 grün).
+  Bild: 2-fach Supersampling (RT 3840x2160, MSAA 4, Mittelung auf 1920x1080), Teilbilder auf der CPU gemittelt, `Time.captureFramerate`.
+- Zustände `gelaende` (Ton-/Weiß-Gelände, `_KinoClay` in `GelaendeForward.hlsl`), `rohbau` (Shader `KinoKlotz`, Kacheln wachsen von der Mitte aus der Erde),
+  `fertig`; Verkehr mit festem Seed 4711. Whoop und 5-Zoll-Freestyler siehe S01 (Whoop im Gras, Propeller laufen an) und S09 (FPV).
+- Mac: eigene Kopie `ci_kino/` (Projekt, Klon `src`, `Build/FPV Sim Koblenz.app`), Skripte `ci_kino.sh`, `ci_kino/run_kino.sh`, `iter.sh`, `sheet.sh`.
+  Stadt-Szene und `Generated` aus `ci/FPVSim` (Stand nach Denkmal-Abschluss, 21:26) übernommen, App neu gebaut.
+- Gerendert: alle 14 Clips (`film/tmp/frames/<Id>/`, Contact-Sheets `film/tmp/sheets/<Id>.jpg`), kodiert nach `film/shots/<Id>/` (mp4 crf 14, json, READY);
+  S11 in `_tag`/`_nacht`, S10 als 7 Standbilder plus Zoom-Clips plus Hauptclip (`kino_encode.py s10`). Renderzeit je Clip 17 bis 87 s.
+- Abweichungen: S09 beginnt über dem Pfaffendorfer Ufer statt an der Festung (Festung liegt 1,1 km von der Brücke); S08 Kamerakippung 6° statt 25°
+  (bei 14 m/s Flug sonst nur Kronen im Bild); S05/S11 mit künstlicher Sonne (Gegenlicht, Höhe 18°, Azimut 60°).
