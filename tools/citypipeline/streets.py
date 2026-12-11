@@ -597,7 +597,8 @@ def emit_aprons(out, edges, terrain, width=0.45, below=0.05, quay=None):
     The aprons are sub-meshes of their own (RIM): Unity draws them after the ambient occlusion pass, which otherwise
     paints a black band into the crease between apron and terrain, around every car park and path.
     The outer edge of a quay's band gets the quay wall instead: a vertical face from the band's own points down to
-    below the water (quay.bottom). Returns (apron triangles, wall triangles)."""
+    below the water (quay.bottom), under a high wall in two stages with a ledge just above the water. Its uv is
+    (metres along the wall, height): the ground shader lays the ashlar by it. Returns (apron triangles, wall triangles)."""
     from shapely import points, contains_xy
     n = nq = 0
     # all edges at once: is the middle on the rim?
@@ -622,17 +623,43 @@ def emit_aprons(out, edges, terrain, width=0.45, below=0.05, quay=None):
         f &= L > 1e-3
         nrm = np.column_stack([d[:, 1], -d[:, 0]]) / np.where(L > 1e-9, L, 1.0)[:, None]
         if quay is not None and quay.runs and edges.kinds[k] == 'quay':
-            wall = f & quay.is_wall((c + nxt) / 2)
-            for i in np.nonzero(wall)[0]:
-                j = (i + 1) % len(c)
-                P = np.array([[c[i][0], y[i], c[i][1]], [c[j][0], y[j], c[j][1]],
-                              [c[j][0], quay.bottom, c[j][1]], [c[i][0], quay.bottom, c[i][1]]])
+            mid = (c + nxt) / 2
+            wall = f & quay.is_wall(mid)
+            run = wall & quay.is_run(mid)
+            out_dir, u, yl, w = quay.profile(c, y)
+
+            def face(P, uv, N3, sub):
                 I = np.array([[0, 1, 2], [0, 2, 3]])
-                N3 = (nrm[i][0], 0.0, nrm[i][1])
                 if np.dot(np.cross(P[1] - P[0], P[2] - P[0]), N3) < 0:
                     I = I[:, [0, 2, 1]]
-                add_tris(tm, S['quay'], P, I, N3, np.array([[0, y[i]], [L[i], y[j]], [L[i], quay.bottom], [0, quay.bottom]]))
-                nq += 2
+                add_tris(tm, sub, P, I, N3, uv)
+
+            for i in np.nonzero(wall)[0]:
+                j = (i + 1) % len(c)
+                N3 = (nrm[i][0], 0.0, nrm[i][1])
+                if run[i]:
+                    ui, uj = u[i], u[j]
+                    if abs(uj - ui) > 3 * L[i] + 1.0:      # the edge where a closed wall's metres start again
+                        uj = ui - L[i]
+                else:                                       # a wall's end, running inland
+                    ui, uj = u[i], u[i] - L[i]
+                wi, wj = (w[i], w[j]) if run[i] else (0.0, 0.0)
+                if wi <= 0 and wj <= 0:
+                    P = np.array([[c[i][0], y[i], c[i][1]], [c[j][0], y[j], c[j][1]],
+                                  [c[j][0], quay.bottom, c[j][1]], [c[i][0], quay.bottom, c[i][1]]])
+                    face(P, np.array([[ui, y[i]], [uj, y[j]], [uj, quay.bottom], [ui, quay.bottom]]), N3, S['quay'])
+                    nq += 2
+                    continue
+                # the wall in two stages: down to the ledge, the ledge, and from its front down below the water
+                a, b = c[i] + out_dir[i] * wi, c[j] + out_dir[j] * wj
+                P = np.array([[c[i][0], y[i], c[i][1]], [c[j][0], y[j], c[j][1]],
+                              [c[j][0], yl[j], c[j][1]], [c[i][0], yl[i], c[i][1]]])
+                face(P, np.array([[ui, y[i]], [uj, y[j]], [uj, yl[j]], [ui, yl[i]]]), N3, S['quay'])
+                P = np.array([[c[i][0], yl[i], c[i][1]], [c[j][0], yl[j], c[j][1]], [b[0], yl[j], b[1]], [a[0], yl[i], a[1]]])
+                face(P, P[:, [0, 2]], (0.0, 1.0, 0.0), S['quay'])
+                P = np.array([[a[0], yl[i], a[1]], [b[0], yl[j], b[1]], [b[0], quay.bottom, b[1]], [a[0], quay.bottom, a[1]]])
+                face(P, np.array([[ui, yl[i]], [uj, yl[j]], [uj, quay.bottom], [ui, quay.bottom]]), N3, S['quay'])
+                nq += 6
             f &= ~wall
         # not into a house: the wall stands in the terrain anyway
         mid = (c + nxt) / 2 + nrm * 0.2

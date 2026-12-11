@@ -55,7 +55,8 @@ def fitted_terrain(cd):
 def seams(cd):
     from shapely import STRtree, LineString, points
     names = json.load(open(os.path.join(cd, 'streets.json')))['subs']
-    flat = [i for i, n in enumerate(names) if n not in ('marking', 'metal') and not n.endswith('_rim')]
+    # 'quay': the wall's faces and the ledge at its foot, which lies under the quay's edge on purpose
+    flat = [i for i, n in enumerate(names) if n not in ('marking', 'metal', 'quay') and not n.endswith('_rim')]
     rows = []
     for f in sorted(glob.glob(os.path.join(cd, 'street_*.citymesh'))):
         pos, nrm, subs = load(f)

@@ -35,6 +35,9 @@ COPING = 0.6            # of which coping stones
 DEEP = 1.6              # Unity's terrain samples this near the wall (inland) are sunk: one cell diagonal
 MIN_HEIGHT = 0.8        # a quay: the land behind stands this far above the water
 BELOW = 4.5             # the wall reaches this far below the water
+LEDGE = 0.9             # the foot of a high wall: a ledge this wide ...
+LEDGE_UP = 0.45         # ... this far above the water (Deutsches Eck, Peter-Altmeier-Ufer: wall in two stages)
+LEDGE_FROM = 1.5        # walls lower than this above the water have no ledge (it grows to full width over 0.7 m more)
 
 
 def _polys(g):
@@ -89,7 +92,8 @@ class Quay:
 
         minx, minz, maxx, maxz = region.bounds
         field_h = _Bilinear(H, ground.x0, ground.z0)
-        runs, caps, S_xy, S_n, S_c, S_end = [], [], [], [], [], []
+        runs, caps, S_xy, S_n, S_c, S_end, S_u, S_e = [], [], [], [], [], [], [], []
+        u0 = 0.0
         for pg in self.land.geoms:
             for ring in [pg.exterior] + list(pg.interiors):
                 L = ring.length
@@ -135,12 +139,19 @@ class Quay:
                     if not closed:
                         e[0] = e[-1] = True
                     S_end.append(e)
+                    # metres along the wall (the texture's u), and metres to the wall's nearer end
+                    a = np.arange(len(ii)) * (L / k)
+                    S_u.append(u0 + a)
+                    S_e.append(np.full(len(ii), np.inf) if closed else np.minimum(a, a[-1] - a))
+                    u0 += a[-1] + 50.0
         self.runs, self.caps = runs, caps
         if not runs:
             self.cut = self.coping = self.paving = MultiPolygon()
             return
         self.S_xy, self.S_n, self.S_c = np.vstack(S_xy), np.vstack(S_n), np.concatenate(S_c)
         self.S_end = np.concatenate(S_end)
+        self.S_u, self.S_e = np.concatenate(S_u), np.concatenate(S_e)
+        self.run_lines = STRtree(runs)
         self.tree = cKDTree(self.S_xy)
         self.cut = union_all([r.buffer(WIDTH, cap_style='flat', quad_segs=3) for r in runs])
         band = make_valid(self.cut.intersection(self.land))
@@ -174,6 +185,29 @@ class Quay:
         hit = self.lines.query(points(np.asarray(mids)), predicate='dwithin', distance=0.15)[0]
         out = np.zeros(len(mids), bool); out[hit] = True
         return out
+
+    def is_run(self, mids):
+        """Edge middles (N x 2) lying on the wall line itself (not on a wall's end)."""
+        hit = self.run_lines.query(points(np.asarray(mids)), predicate='dwithin', distance=0.15)[0]
+        out = np.zeros(len(mids), bool); out[hit] = True
+        return out
+
+    def profile(self, pts, top):
+        """For points on the wall line (N x 2) with the height of the wall's top there:
+        the direction out into the river, metres along the wall (falling along cross(up, outward normal), the
+        direction the ground shader takes as the texture's u), the ledge's height and its width.
+        All of it depends on the point alone, so two faces sharing a point share the ledge's corner."""
+        pts = np.asarray(pts, np.float64)
+        _, i = self.tree.query(pts)
+        nin = self.S_n[i]
+        tan = np.column_stack([nin[:, 1], -nin[:, 0]])
+        u = -(self.S_u[i] + np.einsum('ij,ij->i', pts - self.S_xy[i], tan))
+        high = np.asarray(top, np.float64) - self.surface
+        w = np.clip((high - LEDGE_FROM) / 0.7, 0, 1) * np.clip((self.S_e[i] - 1.0) / 4.0, 0, 1)
+        w = w * w * (3 - 2 * w) * LEDGE
+        w[w < 0.03] = 0.0
+        yl = np.minimum(self.surface + LEDGE_UP, np.asarray(top, np.float64) - 0.3)
+        return -nin, u, yl, w
 
     # ------------------------------------------------------------------------------------------ terrain
 

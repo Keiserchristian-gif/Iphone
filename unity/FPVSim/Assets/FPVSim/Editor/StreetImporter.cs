@@ -35,6 +35,7 @@ namespace FPVSim.EditorTools
         {
             public string tex; public float tile, tileY, smooth, mean; public Color tint;
             public bool mix; public string worn; public float wornTile, wornAmount, wornMean, macro = 1f, gloss = 0.6f;
+            public bool meshUv;     // upright faces take the mesh's uv (metres along the wall, height) instead of the world position
         }
 
         static readonly Dictionary<string, Surface> Surfaces = new Dictionary<string, Surface>
@@ -58,6 +59,11 @@ namespace FPVSim.EditorTools
             { "square",   new Surface { tex = "PavingStones151", tile = 5.4f, smooth = 0.24f, mean = 0.16f, tint = new Color(1.0f, 0.99f, 0.98f), macro = 0.8f } },
             { "gravel",   new Surface { tex = "Gravel022", tile = 1.5f, smooth = 0.10f, mean = 0.20f, tint = new Color(0.95f, 0.92f, 0.86f), mix = true, gloss = 0.3f } },
             { "metal",    new Surface { tex = null, tile = 1f, smooth = 0.45f, mean = 1f, tint = new Color(0.2f, 0.21f, 0.22f), macro = 0f, gloss = 0f } },
+            // quay walls (tools/citypipeline/quay.py): grey-brown ashlar in courses, darkened by the river; the scan is 2.4 m
+            { "quay",     new Surface { tex = "Bricks008", tile = 2.4f, smooth = 0.12f, mean = 0.27f, tint = new Color(0.76f, 0.72f, 0.66f),
+                                        macro = 1.4f, gloss = 0.4f, meshUv = true } },
+            // coping stones on the quay's edge and the ledge at its foot: light granite slabs
+            { "coping",   new Surface { tex = "Granite002A", tile = 1.2f, smooth = 0.22f, mean = 0.44f, tint = new Color(0.84f, 0.82f, 0.78f), mix = true, macro = 0.8f } },
         };
         static readonly Color MarkingPaint = new Color(0.80f, 0.80f, 0.77f);
 
@@ -267,6 +273,7 @@ namespace FPVSim.EditorTools
                 m.SetFloat("_Parallax", s.mix && albedo != null ? 1f : 0f);
                 m.SetFloat("_OcclusionStrength", s.macro);
                 m.SetFloat("_ClearCoatMask", s.gloss);
+                m.SetFloat("_ClearCoatSmoothness", s.meshUv ? 1f : 0f);
                 if (noise != null) m.SetTexture("_NoiseMap", noise);
                 if (worn != null)
                 {

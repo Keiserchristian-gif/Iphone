@@ -19,6 +19,9 @@
 //   _Parallax                > 0.5: mix with a turned copy (surfaces without a pattern)
 //   _OcclusionStrength       strength of the large brightness and tint variation
 //   _ClearCoatMask           how much the gloss follows the brightness of the scan
+//   _ClearCoatSmoothness     > 0.5: upright faces are laid by the mesh's uv (metres along the wall, height) instead of
+//                            the world position. A quay wall bends; "along the face" from the world position jumps
+//                            at every bend, by metres far from the origin, and the courses of stone would not meet
 //   _EmissionColor           rgb paint colour, a = paint amount (road markings)
 //   _Cutoff                  mean brightness of the scan (linear), so "brighter than usual" can be told
 // _NoiseMap: four independent soft noises (StreetImporter.Noise).
@@ -31,7 +34,7 @@
 TEXTURE2D(_WornMap);
 TEXTURE2D(_NoiseMap);   SAMPLER(sampler_NoiseMap);
 
-void BodenSurface(float3 positionWS, float3 n, out SurfaceData sd, out float3 normalWS)
+void BodenSurface(float3 positionWS, float3 n, float2 meshUv, out SurfaceData sd, out float3 normalWS)
 {
     // the face's own directions and its coordinates in metres
     float3 t, b;
@@ -46,7 +49,7 @@ void BodenSurface(float3 positionWS, float3 n, out SurfaceData sd, out float3 no
     {
         t = normalize(cross(float3(0.0, 1.0, 0.0), n));
         b = float3(0.0, 1.0, 0.0);
-        m = float2(dot(positionWS, t), positionWS.y);
+        m = _ClearCoatSmoothness > 0.5 ? meshUv / _BaseMap_ST.xy : float2(dot(positionWS, t), positionWS.y);
     }
 
     half4 big = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, m / 41.0);
@@ -124,7 +127,7 @@ void BodenFragment(
 
     SurfaceData surfaceData;
     float3 groundNormal;
-    BodenSurface(input.positionWS, normalize(input.normalWS), surfaceData, groundNormal);
+    BodenSurface(input.positionWS, normalize(input.normalWS), input.uv, surfaceData, groundNormal);
 
     InputData inputData;
     InitializeInputData(input, surfaceData.normalTS, inputData);

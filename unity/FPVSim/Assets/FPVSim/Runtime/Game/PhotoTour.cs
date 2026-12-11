@@ -6,19 +6,40 @@ namespace FPVSim.Game
 {
     /// <summary>
     /// Photo mode for checking the look in the real app: loads Koblenz, hides quad and OSD, puts the camera at fixed
-    /// viewpoints and saves a picture of each, then quits.  App argument: -photos &lt;folder&gt; (with -quality n).
+    /// viewpoints and saves a picture of each, then quits.  App arguments (with -quality n):
+    ///   -photos &lt;folder&gt;       a picture of the window of every view, and the workshop's pages
+    ///   -photos4k &lt;folder&gt;     every view rendered at 3840 x 2160, whatever the window's size (a folder of its own)
+    ///   -photoviews a,b,c       only these views (names as in Views)
+    /// Both folders can be given in one run.
     /// </summary>
     public class PhotoTour : MonoBehaviour
     {
-        public static bool Requested => Dir != null;
-        static string Dir
+        public const int Width4K = 3840, Height4K = 2160;
+        public static bool Requested => Dir != null || Dir4K != null;
+        static string Dir => Arg("-photos");
+        static string Dir4K => Arg("-photos4k");
+
+        static string Arg(string name)
         {
-            get
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == name) return args[i + 1];
+            return null;
+        }
+
+        /// <summary>The views to take: all, or those named in a comma separated list (unknown names are reported).</summary>
+        public static string[] Select(string[] all, string list, out string unknown)
+        {
+            unknown = "";
+            if (string.IsNullOrWhiteSpace(list)) return all;
+            var take = new System.Collections.Generic.List<string>();
+            foreach (string raw in list.Split(','))
             {
-                var args = System.Environment.GetCommandLineArgs();
-                for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-photos") return args[i + 1];
-                return null;
+                string name = raw.Trim();
+                if (name.Length == 0) continue;
+                if (System.Array.IndexOf(all, name) < 0) unknown += (unknown.Length > 0 ? ", " : "") + name;
+                else if (!take.Contains(name)) take.Add(name);
             }
+            return take.ToArray();
         }
 
         struct View
@@ -78,6 +99,11 @@ namespace FPVSim.Game
             new View("florin",         new Vector3(-591.6f, 2.5f, -311.6f), new Vector3(-650, 16, -282), 100, true),
             new View("schloss",        new Vector3(-480, 5f, -980),   new Vector3(-340, 12, -1030), 100, true),
             new View("alte_burg",      new Vector3(-830, 10f, -195),  new Vector3(-873, 8, -236),  100, true),
+            // the quay walls from just above the water (the rivers' surface lies at about 2.4 m)
+            new View("kaimauer_eck",   new Vector3(12, 4.2f, 8),      new Vector3(-8, 3.2f, -2),    80, false),
+            new View("kaimauer_mosel", new Vector3(-835, 4.5f, -195), new Vector3(-860, 3.5f, -228), 80, false),
+            new View("kaimauer_rhein", new Vector3(-5, 4.5f, -170),   new Vector3(-45, 3.5f, -150), 80, false),
+            new View("eck_spitze",     new Vector3(60, 35f, 40),      new Vector3(-20, 3, -20),     80, false),   // the tip from 30 m
             new View("deutschherren",  new Vector3(-60, 8f, -245),    new Vector3(-107, 6, -209),  100, true),
             // the Rheinseilbahn: valley station by St. Kastor, the span over the Rhine, the towers below the fortress
             new View("seilbahn_tal",   new Vector3(-96.2f, 21.7f, -342.3f), new Vector3(-92, 11, -290), 100, false),
@@ -100,8 +126,9 @@ namespace FPVSim.Game
 
         IEnumerator Start()
         {
-            string dir = Dir;
-            Directory.CreateDirectory(dir);
+            string dir = Dir, dir4k = Dir4K;
+            if (dir != null) Directory.CreateDirectory(dir);
+            if (dir4k != null) Directory.CreateDirectory(dir4k);
             QualitySettings.vSyncCount = 0;
             foreach (var b in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
                 if (b is Osd || b is VideoFeed || b is CameraRig || b is QuadVisual) b.enabled = false;
@@ -111,9 +138,26 @@ namespace FPVSim.Game
             if (quad != null) { quad.Body.isKinematic = true; quad.transform.position = new Vector3(0f, -500f, 0f); }
             foreach (var r in quad != null ? quad.GetComponentsInChildren<Renderer>() : new Renderer[0]) r.enabled = false;
 
+            var all = new string[Views.Length];
+            for (int i = 0; i < all.Length; i++) all[i] = Views[i].name;
+            var take = Select(all, Arg("-photoviews"), out string unknown);
+            if (unknown.Length > 0) Debug.LogWarning("FPV Sim: Fotomodus – unbekannte Ansichten: " + unknown);
+
+            // 4K: the camera draws into a texture of that size; multisampling as on the screen
+            RenderTexture rt = null; Texture2D shot = null;
+            if (dir4k != null)
+            {
+                rt = new RenderTexture(Width4K, Height4K, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
+                { antiAliasing = Mathf.Max(1, QualitySettings.antiAliasing), name = "Foto4K" };
+                rt.Create();
+                shot = new Texture2D(Width4K, Height4K, TextureFormat.RGB24, false, false);
+            }
+
             yield return new WaitForSeconds(2f);   // traffic spreads out, trees and probes are ready
+            int taken = 0;
             foreach (var v in Views)
             {
+                if (System.Array.IndexOf(take, v.name) < 0) continue;
                 var pos = v.pos; var look = v.look;
                 var terrain = Terrain.activeTerrain;
                 if (v.agl && terrain != null)
@@ -122,18 +166,38 @@ namespace FPVSim.Game
                     pos.y += g; look.y += g;
                 }
                 cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos, Vector3.up));
-                cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(v.hfov, cam.aspect);
                 cam.nearClipPlane = 0.05f;
                 cam.farClipPlane = 7000f;
-                for (int k = 0; k < 20; k++) yield return null;   // shadows, LOD and auto-exposure settle
-                ScreenCapture.CaptureScreenshot(Path.Combine(dir, v.name + ".png"));
-                yield return null;
-                yield return null;
+                if (dir != null)
+                {
+                    cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(v.hfov, cam.aspect);
+                    for (int k = 0; k < 20; k++) yield return null;   // shadows, LOD and auto-exposure settle
+                    ScreenCapture.CaptureScreenshot(Path.Combine(dir, v.name + ".png"));
+                    yield return null;
+                    yield return null;
+                }
+                if (rt != null)
+                {
+                    cam.targetTexture = rt;
+                    cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(v.hfov, (float)Width4K / Height4K);
+                    for (int k = 0; k < (dir != null ? 8 : 20); k++) yield return null;
+                    yield return new WaitForEndOfFrame();
+                    var before = RenderTexture.active;
+                    RenderTexture.active = rt;
+                    shot.ReadPixels(new Rect(0, 0, Width4K, Height4K), 0, 0, false);
+                    RenderTexture.active = before;
+                    File.WriteAllBytes(Path.Combine(dir4k, v.name + ".png"), shot.EncodeToPNG());
+                    cam.targetTexture = null;
+                    cam.ResetAspect();
+                    yield return null;
+                }
+                taken++;
             }
+            if (rt != null) { rt.Release(); Destroy(rt); Destroy(shot); }
             // the workshop's tuning pages, as the player sees them
             var sim = FindAnyObjectByType<SimManager>();
             var ws = FindAnyObjectByType<Workshop>();
-            if (sim != null && ws != null)
+            if (dir != null && sim != null && ws != null)
             {
                 sim.OpenWorkshop();
                 string[] names = { "werkstatt_teile", "werkstatt_rates", "werkstatt_pids" };
@@ -147,7 +211,8 @@ namespace FPVSim.Game
                 ws.Close();
             }
             yield return new WaitForSeconds(0.5f);
-            Debug.Log($"FPV Sim: Fotomodus fertig – {Views.Length} Bilder in {dir}");
+            Debug.Log($"FPV Sim: Fotomodus fertig – {taken} Ansichten" + (dir != null ? $" in {dir}" : "") +
+                      (dir4k != null ? $", {Width4K} x {Height4K} in {dir4k}" : ""));
             Application.Quit();
         }
     }

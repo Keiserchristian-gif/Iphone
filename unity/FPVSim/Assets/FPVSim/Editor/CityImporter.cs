@@ -240,6 +240,24 @@ namespace FPVSim.EditorTools
                 else Debug.LogWarning("FPV Sim: water_mask.png passt nicht zum Gelände, nehme nur die Höhen");
                 UnityEngine.Object.DestroyImmediate(mt);
             }
+            // Behind a quay wall (bank_mask.png, tools/citypipeline/quay.py) the terrain goes down to the river bed as
+            // well: a heightmap cannot hold a vertical wall, it would stand as a ramp in front of the built one.
+            string bankPath = Path.Combine(dir, "bank_mask.png");
+            int nBank = 0;
+            if (mask != null && File.Exists(bankPath))
+            {
+                var bt = new Texture2D(2, 2);
+                if (bt.LoadImage(File.ReadAllBytes(bankPath)) && bt.width == R && bt.height == R)
+                {
+                    var px = bt.GetPixels32();
+                    for (int r = 0; r < n; r++)
+                        for (int c = 0; c < n; c++)
+                            if (px[Mathf.RoundToInt(r * step) * R + Mathf.RoundToInt(c * step)].r > 127 && !mask[r * n + c])
+                            { mask[r * n + c] = true; nBank++; }
+                }
+                else Debug.LogWarning("FPV Sim: bank_mask.png passt nicht zum Gelände, Kaimauern ohne abgesenktes Gelände");
+                UnityEngine.Object.DestroyImmediate(bt);
+            }
             float hMinWorld = float.MaxValue;
             for (int r = 0; r < n; r += 4) for (int c = 0; c < n; c += 4) hMinWorld = Mathf.Min(hMinWorld, wMin + h[r, c] * hRange);
             const int Bins = 60; const float BinM = 0.05f;
@@ -267,7 +285,8 @@ namespace FPVSim.EditorTools
                     else if (world < riverTop) { h[r, c] = bed; nRiver++; }
                 }
             Debug.Log($"FPV Sim: Fluss – Wasserspiegel {riverSurface:F2} m, {100f * nRiver / (n * n):F1} % der Fläche" +
-                      (mask != null ? ", Umrisse aus OpenStreetMap" : ""));
+                      (mask != null ? ", Umrisse aus OpenStreetMap" : "") +
+                      (nBank > 0 ? $", {nBank} Geländepunkte hinter Kaimauern abgesenkt" : ""));
             data.SetHeights(0, 0, h);
 
             var layer = new TerrainLayer { diffuseTexture = ortho, tileSize = new Vector2(t.size, t.size), tileOffset = Vector2.zero };
