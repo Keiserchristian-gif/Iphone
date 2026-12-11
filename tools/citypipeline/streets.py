@@ -829,6 +829,30 @@ def flatten_stations(ground, cd, blend=9.0):
               % (node[0], node[1], level, int(pad.sum()), float(old[pad].min()), float(old[pad].max())))
 
 
+def station_ground(cd, grow=0.0, radius=None):
+    """The ground the cable car's stations stand on: the gravel round each platform (SeilbahnBuilder.cs lays it),
+    grown by `grow` metres; or, with `radius`, a circle of that size round each roof's middle."""
+    path = os.path.join(cd, 'seilbahn.json')
+    if not os.path.exists(path):
+        return MultiPolygon()
+    pts = json.load(open(path))['points']
+    out = []
+    for a, b in ((0, 1), (len(pts) - 1, len(pts) - 2)):
+        node = np.array([pts[a]['x'], pts[a]['z']], float)
+        d = np.array([pts[b]['x'], pts[b]['z']], float) - node
+        d /= np.hypot(*d)
+        mid = node + d * (STATION_FRONT + STATION_SLAB[2])
+        if radius is not None:
+            out.append(Point(*mid).buffer(radius))
+            continue
+        t = np.linspace(0, 2 * np.pi, 97)[:-1]
+        c, sn = np.cos(t), np.sin(t)
+        lx = (STATION_APRON[0] + grow) * np.sign(c) * np.sqrt(np.abs(c))
+        lz = (STATION_APRON[1] + grow) * np.sign(sn) * np.sqrt(np.abs(sn))
+        out.append(Polygon(np.c_[mid[0] + lz * d[0] + lx * d[1], mid[1] + lz * d[1] - lx * d[0]]))
+    return union_all(out)
+
+
 def at_deutsches_eck(pg):
     """The square at the tip (place=square 'Deutsches Eck'): its middle lies within 120 m of the monument."""
     c = pg.centroid
@@ -1231,12 +1255,21 @@ def main(geo, cd):
     # the coping runs on under a house standing at the water, so the wall below it has no gap
     layers.append(('quay_coping', quay.coping, S['coping'], 'quay', CELL))
     layers.append(('quay_paving', clean(quay.paving.difference(LOW).difference(B), 0.0, 0.05), S['paving'], 'quay', CELL))
+    # no street surface on the gravel round the cable car's stations: the map has asphalt paths through them, which
+    # lay as dark loops on the gravel (photo seilbahn_04: gravel all round). They end just under the gravel's rim.
+    SG = station_ground(cd, -0.4)
+    if not SG.is_empty:
+        layers = [(name, clean(g.difference(SG), 0.0, 0.05) if g.intersects(SG) else g, sub, key, cell)
+                  for (name, g, sub, key, cell) in layers]
     layers = match_vertices(simplify_together(layers, 0.06))
     SWg = union_all([g for (name, g, sub, key, cell) in layers if key == 'sw'])
     road_level = union_all([g for (name, g, sub, key, cell) in layers if key in ('road', 'lot')] + [LOW])
     COVER = union_all([g for (name, g, sub, key, cell) in layers] + [LOW])
 
-    write_ground_hint(cd, ground, layers, LOW, osm_lawns(nodes, ways), *canopy_masks(ground, dom, B))
+    # round the stations nothing of the map's buildings is drawn (the upper station's shop exists in OpenStreetMap
+    # only): as a building its footprint was a grey blot of paving in the lawn
+    write_ground_hint(cd, ground, layers, LOW, osm_lawns(nodes, ways),
+                      *canopy_masks(ground, dom, B.difference(station_ground(cd, radius=45.0))))
 
     # behind a pavement the ground lies at the pavement's height, not 14 cm lower at the carriageway's: see KerbFill
     fill = KerbFill(ground, SWg, road_level)

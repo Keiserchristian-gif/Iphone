@@ -247,8 +247,10 @@ namespace FPVSim.EditorTools
         const float CabinGap = 0.30f;                 // cabin floor over the platform
         const float ApronA = ShellA + 6f, ApronB = SlabB + 6f;      // the gravel round the platform (4th degree)
         const float RoofC = ShellRear * 0.5f;         // the roof oval's middle on the axis
-        const float Mouth = -3f;                      // the roof ends here, cut straight and open towards the line
-        const float DomeRise = 5.6f, RimWidth = 0.4f, NicheDepth = 2.8f, Lean = 1.6f;
+        const float Mouth = -4.5f;                    // the roof ends here, cut straight and open towards the line
+        const float DomeRise = 6.2f, RimWidth = 0.4f, NicheDepth = 2.8f, Lean = 1.6f;
+        const float SkirtIn = Gauge + 1.7f;           // the deck's deep rim begins this far from the axis: outside the cabins
+        const float SkirtDrop = 1.3f;                 // its underside below the rope: the height of the hall's opening
 
         /// <summary>A point on a superellipse of degree <paramref name="deg"/> with the half axes a and b.</summary>
         static Vector2 Super(float a, float b, float deg, float t)
@@ -259,10 +261,12 @@ namespace FPVSim.EditorTools
 
         /// <summary>
         /// The station as it stands (photos seilbahn_04 from the line's side, seilbahn_07 from below): at ground level,
-        /// a platform with no plinth and no steps, fenced with steel bars; over it a thin deck on a concrete core and
-        /// slanting steel struts, the track's rails hung under it; and on the deck the roof, a shell of silver sheets
-        /// in three lapping scales, closed round the back and cut open towards the line: a thin rim round a deep
-        /// niche lined with panels. Round the platform light sandy gravel, lying on the terrain.
+        /// a platform with no plinth and no steps, fenced with steel bars; over it a deck on a concrete core and
+        /// slanting steel struts. Along either side the deck is a deep band with a flat underside four metres over the
+        /// platform; between the two bands, over the tracks, it is thin and the rails hang under it (the carriages
+        /// and the hangers run up between the bands). On the deck the roof, a shell of silver sheets in three lapping
+        /// scales, closed round the back and cut open towards the line: a thin rim round a deep niche lined with
+        /// panels. Round the platform light sandy gravel, lying on the terrain.
         /// </summary>
         static void StationBuilding(Denkmal.MeshB steel, Denkmal.MeshB shell, Denkmal.MeshB concrete, Denkmal.MeshB gravel,
                                     Denkmal.MeshB panel, Denkmal.MeshB dark, Vector3 node, Vector3 toLine, float level, Func<Vector3, float> terrainAt)
@@ -291,19 +295,49 @@ namespace FPVSim.EditorTools
             for (int i = 0; i <= Round; i++) { float z = Mathf.Lerp(Mouth, ShellRear + 0.02f, Mathf.Sin(Mathf.PI * 0.5f * i / Round)); roof.Add(Plan(z, HalfAt(z))); }
             for (int i = Round - 1; i >= 0; i--) { float z = Mathf.Lerp(Mouth, ShellRear + 0.02f, Mathf.Sin(Mathf.PI * 0.5f * i / Round)); roof.Add(Plan(z, -HalfAt(z))); }
             shell.Prism(roof, ceil, deck);
+            // the underside of an outline (a prism has none)
+            void Underside(List<Vector2> outline, float y)
             {
-                // its underside
                 int c = steel.v.Count;
-                var mid = At(RoofC, ceil, 0f);
-                steel.v.Add(mid); steel.n.Add(Vector3.down); steel.uv.Add(new Vector2(mid.x, mid.z));
-                foreach (var o in roof) { steel.v.Add(new Vector3(o.x, ceil, o.y)); steel.n.Add(Vector3.down); steel.uv.Add(o); }
-                for (int i = 0; i < roof.Count; i++)
+                var mid2 = Vector2.zero;
+                foreach (var o in outline) mid2 += o / outline.Count;
+                var mid = new Vector3(mid2.x, y, mid2.y);
+                steel.v.Add(mid); steel.n.Add(Vector3.down); steel.uv.Add(mid2);
+                foreach (var o in outline) { steel.v.Add(new Vector3(o.x, y, o.y)); steel.n.Add(Vector3.down); steel.uv.Add(o); }
+                for (int i = 0; i < outline.Count; i++)
                 {
-                    int i0 = c + 1 + i, i1 = c + 1 + (i + 1) % roof.Count;
+                    int i0 = c + 1 + i, i1 = c + 1 + (i + 1) % outline.Count;
                     if (Vector3.Cross(steel.v[i0] - mid, steel.v[i1] - mid).y < 0f) { steel.t.Add(c); steel.t.Add(i0); steel.t.Add(i1); }
                     else { steel.t.Add(c); steel.t.Add(i1); steel.t.Add(i0); }
                 }
             }
+            Underside(roof, ceil);
+            // the deep band along either side (photo seilbahn_07: a silver band with a flat underside of panels)
+            float skirt = rope - SkirtDrop;
+            foreach (float sd in new[] { -1f, 1f })
+            {
+                var band = new List<Vector2>();
+                float zEnd = RoofC - ShellB * Mathf.Pow(1f - Mathf.Pow(SkirtIn / ShellA, 4f), 0.25f);     // where the oval is as narrow as the band's inner edge
+                for (int i = 0; i <= Round; i++) { float z = Mathf.Lerp(Mouth, zEnd, Mathf.Sin(Mathf.PI * 0.5f * i / Round)); band.Add(Plan(z, sd * Mathf.Max(SkirtIn, HalfAt(z)))); }
+                band.Add(Plan(Mouth, sd * SkirtIn));
+                shell.Prism(band, skirt, ceil);
+                Underside(band, skirt);
+            }
+            {
+                // and round the back, behind the bullwheel
+                var band = new List<Vector2>();
+                for (int i = 0; i <= 12; i++)
+                {
+                    float x = Mathf.Lerp(-SkirtIn, SkirtIn, i / 12f);
+                    band.Add(Plan(RoofC - ShellB * Mathf.Pow(1f - Mathf.Pow(x / ShellA, 4f), 0.25f), x));
+                }
+                float zIn = -StationLength - SkirtIn;
+                band.Add(Plan(zIn, SkirtIn)); band.Add(Plan(zIn, -SkirtIn));
+                shell.Prism(band, skirt, ceil);
+                Underside(band, skirt);
+            }
+            // between the bands at the open end: the head of the tracks, dark, over the carriages
+            dark.Box(At(Mouth - 0.3f, (rope + 0.62f + ceil) * 0.5f, 0f), q, new Vector3(2f * SkirtIn, ceil - rope - 0.62f, 0.4f));
 
             // the shell: a vault of half ellipses over the deck. inset draws it in (the inner face), lean tips the
             // open end forward at the top, fading out over reach metres behind it
@@ -366,7 +400,7 @@ namespace FPVSim.EditorTools
 
             // three scales, each a little higher than the one before and lapping over it with a lip
             float[] seam = { Mouth, -15f, -28f, ShellRear };
-            const float Lip = 0.8f, Step = 0.07f;
+            const float Lip = 0.9f, Step = 0.09f;
             for (int k = 0; k < 3; k++)
             {
                 float za = k == 0 ? Mouth : seam[k] + Lip, zb = seam[k + 1], grow = 1f + Step * k;
@@ -412,7 +446,7 @@ namespace FPVSim.EditorTools
                     var foot = At(along, floor, side * (HalfAt(along) - 3.1f));
                     concrete.Box(foot + Vector3.up * 0.15f, q, new Vector3(0.8f, 0.3f, 0.8f));
                     foreach (float o in new[] { -3.2f, 3.2f })
-                        steel.Cone(foot + Vector3.up * 0.25f, At(along + o, ceil, side * (HalfAt(along + o) - 1.1f)), 0.16f, 0.13f, 14);
+                        steel.Cone(foot + Vector3.up * 0.25f, At(along + o, skirt, side * (HalfAt(along + o) - 1.1f)), 0.16f, 0.13f, 14);
                 }
 
             // guide rails along each track, hung from the deck; bullwheel at the back
