@@ -531,7 +531,8 @@ def write_ground_hint(cd, ground, layers, low, lawns, crowns, roofs, reach=8.0):
     """ground_hint.png (1 m per pixel, row 0 = north): what the map knows about the ground and the aerial photo
     cannot see (GroundDetail.Classify reads the ground from the photo's colour).
     Red: the hard ground beside the streets. 120 = paving (the nearest surface within `reach` metres is a
-    pavement, a path, a square), 240 = asphalt, 0 = no hint; 100 and 220 = under such a surface itself. The photo
+    pavement, a path, a square), 240 = asphalt, 50 = a gravel path, 0 = no hint; 100, 220 and 30 = under such a
+    surface itself. The photo
     cannot tell paving from asphalt in the shade of a house: beside a pavement lay stains of asphalt, beside a
     carriageway stains of paving.
     Green: 255 = lawn or planting according to OpenStreetMap.
@@ -548,6 +549,14 @@ def write_ground_hint(cd, ground, layers, low, lawns, crowns, roofs, reach=8.0):
     hint[(dt < dp) & (dt < reach), 0] = 240
     hint[(dp <= dt) & (dp < reach), 0] = 120
     hint[(dt < 0.5) | (dp < 0.5), 0] -= 20          # 220, 100: under a street surface itself
+    # gravel paths (parks, the plateau at the cable car's upper station): the light ground the photo shows beside
+    # them is trodden earth, not paving stones. 50 = the nearest surface is a gravel path, 30 = under it
+    gravel = union_all([g for (name, g, sub, key, cell) in layers if SUBS[sub] == 'gravel'])
+    if not gravel.is_empty:
+        dg = distance_transform_edt(~raster(gravel, ground, 1))
+        near = (dg < dp) & (dg < dt) & (dg < reach) & (dt >= 0.5) & (dp >= 0.5)
+        hint[near, 0] = 50
+        hint[near & (dg < 0.5), 0] = 30
     hint[raster(lawns, ground, 1), 1] = 255
     hint[crowns, 2] = 255
     hint[roofs, 2] = 128

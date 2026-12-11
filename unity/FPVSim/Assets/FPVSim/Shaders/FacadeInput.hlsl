@@ -82,6 +82,17 @@ half3 FacadeHash3(float2 p)
 // 0 goods on a display table, 1 mannequins, 2 plants in pots, 3 tables and chairs, 4 a counter with a glass case
 static const int kShopKind[32] = { 4, 3, 1, 0, 2, 0, 4, 3,   0, 0, 4, 4, 0, 0, 3, 0,   0, 3, 4, 0, 0, 0, 1, 0,   3, 0, 3, 4, 0, 2, 3, 0 };
 
+// The colour of a thing in a shop: the muted colours of packaging, cloth and china (whites, creams, greys, browns,
+// dark blues), about one in six with a stronger colour. With a free hue for every thing a display was a row of
+// bright toy blocks.
+half3 FacadeGoods(half3 h)
+{
+    half3 c = lerp(half3(0.76, 0.73, 0.68), half3(0.17, 0.18, 0.22), smoothstep(0.40, 0.60, h.x));
+    c = lerp(c, half3(0.50, 0.37, 0.25), step(0.66, h.y) * 0.75);
+    half3 accent = 0.40 + 0.22 * cos(6.2832 * (h.z * 7.0 + half3(0.0, 0.33, 0.67)));
+    return lerp(c, accent, step(0.84, frac(h.z * 3.7 + h.x)) * 0.7);
+}
+
 // The things standing in a shop, cut by an upright plane behind the glass. p = point on that plane in metres (x along
 // the wall, y above the shop floor). Returns 1 where something stands; col = its colour.
 half FacadeDisplay(float2 p, int kind, float cx, float seed, out half3 col)
@@ -96,7 +107,7 @@ half FacadeDisplay(float2 p, int kind, float cx, float seed, out half3 col)
         half3 h = FacadeHash3(float2(floor(p.x / cw), cx) + seed + 11.0);
         float fx = (frac(p.x / cw) - 0.5) * cw;
         float ax = abs(fx);
-        half3 cloth = 0.42 + 0.28 * cos(6.2832 * (h.y * 3.0 + half3(0.0, 0.33, 0.67)));
+        half3 cloth = FacadeGoods(h.yzx);
         half3 trousers = lerp(half3(0.13, 0.14, 0.19), half3(0.46, 0.42, 0.36), h.x);
         half3 body = half3(0.80, 0.77, 0.73);
         if (p.y < 0.05) { cov = step(ax, 0.19); col = half3(0.30, 0.30, 0.31); }
@@ -186,9 +197,12 @@ half FacadeDisplay(float2 p, int kind, float cx, float seed, out half3 col)
             const float cw = 0.27;
             half3 h = FacadeHash3(float2(floor(p.x / cw), cx) + seed + 11.0);
             float fx = abs(frac(p.x / cw) - 0.5) * cw;
-            cov = step(fx, 0.05 + 0.06 * h.y) * step(p.y, 0.72 + 0.42 * h.x * h.x) * step(0.15, h.z);
-            col = 0.45 + 0.33 * cos(6.2832 * (h.z * 7.0 + half3(0.0, 0.33, 0.67)));
-            col *= 0.75 + 0.25 * sqrt(saturate(1.0 - fx * fx / 0.015));
+            // boxes, and bottles and vases that draw in to a neck
+            float hh = 0.10 + 0.42 * h.x * h.x, rel = (p.y - 0.62) / hh;
+            float wdt = (0.05 + 0.06 * h.y) * (h.z > 0.55 ? lerp(1.0, 0.32, smoothstep(0.55, 0.78, rel)) : 1.0);
+            cov = step(fx, wdt) * step(rel, 1.0) * step(0.15, h.z);
+            col = FacadeGoods(h);
+            col *= 0.70 + 0.30 * sqrt(saturate(1.0 - fx * fx / max(wdt * wdt, 1e-4)));
         }
     }
     return cov;
@@ -252,7 +266,7 @@ half3 FacadeRoom(float2 m, float seed)
             {
                 float ry = frac(qy / 0.42);
                 half3 sh = FacadeHash3(float2(floor(hit.x / 0.17), floor(qy / 0.42)) + seed + 17.0);
-                half3 goods = lerp(half3(0.40, 0.38, 0.36), 0.25 + 0.6 * sh, 0.6);
+                half3 goods = lerp(half3(0.40, 0.38, 0.36), FacadeGoods(sh), 0.75);
                 c = ry < 0.1 ? half3(0.22, 0.18, 0.14) : (ry < 0.45 + 0.4 * sh.x ? goods : wallCol * 0.7);
             }
         }

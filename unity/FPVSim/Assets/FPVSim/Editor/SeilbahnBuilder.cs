@@ -654,14 +654,14 @@ namespace FPVSim.EditorTools
             return new Mats
             {
                 // galvanised steel: grey, matt (the scan Metal009 is brushed steel of mid grey, 0.29 linear; the tints are
-                // sRGB values, 1.19 and 1.45 lift it by 1.5 and 2.35)
+                // sRGB values, 1.19 and 1.32 lift it by 1.5 and 1.9)
                 steel = Make("Seilbahn_Stahl", new Color(1.19f, 1.20f, 1.22f), 0.32f, 0.45f, "Metal009", 1.2f),
                 glass = Make("Seilbahn_Glas", new Color(0.035f, 0.04f, 0.045f), 0.93f, 0.25f),
                 // fair-faced concrete and the sandy gravel round the stations: photo scans in their real size
                 concrete = StreetImporter.SurfaceMaterial("seilbahn_beton", folder, StreetImporter.Noise(folder)),
                 gravel = StreetImporter.SurfaceMaterial("seilbahn_kies", folder, StreetImporter.Noise(folder)),
                 // the shell roofs: silver-white coated metal sheets (the same scan, lifted to a light silver)
-                shell = Make("Seilbahn_Schale", new Color(1.45f, 1.455f, 1.47f), 0.55f, 0.5f, "Metal009", 2.4f),
+                shell = Make("Seilbahn_Schale", new Color(1.32f, 1.325f, 1.34f), 0.55f, 0.5f, "Metal009", 2.4f),
                 rope = Make("Seilbahn_Seil", new Color(0.16f, 0.16f, 0.17f), 0.5f, 0.6f),
                 // the cabins: silver lower body, black roof and window posts
                 cabin = Make("Seilbahn_Kabine", new Color(0.66f, 0.67f, 0.69f), 0.62f, 0.6f),

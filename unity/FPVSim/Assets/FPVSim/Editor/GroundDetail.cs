@@ -81,9 +81,10 @@ namespace FPVSim.EditorTools
         const byte Unknown = 0, Lawn = 1, Paved = 2, Tar = 3, Soil = 4, River = 5;
         const int SmallPatch = 160;        // samples: a patch of green beside a street up to this size is no lawn (some 190 m²)
         const int YardMax = 5000;          // samples: open hard ground up to this size (some 6000 m²) is of one kind
+        const int PavingInGreen = 2500;    // samples: paving in green up to this size (some 3000 m²) that touches no street and no house is lawn
         const int ShadowOnLawn = 700;      // samples: asphalt in green up to this size (some 850 m²) that touches no street is a shadow
         const byte Covered = 0x80;         // flag on a kind: the aerial image shows a crown or a roof there, not the ground
-        /// <summary>Bits of a ground hint: the hard ground beside a street (1 paving, 2 asphalt), lawn, covered, under a street, under a crown.</summary>
+        /// <summary>Bits of a ground hint: the hard ground beside a street (1 paving, 2 asphalt, 3 earth beside a gravel path), lawn, covered, under a street, under a crown.</summary>
         public const int HintStreet = 3, HintLawn = 4, HintCovered = 8, HintOnStreet = 16, HintCrown = 32;
 
         /// <summary>
@@ -173,7 +174,9 @@ namespace FPVSim.EditorTools
             {
                 if (kind[i] != Paved && kind[i] != Tar) continue;
                 int h = hints[i] & HintStreet;
-                if (h == 1) kind[i] = Paved; else if (h == 2) kind[i] = Tar;
+                // beside a gravel path (a park, the plateau at the cable car's upper station) the photo's light ground
+                // is trodden earth: as paving it lay in blots of paving stones round every path
+                if (h == 1) kind[i] = Paved; else if (h == 2) kind[i] = Tar; else if (h == 3) kind[i] = Soil;
             }
             // A small patch of green in the hard ground beside a street, where the map has no lawn: a crown's rim, a
             // hedge, a verge of a few square metres. The terrain blends its ground over a metre, so such a patch came
@@ -194,7 +197,7 @@ namespace FPVSim.EditorTools
                     {
                         int i = stack.Pop(); part.Add(i);
                         int h = hints[i] & HintStreet;
-                        if (h != 0) beside++;
+                        if (h == 1 || h == 2) beside++;
                         if ((hints[i] & HintLawn) != 0) mapped = true;
                         int x = i % n, y = i / n;
                         if (x > 0 && !seen[i - 1] && kind[i - 1] == Lawn && (hints[i - 1] & HintOnStreet) == 0) { seen[i - 1] = true; stack.Push(i - 1); }
@@ -254,6 +257,42 @@ namespace FPVSim.EditorTools
                     turned += part.Count;
                 }
                 Debug.Log($"FPV Sim: Bodendetails – Asphalt ohne Straße im Grünen wird Rasen: {turned} Punkte");
+            }
+            // Paving that touches no street and no house and lies in green: light ground in a park that the map does
+            // not know (a worn lawn, a sandy forecourt). With firm borders it was a blot of paving stones with islands
+            // of grass in it (the plateau at the cable car's upper station). It is lawn.
+            {
+                var seen = new bool[kind.Length];
+                var stack = new System.Collections.Generic.Stack<int>();
+                var part = new System.Collections.Generic.List<int>();
+                int turned = 0;
+                for (int start = 0; start < kind.Length; start++)
+                {
+                    if (seen[start] || kind[start] != Paved || !OpenHard(kind, hints, start)) continue;
+                    part.Clear(); stack.Push(start); seen[start] = true;
+                    bool street = false, house = false; int green = 0, other = 0;
+                    while (stack.Count > 0)
+                    {
+                        int i = stack.Pop(); part.Add(i);
+                        if ((hints[i] & HintStreet) != 0) street = true;
+                        int x = i % n, y = i / n;
+                        for (int d = 0; d < 4; d++)
+                        {
+                            int xx = x + (d == 0 ? -1 : d == 1 ? 1 : 0), yy = y + (d == 2 ? -1 : d == 3 ? 1 : 0);
+                            if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+                            int j = yy * n + xx;
+                            if (kind[j] == Paved && OpenHard(kind, hints, j)) { if (!seen[j]) { seen[j] = true; stack.Push(j); } }
+                            else if ((hints[j] & HintCovered) != 0 && (hints[j] & HintCrown) == 0) house = true;
+                            else if ((hints[j] & HintOnStreet) != 0) street = true;
+                            else if (kind[j] == Lawn || kind[j] == Soil) green++;
+                            else other++;
+                        }
+                    }
+                    if (street || house || part.Count > PavingInGreen || green < 2 * other) continue;
+                    foreach (int i in part) kind[i] = Lawn;
+                    turned += part.Count;
+                }
+                Debug.Log($"FPV Sim: Bodendetails – Pflaster ohne Straße und Haus im Grünen wird Rasen: {turned} Punkte");
             }
             // A yard, a car park, a forecourt is of one ground. The photo and the streets' hints decide sample by
             // sample; with firm borders that made a patchwork of paving and asphalt, with straight seams where the
@@ -384,7 +423,7 @@ namespace FPVSim.EditorTools
 
         /// <summary>
         /// ground_hint.png of tools/citypipeline/streets.py as a function of (u, v) on the terrain. Bits:
-        /// HintStreet (1 = hard ground here is paving, 2 = asphalt), HintLawn (the map has a lawn here),
+        /// HintStreet (1 = hard ground here is paving, 2 = asphalt, 3 = trodden earth beside a gravel path), HintLawn (the map has a lawn here),
         /// HintCovered (the aerial image shows a crown or a roof here, not the ground), HintCrown (a crown),
         /// HintOnStreet (a street's surface lies over the terrain here). Null if the file is missing.
         /// </summary>
@@ -399,8 +438,8 @@ namespace FPVSim.EditorTools
             return (u, v) =>
             {
                 var c = px[Mathf.Clamp((int)(v * h), 0, h - 1) * w + Mathf.Clamp((int)(u * w), 0, w - 1)];
-                return (c.r < 60 ? 0 : c.r < 180 ? 1 : 2) | (c.g > 127 ? HintLawn : 0) | (c.b > 60 ? HintCovered : 0) | (c.b > 200 ? HintCrown : 0)
-                       | ((c.r > 90 && c.r < 110) || (c.r > 210 && c.r < 230) ? HintOnStreet : 0);
+                return (c.r < 20 ? 0 : c.r < 60 ? 3 : c.r < 180 ? 1 : 2) | (c.g > 127 ? HintLawn : 0) | (c.b > 60 ? HintCovered : 0) | (c.b > 200 ? HintCrown : 0)
+                       | ((c.r > 20 && c.r < 40) || (c.r > 90 && c.r < 110) || (c.r > 210 && c.r < 230) ? HintOnStreet : 0);
             };
         }
 
