@@ -1,6 +1,17 @@
 # Stand (kurz halten, höchstens 90 Zeilen; wer etwas ändert, schreibt diese Datei neu statt anzuhängen)
 
-Zuletzt geändert: Karten-Agent B, Runde 7 (Prüfung von `44dc96e`), 11.12.2026
+Zuletzt geändert: Abschluss-Agent (zweiter, wirklicher Abschluss), 11.12.2026
+
+## Abschluss (Stand 15:55 MEZ; wer weitermacht, wiederholt davon nichts)
+- **Fertig:** Kern-Tests 71 von 71 (Container). Unity-Tests **89 von 89** in `ci` bei `44dc96e` (`logs/abs_test.xml`,
+  Skript `tmp/abs_build.sh`; `ci` war schon gleich `work`, kein Abgleich nötig). App aus `ci` gebaut („Build Finished,
+  Result: Success“, `logs/abs_build.log`) und nach **`Build/FPV Sim Koblenz.app`** gelegt. Die bisherige App (`3d1c2ff`)
+  liegt in `Build/vorher/FPV Sim Koblenz.app`, die noch ältere daneben als `FPV Sim Koblenz (aelter, 10.12.).app`.
+- **fps der fertigen App:** **117,1 / 67,7** (`logs/bench_abs.txt`, Hoch, 1440×900, 40 s, Netzteil; Editor des Nutzers
+  offen im Leerlauf, nicht geschlossen).
+- **Läuft/offen:** 4K-Tour aller Ansichten nach `photos_abs_4k`, Wiese nach `photos_abs_wiese` (`tmp/abs_bench.sh`,
+  Ende an „ABS2 DONE“ in `logs/abs2.status`); `Vergleich_Boden.html` neu (`photos_fin` gegen `photos_k9c`); Protokoll.
+- **Nicht getan:** Editor (89112) nicht geschlossen und `repo` nicht vorgezogen (steht auf `5668a3f`), siehe unten.
 
 ## Was gilt
 - **Gebaut in Unity (Mac):** alles bis `44dc96e`. Arbeits-App und Fotos `photos_k9c` (71), 4K `photos_k9c_4k`
