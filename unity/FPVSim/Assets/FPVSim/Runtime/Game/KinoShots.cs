@@ -13,7 +13,7 @@ namespace FPVSim.Game
 # ---- S01: the meadow in the morning, the whoop stands in the grass, props spin up, it lifts off a little -------------
 shot S01_wiese
 note Testwiese im Morgenlicht, Whoop im Gras, Propeller laufen an
-dur 5.5 ; scene wiese ; ease 0.5 ; sub 8 ; dof 3.2 ; shake 0.02 0.0006
+dur 5.5 ; scene wiese ; ease 0 ; sub 8 ; dof 3.2 ; shake 0.02 0.0006
 opt sun 16 -40 1.5 1.0 0.80 0.58
 opt drone meteor75pro 0 4 0
 opt spin 2.0 3.4 26000
