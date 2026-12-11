@@ -48,13 +48,14 @@ end
 
 # ---- S05: the monument, deep half circle round the base, sun behind it (the sun stands in the south-east) -------------
 shot S05_denkmal_tag
-note Reiterstandbild: tiefer Halbkreis um den Sockel, Sonne im Gegenlicht, Gleitflug in 8 bis 15 m
+note Reiterstandbild: tiefer Halbkreis um den Sockel von der Rheinseite zur Moselseite, Gegenlicht, Gleitflug in 6 bis 13 m
 dur 3.5 ; agl 1 ; night 0 ; ease 0.25 ; shake 0.1 0.01 ; sub 2
-key 0.0  -89.0 8 -61.9   look -55.5 24 -56   fov 72
-key 0.9  -88.3 9.5 -47.2   look -55.5 24 -56   fov 74
-key 1.75  -76.4 11.5 -29.2   look -55.5 24 -56   fov 76
-key 2.6  -56.7 13.5 -22.0   look -55.5 24 -56   fov 78
-key 3.5  -38.5 15 -26.6   look -55.5 24 -56   fov 80
+opt sun 18 60 1.7 1.0 0.88 0.7
+key 0.0  -24.0 6 -61.6   look -55.5 26 -56   fov 76
+key 0.9  -25.6 8 -44.6   look -55.5 26 -56   fov 78
+key 1.75  -34.9 10 -31.5   look -55.5 26 -56   fov 79
+key 2.6  -49.5 12 -24.6   look -55.5 26 -56   fov 80
+key 3.5  -66.4 13 -25.9   look -55.5 26 -56   fov 82
 end
 
 # ---- S06: Kornpfortstrasse in the old town, 2 m, ends at a house wall ------------------------------------------------
@@ -102,23 +103,24 @@ end
 
 # ---- S11: the S05 path, once by day (_tag) and once by night (_nacht); the cut dissolves between them ---------------
 shot S11_nacht_umschalten_tag
-note Reiterstandbild: tiefer Halbkreis um den Sockel, Sonne im Gegenlicht, Gleitflug in 8 bis 15 m
+note Reiterstandbild: tiefer Halbkreis um den Sockel von der Rheinseite zur Moselseite, Gegenlicht, Gleitflug in 6 bis 13 m
 dur 3.5 ; agl 1 ; night 0 ; ease 0.25 ; shake 0.1 0.01 ; sub 2
-key 0.0  -89.0 8 -61.9   look -55.5 24 -56   fov 72
-key 0.9  -88.3 9.5 -47.2   look -55.5 24 -56   fov 74
-key 1.75  -76.4 11.5 -29.2   look -55.5 24 -56   fov 76
-key 2.6  -56.7 13.5 -22.0   look -55.5 24 -56   fov 78
-key 3.5  -38.5 15 -26.6   look -55.5 24 -56   fov 80
+opt sun 18 60 1.7 1.0 0.88 0.7
+key 0.0  -24.0 6 -61.6   look -55.5 26 -56   fov 76
+key 0.9  -25.6 8 -44.6   look -55.5 26 -56   fov 78
+key 1.75  -34.9 10 -31.5   look -55.5 26 -56   fov 79
+key 2.6  -49.5 12 -24.6   look -55.5 26 -56   fov 80
+key 3.5  -66.4 13 -25.9   look -55.5 26 -56   fov 82
 end
 
 shot S11_nacht_umschalten_nacht
-note Reiterstandbild: tiefer Halbkreis um den Sockel, Sonne im Gegenlicht, Gleitflug in 8 bis 15 m
+note Reiterstandbild: tiefer Halbkreis um den Sockel von der Rheinseite zur Moselseite, Gegenlicht, Gleitflug in 6 bis 13 m
 dur 3.5 ; agl 1 ; night 1 ; ease 0.25 ; shake 0.1 0.01 ; sub 2
-key 0.0  -89.0 8 -61.9   look -55.5 24 -56   fov 72
-key 0.9  -88.3 9.5 -47.2   look -55.5 24 -56   fov 74
-key 1.75  -76.4 11.5 -29.2   look -55.5 24 -56   fov 76
-key 2.6  -56.7 13.5 -22.0   look -55.5 24 -56   fov 78
-key 3.5  -38.5 15 -26.6   look -55.5 24 -56   fov 80
+key 0.0  -24.0 6 -61.6   look -55.5 26 -56   fov 76
+key 0.9  -25.6 8 -44.6   look -55.5 26 -56   fov 78
+key 1.75  -34.9 10 -31.5   look -55.5 26 -56   fov 79
+key 2.6  -49.5 12 -24.6   look -55.5 26 -56   fov 80
+key 3.5  -66.4 13 -25.9   look -55.5 26 -56   fov 82
 end
 
 # ---- S12: night, just above the Rhine -------------------------------------------------------------------------------
