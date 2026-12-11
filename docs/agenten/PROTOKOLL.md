@@ -549,3 +549,23 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
 - Nicht gelaufen: Unity-Tests (Prüfer), Kern-Tests (kein Kern-Code geändert).
 - Offen: R1-02, R1-03-Rest, R1-04-Rest, R1-05-Rest, R1-07-Rest, R1-08 / Punkt 24, R1-11-Rest, R2-02 Talstation, R2-03,
   R2-05, R1-12 bis R1-18, neu R3-01 (Pflasterkeil im Parkplatz am Ufer), Punkte 26 und 27. Tabelle in `STAND.md`.
+
+### Karten-Agent B, Runde 3: Prüfung des Baus `cce6337` (Fotos `k5e`, 4K `k5e_4k`, Testwiese `k5b_wiese`)
+- Logs `imp/build/photos/photos4k_k5e`: grep ohne `error CS`, `warning CS`, Shader-Fehler oder Ausnahme; EXIT 0.
+- Unity-Tests: `./ci_work.sh test_r3b -runTests …` mit `work` = `cce6337` (ci war von `k5e` frisch importiert):
+  **89 von 89** bestanden (`logs/test_r3b.xml`). `repo` und Editor 78263 nicht angefasst.
+- fps nicht selbst gemessen (Meldung da): `logs/bench_k5e_open.txt` gelesen, 120,0 / 68,3 mit offenem Editor.
+- 4K: 21 Ansichten, 3840×2160 (sips). Ausschnitte in `tmp/r3b/c.jpg`, kleine Ansichten `a.jpg`, Rückschritt `r.jpg`.
+- Bestätigt behoben: R1-01 (Granitbord ohne Spalt), R1-06 (Gras scharf), R1-19, R2-01; Teile von R1-04 (Platz hell
+  wie `deutsches_eck_01/_02`), R1-07 (Kieskorn), R1-11 (Schachbrett weg), R2-02 (Balduin-Pflaster).
+- R1-10 widerlegt bestätigt: die dunkle Fläche läuft über Fahrbahn und hellen Belag hinweg (`tmp/r3b/t.jpg`).
+- Abweichungen zum echten Ort: Denkmal schwarzer Block ohne Pfeilerhalle, Treppe, Fahnen, Bäume (`deutsches_eck_01/_02`);
+  Talstation weißer Kasten mit schwarzem Glas statt silbernem Schalendach, Pflaster statt sandfarbenem Kies, keine
+  Zäune (`seilbahn_04`); Stütze als Betonrahmen statt Stahlgitter (`seilbahn_07`).
+- Bergstation: helle Pflasterkleckse um Bäume im 4K deutlich (R1-05). Parkplatz am Ufer: Pflasterkeil groß und
+  deutlich, R3-01 auf wichtig hochgestuft. Gehweg-Flecken mit welligen Rändern bleiben (R2-04 klein).
+- Neu R3-02 (klein): Kerbe/Naht zwischen glattem hellem Belag und Pflaster (`k5e_4k/boden_oben` bei 1450/510).
+- Rückschritte: 16 kleine Ansichten (Altstadt, Autos, Ufer, Dächer, Denkmal, Brücke, Festung, Gassen, Kastor,
+  Schloss, Umland, Plan): keine Löcher, kein Schweben, keine schwarzen oder weißen Flächen, keine neuen Nähte.
+- Urteile: keine Änderung (Punkt 29 bleibt ausbaufähig wegen R1-05, R3-01, R2-03).
+- Nicht fertig: 10 Mängel der Schwere wichtig offen. Tabelle in `STAND.md`.

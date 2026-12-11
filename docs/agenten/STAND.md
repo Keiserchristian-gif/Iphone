@@ -1,57 +1,51 @@
 # Stand (kurz halten, höchstens 90 Zeilen; wer etwas ändert, schreibt diese Datei neu statt anzuhängen)
 
-Zuletzt geändert: Karten-Agent A, Runde 3 (Bau bis `cce6337`), 11.12.2026
+Zuletzt geändert: Karten-Agent B, Runde 3 (Prüfung des Baus bis `cce6337`), 11.12.2026
 
 ## Was gilt
 - **Gebaut in Unity (Mac):** alles bis `cce6337`. Arbeits-App, Fotos `photos_k5e` (66), 4K `photos_k5e_4k` (21
-  Ansichten), Testwiese `photos_k5b_wiese`. Nichts steht nur im Container.
-- **Logs `k5e`:** Import und Bau EXIT 0, kein `error CS`, kein `warning CS`, kein Shader-Fehler; Fotoläufe ohne
-  Ausnahme (grep). Beim ersten Import von `k5a` einmal „AddPassShader … GelaendeLeer not found“ (Reihenfolge des
-  Imports, Shader ist im Bau, Gelände wird gezeichnet); in `k5e` nicht mehr.
-- **Tests:** Unity-Tests in dieser Runde **nicht gelaufen** (macht der Prüfer; zuletzt 89 von 89 auf `66a338a`).
-  Kern-Tests nicht neu gelaufen (kein Kern-Code geändert). `check_streets seams`: unverändert (R2-05).
-- **fps:** 1440×900, Hoch, 40 s, Netzteil, **Editor des Nutzers offen**: **120,0 / 68,3** (`logs/bench_k5e_open.txt`;
-  vorher 99,7 / 60,4). Ziel 90 / 60 damit auch mit offenem Editor erreicht. Messung mit geschlossenem Editor fehlt
-  weiter: Prozess 78263 gehört dem Nutzer, Schließen wurde zweimal verweigert und nicht umgangen. In 3840×2160
-  ist nicht gemessen.
+  Ansichten, 3840×2160 nachgeprüft), Testwiese `photos_k5b_wiese`. Nichts steht nur im Container.
+- **Logs `k5e` (Prüfer, grep):** Import und Bau EXIT 0, kein `error CS`, kein `warning CS`, kein Shader-Fehler, keine
+  Ausnahme in den Fotoläufen. Nur „Native extension for OSXStandalone target not found“ (harmlos, wie bisher).
+- **Tests (Prüfer):** EditMode in `ci` mit Stand `work` = `cce6337` (`./ci_work.sh test_r3b -runTests …`):
+  **89 von 89 bestanden** (`logs/test_r3b.xml`). `repo` nicht angefasst (steht auf `66a338a`).
+- **fps:** 1440×900, Hoch, 40 s, Netzteil, **Editor des Nutzers offen**: **120,0 / 68,3** (`logs/bench_k5e_open.txt`,
+  vom Prüfer gelesen). Ziel 90 / 60 damit erreicht. Messung mit geschlossenem Editor und in 3840×2160 fehlt.
 - **Neu in Runde 3:** eigener Gelände-Shader `FPVSim/Gelaende` (`Shaders/Gelaende.shader`, `GelaendeForward.hlsl`,
-  `GelaendeLeer.shader`): ein Durchgang, Gewichte kubisch gefiltert, harte Kante nach Scan-Relief, Böden mit
-  denselben Scans, Maßen und Tönungen wie die Straßenflächen (`StreetImporter.Look`). Klassifikation in
-  `GroundDetail.cs`: Mehrheit harter Böden über 10 m, Asphaltflecken ohne Straße im Grünen werden Rasen
-  (28457 Punkte), Höfe und Plätze bekommen einen Boden (1215 Stücke), Kronen-Abstimmung weiter gefasst.
-  Flachdach: Kies-Scan war nie gebunden (`SetTexture` vor `m.shader`), jetzt gebunden, dazu Asphalt031 bei 3,1 m.
-- **Mac:** `_host: mac`, am Netzteil. Editor des Nutzers läuft (78263). `work` auf `cce6337`.
-- **Werkzeug:** `tmp/r2a/sheet.swift out.jpg <spalten> <breite> a.jpg "b.png@x,y,w,h" …`. Prüfbilder Runde 3:
-  `tmp/r3a/s1.jpg` bis `s7.jpg`, `c1.jpg` bis `c4.jpg`, `tongue.jpg`.
+  `GelaendeLeer.shader`), Böden mit denselben Scans wie die Straßen; Klassifikation in `GroundDetail.cs`;
+  Flachdach-Kies jetzt gebunden.
+- **Mac:** `_host: mac`, am Netzteil. Editor des Nutzers läuft (78263). `work` auf `cce6337`. `ci` importiert mit `cce6337`.
+- **Werkzeug:** `tmp/r2a/sheet.swift out.jpg <spalten> <zellbreite> a.jpg "b.png@x,y,w,h" …`. Prüfbilder Runde 3 B:
+  `tmp/r3b/a.jpg` (Ansichten klein), `c.jpg` (4K-Ausschnitte), `r.jpg` (Rückschritt-Blick), `t.jpg` (Schatten).
 - **4K-Fotos:** `VIEWS4K="a,b" ./work_cycle.sh <tag> import`; `WIESE=1` die Testwiese. Ein Lauf dauert rund 6 Minuten.
 - **Echte Fotos:** `docs/agenten/REFERENZ.md`. **Reihenfolge (Nutzer):** erst die Karte fertig, dann die Drohnen.
 
-## Mängel (Stand nach Bau Runde 3; der Prüfer bestätigt oder verwirft)
+## Mängel (nach Prüfung Runde 3, Karten-Agent B)
+Behoben und bestätigt (fallen weg): R1-01 (Granitbord im 4K ohne Spalt), R1-06 (Geländegras scharf, gleicher Scan),
+R1-19 (0 `warning CS`), R2-01 (21 Ansichten in 4K). Widerlegt und bestätigt: R1-10 (Schatten, siehe `t.jpg`: die
+dunkle Fläche läuft über Fahrbahn und hellen Belag hinweg).
+
 | id | Schwere | Stand (Beleg) |
 |---|---|---|
-| R1-01 | wichtig | 4K-Nachweis da: Granitbord ohne Spalt, normale Höhe aus 0,7 m Kamerahöhe (`k5d_4k/boden_bordstein`, `c4.jpg`). Aus Sicht Bau erledigt |
-| R1-02 | wichtig | **offen, nicht angefasst:** Schrägböschung am Rhein, Stufen am Schloss, Geländer, Versprünge Moselseite |
-| R1-03 | wichtig | **offen (Rest):** Kerbe am Fahrbahnrand, Linie in der Kehle des Mauerabsatzes; nicht neu angesehen |
-| R1-04 | wichtig | **teils:** Platz gleichmäßig hell, Kieskorn im 4K sichtbar (`k5d_4k/eck_spitze`, `c4.jpg`). Offen: Pfeilerhalle, Arkaden, Fahnenmasten, Geländer, Reiter |
-| R1-05 | wichtig | **teils:** Bergstation mit scharfem Rasen und Wegen, graue Flecken weg; helle Pflasterflecken um Bäume bleiben (`k5e/seilbahn_berg`, `s7.jpg`). Ufer Ehrenbreitstein nicht angefasst |
-| R1-06 | wichtig | **behoben:** Geländegras mit scharfen Rändern, gleicher Scan wie kartierter Rasen (`k5d_4k/boden_rasen`, `boden_oben`, `c1.jpg`, `c4.jpg`) |
-| R1-07 | wichtig | **teils:** Ursache behoben, Kieskorn im 4K sichtbar (`k5d_4k/boden_oben`, `c4.jpg`). Offen: Attika, Aufbauten |
-| R1-08 | wichtig | **offen:** Schaufenster mit bunten Klötzen, Punkt 24 nicht begonnen |
-| R1-10 | wichtig | **widerlegt als Geometrie:** eine durchgehende 13 m breite Asphaltfahrbahn; die „Zunge“ ist der Schatten des Hochhauses links. Der Tonsprung daneben (heller Gelände-Asphalt) ist behoben (`k5a_4k/boden_oben`, `c1.jpg`) |
-| R1-11 | wichtig | **teils:** Schachbrett im Überflug weg (`k5b_wiese/wiese_hoch`). Offen: Betonbau und Tore einfarbig; feine gerade Linien im Rasen-Vordergrund nicht untersucht |
-| R1-20 | wichtig | **teils:** 120,0 / 68,3 mit offenem Editor, Ziel erreicht. Messung mit geschlossenem Editor fehlt (siehe oben) |
-| R2-01 | wichtig | **behoben:** 4K-Tour mit 21 Ansichten am aktuellen Stand (`photos_k5e_4k`) |
-| R2-02 | wichtig | **teils:** Balduinbrücke mit scharfem Pflaster und Rasenkanten (`k5a_4k/balduin_deck`, `c1.jpg`). Talstation: Boden laut OSM Pflaster, echt sandfarbener Kies; dunkler Fleck neben dem Bau (`k5e/seilbahn_tal`, `s7.jpg`) |
-| R2-03 | wichtig | **offen:** Pflaster über Geländebuckeln, Fels-Textur neben der Alten Burg |
-| R2-04 | klein | **Rechteck widerlegt:** es ist die Haltlinie der Seitenstraße vor dem wartenden Wagen (`tongue.jpg`). Gehweg-Flecken gemildert (Makro 0,5) |
-| R2-05 | klein | **offen:** 0,03 km Stufen über 20 mm, größte 0,233 m bei (179,8 / 632,5) |
-| R1-12 bis R1-18 | klein | **offen** wie in Runde 1 |
-| R1-19 | klein | **behoben:** `ppm` entfernt, 0 `warning CS` im Import |
-| neu R3-01 | klein | Parkplatz am Ufer: ein heller Pflasterkeil im Asphalt bleibt (`k5e/parkplatz_ufer`, `s7.jpg`); Hof-Regel hat ihn nicht erfasst |
+| R1-02 | wichtig | Schrägböschung am Rhein, Stufen am Schloss, Geländer, Versprünge Moselseite; nicht angefasst |
+| R1-03 | wichtig | Rest: Kerbe am Fahrbahnrand, Linie in der Kehle des Mauerabsatzes; nicht neu angesehen |
+| R1-04 | wichtig | Platz hell und gleichmäßig wie `deutsches_eck_01/_02` (`k5e_4k/eck_spitze`). Denkmal ist ein schwarzer Block: es fehlen Pfeilerhalle, breite Treppe, gestufte Quader, Fahnenmasten, Bäume am Platzrand, Reiter in Bronze |
+| R1-05 | wichtig | Bergstation: helle Pflasterflecken in Klecksform um Bäume und Wege, im 4K deutlich (`k5e_4k/seilbahn_berg`, `c.jpg`); Ufer Ehrenbreitstein nicht angefasst |
+| R1-07 | wichtig | Kieskorn im 4K bestätigt (`k5e_4k/boden_oben`); Attika und Aufbauten fehlen, Dachrand endet glatt |
+| R1-08 | wichtig | Schaufenster mit bunten Klötzen (`k5e/gasse_fpv`), Punkt 24 nicht begonnen |
+| R1-11 | wichtig | Schachbrett weg (`k5b_wiese/wiese_hoch`); Betonbau und Tore weiter einfarbig; Linien im Rasen nicht untersucht |
+| R2-02 | wichtig | Balduin-Pflaster scharf (bestätigt). Talstation: weißer Kasten mit schwarzem Glas statt silbernem Schalendach, Boden graues Pflaster statt sandfarbenem Kies, keine Stahlzäune (`k5e_4k/seilbahn_tal` neben `seilbahn_04`) |
+| R2-03 | wichtig | Pflaster über Geländebuckeln, Fels-Textur neben der Alten Burg |
+| R3-01 | wichtig | Parkplatz am Ufer: großer Pflasterkeil im Asphalt, im 4K sehr deutlich (`k5e_4k/parkplatz_ufer`, `c.jpg`); hochgestuft |
+| R1-20 | klein | fps mit offenem Editor 120,0 / 68,3 (Ziel erreicht); Messung mit geschlossenem Editor und in 3840×2160 fehlt |
+| R2-04 | klein | Rechteck widerlegt (Haltlinie). Gehweg: zweifarbige Flecken mit weichen, welligen Rändern bleiben im 4K sichtbar (`k5e_4k/boden_oben` rechts) |
+| R2-05 | klein | 0,03 km Stufen über 20 mm, größte 0,233 m bei (179,8 / 632,5) |
+| R3-02 | klein | `k5e_4k/boden_oben` bei etwa (1450 / 510): Kerbe und Naht, wo glatter heller Belag in Pflaster übergeht |
+| R1-12 bis R1-18 | klein | offen wie in Runde 1 (R1-18 auch: Seilbahnstütze als Betonrahmen statt Stahlgitter, `seilbahn_07`) |
 
 ## Nächste Schritte (Bau-Agent), in dieser Reihenfolge
-1. Nutzer: Editor schließen, dann `./bench_work.sh <tag> 40` (R1-20); einmal mit `-screen-width 3840 -screen-height 2160`.
-2. R1-02 (Schräge am Rhein, Stufen am Schloss, Geländer), R1-04-Rest (Pfeilerhalle, Arkaden, Fahnen, Geländer).
-3. R1-08 / Punkt 24 (Schaufenster), R1-07-Rest (Attika, Aufbauten), R2-03, R1-05 (Ufer Ehrenbreitstein).
-4. R2-02 Talstation (Kiesboden, Bau), R3-01, R1-11-Rest, R1-03-Rest, R2-05, kleine Mängel, Punkte 26 und 27.
+1. R1-02 (Schräge am Rhein, Stufen am Schloss, Geländer), R1-04-Rest (Denkmal mit Pfeilerhalle, Treppe, Fahnen).
+2. R3-01 und R1-05 (Flecken an Bergstation und Parkplatz), R2-02 Talstation, R1-08 / Punkt 24, R1-07-Rest.
+3. R2-03, R1-11-Rest, R1-03-Rest, kleine Mängel, Punkte 26 und 27.
+4. Nutzer: Editor schließen, dann `./bench_work.sh <tag> 40`, einmal in 3840×2160 (R1-20).
 5. Jeder Lauf mit `VIEWS4K` für alle betroffenen Ansichten.
