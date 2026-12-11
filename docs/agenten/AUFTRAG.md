@@ -35,7 +35,7 @@ Der Nutzer hat zuletzt gesagt: „die strukturen sehen alle vollkommen unnatürl
 Straßen. Daraus folgt eine feste Regel: **Oberflächen kommen aus echten Foto-Scans in echter Größe, nicht aus
 per Code gezeichneten Mustern.** Code darf Scans mischen, drehen, abnutzen und verteilen.
 
-## Nachtrag des Nutzers vom 11.12.2026 (gilt vor allem Älteren)
+## Nachtrag des Nutzers vom 11.12.2026 (geht allem Älteren vor)
 
 Wörtlich: „Du sollst nicht zwischen Karte und Drohnen wechseln. Du sollst erst die Map vollkommen fertig machen,
 dass ich ein cleanes 4K-Bild erhalte, und dich dann um die Drohnen kümmern. Suche dir als Referenz eigenständig

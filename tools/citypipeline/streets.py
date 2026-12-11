@@ -15,7 +15,8 @@ citydata/terrain.raw|json, water_mask.png, features.json. Writes (Unity coordina
   features.json             roads on real bridges get their deck height (the traffic drives on the deck);
                             roads OSM calls bridges but which lie on the ground get bridge = false;
                             trees standing on a carriageway or footpath move to its edge
-  terrain_cut.bin           terrain samples fitted to the street surfaces (see fit_terrain)
+  terrain_cut.bin           terrain samples fitted to the street surfaces (see fit_terrain) and to the quays
+  bank_mask.png             terrain samples behind a quay wall that Unity sinks to the river bed (see quay.py)
   ground_hint.png           paving or asphalt beside the streets, for the terrain's detail textures
 
 Surfaces follow the terrain (citydata/terrain.raw, the same heightmap Unity's terrain uses) a few centimetres above
@@ -41,10 +42,13 @@ from shapely.ops import substring
 
 from parking import load_osm, to_u, Ground, OX, OY, OZ, RX0, RY0, SIZE
 from buildings import TileMesh
+from quay import Quay
 
 SUBS = ['asphalt', 'sett', 'paving', 'sidewalk', 'kerb', 'marking', 'concrete', 'stone', 'square', 'gravel', 'metal',
         # the aprons at the surfaces' free edges (emit_aprons): the same materials, drawn after the ambient occlusion
-        'asphalt_rim', 'sett_rim', 'paving_rim', 'sidewalk_rim', 'concrete_rim', 'square_rim', 'gravel_rim']
+        'asphalt_rim', 'sett_rim', 'paving_rim', 'sidewalk_rim', 'concrete_rim', 'square_rim', 'gravel_rim',
+        # the quays (quay.py): the wall's face and the coping stones on its edge
+        'quay', 'coping']
 S = {n: i for i, n in enumerate(SUBS)}
 RIM = {S[n[:-4]]: S[n] for n in SUBS if n.endswith('_rim')}
 X0, Z0 = RX0 - OX, RY0 - OY            # south-west corner of the map in Unity coordinates
@@ -586,21 +590,23 @@ def emit_kerb_faces(out, edges, others, sub, bottom, probe=0.1):
     return n
 
 
-def emit_aprons(out, edges, terrain, width=0.45, below=0.05):
+def emit_aprons(out, edges, terrain, width=0.45, below=0.05, quay=None):
     """Every free edge of a surface gets a strip that falls from the edge into the terrain, `width` metres out.
     The surfaces lie 8 to 22 cm above the terrain (so the coarser terrain in the distance cannot cut them); their
     rim stood in the air and one saw under it from a whoop's height.
     The aprons are sub-meshes of their own (RIM): Unity draws them after the ambient occlusion pass, which otherwise
-    paints a black band into the crease between apron and terrain, around every car park and path."""
+    paints a black band into the crease between apron and terrain, around every car park and path.
+    The outer edge of a quay's band gets the quay wall instead: a vertical face from the band's own points down to
+    below the water (quay.bottom). Returns (apron triangles, wall triangles)."""
     from shapely import points, contains_xy
-    n = 0
+    n = nq = 0
     # all edges at once: is the middle on the rim?
     mids, where = [], []
     for k, (c, y, sub, tm) in enumerate(edges.rings):
         m = (c + np.roll(c, -1, axis=0)) / 2
         mids.append(m); where.append(np.full(len(m), k))
     if not mids:
-        return 0
+        return 0, 0
     mids = np.vstack(mids); where = np.concatenate(where)
     hit = edges.rim.query(points(mids), predicate='dwithin', distance=1e-4)[0]
     free = np.zeros(len(mids), bool); free[hit] = True
@@ -615,6 +621,19 @@ def emit_aprons(out, edges, terrain, width=0.45, below=0.05):
         L = np.linalg.norm(d, axis=1)
         f &= L > 1e-3
         nrm = np.column_stack([d[:, 1], -d[:, 0]]) / np.where(L > 1e-9, L, 1.0)[:, None]
+        if quay is not None and quay.runs and edges.kinds[k] == 'quay':
+            wall = f & quay.is_wall((c + nxt) / 2)
+            for i in np.nonzero(wall)[0]:
+                j = (i + 1) % len(c)
+                P = np.array([[c[i][0], y[i], c[i][1]], [c[j][0], y[j], c[j][1]],
+                              [c[j][0], quay.bottom, c[j][1]], [c[i][0], quay.bottom, c[i][1]]])
+                I = np.array([[0, 1, 2], [0, 2, 3]])
+                N3 = (nrm[i][0], 0.0, nrm[i][1])
+                if np.dot(np.cross(P[1] - P[0], P[2] - P[0]), N3) < 0:
+                    I = I[:, [0, 2, 1]]
+                add_tris(tm, S['quay'], P, I, N3, np.array([[0, y[i]], [L[i], y[j]], [L[i], quay.bottom], [0, quay.bottom]]))
+                nq += 2
+            f &= ~wall
         # not into a house: the wall stands in the terrain anyway
         mid = (c + nxt) / 2 + nrm * 0.2
         f &= ~contains_xy(edges.buildings, mid[:, 0], mid[:, 1])
@@ -635,8 +654,8 @@ def emit_aprons(out, edges, terrain, width=0.45, below=0.05):
             I = orient_up(P, np.array([[0, 1, 2], [0, 2, 3]]))
             add_tris(tm, RIM.get(sub, sub), P, I, (0, 1, 0), P[:, [0, 2]])
             n += 2
-    out.tris += n
-    return n
+    out.tris += n + nq
+    return n, nq
 
 
 # ------------------------------------------------------------------------------------------- main
@@ -648,6 +667,8 @@ def main(geo, cd):
     water = WaterMask(os.path.join(cd, 'water_mask.png'))
     dom = Dom(geo)
     rng = np.random.default_rng(3)
+    quay = Quay(ground, os.path.join(cd, 'water_mask.png'), REGION)
+    quay.write_mask(cd)
 
     def upts(w):
         return np.array([to_u(*nodes[n]) for n in w['nodes'] if n in nodes])
@@ -755,6 +776,9 @@ def main(geo, cd):
             elif hw in FOOT:
                 foot.append((w, p, tg))
     print('real bridges', len(bridge_info), [c['name'] for c in bridge_info])
+    # the quays: behind a wall the ground is flat at the crown's height, and every surface reads that ground
+    # (after the bridges were told from roads on the ground: a gangway starts at the quay's edge)
+    quay.fill(ground)
 
     # ---------------------------------------------------------------- carriageways
     junction_use = defaultdict(int)
@@ -940,16 +964,21 @@ def main(geo, cd):
 
     # ---------------------------------------------------------------- the surfaces, as one seamless cover
     # (name, geometry, sub-mesh, lift key, cell)
-    layers = [('road_' + m, not_water(g.difference(LOW)), S[m], 'road', CELL) for m, g in carriage.items()]
-    layers.append(('lots', not_water(LOTS.difference(LOW)), S['asphalt'], 'lot', CELL))
-    layers += [('ped_' + m, not_water(g.difference(LOW)), S[m], 'ped', CELL) for m, g in PED.items()]
+    # every surface ends at the band on top of a quay; the band itself joins the cover as two layers of its own
+    LOWQ = union_all([LOW, quay.cut])
+    layers = [('road_' + m, not_water(g.difference(LOWQ)), S[m], 'road', CELL) for m, g in carriage.items()]
+    layers.append(('lots', not_water(LOTS.difference(LOWQ)), S['asphalt'], 'lot', CELL))
+    layers += [('ped_' + m, not_water(g.difference(LOWQ)), S[m], 'ped', CELL) for m, g in PED.items()]
     # All layers are cut into the same cells. Neighbours then have the same points along their common edge and
     # read the terrain's height there once. With 3 m cells for the pavement, 6 m for the kerb stones beside it
     # and 4 m for paths, each followed the terrain at its own points only: on a ramp or a camber a slit of some
     # centimetres opened between pavement and kerb, and one saw through it under the pavement.
-    layers += [('foot_' + m, not_water(g.difference(LOW)), S[m], 'foot', CELL) for m, g in FOOT_G.items()]
-    layers.append(('sidewalk', not_water(SW_top.difference(LOW)), S['sidewalk'], 'sw', CELL))
-    layers.append(('kerb_top', not_water(KERB.difference(LOW)), S['kerb'], 'sw', CELL))
+    layers += [('foot_' + m, not_water(g.difference(LOWQ)), S[m], 'foot', CELL) for m, g in FOOT_G.items()]
+    layers.append(('sidewalk', not_water(SW_top.difference(LOWQ)), S['sidewalk'], 'sw', CELL))
+    layers.append(('kerb_top', not_water(KERB.difference(LOWQ)), S['kerb'], 'sw', CELL))
+    # the coping runs on under a house standing at the water, so the wall below it has no gap
+    layers.append(('quay_coping', quay.coping, S['coping'], 'quay', CELL))
+    layers.append(('quay_paving', clean(quay.paving.difference(LOW).difference(B), 0.0, 0.05), S['paving'], 'quay', CELL))
     layers = match_vertices(simplify_together(layers, 0.06))
     SWg = union_all([g for (name, g, sub, key, cell) in layers if key == 'sw'])
     road_level = union_all([g for (name, g, sub, key, cell) in layers if key in ('road', 'lot')] + [LOW])
@@ -961,7 +990,8 @@ def main(geo, cd):
     fill = KerbFill(ground, SWg, road_level)
     heights = {'road': hfun(LIFT['road']), 'lot': hfun(LIFT['lot']), 'sw': hfun(SIDEWALK_TOP),
                'ped': lambda x, z: gfield(x, z) + LIFT['ped'] + KERB_H * fill(x, z),
-               'foot': lambda x, z: gfield(x, z) + LIFT['foot'] + KERB_H * fill(x, z)}
+               'foot': lambda x, z: gfield(x, z) + LIFT['foot'] + KERB_H * fill(x, z),
+               'quay': lambda x, z: gfield(x, z) + LIFT['ped'] + KERB_H * fill(x, z)}
     stats = {}
     edges = EdgeList(COVER, B)
     for (name, g, sub, key, cell) in layers:
@@ -977,7 +1007,7 @@ def main(geo, cd):
                                                       for c in bridge_info for (w, p, tg) in c['ways'] if tg.get('highway') in DRIVE],
                                         nodes, ntags, junctions)
     M = clean(union_all(marks).intersection(C), 0.0, 0.01) if marks else MultiPolygon()
-    stats['markings'] = emit_surface(out, not_water(M.difference(LOW)), S['marking'], hfun(MARK_LIFT))
+    stats['markings'] = emit_surface(out, not_water(M.difference(LOWQ)), S['marking'], hfun(MARK_LIFT))
     print('ground tris', out.tris, stats)
 
     # ---------------------------------------------------------------- bridges
@@ -992,8 +1022,8 @@ def main(geo, cd):
     terrain = fit_terrain(cd, ground, [tm for tm in out.tiles.values() if tm.count] + [tm for (c, tm, n) in bridge_meshes],
                           B, fill)
     # a surface's free edge runs down into the terrain: no surface ends as a plate floating over the ground
-    stats['aprons'] = emit_aprons(out, edges, terrain)
-    print('aprons', stats['aprons'])
+    stats['aprons'], stats['quay_walls'] = emit_aprons(out, edges, terrain, quay=quay)
+    print('aprons', stats['aprons'], '| quay wall faces', stats['quay_walls'])
 
     # ---------------------------------------------------------------- write
     for f in glob.glob(os.path.join(cd, 'street_*.citymesh')) + glob.glob(os.path.join(cd, 'bridge_*.citymesh')):
@@ -1013,6 +1043,13 @@ def main(geo, cd):
 
     # ---------------------------------------------------------------- traffic on the decks
     update_features(cd, bridge_info, ground)
+    # trees on top of a quay stand behind its band (under the band the terrain is sunk), none in the river
+    fpath = os.path.join(cd, 'features.json')
+    feats = json.load(open(fpath))
+    prepare(B)
+    feats['trees'], t_moved, t_gone = quay.move_trees(feats['trees'], ground, lambda x, z: B.intersects(Point(x, z).buffer(0.6)))
+    json.dump(feats, open(fpath, 'w'))
+    print('trees at the quays: moved', t_moved, '| removed', t_gone)
     # a path of two metres with a trunk in its middle: the trees come from crowns seen from above, which reach over
     # paths and roads. Such a tree moves to the nearest edge, or goes if the edge is far
     clear_trees(cd, union_all([C] + list(FOOT_G.values())), B, ground)
@@ -1022,6 +1059,8 @@ def main(geo, cd):
     # furniture standing on a bridge deck (lamps, signs on the bridge): Unity puts it on the deck, the rest on the ground
     DECKS = union_all([c['foot'].difference(c['low']) for c in bridge_info]) if bridge_info else MultiPolygon()
     prepare(DECKS)
+    props, p_moved, p_gone = quay.move_props(props)
+    print('furniture at the quays: moved', p_moved, '| removed', p_gone)
     props = [(a, x, z, y, 1 if DECKS.contains(Point(x, z)) else 0) for a, x, z, y in props]
     cnt = defaultdict(int)
     for pr in props:
@@ -1572,9 +1611,11 @@ def fit_terrain(cd, ground, meshes, buildings, fill, margin=0.0, deepest=0.5, de
     lifted = H + KERB_H * fill.A[::2, ::2]
     new = np.minimum(lifted, limit)
     new = np.maximum(new, H - np.where(at_wall, deepest_at_walls, deepest))
-    change = np.isfinite(new) & (np.abs(new - H) > 0.01)
+    # against the untouched elevation model: the ground behind the quays (quay.fill) is part of what Unity gets
+    base = getattr(ground, 'H0', H)
+    change = np.isfinite(new) & (np.abs(new - base) > 0.01)
     rr, cc = np.nonzero(change)
-    old, val = H[rr, cc], new[rr, cc]
+    old, val = base[rr, cc], new[rr, cc]
     t = json.load(open(os.path.join(cd, 'terrain.json')))
     q = np.floor((val - t['hmin']) / (t['hmax'] - t['hmin']) * 65535).clip(0, 65535).astype('<u2')
     rec = np.zeros(len(rr), dtype=[('i', '<u4'), ('h', '<u2')])
@@ -1588,7 +1629,7 @@ def fit_terrain(cd, ground, meshes, buildings, fill, margin=0.0, deepest=0.5, de
           (int(low.sum()), float((old - val)[low].mean()) if low.any() else 0,
            float((old - val).max()) if low.any() else 0, int(((old - val) > 0.1).sum())),
           '| lifted %d, mean %.2f m' % (int(up.sum()), float((val - old)[up].mean()) if up.any() else 0))
-    fitted = H.astype(np.float64).copy()
+    fitted = base.astype(np.float64).copy()
     fitted[rr, cc] = t['hmin'] + q / 65535.0 * (t['hmax'] - t['hmin'])
     return Field(fitted, ground, 1)
 

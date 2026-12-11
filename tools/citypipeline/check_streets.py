@@ -11,8 +11,9 @@ Checks of the street meshes streets.py wrote, without Unity.
   check_streets.py view <citydata dir> <out.png> px py pz lx ly lz hfov [agl=1] [width=400] [reach=40]
       Ray-casts a view as PhotoTour.cs defines it (position, look-at, horizontal field of view; y above the
       terrain when agl): street surfaces by sub-mesh colour, the terrain as Unity builds it (2049 samples, fitted
-      with terrain_cut.bin) in green, undersides of surfaces in magenta (Unity does not draw them: one sees through).
-      No buildings, trees or water. Prints how many pixels show an underside.
+      with terrain_cut.bin, the rivers sunk as the importer does it) in green, the water in blue, undersides of
+      surfaces in magenta (Unity does not draw them: one sees through).
+      No buildings or trees. Prints how many pixels show an underside.
 """
 import glob, gzip, json, math, os, struct, sys
 import numpy as np
@@ -107,32 +108,68 @@ def seams(cd):
 
 COLOURS = {'asphalt': (70, 70, 75), 'sett': (120, 110, 100), 'paving': (190, 185, 170), 'sidewalk': (160, 160, 150),
            'kerb': (220, 220, 225), 'marking': (250, 250, 250), 'concrete': (150, 150, 140), 'stone': (150, 120, 100),
-           'square': (130, 115, 95), 'gravel': (170, 150, 120), 'metal': (40, 40, 45), 'terrain': (60, 140, 60)}
+           'square': (130, 115, 95), 'gravel': (170, 150, 120), 'metal': (40, 40, 45), 'terrain': (60, 140, 60),
+           'quay': (95, 90, 80), 'coping': (205, 200, 190), 'water': (50, 90, 170)}
 
 
-def unity_terrain(H, x0, z0, x, z, r):
-    """Triangles of Unity's terrain (2049 samples a side, bilinear from the 1 m raster, CityImporter.BuildTerrain)."""
+def unity_heights(cd):
+    """Unity's terrain samples as CityImporter.BuildTerrain makes them: 2049 a side, bilinear from the 1 m raster
+    (fitted with terrain_cut.bin), the rivers sunk (water_mask.png, bank_mask.png, low ground).
+    Returns (heights[row, col], x0, z0, cell, water surface)."""
+    from PIL import Image
+    H, x0, z0 = fitted_terrain(cd)
     R = H.shape[0]; n = 2049
-    step = (R - 1.0) / (n - 1.0); cell = (R - 1.0) / (n - 1.0)
-    c0 = max(int((x - r - x0) / cell), 0); c1 = min(int((x + r - x0) / cell) + 1, n - 1)
-    r0 = max(int((z - r - z0) / cell), 0); r1 = min(int((z + r - z0) / cell) + 1, n - 1)
-    cc, rr = np.meshgrid(np.arange(c0, c1 + 1), np.arange(r0, r1 + 1))
+    step = (R - 1.0) / (n - 1.0)
+    rr, cc = np.meshgrid(np.arange(n), np.arange(n), indexing='ij')
     fr, fc = rr * step, cc * step
     a0 = np.minimum(fr.astype(int), R - 2); b0 = np.minimum(fc.astype(int), R - 2)
     tr, tc = fr - a0, fc - b0
     h = (H[a0, b0] * (1 - tc) + H[a0, b0 + 1] * tc) * (1 - tr) + (H[a0 + 1, b0] * (1 - tc) + H[a0 + 1, b0 + 1] * tc) * tr
-    P = np.dstack([x0 + cc * cell, h, z0 + rr * cell])
+    sub = h[::4, ::4]
+    lo = float(sub.min())
+    hist = np.bincount(np.clip(((sub - lo) / 0.05).astype(int), 0, 60).ravel(), minlength=61)[:60]
+    peak = 0
+    for i in range(1, 60):
+        if hist[i] > hist[peak]:
+            peak = i
+    knee = peak
+    while knee < 59 and hist[knee] >= 0.02 * hist[peak]:
+        knee += 1
+    top = lo + knee * 0.05 + 0.1
+    surface = top + 0.08
+    mapped = np.zeros((n, n), bool)
+    for name in ('water_mask.png', 'bank_mask.png'):
+        f = os.path.join(cd, name)
+        if os.path.exists(f):
+            m = np.asarray(Image.open(f).convert('L'))[::-1] > 127          # row 0 = south
+            mapped |= m[np.rint(fr).astype(int), np.rint(fc).astype(int)]
+    h = np.where(mapped, np.minimum(h, surface - 3.5), np.where(h < top, top - 1.2, h))
+    return h, x0, z0, step, surface
+
+
+def unity_terrain(U, x, z, r):
+    """Triangles of Unity's terrain around x/z, and two of the water plane."""
+    h, x0, z0, cell, surface = U
+    n = h.shape[0]
+    c0 = max(int((x - r - x0) / cell), 0); c1 = min(int((x + r - x0) / cell) + 1, n - 1)
+    r0 = max(int((z - r - z0) / cell), 0); r1 = min(int((z + r - z0) / cell) + 1, n - 1)
+    cc, rr = np.meshgrid(np.arange(c0, c1 + 1), np.arange(r0, r1 + 1))
+    P = np.dstack([x0 + cc * cell, h[r0:r1 + 1, c0:c1 + 1], z0 + rr * cell])
     a, b, c, d = P[:-1, :-1], P[:-1, 1:], P[1:, :-1], P[1:, 1:]
-    return np.concatenate([np.stack([a, c, b], 2).reshape(-1, 3, 3), np.stack([b, c, d], 2).reshape(-1, 3, 3)])
+    T = np.concatenate([np.stack([a, c, b], 2).reshape(-1, 3, 3), np.stack([b, c, d], 2).reshape(-1, 3, 3)])
+    q = [[x - r, surface, z - r], [x - r, surface, z + r], [x + r, surface, z - r], [x + r, surface, z + r]]
+    W = np.array([[q[0], q[1], q[2]], [q[2], q[1], q[3]]], float)
+    return T, W
 
 
 def view(cd, out, pos, look, hfov, agl=True, W=400, reach=40.0):
     from PIL import Image
     names = json.load(open(os.path.join(cd, 'streets.json')))['subs']
-    H, x0, z0 = fitted_terrain(cd)
+    U = unity_heights(cd)
+    H, x0, z0, cell = U[0], U[1], U[2], U[3]
     pos = np.array(pos, float); look = np.array(look, float)
     if agl:
-        c, r = pos[0] - x0, pos[2] - z0
+        c, r = (pos[0] - x0) / cell, (pos[2] - z0) / cell
         ci, ri = int(c), int(r); tx, ty = c - ci, r - ri
         g = (H[ri, ci] * (1 - tx) + H[ri, ci + 1] * tx) * (1 - ty) + (H[ri + 1, ci] * (1 - tx) + H[ri + 1, ci + 1] * tx) * ty
         pos[1] += g; look[1] += g
@@ -148,8 +185,8 @@ def view(cd, out, pos, look, hfov, agl=True, W=400, reach=40.0):
                 c = t.mean(axis=1)
                 t = t[(np.abs(c[:, 0] - pos[0]) < reach) & (np.abs(c[:, 2] - pos[2]) < reach)]
                 T.append(t); S += [names[s].replace('_rim', '')] * len(t)
-    terr = unity_terrain(H, x0, z0, pos[0], pos[2], reach)
-    T = np.concatenate(T + [terr]).astype(np.float64); S = np.array(S + ['terrain'] * len(terr))
+    terr, wat = unity_terrain(U, pos[0], pos[2], reach)
+    T = np.concatenate(T + [terr, wat]).astype(np.float64); S = np.array(S + ['terrain'] * len(terr) + ['water'] * len(wat))
     fwd = look - pos; fwd /= np.linalg.norm(fwd)
     # only what can be in the picture
     cen = T.mean(axis=1) - pos
@@ -187,7 +224,7 @@ def view(cd, out, pos, look, hfov, agl=True, W=400, reach=40.0):
     hit = idx >= 0
     col = np.array([COLOURS.get(s, (255, 0, 0)) for s in S[idx[hit]]], float)
     col *= (0.55 + 0.45 * np.abs(nrm[idx[hit]] @ np.array([0.3, 0.9, 0.3])))[:, None]
-    under = (np.einsum('ri,ri->r', nrm[idx[hit]], D[hit]) > 0) & (S[idx[hit]] != 'terrain')
+    under = (np.einsum('ri,ri->r', nrm[idx[hit]], D[hit]) > 0) & (S[idx[hit]] != 'terrain') & (S[idx[hit]] != 'water')
     col[under] = (255, 0, 255)
     img[hit] = np.clip(col, 0, 255)
     Image.fromarray(img.reshape(Hh, W, 3)).resize((W * 2, Hh * 2), Image.NEAREST).save(out)
