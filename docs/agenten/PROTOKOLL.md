@@ -756,3 +756,15 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   ausbaufähig (R1-02, R1-11).
 - Kein Prozess beendet. Auf dem Mac neu: `Build/` wie oben, `photos_abs_4k`, `photos_abs_wiese`, `logs/abs*`,
   `logs/bench_abs.*`, `logs/photos4k_abs.log`, `tmp/abs/`, `tmp/abs_build.sh`, `tmp/abs_bench.sh`.
+
+## Agent Block 1, 11.12.2026 (Deutsches Eck & Rheinanlagen), Stand `f6e7655`
+- Bestand fotografiert (`photos_b1a`), gegen Vorlagenfotos gehalten (`docs/agenten/BLOCK1.md`): Platz, Denkmal, Kaimauern, Kastor, Talstation
+  stimmen im Wesentlichen; Spielplätze und Kastorbrunnen fehlten, der Platzbelag war zu grobkörnig.
+- Spielplätze P1/P2 als Datensätze (Umriss, Böden, Geräte mit `source`, Zäune) gebaut: Pipeline `playgrounds.py`, Importer
+  `PlaygroundImporter.cs`, Modelle `PlaygroundGeo.cs` (Rutsche, Schaukel, Federwippe, Sandkasten, Wippe, Balancierstrecke, Karussell,
+  Turm, Becken, Hügel, Sitzring, Balken, Stümpfe, Zaun), je ein Mesh und ein MeshCollider je Platz. Bäume räumen die Geräte frei.
+- Kastorbrunnen (OSM-Lage, Foto-Form). Sand und Holz von ambientCG (Ground054, Wood060, Wood062, CC0), `LIZENZ.txt`, `QUELLEN.md`.
+- Nacht: `photos_b1n` (9 Ansichten): Laternen und Fenster wie im Bestand, keine eigene Spielplatzbeleuchtung (in OSM keine).
+  Der helle Sand wirkt nachts leicht leuchtend gegen den dunklen Rasen.
+- Tests 111 grün / 1 übersprungen; fps unter Editorlast 43,9/28,9 vor, 44,8/29,3 nach (nicht aussagekräftig); App neu gebaut.
+- Lehre: `SetColor` auf Lit/Boden-Tönen wirkt wie sRGB: Faktoren über 1 sind linear stärker, als man denkt (Sand erst orange, dann weiß).

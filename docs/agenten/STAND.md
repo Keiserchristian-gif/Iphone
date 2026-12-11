@@ -1,6 +1,22 @@
 # Stand (kurz halten, höchstens 90 Zeilen; wer etwas ändert, schreibt diese Datei neu statt anzuhängen)
 
-Zuletzt geändert: Abschluss-Agent (zweiter, wirklicher Abschluss), 11.12.2026
+Zuletzt geändert: Agent Block 1, 11.12.2026
+
+
+## Block 1 (Agent Block 1, 11.12.2026, Stand `f6e7655`; Details `docs/agenten/BLOCK1.md`)
+- **Neu:** Spielplätze P1 (Wasserspielplatz, Luftbild-Lesart: Sand, Pflaster, Becken, Sandbeete, Holzkanten, Rutsche) und P2
+  (OSM: Schaukel, Rutsche, Sandkasten, Federwippe, Fallschutzsand, OSM-Zaun), mit Collidern. Kastorbrunnen (Position OSM,
+  Form Foto kastor_01). Daten `data/citydata/playgrounds.json`, Pipeline `tools/citypipeline/playgrounds.py` + `playgrounds_spec.json`,
+  Unity `Editor/PlaygroundImporter.cs`, `Runtime/Game/PlaygroundGeo.cs`, Vorschau `tools/playpreview`. Jedes Teil hat `source`.
+  Platz im Deutsche-Eck-Belag feinkörniger (`plaza`: Kachel 3,4 m, Normalmap 0,4).
+- **Tests:** Unity **111 bestanden, 0 fehlgeschlagen, 1 übersprungen** (`logs/tests_b1b.xml`; übersprungen: `Data_EveryItemNamesItsSource`,
+  weil `ci` keine `data/citydata` neben sich hat). Der Szenentest der Spielplätze lief und ist grün.
+- **fps:** nicht sauber messbar: der Editor des Nutzers lief mit rund 200 % CPU. Unter dieser Last Vorher (App vor Block 1)
+  43,9 / 28,9, Nachher 44,8 / 29,3 (`logs/bench_b1_vor.txt`, `bench_b1_nach.txt`, Hoch, 1440x900, 40 s). Gleichstand, aber
+  weit unter den 117 / 68 früher. Neu messen, wenn der Editor ruht. 4K nicht gemessen.
+- **App:** `Build/FPV Sim Koblenz.app` neu gebaut (Block 1); die vorige liegt als `Build/vorher/FPV Sim Koblenz (vor Block 1).app`.
+  `repo` per `--ff-only` auf `f6e7655` gezogen.
+- **Offen:** P1-Geräte nur Luftbild-Lesart; Wasserdüsen nicht erkennbar, nicht gebaut. Kunstwerke im Block (Le pouce, Venet) fehlen.
 
 ## Abschluss (fertig, 11.12. 16:00 MEZ; nichts davon wiederholen)
 - **Tests:** Kern 71 von 71 (Container, `dotnet test`). Unity **89 von 89** in `ci` bei `44dc96e` (`logs/abs_test.xml`,
