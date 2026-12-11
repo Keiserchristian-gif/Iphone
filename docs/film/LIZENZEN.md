@@ -19,3 +19,16 @@ Stock-Musik und keine Sound-Bibliotheken benutzt.
   (tief, ruhig, männlich, Grundton etwa 105 bis 120 Hz).
 - Vorlagenfotos (Wikimedia, CC BY/BY-SA) kommen nicht im Film vor.
 - Keine Firmennamen oder Logos im Bild.
+
+## Ergänzung: Erklärvideo „FPV Koblenz: die Story“ (`tools/story/`, 11.12.2026)
+| Bestandteil | Herkunft | Lizenz |
+|---|---|---|
+| Sprecherstimme | `de_DE-thorsten-high` (Thorsten-Voice) aus `rhasspy/piper-voices`, per Piper (`piper-tts`) synthetisiert | CC0 1.0 |
+| Schrift Titel/Untertitel | Montserrat ExtraBold, Bold, Regular (`JulietaUla/Montserrat`, Release-TTF) | SIL Open Font License 1.1 (Veröffentlichung erlaubt) |
+| Schrift Zeitleiste | JetBrains Mono Bold (lokal installiert) | SIL Open Font License 1.1 |
+| Musik, Effekte | selbst erzeugt (`tools/film/music.py`, `sfx.py`, `tools/story/audio_story.py`), keine Samples | eigenes Werk |
+| Grafik, Maskottchen (orange FPV-Drohne), Animation | selbst als SVG/CSS/JS gezeichnet (`tools/story/*.js`) | eigenes Werk |
+| Wort-Zeitpunkte | `faster-whisper` (MIT) mit Modell „small“ (OpenAI Whisper, MIT), nur lokal zum Messen der Wortgrenzen; es steckt nichts davon im Video | MIT |
+| Kartenquellen (nur als Angabe im Schlussbild) | „Daten: LVermGeo RLP, OpenStreetMap“ | dl-de/by-2-0 und ODbL |
+- Das fremde Reel diente nur als Stilvorlage (Dramaturgie, Aufbau, Rhythmus). Weder Texte, Grafiken, Maskottchen, Namen
+  noch die Stimme wurden übernommen oder nachgebildet. Keine Firmennamen oder Logos im Bild.
