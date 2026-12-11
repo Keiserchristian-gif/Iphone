@@ -28,9 +28,17 @@ LINES = {
             "an seinem echten Platz."]),
     "V3": ("Das Deutsche Eck, die Gassen der Altstadt, die Seilbahn hinauf zur Festung.",
            ["Das Deutsche Eck,", 0.2, "die Gassen der Altstadt,", 0.2, "die Seilbahn hinauf zur Festung."]),
+    # the three parts of V3 and two parts of V4 are also rendered separately so that the edit can lay each phrase over
+    # its own picture (J-cut per phrase)
+    "V3a": ("Das Deutsche Eck,", ["Das Deutsche Eck,"]),
+    "V3b": ("die Gassen der Altstadt,", ["die Gassen der Altstadt,"]),
+    "V3c": ("die Seilbahn hinauf zur Festung.", ["die Seilbahn hinauf zur Festung."]),
     "V4": ("Flieg mit dem Whoop durch Spielplätze, mit dem Freestyler über den Rhein, mit deiner echten Funke.",
            ["Flieg mit dem Wuhp durch Spielplätze,", 0.16, "mit dem Friistailer über den Rhein,", 0.16,
             "mit deiner echten Funke."]),
+    "V4a": ("Flieg mit dem Whoop durch Spielplätze,", ["Flieg mit dem Wuhp durch Spielplätze,"]),
+    "V4bc": ("mit dem Freestyler über den Rhein, mit deiner echten Funke.",
+             ["mit dem Friistailer über den Rhein,", 0.14, "mit deiner echten Funke."]),
     "V5": ("Stell Rates, PIDs und Gaskurve wie in Betaflight ein, oder importiere dein Setup.",
            ["Stell Reits, Pe I Des und Gaskurve wie in Beetaflait ein,", 0.2, "oder importiere dein Setup."]),
     "V6": ("Und wenn die Sonne untergeht, beginnt Koblenz zu leuchten.",
@@ -39,7 +47,7 @@ LINES = {
            ["Ef Pe Fau Koblenz.", 0.5, "Flieg deine Stadt."]),
 }
 
-PARAMS = dict(length=1.10, noise=0.5, noisew=0.6, pitch_semitones=-0.8, target_lufs=-22.0)
+PARAMS = dict(length=1.06, noise=0.5, noisew=0.6, pitch_semitones=-0.8, target_lufs=-22.0)
 
 
 def synth_segments(voice, segs, length, noise, noisew):
@@ -168,9 +176,9 @@ def main():
         write_wav(outdir / (k + ".wav"), y)
         active = np.where(np.abs(y) > 10 ** (-45 / 20))[0]
         timing[k] = dict(file="voice/%s.wav" % k if not a.variant else "voice_%s/%s.wav" % (a.variant, k),
-                         text=text, duration=round(len(y) / SR, 3),
-                         speech_start=round(active[0] / SR, 3), speech_end=round(active[-1] / SR, 3),
-                         lufs=round(lufs(y), 2), peak_dbfs=round(db(np.max(np.abs(y))), 2),
+                         text=text, duration=float(round(len(y) / SR, 3)),
+                         speech_start=float(round(active[0] / SR, 3)), speech_end=float(round(active[-1] / SR, 3)),
+                         lufs=float(round(lufs(y), 2)), peak_dbfs=float(round(db(np.max(np.abs(y))), 2)),
                          f0_hz_native=round(f0, 1), f0_hz_processed=round(f0 * 2 ** (a.pitch / 12.0), 1))
         print(k, timing[k], flush=True)
     meta = dict(model="de_DE-thorsten-high (Thorsten-Voice, CC0, Piper)", length_scale=a.length, noise_scale=a.noise,
