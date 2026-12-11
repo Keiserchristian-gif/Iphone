@@ -186,6 +186,25 @@ namespace FPVSim.Game
             float wall0 = Time.realtimeSinceStartup;
             s.handle = handle;
             if (s.agl) s.toWorld = p => new KVec(p.x, p.y + Ground(p.x, p.z), p.z);
+            // opt follow x z: the keys are offsets from the cable car's cabin nearest to (x, z) (it moves along the rope)
+            if (s.opts.TryGetValue("follow", out var fo))
+            {
+                Transform follow = null; float best = 1e9f;
+                foreach (var g in FindObjectsByType<Gondeln>(FindObjectsSortMode.None))
+                    if (g.cabins != null)
+                        foreach (var c in g.cabins)
+                        {
+                            if (c == null) continue;
+                            float d = new Vector2(c.position.x - F(fo[0]), c.position.z - F(fo[1])).magnitude;
+                            if (d < best) { best = d; follow = c.transform; }
+                        }
+                if (follow != null)
+                {
+                    Debug.Log($"KINO: folgt der Gondel bei {follow.position} ({best:F0} m vom Wunschpunkt)");
+                    s.toWorld = p => new KVec(p.x + follow.position.x, p.y + follow.position.y, p.z + follow.position.z);
+                }
+                else Debug.LogWarning("KINO: keine Gondel gefunden");
+            }
             int sub = Mathf.Max(1, (int)ArgFloat("-kinosub", s.sub));
             string stateArg = ArgValue("-kinostate");
             string state = stateArg ?? s.state;
@@ -243,7 +262,8 @@ namespace FPVSim.Game
                 Array.Clear(acc, 0, acc.Length);
                 for (int k = 0; k < sub; k++)
                 {
-                    float ts = sub == 1 ? tOut : tOut + ((k + 0.5f) / sub - 0.5f) * s.shutter / fps;
+                    // the shutter is a fixed time (a 180 degree shutter at 30 fps = 1/60 s), so a test at a lower frame rate blurs as the film will
+                    float ts = sub == 1 ? tOut : tOut + ((k + 0.5f) / sub - 0.5f) * s.shutter / 30f;
                     var pose = s.Sample(ts);
                     Place(pose, s, drone, ts);
                     world.Tick(s, ts);
@@ -345,11 +365,9 @@ namespace FPVSim.Game
         /// <summary>The finished frame: scaled down from the big texture, read into readTex; with accumulate, added to acc.</summary>
         void ReadInto(bool accumulate)
         {
-            RenderTexture src = big;
-            if (ss > 1) { Graphics.Blit(big, small); src = small; }
-            else { Graphics.Blit(big, small); src = small; }
+            Graphics.Blit(big, small);     // bilinear: at 2 x supersampling each pixel is the mean of 2 x 2
             var before = RenderTexture.active;
-            RenderTexture.active = src;
+            RenderTexture.active = small;
             readTex.ReadPixels(new Rect(0, 0, W, H), 0, 0, false);
             RenderTexture.active = before;
             if (accumulate)
