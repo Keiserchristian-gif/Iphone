@@ -120,3 +120,13 @@ Die Beschreibungen stammen aus Übersichten und zwölf Fotos in voller Größe. 
 3. **Altstadtgassen:** Pflaster ohne Bordstein von Hauswand zu Hauswand, nicht Asphalt mit Gehweg.
 4. **Seilbahnstationen:** Schalendach statt Kasten.
 5. **Farben:** Dächer dunkler Schiefer; Putz weiß, creme, hellgelb, einzelne Pastelltöne; rote Sandsteinrahmen.
+
+## Zusatzfotos zum Reiterstandbild (Ordner `denkmal_reiter`, `dk_00` bis `dk_08`, 11.12.2026)
+Laden mit `python3 tools/referenz/hole_bilder.py <ordner>`. Nur ansehen (CC0 bis CC BY-SA), Titel und Urheber in `bilder.json`.
+- `dk_00` Dreiviertel von vorn unten, `dk_01` Profil von der rechten Pferdeseite im Gegenlicht (hohe Zügel, Stab senkrecht in der Faust,
+  Schabracke mit Spitze, linkes Vorderbein hinten gehoben), `dk_02` (CC0) Frontalansicht aus der Nähe: Pferdekopf breit, tief gesenkt,
+  Genius mit Haaren, Krone und Lorbeerkranz in beiden Händen, Bein gehoben, Mantel rau.
+- `dk_03` Original-Kopf des Kaisers im Museum (Helm mit Stern, Bartenden, Halsschutz). `dk_04` und `dk_05` Rückseite: Platte hell mit
+  geschwungener Oberkante, Schweif breit bis zum Sprunggelenk, Flügel des Genius steil nach oben außen. `dk_06` die beste Gesamtansicht
+  von vorn links: großer Außenflügel waagerecht über den Plattenrand, Sandalen mit Riemen, Gewand von der Schulter gerutscht.
+- `dk_08` Gesamtansicht Platz mit Halle und Treppe. `dk_07` nicht angesehen.

@@ -22,11 +22,11 @@ Quelle: `deutsches_eck_00` (frontales Tele), `_03` (Profil von der Moselseite ü
 - Maße: Sitz 8,0 m, Schultern 11,2 m, Helm 12,7 bis 13,1 m, Busch bis 14,0 m über der Platte.
 
 ## Genius
-- Weiblich, etwa 9 m hoch (0,65 der Gruppenhöhe), steht **links neben dem linken Vorderbein** (x etwa -3,0 bis -3,4 m von der
+- Weiblich, etwa 9 m hoch (0,65 der Gruppenhöhe; Fotos `dk_02`, `dk_06`), steht **links neben dem linken Vorderbein** (x etwa -3,0 bis -3,4 m von der
   Pferdeachse), Blick nach vorn.
-- Langes Gewand mit senkrechten Falten, Schleier/Mantel über Kopf und Schultern, Sandalen, nackte Arme.
+- Langes Gewand mit senkrechten Falten, von einer Schulter gerutscht, Kopf barhäuptig mit langen mittelgescheitelten Haaren, Sandalen mit Riemen, nackte Arme.
 - **Beide Hände auf Hüfthöhe: Kaiserkrone (mit Kreuz) und Lorbeerkranz mit Bändern.**
-- Zwei kompakte, gefiederte Flügel hoch hinter den Schultern; Oberkante etwa 8,2 m, Spitze etwa 5,3 m links der Pferdeachse.
+- Zwei gefiederte Flügel: der **äußere ist lang (etwa 5 bis 6 m von der Schulter bis zur Spitze) und waagerecht über den Plattenrand hinaus gehalten**, der innere kürzer und steil hinter dem Pferdebrust. (Korrektur: die erste Fassung hatte kompakte Flügel nach `deutsches_eck_00`; `dk_06` zeigt die Länge.)
 
 ## Proportionen und Höhen
 - Gruppe etwa 13,9 m hoch (Platte 25,84 m + 13,9 m = 39,7 m = DOM-Spitze), also passt der Sockel (PedestalTop 25 m) ohne Änderung.
