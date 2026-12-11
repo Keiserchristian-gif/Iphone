@@ -84,6 +84,12 @@ namespace FPVSim.Game
             new View("dk_reiter_nah",  new Vector3(-50f, 36.5f, -59.9f),  new Vector3(-54.9f, 36.2f, -56.5f), 60, false),   // 6 m from the rider
             new View("dk_kopf_nah",    new Vector3(-46.2f, 37f, -50.1f),  new Vector3(-51.9f, 35.6f, -52f),  60, false),    // 6 m from the horse's head
             new View("dk_genius_nah",  new Vector3(-57.3f, 31.5f, -47.1f), new Vector3(-56.3f, 31.2f, -53f), 60, false),    // 6 m from the genius
+            new View("dk_sockel",      new Vector3(-36f, 5f, -28.2f),     new Vector3(-55.5f, 11f, -56f),     60, false),    // the pedestal's front: courses, eagle relief
+            new View("dk_halle",       new Vector3(-39.4f, 16f, -33.1f),  new Vector3(-50.9f, 19.5f, -49.5f), 50, false),    // the pillared hall and its shields
+            new View("dk_treppe",      new Vector3(-29.7f, 8f, -19.1f),   new Vector3(-42.9f, 5f, -38f),      70, false),    // the stairs up to the bastion
+            new View("dk_kopf_3m",     new Vector3(-49f, 36.4f, -51f),    new Vector3(-51.9f, 35.8f, -52f),   60, false),    // 3 m from the horse's head
+            new View("dk_genius_3m",   new Vector3(-56.8f, 34.3f, -49.9f), new Vector3(-56.3f, 34f, -52.8f),  60, false),    // 3 m from the genius's face
+            new View("dk_reiter_3m",   new Vector3(-51.9f, 37.8f, -56.3f), new Vector3(-54.8f, 37.4f, -56.4f), 60, false),   // 3 m from the emperor's face
             new View("dk_nacht",       new Vector3(-21.8f, 30f, -45.7f),  new Vector3(-55.2f, 33f, -56.4f),  45, false),    // with -night
             // low flights through the Altstadt: lanes, squares, crossings, car parks, landmarks
             new View("gasse_firmung",  new Vector3(-468.5f, 2.5f, -453.9f), new Vector3(-585, 3, -424),  100, true),
