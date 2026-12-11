@@ -42,3 +42,22 @@ Quelle: `deutsches_eck_00` (frontales Tele), `_03` (Profil von der Moselseite ü
   `python3 tools/denkmalpreview/render.py <ordner>/figur.json <png> front side back head rider genius`.
 - Ansichten für den Vergleich: `dk_front`, `dk_seite`, `dk_seite_links`, `dk_hinten`, `dk_kopf`, `dk_genius` (15 bis 40 m),
   `dk_reiter_nah`, `dk_kopf_nah`, `dk_genius_nah` (6 m), `dk_nacht` (mit `-night`).
+
+## Messblätter je Ansicht (Runde 2, Fotos nur angesehen; Zuordnung Ansicht zu Foto)
+Maße der Figur in Modell-Metern (Platte = 0, x = rechts vom Pferd, z = Blickrichtung); die Fotos geben Verhältnisse, keine Maße.
+
+| Ansicht (PhotoTour) | Referenzfoto | Was das Foto zeigt, woran gemessen wird |
+|---|---|---|
+| `dk_front`, `dk_nah` Front | `deutsches_eck_00`, `dk_02` (CC0), `dk_06` | Pferdebrust breit, Kopf tief und leicht nach links (zum Genius), Genius steht am linken Vorderbein, linkes Vorderbein im Knie gebeugt und gehoben (Huf unter dem Knie). Stab links außen. Mantelfläche rau. Außenflügel waagerecht, etwa so lang wie der Genius breit-hoch (5 bis 6 m). |
+| `dk_seite` (Pferd von rechts) | `dk_01`, `deutsches_eck_03` | Rücken 8,1 m, Bauch 4,0 m, Kopf nach unten (Nase etwa auf Brusthöhe), Hals gewölbt mit Mähne auf der rechten Seite, Reiter aufrecht, Stab senkrecht, Schabracke mit Spitze, Schweif schwingt nach hinten und endet in einer Strähne. |
+| `dk_seite_links` | `dk_06`, `dk_00` | Genius 9 m, Kopf auf Höhe der Reiterschulter, Gewand von einer Schulter gerutscht, Krone (Kreuz) vor der Brust und Kranz mit zwei Quasten in beiden Händen auf Hüfthöhe, Sandalen mit Riemen. |
+| `dk_hinten` | `dk_04`, `dk_05`, `dk_12`(Rückseite) | Mantel wie eine Wand hinter dem Reiter, Schweif breit bis zum Sprunggelenk, Platte hell mit geschwungener Kante, Flügel steil nach oben außen. |
+| `dk_kopf`, `dk_kopf_3m` | `dk_02`, `dk_06` | Stirn breit, Augen groß mit schweren Lidern, Nüstern, Zaumzeug mit Stirn- und Nasenriemen, Kinnkette, Gebiss mit Ringen, Stirnschopf zwischen den Ohren, Ohren lang und oval. |
+| `dk_reiter_nah`, `dk_reiter_3m` | `dk_06`, `dk_03` (Original-Kopf) | Pickelhaube mit Sternplatte oben, Lorbeerband am Fuß, Visier vorn, hoher Busch; Schnurrbart nach oben, Backenbart; Halsschutz; Epauletten, Schnüre und Orden auf der Brust. |
+| `dk_genius`, `dk_genius_3m` | `dk_02`, `dk_06` | Gesicht rund, Haare mittig gescheitelt, bis zu den Schultern; kein Schleier. |
+| `dk_sockel` | `dk_09` | Bastionswand aus großen, rau bossierten, fast schwarzen Quadern (Fugen etwa 1 m hoch), oben breites Schriftband „WILHELM DER GROSSE“, darunter Zahnschnitt, mittig ein flaches Relief: Adler mit nahezu waagerecht gespreizten Schwingen (etwa 55 Prozent der Wandbreite), Schlangen am Fuß, Sockel mit Eckblöcken; Flügel- und Schlangenrelief ist eingetieft (flach), nicht erhaben. Grünliche Moosflecken, hellere Regenspuren. |
+| `dk_halle` | `dk_09`, `dk_04` | Drei Öffnungen je Seite zwischen Eckpfeilern, Wappenschilde mit Wappentier-Köpfen oben auf den Eckpfeilern, Schriftband „Nimmer wird das Reich zerstöret…“ über den Öffnungen, Gesims und Zahnschnitt, Stufendach mit Luken. |
+| `dk_treppe` | `dk_09`, `dk_08` | Sehr breite Treppe, etwa 25 flache Stufen, helle Kanten, dunkle Fläche, Kopfsteinpflaster davor. |
+| `dk_nacht` | (kein Nachtfoto) | Strahler bleiben; Bronze braun-grün, Kanten hell. |
+
+Stand der Umsetzung gegenüber den Blättern: siehe Abschlussbericht (Abweichungen zuerst: Gesichter, Faltenwurf, Mähne, Reliefs sind Annäherungen).
