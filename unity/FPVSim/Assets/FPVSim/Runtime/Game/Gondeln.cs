@@ -24,6 +24,28 @@ namespace FPVSim.Game
 
         void Awake() => Prepare();
 
+        // night: the windows of the cabins are lit from inside (the glass material is swapped for a glowing one)
+        Material glassDay, glassNight;
+        bool nightApplied;
+
+        void LateUpdate()
+        {
+            bool night = Look.Night;
+            if (night == nightApplied || cabins == null) return;
+            nightApplied = night;
+            foreach (var rb in cabins)
+            {
+                if (rb == null) continue;
+                var r = rb.GetComponent<MeshRenderer>();
+                if (r == null || r.sharedMaterials.Length < 2) continue;
+                var mats = r.sharedMaterials;
+                if (glassDay == null) glassDay = mats[1];
+                if (glassNight == null) glassNight = Nachtlicht.Lamp(new Color(0.12f, 0.14f, 0.16f), new Color(2.6f, 1.9f, 1.1f));
+                mats[1] = night ? glassNight : glassDay;
+                r.sharedMaterials = mats;
+            }
+        }
+
         public void Prepare()
         {
             int n = loop.Length;

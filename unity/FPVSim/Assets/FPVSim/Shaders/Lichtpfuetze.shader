@@ -11,6 +11,7 @@ Shader "FPVSim/Lichtpfuetze"
         _Radius("Radius m (half the box)", Float) = 7
         _LampHeight("Lamp height m", Float) = 6
         _Strength("Strength", Float) = 1
+        _Falloff("Falloff with the squared distance", Float) = 0.06
     }
 
     SubShader
@@ -40,6 +41,7 @@ Shader "FPVSim/Lichtpfuetze"
                 float _Radius;
                 float _LampHeight;
                 float _Strength;
+                float _Falloff;
             CBUFFER_END
             float _Night;
 
@@ -81,7 +83,7 @@ Shader "FPVSim/Lichtpfuetze"
                 inside *= inside;                                              // soft edge, no visible disc
                 float vertical = saturate(1.0 - abs(p.y - input.centreWS.y) / (_LampHeight + 2.0));
                 // an ordinary lamp: light falling with the square of the distance, a soft hot centre
-                float atten = 1.0 / (1.0 + dist * dist * 0.06);
+                float atten = 1.0 / (1.0 + dist * dist * _Falloff);
                 float lit = atten * inside * vertical * _Strength;
                 half3 base = SampleSceneColor(uv);
                 // surface colour times the light, plus a little glow in the air near the lamp
