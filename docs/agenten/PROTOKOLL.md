@@ -669,3 +669,22 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   der Editor war offen, Auslagerung 7,8 von 9,2 GB. R1-20 bleibt offen.
 - Tests nicht gefahren (Sache des Prüfers); `SeilbahnTests` sind durch den Umbau betroffen.
 - Nicht angefasst: R1-02, R1-03, R1-04, R1-07, R1-08, R1-11, R2-03, kleine Mängel, Punkte 24, 26, 27, 29.
+
+### Runde 6, Karten-Agent A (Prüfer), 11.12.2026 – Stand `326ed56`, Fotos `k8c`, 4K `k8c_4k` / `k8a_4k`
+- Logs `imp/build/photos/photos4k_k8c` (grep): 0 `error CS`, 0 `warning CS`, keine Ausnahme (18 Treffer im Build-Log
+  sind nur Dateinamen im Größenbericht). Import weiter „offen 1, Löcher 2, umgedrehte Flächen 8“ (R5-03).
+- Tests: **89 von 89** (`logs/test_r6a.xml`) in `ci` mit Assets aus `work` = `326ed56`, Import `logs/imp_r6a.log`.
+  Erster Versuch scheiterte (CS0234), weil ich `work/unity/FPVSim` mit `--delete` nach `ci` gespiegelt hatte und
+  `work` keine Packages/ProjectSettings hat; `ci` danach aus `repo` neu abgeglichen (`tmp/r6a_test.sh`). Editor
+  des Nutzers und TRYP FPV (lief mit 338 % CPU) nicht angefasst.
+- fps nicht gemessen (Meldung vorhanden, gestört; Spiel lief wieder) → R1-20 bleibt.
+- 4K neben `seilbahn_04`, `_07`, `_01`, `_05` (`tmp/r6a/crop1.jpg`, `full.jpg`):
+  - R2-02 bleibt wichtig: ebenerdig, Zäune, Kies und Bahnsteig sauber; aber Dach hoher Halbzylinder aus drei Röhren
+    statt flachem breitem Oval mit Lippe, Paneele glatt grau ohne Lochmuster, schwarze Balken/Schlitz in der Wand,
+    Laufschienen ragen heraus, Betonkern kräftig.
+  - R1-05: Bergstation sauber (keine grauen Flecken, glatter Kiesrand). Rest Wegfläche und Ufer → bleibt wichtig.
+  - Neu R6-01 klein: Grenze Kies/Pflaster an der Talstation wellig-gezackt.
+- R5-01 behoben: 4K `photos_k8a_4k/dach_schiefer` (`tmp/r6a/dach4k.jpg`) zeigt Pflaster vor den Häusern und Weg zum
+  Platz; Bodenregel nach `8e2d4a3` dort nicht mehr geändert, k8c klein gleich.
+- Rückschritte: 16 kleine Ansichten (`tmp/r6a/rueck.jpg`): keine Löcher, Schweben, Streifen oder Nähte gesehen.
+- Urteile unverändert. fertig = nein (10 wichtige Mängel, fps nicht belegt).
