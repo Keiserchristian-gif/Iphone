@@ -25,21 +25,40 @@ namespace FPVSim.EditorTools
         [Serializable] class BridgeInfo { public int k; public string name; public int verts, tris; public bool stone; }
         [Serializable] class StreetsFile { public string[] subs; public float road_lift, sidewalk_top; public TileInfo[] tiles; public BridgeInfo[] bridges; }
 
-        /// <summary>Surface material per sub-mesh name: texture, metres per repeat, smoothness, tint.</summary>
-        static readonly Dictionary<string, (string tex, float tile, float smooth, Color tint)> Surfaces = new Dictionary<string, (string, float, float, Color)>
+        /// <summary>
+        /// How a surface is laid (Shaders/BodenForward.hlsl). tile = metres the scan covers in reality, mean = its mean
+        /// brightness (linear), mix = no pattern, so a turned copy may be mixed in against the repeat.
+        /// worn = a second scan that takes over in patches, gloss = how much the gloss follows the brightness.
+        /// </summary>
+        class Surface
         {
-            { "asphalt",  ("Asphalt015",      3.0f, 0.18f, new Color(0.82f, 0.82f, 0.82f)) },
-            { "sett",     ("PavingStones070", 1.6f, 0.22f, new Color(0.92f, 0.9f, 0.88f)) },
-            { "paving",   ("PavingStones099", 2.0f, 0.2f,  new Color(0.95f, 0.93f, 0.9f)) },
-            { "sidewalk", ("PavingStones109", 1.8f, 0.2f,  new Color(0.95f, 0.94f, 0.92f)) },
-            { "kerb",     ("Granite002A",     1.2f, 0.3f,  new Color(0.78f, 0.78f, 0.78f)) },
-            { "marking",  ("Asphalt015",      3.0f, 0.3f,  new Color(0.86f, 0.86f, 0.84f)) },
-            { "concrete", ("Concrete034",     3.0f, 0.15f, new Color(0.88f, 0.87f, 0.85f)) },
-            { "stone",    ("Granite005A",     2.2f, 0.15f, new Color(0.86f, 0.74f, 0.64f)) },
-            { "square",   ("PavingStones151", 3.5f, 0.22f, new Color(0.95f, 0.93f, 0.9f)) },
-            { "gravel",   ("Gravel022",       1.5f, 0.1f,  new Color(0.95f, 0.92f, 0.86f)) },
-            { "metal",    (null,              1f,   0.45f, new Color(0.2f, 0.21f, 0.22f)) },
+            public string tex; public float tile, tileY, smooth, mean; public Color tint;
+            public bool mix; public string worn; public float wornTile, wornAmount, macro = 1f, gloss = 0.6f;
+        }
+
+        static readonly Dictionary<string, Surface> Surfaces = new Dictionary<string, Surface>
+        {
+            // carriageway: fine-grained asphalt, with patches of older, darker, cracked asphalt
+            { "asphalt",  new Surface { tex = "Asphalt015", tile = 2.2f, smooth = 0.20f, mean = 0.17f, tint = new Color(0.80f, 0.80f, 0.80f),
+                                        mix = true, worn = "Asphalt026B", wornTile = 4.5f, wornAmount = 0.62f, gloss = 0.5f } },
+            // old town lanes: grey setts with moss in the joints, 9 to 10 cm stones
+            { "sett",     new Surface { tex = "PavingStones070", tile = 1.25f, smooth = 0.24f, mean = 0.25f, tint = new Color(0.90f, 0.89f, 0.87f) } },
+            // pedestrian streets and paths: large natural stone slabs
+            { "paving",   new Surface { tex = "PavingStones126A", tile = 3.5f, smooth = 0.26f, mean = 0.33f, tint = new Color(0.84f, 0.83f, 0.81f) } },
+            // pavements: concrete pavers, weathered, joints going green
+            { "sidewalk", new Surface { tex = "PavingStones108", tile = 2.4f, smooth = 0.18f, mean = 0.32f, tint = new Color(0.86f, 0.86f, 0.85f) } },
+            { "kerb",     new Surface { tex = "Granite002A", tile = 1.2f, smooth = 0.28f, mean = 0.44f, tint = new Color(0.72f, 0.72f, 0.72f), mix = true, macro = 0.6f } },
+            // road markings: the asphalt below, painted over (see SurfaceMaterial)
+            { "marking",  new Surface { tex = "Asphalt015", tile = 2.2f, smooth = 0.20f, mean = 0.17f, tint = new Color(0.80f, 0.80f, 0.80f),
+                                        mix = true, worn = "Asphalt026B", wornTile = 4.5f, wornAmount = 0.62f, gloss = 0.5f } },
+            { "concrete", new Surface { tex = "Concrete034", tile = 3.0f, tileY = 1.5f, smooth = 0.15f, mean = 0.48f, tint = new Color(0.80f, 0.79f, 0.77f), mix = true, macro = 1.3f } },
+            { "stone",    new Surface { tex = "Granite005A", tile = 2.2f, smooth = 0.15f, mean = 0.33f, tint = new Color(0.86f, 0.74f, 0.64f), mix = true } },
+            // squares: small setts laid in fans, 5.4 m per scan as in reality
+            { "square",   new Surface { tex = "PavingStones151", tile = 5.4f, smooth = 0.24f, mean = 0.16f, tint = new Color(1.0f, 0.99f, 0.98f), macro = 0.8f } },
+            { "gravel",   new Surface { tex = "Gravel022", tile = 1.5f, smooth = 0.10f, mean = 0.20f, tint = new Color(0.95f, 0.92f, 0.86f), mix = true, gloss = 0.3f } },
+            { "metal",    new Surface { tex = null, tile = 1f, smooth = 0.45f, mean = 1f, tint = new Color(0.2f, 0.21f, 0.22f), macro = 0f, gloss = 0f } },
         };
+        static readonly Color MarkingPaint = new Color(0.80f, 0.80f, 0.77f);
 
         public static void Build(string dir, string gen)
         {
@@ -217,38 +236,44 @@ namespace FPVSim.EditorTools
 
         // ------------------------------------------------------------------ surface materials
 
-        static Material SurfaceMaterial(string sub, string gen, Texture2D macro)
+        static Material SurfaceMaterial(string sub, string gen, Texture2D noise)
         {
-            if (!Surfaces.TryGetValue(sub, out var s)) s = (null, 1f, 0.3f, Color.gray);
-            Texture2D albedo = null, normal = null;
+            if (!Surfaces.TryGetValue(sub, out var s)) s = new Surface { tile = 1f, smooth = 0.3f, mean = 1f, tint = Color.gray, macro = 0f, gloss = 0f };
+            Texture2D albedo = null, normal = null, worn = null;
             if (s.tex != null)
             {
                 albedo = LoadCc0(s.tex + "_Color.jpg", false);
                 normal = LoadCc0(s.tex + "_Normal.jpg", true);
             }
-            var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Strasse_" + sub };
-            // markings: plain white paint with the asphalt's grain in the normal map
-            m.SetColor("_BaseColor", sub == "marking" ? new Color(0.86f, 0.86f, 0.84f) : s.tint);
-            if (albedo != null && sub != "marking") m.SetTexture("_BaseMap", albedo);
+            if (s.worn != null) worn = LoadCc0(s.worn + "_Color.jpg", false);
+            var boden = Shader.Find("FPVSim/Boden");
+            var m = new Material(boden != null ? boden : Shader.Find("Universal Render Pipeline/Lit")) { name = "Strasse_" + sub };
+            m.SetColor("_BaseColor", s.tint);
+            if (albedo != null) m.SetTexture("_BaseMap", albedo);
             float k = 1f / s.tile;
-            m.SetTextureScale("_BaseMap", new Vector2(k, k));
-            if (normal != null)
-            {
-                m.SetTexture("_BumpMap", normal);
-                m.SetFloat("_BumpScale", sub == "marking" ? 0.5f : 1f);
-                m.EnableKeyword("_NORMALMAP");
-            }
+            m.SetTextureScale("_BaseMap", new Vector2(k, s.tileY > 0f ? 1f / s.tileY : k));
+            if (normal != null) m.SetTexture("_BumpMap", normal);
+            m.SetFloat("_BumpScale", normal != null ? 1f : 0f);
             m.SetFloat("_Smoothness", s.smooth);
             m.SetFloat("_Metallic", 0f);
-            if (macro != null && sub != "marking" && sub != "metal")
+            if (boden != null)
             {
-                // big soft stains so the repeat of the photo texture is not visible from the air
-                m.SetTexture("_DetailAlbedoMap", macro);
-                float rel = s.tile / 29f;                    // detail UVs are relative to the base tiling
-                m.SetTextureScale("_DetailAlbedoMap", new Vector2(rel, rel));
-                m.SetFloat("_DetailAlbedoMapScale", 1f);
-                m.EnableKeyword("_DETAIL_MULX2");
+                // Lit's properties with the meanings of BodenForward.hlsl
+                m.SetFloat("_Cutoff", albedo != null ? s.mean : 1f);
+                m.SetFloat("_Parallax", s.mix && albedo != null ? 1f : 0f);
+                m.SetFloat("_OcclusionStrength", s.macro);
+                m.SetFloat("_ClearCoatMask", s.gloss);
+                if (noise != null) m.SetTexture("_NoiseMap", noise);
+                if (worn != null)
+                {
+                    m.SetTexture("_WornMap", worn);
+                    m.SetTextureScale("_DetailAlbedoMap", new Vector2(1f / s.wornTile, 1f / s.wornTile));
+                }
+                m.SetFloat("_DetailAlbedoMapScale", worn != null ? s.wornAmount : 0f);
+                var paint = MarkingPaint; paint.a = sub == "marking" ? 0.85f : 0f;
+                m.SetColor("_EmissionColor", paint);
             }
+            else if (sub == "marking") { m.SetColor("_BaseColor", MarkingPaint); m.SetTexture("_BaseMap", null); }
             m.enableInstancing = true;
             AssetDatabase.CreateAsset(m, $"{gen}/Strasse_{sub}.mat");
             return m;
@@ -269,26 +294,32 @@ namespace FPVSim.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
         }
 
-        /// <summary>Tileable soft noise around 0.5 (neutral for the x2 detail multiply): stains, wear, patches.</summary>
-        static Texture2D MacroNoise(string gen)
+        /// <summary>
+        /// Four independent tileable soft noises (R, G, B, A), each spread over 0..1 around 0.5: where the worn scan
+        /// takes over, where the turned copy is mixed in, lighter and darker stretches (BodenForward.hlsl).
+        /// </summary>
+        internal static Texture2D MacroNoise(string gen)
         {
             string p = $"{gen}/Strasse_Flecken.png";
-            const int N = 256;
+            const int N = 512;
             var px = new Color32[N * N];
+            var ch = new byte[4];
             for (int y = 0; y < N; y++)
                 for (int x = 0; x < N; x++)
                 {
-                    float v = 0f, amp = 1f, tot = 0f;
-                    for (int o = 0; o < 4; o++)
+                    for (int c = 0; c < 4; c++)
                     {
-                        int per = 4 << o;
-                        v += amp * ValueNoise(x * per / (float)N, y * per / (float)N, per, 31 + o);
-                        tot += amp; amp *= 0.55f;
+                        float v = 0f, amp = 1f, tot = 0f;
+                        for (int o = 0; o < 5; o++)
+                        {
+                            int per = 3 << o;
+                            v += amp * ValueNoise(x * per / (float)N, y * per / (float)N, per, 31 + o + c * 53);
+                            tot += amp; amp *= 0.55f;
+                        }
+                        v /= tot;                                    // 0..1, crowded around 0.5
+                        ch[c] = (byte)Mathf.Clamp((0.5f + (v - 0.5f) * 2.1f) * 255f, 0, 255);
                     }
-                    v /= tot;                                   // 0..1, mean 0.5
-                    float f = 0.5f + (v - 0.5f) * 0.42f;        // about ±10 % brightness
-                    byte b = (byte)Mathf.Clamp(f * 255f, 0, 255);
-                    px[y * N + x] = new Color32(b, b, b, 255);
+                    px[y * N + x] = new Color32(ch[0], ch[1], ch[2], ch[3]);
                 }
             var t = new Texture2D(N, N, TextureFormat.RGBA32, false);
             t.SetPixels32(px); t.Apply();
@@ -298,6 +329,9 @@ namespace FPVSim.EditorTools
             var imp = (TextureImporter)AssetImporter.GetAtPath(p);
             imp.wrapMode = TextureWrapMode.Repeat;
             imp.sRGBTexture = false;
+            imp.alphaSource = TextureImporterAlphaSource.FromInput;
+            imp.alphaIsTransparency = false;
+            imp.textureCompression = TextureImporterCompression.CompressedHQ;
             imp.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
         }

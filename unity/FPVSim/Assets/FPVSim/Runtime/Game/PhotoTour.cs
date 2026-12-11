@@ -59,6 +59,15 @@ namespace FPVSim.Game
             new View("kreuzung_clemens", new Vector3(-458, 3.5f, -684), new Vector3(-560, 3, -655), 100, true),
             new View("parkplatz_theater", new Vector3(-460.6f, 3.5f, -828), new Vector3(-458, 0, -858), 100, true),
             new View("autos_nah",      new Vector3(-449f, 1.6f, -849f), new Vector3(-457, 0.7f, -858.5f), 60, true),   // parked cars up close
+            new View("daecher_nah",    new Vector3(-625f, 18.5f, -400f), new Vector3(-655, 13f, -360f), 80, true),     // low over the old town's roofs
+            new View("daecher_flug",   new Vector3(-600f, 24f, -380f),   new Vector3(-745, 22f, -415f), 90, true),     // across the roofs to the Liebfrauenkirche
+            // the ground from a whoop's height
+            new View("boden_asphalt",  new Vector3(-560f, 0.45f, -1157f), new Vector3(-535, 0f, -1153f), 85, true),
+            new View("boden_bordstein", new Vector3(-566f, 0.7f, -1155f), new Vector3(-556, 0.1f, -1149f), 80, true),
+            new View("boden_rasen",    new Vector3(-562f, 0.6f, -1142f),  new Vector3(-545, 0f, -1128f), 85, true),
+            new View("boden_gasse",    new Vector3(-628f, 0.45f, -393f),  new Vector3(-620, 0f, -378f), 85, true),
+            new View("boden_platz",    new Vector3(-832f, 0.6f, -457f),   new Vector3(-815, 0f, -464f), 85, true),
+            new View("boden_oben",     new Vector3(-700f, 40f, -612f),    new Vector3(-730, 0f, -600f), 80, true),     // streets from 40 m: is a repeat visible?
             new View("laden_nah",      new Vector3(-622f, 2.0f, -382f), new Vector3(-611, 3.0f, -388f), 80, true),    // a shop front in the Kornpfortstraße
             new View("parkplatz_ufer", new Vector3(-260, 8f, -140),   new Vector3(-300, 0, -175),  100, true),
             new View("kastor",         new Vector3(-215, 12f, -175),  new Vector3(-152, 18, -263), 100, true),

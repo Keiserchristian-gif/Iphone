@@ -3,10 +3,11 @@ Fototexturen für Straßen, Gehwege, Bordsteine und Brücken
 Quelle: ambientCG (https://ambientcg.com), Lizenz CC0 1.0 Universal (gemeinfrei, keine Namensnennung nötig,
 auch kommerziell nutzbar). Verkleinert auf 1024 px, Normalmaps im OpenGL-Format.
 
-Asphalt015        Fahrbahn, Markierungen (Normalmap)
+Asphalt015        Fahrbahn, Markierungen, Asphalt-Bodendetail des Geländes
+Asphalt026B       Ältere, rissige Asphaltflächen (Flickstellen in der Fahrbahn)
 PavingStones070   Kopfsteinpflaster (surface=sett)
-PavingStones099   Pflaster in Fußgängerzonen und auf Wegen
-PavingStones109   Gehwegpflaster
+PavingStones126A  Natursteinplatten in Fußgängerzonen und auf Wegen
+PavingStones108   Gehwegpflaster, Pflaster-Bodendetail des Geländes
 PavingStones151   Bogenpflaster auf Plätzen
 Granite002A       Bordsteine
 Granite005A       Naturstein der Balduinbrücke
@@ -14,5 +15,7 @@ Concrete034       Beton (Brücken, Pfeiler)
 Gravel022         Schotter und Kieswege, Gleisbett
 PaintedPlaster017 Putzkörnung der Fassaden und Brandwände (Normalmap); mit Plaster005 auch in Art/Facade/putz_detail.png
                   (gepackt mit tools/facadedetail/build_detail.py)
-Grass001          Rasen (Bodendetail des Geländes)
+Grass004          Rasen (Bodendetail des Geländes)
+Ground037         Moosige, trockenere Wiese (Bodendetail des Geländes)
+Ground003         Erde mit lückigem Gras, unter Bäumen und an abgetretenen Stellen (Bodendetail des Geländes)
 Rock023           Schieferfels an Steilhängen (Bodendetail des Geländes)

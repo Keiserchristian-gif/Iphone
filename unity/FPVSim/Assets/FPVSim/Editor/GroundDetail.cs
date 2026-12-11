@@ -6,7 +6,7 @@ namespace FPVSim.EditorTools
 {
     /// <summary>
     /// The aerial image (25 cm/pixel) looks blurry close to the ground. This adds tiling detail textures
-    /// (paving, grass, asphalt, rock: CC0 scans of ambientCG with their normal maps) as extra terrain layers.
+    /// (paving, lawn, meadow, earth, asphalt, rock: CC0 scans of ambientCG with their normal maps) as extra terrain layers.
     /// Where each one goes is read from the colour of the aerial image, and it is blended in partly so the
     /// aerial image keeps the large colour differences.
     /// </summary>
@@ -15,19 +15,23 @@ namespace FPVSim.EditorTools
         const int MapRes = 1024;          // alphamap: 2 m per pixel on a 2048 m terrain
         const float Paving = 0.50f, Grass = 0.62f, Asphalt = 0.45f;   // blend weights of the detail layers
         const float UnderTreeGrass = 0.8f;
+        const int Layers = 7, MeadowLayer = 5, EarthLayer = 6;
 
         /// <param name="isRiver">(u, v) on the terrain, 0..1: true where the river is; it keeps the plain aerial image</param>
         public static float[,,] Apply(TerrainData data, TerrainLayer orthoLayer, Texture2D ortho, string folder, System.Func<float, float, bool> isRiver = null)
         {
-            var pave = Layer(folder, "Pflaster", "PavingStones109", PavingTex, 2.4f, 0.9f, 0.16f, new Color(1.05f, 1.03f, 1.0f));
-            var grass = Layer(folder, "Gras", "Grass001", GrassTex, 2.6f, 1.2f, 0.10f, new Color(1.25f, 1.25f, 1.15f));
-            var asph = Layer(folder, "Asphalt", "Asphalt015", AsphaltTex, 3.5f, 1.0f, 0.18f, Color.white);
+            // every scan at (about) its real size; the lawn is three scans that take turns, so it is no carpet
+            var pave = Layer(folder, "Pflaster", "PavingStones108", PavingTex, 2.4f, 0.9f, 0.16f, new Color(0.98f, 0.98f, 0.96f));
+            var grass = Layer(folder, "Gras", "Grass004", GrassTex, 2.1f, 1.1f, 0.08f, new Color(1.0f, 1.02f, 0.92f));
+            var asph = Layer(folder, "Asphalt", "Asphalt015", AsphaltTex, 2.2f, 1.0f, 0.18f, new Color(0.9f, 0.9f, 0.9f));
             var rock = Layer(folder, "Fels", "Rock023", RockTex, 9.0f, 1.3f, 0.10f, new Color(0.82f, 0.80f, 0.76f));
-            data.terrainLayers = new[] { orthoLayer, pave, grass, asph, rock };
+            var meadow = Layer(folder, "Wiese", "Ground037", GrassTex, 3.1f, 1.0f, 0.06f, new Color(0.78f, 0.86f, 0.70f));
+            var earth = Layer(folder, "Erde", "Ground003", GrassTex, 3.0f, 1.1f, 0.06f, new Color(0.80f, 0.82f, 0.74f));
+            data.terrainLayers = new[] { orthoLayer, pave, grass, asph, rock, meadow, earth };
             data.alphamapResolution = MapRes;
 
             var px = ReadSmall(ortho, MapRes);
-            var a = new float[MapRes, MapRes, 5];
+            var a = new float[MapRes, MapRes, Layers];
             int nPave = 0, nGrass = 0, nAsph = 0, nRock = 0;
             for (int y = 0; y < MapRes; y++)
                 for (int x = 0; x < MapRes; x++)
@@ -49,11 +53,17 @@ namespace FPVSim.EditorTools
                     float wRock = river ? 0f : 0.92f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(30f, 48f, steep));
                     if (wRock > 0.3f) nRock++;
                     float keep = 1f - wRock;
+                    // lawn: mown grass, with stretches of mossy, drier meadow and a few worn, earthy spots
+                    float n1 = Fbm(x, y, MapRes, 48, 71), n2 = Fbm(x, y, MapRes, 160, 73);
+                    float wMeadow = wGrass * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.50f, 0.62f, n1 * 0.7f + n2 * 0.3f)) * 0.85f;
+                    float wEarth = (wGrass - wMeadow) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.63f, 0.72f, n2 * 0.6f + (1f - n1) * 0.4f)) * 0.8f;
                     a[y, x, 0] = (1f - wPave - wGrass - wAsph) * keep;
                     a[y, x, 1] = wPave * keep;
-                    a[y, x, 2] = wGrass * keep;
+                    a[y, x, 2] = (wGrass - wMeadow - wEarth) * keep;
                     a[y, x, 3] = wAsph * keep;
                     a[y, x, 4] = wRock;
+                    a[y, x, MeadowLayer] = wMeadow * keep;
+                    a[y, x, EarthLayer] = wEarth * keep;
                 }
             data.SetAlphamaps(0, 0, a);
             float tot = MapRes * MapRes / 100f;
@@ -73,6 +83,9 @@ namespace FPVSim.EditorTools
             var a = data.GetAlphamaps(0, 0, n, n);
             float mPerPx = data.size.x / n;
             int changed = 0;
+            int nl = data.alphamapLayers;
+            bool soil = nl > EarthLayer;
+            var done = new bool[n, n];
             foreach (var sp in spots)
             {
                 float cx = sp.x * n, cz = sp.y * n, rad = sp.z / mPerPx;
@@ -83,13 +96,16 @@ namespace FPVSim.EditorTools
                     {
                         float dx = x + 0.5f - cx, dz = z + 0.5f - cz;
                         if (dx * dx + dz * dz > rad * rad) continue;
-                        if (a[z, x, 1] > 0f || a[z, x, 2] >= UnderTreeGrass) continue;   // paving, or already done
-                        if (data.alphamapLayers > 4 && a[z, x, 4] > 0.3f) continue;       // rock on a steep slope stays
+                        if (a[z, x, 1] > 0f || done[z, x]) continue;                     // paving, or already done
+                        if (nl > 4 && a[z, x, 4] > 0.3f) continue;       // rock on a steep slope stays
+                        done[z, x] = true;
+                        // in the shade of a crown the lawn is thin: earth with sparse grass towards the trunk, lawn at the rim
+                        float rim = Mathf.Sqrt(dx * dx + dz * dz) / Mathf.Max(rad, 0.5f);
+                        float e = soil ? Mathf.Lerp(0.75f, 0.25f, Mathf.SmoothStep(0f, 1f, rim)) : 0f;
+                        for (int l = 0; l < nl; l++) a[z, x, l] = 0f;
                         a[z, x, 0] = 1f - UnderTreeGrass;
-                        a[z, x, 1] = 0f;
-                        a[z, x, 2] = UnderTreeGrass;
-                        a[z, x, 3] = 0f;
-                        if (data.alphamapLayers > 4) a[z, x, 4] = 0f;
+                        a[z, x, 2] = UnderTreeGrass * (1f - e);
+                        if (soil) a[z, x, EarthLayer] = UnderTreeGrass * e;
                         changed++;
                     }
             }
