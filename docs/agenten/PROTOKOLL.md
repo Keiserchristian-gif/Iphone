@@ -434,3 +434,18 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
 - `photos_k3a/boden_bordstein.png` gegen `photos_k2e/boden_bordstein.png` in voller Größe: Der Spalt zwischen
   Bordstein-Oberseite und Gehweg (Blick auf Rasen und Stammfüße) ist zu; Bordstein, Oberseite und Gehweg schließen an.
 - Weiter da: der dünne helle Splitter am Bordsteinende (R1-12, Bildmitte rechts bei x 985 / y 435).
+
+### Mac wieder weg (05:22 UTC)
+- Letzte Antwort des Macs: 05:22 UTC (Fotos `k3a` gelesen). Danach „not reachable“. Einmal um die Verbindung gebeten
+  (`request_computer_folder`, Ordner `Downloads`, als online gelistet): nach 9 Minuten unbeantwortet
+  (`did_not_answer`). Kein zweiter Versuch.
+- Auf dem Mac habe ich in diesem Durchgang nichts verändert: nur gelesen (Skripte, `logs/imp_k3a.log`, Fotos `k2e`/`k3a`).
+  Kein Unity-Lauf gestartet. Der Editor des Nutzers (Prozess 78263) lief um 05:20 UTC noch auf `repo`.
+- Ab hier nur Arbeit im Container. Alles Folgende ist **nicht in Unity gebaut, nicht fotografiert, fps nicht gemessen**,
+  bis ein Abschnitt etwas anderes sagt.
+
+### Am Foto `k3a` selbst gesehen (vor 05:22 UTC)
+- R1-02 bestätigt (`photos_k3a/baeume_nah.png`): Pflasterstücke mit dunkler Unterseite ragen aus der Böschung, das
+  Pflaster läuft als gestreckte Schräge ins Wasser, keine Mauer. Ebenso `alte_burg` (Moselufer).
+- R1-04 bestätigt (`photos_k3a/eck_fpv.png`, `small/festung.jpg`): Geländehaufen vor dem Sockel, graue Blöcke im
+  Pflaster, dunkles Mauerstück nur an einem Teil der Kante.
