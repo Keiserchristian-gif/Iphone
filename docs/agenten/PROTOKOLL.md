@@ -57,3 +57,31 @@ Wird laufend ergänzt. Baut auf dem unterbrochenen Durchgang auf (Stand `2d4d17e
   (`RenderSetup.cs` setzt `Downsample = true`; im Bauprojekt steht `Assets/Settings/PC_Renderer.asset`: `Downsample: 1`).
   Der Wert ohne Schalter ist also der „halbe“: 103,6 / 63,5 fps (`logs/bench_k1d_half.txt`), Ziel erfüllt. Die Messung
   „voll“ (91,8 / 54,4) war ein Versuch und ist nicht der Stand der App. Wird am Ende ohne Schalter nachgemessen.
+
+### Bau 1: Straßenflächen lückenlos (Punkt 29) – Commits `44a9a54`, `c596d71`, Fotos `k2a`, `k2b`
+- `grid_pieces`: Zellen decken jetzt den ganzen 64-m-Block. Nachgerechnet: fehlende Fläche 0 % bei 1/2/3/4/6-m-Zellen
+  (vorher 3,1 % bzw. 12,2 %). Der Quergraben ist weg (`photos_k2a/small/zebra_rhein.jpg`, `kreuzung_ampel.jpg`).
+- Nachbarflächen werden gemeinsam vereinfacht (`simplify_together`, GEOS `coverage_simplify`). Schlitze zwischen
+  Flächen in vier Testfeldern (80 × 80 m, Raster 2 cm): vorher 0,29 bis 1,91 m², jetzt 0,13 bis 0,27 m², größter Rest
+  0,02 m² (Ecken). Die gezackte Naht in `strasse_kastor` ist weg (`photos_k2b/small/strasse_kastor.jpg`).
+- Freie Kanten laufen als 45 cm breite Schräge ins Gelände (`emit_aprons`, 319 208 Dreiecke); gezeichnet nach der
+  Eckenschattierung (eigene Sub-Meshes `*_rim`), sonst schwarzer Rand um jeden Parkplatz (`k2a` gegen `k2b`,
+  `parkplatz_ufer`).
+- Hinter dem Gehweg liegt das Gelände auf Gehweghöhe (`KerbFill`, `fit_terrain`; `terrain_cut.bin` hebt jetzt auch:
+  777 729 Punkte abgesenkt, 141 353 angehoben, Zeile im Import-Log). Wege und Plätze folgen. Bordsteinflächen nur
+  noch dort, wo ein Gehweg an eine andere Fläche stößt.
+- Bushaltestellen-Plattformen (45) sind Gehweg, Übergänge verbinden Wege mit dem Bordstein, Lücken unter 1,5 m
+  zwischen Flächen sind geschlossen (6078 Stück, 10 140 m²).
+- Gelände neben Straßen nimmt Pflaster oder Asphalt von der nächsten Straßenfläche (`ground_hint.png`,
+  `GroundDetail.StreetHint`): keine Asphaltflecken mehr neben dem Gehweg (`photos_k2b/small/boden_oben.jpg`).
+- Urteil am Foto: `zebra_rhein`, `kreuzung_ampel`, `boden_oben`, `strasse_kastor`, `altstadt`, `rheinufer_fpv` deutlich
+  besser, keine Platten in der Luft mehr gesehen. Rest: Asphalt-Stichstraßen enden als runde Zunge auf dem Pflaster
+  (`strasse_kastor`), dünne dunkle Linie um Parkplätze (`parkplatz_ufer`), Rasenkleckse in Höfen (`dach_schiefer`).
+
+### Bau 2: Dächer im Ton (Punkt 25) – Commit `6c9a4e7`, Fotos `k2b`
+- Das Luftbild gibt nur noch den Ton je Dachfläche (Mittel über etwa 8 m), begrenzt auf das, was Schiefer
+  (anthrazit) und Ziegel (stumpfes Rot) sein können. Vorher: Schiefer blassblau mit weißen Flecken, Ziegel violett.
+- Belege: `photos_k2b/small/daecher_flug.jpg`, `dach_schiefer.jpg`, `dach_ziegel.jpg`, `daecher_nah.jpg`.
+
+### fps nach Bau 1 und 2 (Hoch, 1440×900, 60 s, Editor zu, am Netzteil, ohne Schalter)
+- 103,6 im Mittel, schlechteste 1 %: 62,4 (`logs/bench_k2b.txt`). Die 320 000 Dreiecke mehr kosten nichts Messbares.
