@@ -138,6 +138,7 @@ namespace FPVSim.Game
             new View("b1_p1_becken",       new Vector3(-196f, 3.0f, -137f),  new Vector3(-190f, 0.5f, -147f), 80,  true),   // P1 basin and sand beds
             new View("b1_p2_schaukel",     new Vector3(-350f, 2.6f, -212f),  new Vector3(-358.7f, 1.0f, -217.9f), 80, true), // P2 swing
             new View("b1_p2_rutsche",      new Vector3(-369f, 3.2f, -208f),  new Vector3(-381f, 0.8f, -217f), 80,  true),   // P2 slide, springy, sandpit
+            new View("b1_kastorbrunnen",   new Vector3(-224f, 1.7f, -233f),  new Vector3(-208f, 2.6f, -227f), 70,  true),   // Kastorbrunnen from the west, as photo kastor_01
             // the Europabrücke (B9) over the Moselle, in the strip added in the west
             new View("europabruecke",  new Vector3(-1175, 8, 35),      new Vector3(-1305, 13, 80),  100, false),
             new View("europabruecke_deck", new Vector3(-1300, 17.6f, -120), new Vector3(-1300, 18.5f, 60), 100, false),
