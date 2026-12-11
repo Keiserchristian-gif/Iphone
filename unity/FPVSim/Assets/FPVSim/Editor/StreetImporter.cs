@@ -90,6 +90,13 @@ namespace FPVSim.EditorTools
             { "beton_dunkel", new Surface { tex = "Concrete034", tile = 3.0f, tileY = 1.5f, smooth = 0.12f, mean = 0.48f, tint = new Color(0.50f, 0.50f, 0.49f),
                                         mix = true, macro = 1.2f, solid = true } },
             { "seilbahn_kies", new Surface { tex = "Gravel028", tile = 6.0f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.46f, 1.36f, 1.18f), mix = true, macro = 0.3f, gloss = 0.2f } },
+            // playgrounds (PlaygroundImporter.cs): paving, play sand (fine, light), bare earth under the trees, rubber/EPDM fall protection
+            { "spiel_pflaster", new Surface { tex = "PavingStones110", tile = 3.2f, tileY = 1.6f, smooth = 0.20f, mean = 0.19f, tint = new Color(1.22f, 1.19f, 1.10f), macro = 0.6f } },
+            { "spiel_sand", new Surface { tex = "Ground054", tile = 2.0f, smooth = 0.04f, mean = 0.25f, tint = new Color(1.22f, 1.14f, 0.98f), mix = true, macro = 0.5f, gloss = 0.1f } },
+            { "spiel_erde", new Surface { tex = "Ground003", tile = 3.0f, smooth = 0.06f, mean = 0.20f, tint = new Color(0.80f, 0.82f, 0.74f), mix = true, gloss = 0.2f } },
+            { "spiel_kies", new Surface { tex = "Gravel022", tile = 1.5f, smooth = 0.10f, mean = 0.20f, tint = new Color(0.95f, 0.92f, 0.86f), mix = true, gloss = 0.3f } },
+            { "spiel_epdm", new Surface { tex = null, tile = 1f, smooth = 0.25f, mean = 1f, tint = new Color(0.04f, 0.30f, 0.30f), macro = 0.3f, gloss = 0f } },
+            { "spiel_gummi", new Surface { tex = null, tile = 1f, smooth = 0.25f, mean = 1f, tint = new Color(0.36f, 0.09f, 0.07f), macro = 0.3f, gloss = 0f } },
         };
         /// <summary>The look of a street surface, for the terrain: its ground beside a street is the same ground.</summary>
         internal static Surface Look(string name) => Surfaces[name];

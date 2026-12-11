@@ -104,6 +104,7 @@ namespace FPVSim.EditorTools
             BuildBuildings(dir, city, ortho);
             Denkmal.Build(Gen);                // Kaiser-Wilhelm-Denkmal at the Deutsches Eck, see Denkmal.cs
             StreetImporter.Build(dir, Gen);  // streets, pavements, markings, bridges, street furniture
+            PlaygroundImporter.Build(dir, Gen);   // playgrounds: floors, equipment with colliders, fences (PlaygroundImporter.cs)
             TrafficImporter.Build(dir, Gen); // car traffic ("Verkehr"), see TrafficImporter.cs
             SeilbahnBuilder.Build(dir, Gen, terrain);   // Rheinseilbahn to the Festung Ehrenbreitstein
             // the country around the city, and the rivers running on through it (see UmlandBuilder.cs)
@@ -353,6 +354,7 @@ namespace FPVSim.EditorTools
                 float nx = (tr[0] - t.x0) / t.size, nz = (tr[2] - t.z0) / t.size;
                 if (nx < 0 || nx > 1 || nz < 0 || nz > 1) continue;
                 if (Denkmal.Covers(tr[0], tr[2])) continue;   // no trunk inside the monument's walls
+                if (PlaygroundImporter.ClearsTree(dir, tr[0], tr[2])) continue;   // none through a slide or a swing
                 // no tree in a cable car station, and none whose crown would reach into its shell roof
                 if (SeilbahnBuilder.Covers(dir, tr[0], tr[2], Mathf.Clamp(tr[3] * 0.3f, 1.5f, 6f))) continue;
                 float s = Mathf.Clamp(tr[3] / 10f, 0.35f, 3f);

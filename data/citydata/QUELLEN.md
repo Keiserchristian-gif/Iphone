@@ -21,6 +21,12 @@ Erzeugt mit `tools/citypipeline/export_unity.py` aus:
 - Fassaden, Fenster, Dachüberstände, Gauben, Schornsteine, Erker, Balkone, Autos und Straßenmöbel-Modelle:
   eigene, prozedural erzeugte Inhalte (tools/citypipeline, Editor/FacadeGen.cs), frei verwendbar
 
+- Spielplätze (data/citydata/playgrounds.json, tools/citypipeline/playgrounds.py + playgrounds_spec.json): Umrisse,
+  Geräte-Knoten (playground=*), Zäune und Sandflächen aus © OpenStreetMap-Mitwirkende (ODbL); weitere Geräte, Beläge und
+  Hügel sind von Hand aus dem Luftbild 25 cm (DOP20, dl-de/by-2-0) gelesen, jede Position trägt ein Feld `source`
+  (osm | luftbild | foto | geschaetzt). Geräte-Modelle prozedural (Runtime/Game/PlaygroundGeo.cs), Sand und Holz von
+  ambientCG (Ground054, Wood060, Wood062), CC0 1.0. Vorlagenfotos wurden nur angesehen, nicht übernommen.
+
 - Umland (Gelände und Luftbild 8 × 8 km um die Stadt, umland.raw / umland.jpg): DGM1 und DOP20,
   ©GeoBasis-DE / LVermGeoRP (2026), dl-de/by-2-0, auf 16 m bzw. etwa 1 m pro Pixel verkleinert
 

@@ -30,3 +30,8 @@ SheetMetal004     Lochblech: Paneele in der Stirnwand der Seilbahnstationen. Die
 Bark003           Rinde der Stadtbäume (FPVSim/Laub)
 Bark009           Rinde der Platanen (eine der vier Baumvarianten)
 Grass004          auch Rasenflächen aus OpenStreetMap (surface=lawn), zusammen mit Ground037
+
+Spielplätze (Editor/PlaygroundImporter.cs, PlaygroundGeo.cs), ambientCG, CC0 1.0, auf 1024 px verkleinert, Normalmaps OpenGL:
+Ground054         Spielsand der Spielplätze (Bodenfläche und Sandkasten, Fallschutz)
+Wood062           Verwittertes Holz: Balken, Pfosten, Sitzringe und Palisaden der Spielplätze
+Wood060           Dunkles Holz: Sitze und Leiterholme der Spielplätze
