@@ -253,7 +253,7 @@ scene({id: 'ende1', b0: 'S1', b1: 'S2', title: ['FPV KOBLENZ', 'DAS ERGEBNIS'], 
   const src = txt(g, 270, 672, 'Daten: LVermGeo RLP, OpenStreetMap', 'mono', 12);
   go(s.t0 + 0.1, s.t0 + 0.8, [470, 340], {arc: -30});
   items.forEach((it, i) => { go(it.t, it.t + 0.45, [470, 372 + i * 54], {arc: 10}); dfx(it.t + 0.4, 'pop'); ev(it.t + 0.15, 'pop'); });
-  go(tS2 - 0.1, tS2 + 0.7, [440, 600], {arc: 20});
+  go(tS2 - 0.1, tS2 + 0.7, [484, 612], {arc: 20});
   ev(s.t0 + 0.2, 'pop'); ev(tS2, 'chime', 0.5);
   atmo(s.t0, TOTAL, 'night', 0.6);
   return (t, lt) => {

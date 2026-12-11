@@ -41,3 +41,4 @@ Stock-Musik und keine Sound-Bibliotheken benutzt.
 | Schriften | Montserrat und JetBrains Mono liegen als TTF in `tools/story/assets/fonts/` | SIL Open Font License 1.1 |
 | Sprecherstimme, Musik, Grafik | wie oben (Thorsten CC0, selbst erzeugt) | CC0 / eigenes Werk |
 - Der Titel der Werkstatt-Aufnahmen wird durch den Zuschnitt nicht gezeigt. Keine Referenzfotos, keine fremden Reels als Material.
+- v2: Hochformat-Clips aus `film/shots916v2` und `film/shots916` (eigene Renderings des Simulators, stumm). Farbkorrektur, Schnitt, Ton wie oben, keine weiteren Fremdquellen.

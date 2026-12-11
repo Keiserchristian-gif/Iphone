@@ -158,14 +158,14 @@ function renderSubs(t) {
   // Aktives Wort: je Wort eine eigene Box, weich ueberblendet (kein Gleiten, jedes Wort mind. 2 Bilder sichtbar)
   const es = c.es;
   c.ws.forEach((w, i) => {
-    const on = E.out(prog(t, es[i] - 0.015, 0.09));
-    const offT = i < c.ws.length - 1 ? es[i + 1] - 0.015 : Math.max(c.t1 + 0.14, es[i] + 0.2);
-    const off = i < c.ws.length - 1 ? E.io(prog(t, offT, 0.09)) : E.io(prog(t, offT, 0.14));
+    const on = E.out(prog(t, es[i] - 0.02, 0.05));
+    const offT = i < c.ws.length - 1 ? es[i + 1] - 0.02 : Math.max(c.t1 + 0.14, es[i] + 0.2);
+    const off = i < c.ws.length - 1 ? E.io(prog(t, offT, 0.05)) : E.io(prog(t, offT, 0.12));
     const al = on * (1 - off);
     c.boxes[i].style.opacity = al.toFixed(3);
     const spoken = t >= es[i] - 0.015 ? 1 : 0;
-    const base = spoken ? 0.97 : 0.33; const col = Math.round(lerp(255, 11, al));
-    c.spans[i].style.color = `rgba(${col},${col},${Math.round(lerp(255, 12, al))},${lerp(base, 1, al).toFixed(3)})`;
+    const base = spoken ? 0.97 : 0.33; const dark = al > 0.5;
+    c.spans[i].style.color = dark ? 'rgb(11,12,14)' : `rgba(255,255,255,${base})`;
     c.spans[i].style.textShadow = al > 0.5 ? 'none' : '0 2px 14px rgba(0,0,0,.7)';
   });
 }

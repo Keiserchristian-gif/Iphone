@@ -70,3 +70,15 @@ Quelle/Importmoment, Funkeln beim Nachtmodus, sanfter Riser vor dem Schluss. Zie
   `flushDecodes()`. Mac-Build: `film/story/sync_story.sh`, dann `build_mac.sh quick|full all`. Ton: `audio_story.py` erzeugt
   `assets/audio_ingame.m4a` (Stimme, Musik mit Ducking, Effekte, Atmo, -14 LUFS).
 - Ausgabe: `film/out_story/FPV_Koblenz_Story_Ingame.mp4` (nicht im Git).
+
+## Ingame v2 (mehr Vollbild, Werkstatt-Kamerafahrt)
+- Rhythmus Grafik, Vollbild, Grafik: Vollbild-Hochformat (1080x1920 nativ) bei Hook (S04), Echte Orte (S05, S06, S07 mit Peitschenschwenk-Schnitten), Fliegen (S08, S09),
+  Tag und Nacht (S11, dann S13 und S12) und Finale (S14 mit Checkliste). Fenster nur noch fuer kleine Belege (Wiese in der Gedankenblase, Karte B/Gelaende, Rohbau zu fertig).
+- Vollbild: dunkle Verlaeufe unter Titel und Untertiteln (`#gtop`, `#gbot`), Maskottchen klein (Skalierung 0,85) am Rand, Ortsangabe als kleine Pille ueber den Untertiteln.
+- Kamera: `cam` je Segment (Push-in 1,0 bis 1,16; in der Werkstatt 1,6x Zoom mit Zug von Rate-Kurve zu Gaskurve und zum Einfuegen-Feld), `ramp()` fuer Speed-Ramps,
+  `whip` fuer Peitschenschwenk (Verschiebung plus Bewegungsunschaerfe, Whoosh-Ereignis `whip`), Riser vor Tag-zu-Nacht. Schnitte liegen kurz vor dem gesprochenen Wort (Stimme fuehrt).
+- Farbe (in `prep_clips.js` eingebrannt): Tag waermer, Nacht kuehler mit angehobenen Lichtern; feines Korn (1 Pixel, 4,5 %), Vignette.
+- Werkstatt: Panel-Zuschnitt beginnt bei y=192 (Quellbild 1080p), dadurch ist der Titel mit dem Modellnamen auf keinem Bild sichtbar.
+- Untertitel: je Wort eine eigene Box, weich ueberblendet (kein Gleiten), jedes Wort mindestens 2 Bilder aktiv.
+- Hochformat-Quellen in Vorrang: `film/shots916v2` vor `film/shots916` vor 16:9-Zuschnitt (`prep_clips.js`). Mac-Build: `film/story/build_v2.sh quick|full all`
+  (2-Pass x264, Hauptdatei unter 40 MB, zusaetzlich Instagram-Fassung mit ca. 2,5 Mbit/s und AAC 128k).
