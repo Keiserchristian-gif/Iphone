@@ -246,7 +246,16 @@ namespace FPVSim.Game
 
                 var gb = new MeshBuilder();
                 gb.Mat(Plastic);
-                gb.Ring(V(0f, ringH * 0.5f, 0f), ringOut, ringIn, ringH, 24, 0f, 360f, true);
+                // the duct wall is a cage like the product: a rim on top, a rim at the bottom and twelve ribs between them
+                gb.Ring(V(0f, ringH - 0.0017f, 0f), ringOut, ringIn, 0.0034f, 24, 0f, 360f, true);
+                gb.Ring(V(0f, 0.0015f, 0f), ringOut, ringIn, 0.0030f, 24, 0f, 360f, true);
+                float rm = (ringOut + ringIn) * 0.5f;
+                for (int k = 0; k < 12; k++)
+                {
+                    float u = k * Mathf.PI * 2f / 12f;
+                    float rx = Mathf.Cos(u) * rm, rz = Mathf.Sin(u) * rm;
+                    gb.Beam(V(rx, 0.0028f, rz), V(rx, ringH - 0.0032f, rz), 0.0012f, 0.0012f);
+                }
                 gb.Ring(V(0f, 0.0036f, 0f), 0.0070f, 0.0060f, 0.0012f, 10, 0f, 360f, true);
                 var dirs = new[]
                 {
