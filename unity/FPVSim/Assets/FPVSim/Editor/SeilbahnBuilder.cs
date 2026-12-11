@@ -248,7 +248,7 @@ namespace FPVSim.EditorTools
         const float ApronA = ShellA + 6f, ApronB = SlabB + 6f;      // the gravel round the platform (4th degree)
         const float RoofC = ShellRear * 0.5f;         // the roof oval's middle on the axis
         const float Mouth = -4.5f;                    // the roof ends here, cut straight and open towards the line
-        const float DomeRise = 6.2f, RimWidth = 0.4f, NicheDepth = 2.8f, Lean = 1.6f;
+        const float DomeRise = 4.2f, RimWidth = 0.4f, NicheDepth = 2.8f, Lean = 1.6f;
         const float SkirtIn = Gauge + 1.7f;           // the deck's deep rim begins this far from the axis: outside the cabins
         const float SkirtDrop = 1.3f;                 // its underside below the rope: the height of the hall's opening
 
@@ -278,22 +278,33 @@ namespace FPVSim.EditorTools
             var back = front - toLine * StationLength;
             // the deck lies over the bullwheel, which turns over the carriages
             float floor = level + SlabTop, ceil = rope + 1.2f, deck = ceil + 0.3f;
+            // the shell springs from the height of the hall's opening (photo seilbahn_04: one flat oval from the lip
+            // over the cabins to the crown), the deck lies inside it
+            float skirt = rope - SkirtDrop, stilt = deck - skirt, zw = Mouth - NicheDepth;
 
             Vector3 At(float along, float y, float side) { var c = front + toLine * along + right * side; c.y = y; return c; }
             Vector2 Plan(float along, float side) { var c = At(along, 0f, side); return new Vector2(c.x, c.z); }
             float HalfAt(float z) { float u = Mathf.Abs((z - RoofC) / ShellB); return u >= 1f ? 0f : ShellA * Mathf.Pow(1f - u * u * u * u, 0.25f); }
-            float RiseAt(float z) { float u = Mathf.Clamp01((Mouth - z) / (Mouth - ShellRear)); return DomeRise * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u * u * u)); }
+            float RiseAt(float z) { float u = Mathf.Clamp01((Mouth - z) / (Mouth - ShellRear)); return stilt + DomeRise * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u * u * u)); }
+            // half the width inside the shell at a height
+            float Inner(float z, float y) { float d = (y - skirt) / RiseAt(z); return d >= 1f ? 0f : HalfAt(z) * Mathf.Sqrt(1f - d * d) - 0.08f; }
 
             // the platform, reaching into the ground
             var slab = new List<Vector2>();
             for (int j = 0; j < 72; j++) { var o = Super(SlabA, SlabB, 6f, Mathf.PI * 2f * j / 72f); slab.Add(Plan(SlabC + o.y, o.x)); }
             concrete.Prism(slab, level - 8f, floor);
 
-            // the deck: the roof's oval, cut straight at the open end
+            // the deck: as wide as the shell is at its height, from behind the niche's back wall
             var roof = new List<Vector2>();
             const int Round = 36;
-            for (int i = 0; i <= Round; i++) { float z = Mathf.Lerp(Mouth, ShellRear + 0.02f, Mathf.Sin(Mathf.PI * 0.5f * i / Round)); roof.Add(Plan(z, HalfAt(z))); }
-            for (int i = Round - 1; i >= 0; i--) { float z = Mathf.Lerp(Mouth, ShellRear + 0.02f, Mathf.Sin(Mathf.PI * 0.5f * i / Round)); roof.Add(Plan(z, -HalfAt(z))); }
+            var rows = new List<float>();
+            for (int i = 0; i <= Round; i++)
+            {
+                float z = Mathf.Lerp(zw - 0.05f, ShellRear + 0.02f, Mathf.Sin(Mathf.PI * 0.5f * i / Round));
+                if (Inner(z, deck + 0.1f) > 0.3f) rows.Add(z);
+            }
+            foreach (float z in rows) roof.Add(Plan(z, Inner(z, deck + 0.1f)));
+            for (int i = rows.Count - 1; i >= 0; i--) roof.Add(Plan(rows[i], -Inner(rows[i], deck + 0.1f)));
             shell.Prism(roof, ceil, deck);
             // the underside of an outline (a prism has none)
             void Underside(List<Vector2> outline, float y)
@@ -312,48 +323,51 @@ namespace FPVSim.EditorTools
                 }
             }
             Underside(roof, ceil);
-            // the deep band along either side (photo seilbahn_07: a silver band with a flat underside of panels)
-            float skirt = rope - SkirtDrop;
+            // the soffit (photo seilbahn_07: flat, of panels), open between the tracks where the hangers pass; the
+            // slot has walls up to the deck, and the niche a floor with a thin lip
+            float zIn = -StationLength - SkirtIn;
             foreach (float sd in new[] { -1f, 1f })
             {
-                var band = new List<Vector2>();
-                float zEnd = RoofC - ShellB * Mathf.Pow(1f - Mathf.Pow(SkirtIn / ShellA, 4f), 0.25f);     // where the oval is as narrow as the band's inner edge
-                for (int i = 0; i <= Round; i++) { float z = Mathf.Lerp(Mouth, zEnd, Mathf.Sin(Mathf.PI * 0.5f * i / Round)); band.Add(Plan(z, sd * Mathf.Max(SkirtIn, HalfAt(z)))); }
-                band.Add(Plan(Mouth, sd * SkirtIn));
-                shell.Prism(band, skirt, ceil);
-                Underside(band, skirt);
+                var soffit = new List<Vector2>();
+                float zEnd = RoofC - ShellB * Mathf.Pow(1f - Mathf.Pow(SkirtIn / ShellA, 4f), 0.25f);     // where the oval is as narrow as the slot
+                for (int i = 0; i <= Round; i++) { float z = Mathf.Lerp(Mouth, zEnd, Mathf.Sin(Mathf.PI * 0.5f * i / Round)); soffit.Add(Plan(z, sd * Mathf.Max(SkirtIn, HalfAt(z)))); }
+                soffit.Add(Plan(Mouth, sd * SkirtIn));
+                Underside(soffit, skirt);
+                shell.Box(At((zw - 0.05f + zIn) * 0.5f, (skirt + ceil) * 0.5f, sd * (SkirtIn + 0.15f)), q, new Vector3(0.3f, ceil - skirt, zw - 0.05f - zIn));
+                var lip = new List<Vector2>
+                {
+                    Plan(Mouth, sd * SkirtIn), Plan(Mouth, sd * (HalfAt(Mouth) - 0.05f)), Plan(zw, sd * (HalfAt(zw) - 0.05f)), Plan(zw, sd * SkirtIn)
+                };
+                shell.Prism(lip, skirt - 0.02f, skirt + 0.05f);
             }
             {
-                // and round the back, behind the bullwheel
-                var band = new List<Vector2>();
+                // and behind the bullwheel
+                var soffit = new List<Vector2>();
                 for (int i = 0; i <= 12; i++)
                 {
                     float x = Mathf.Lerp(-SkirtIn, SkirtIn, i / 12f);
-                    band.Add(Plan(RoofC - ShellB * Mathf.Pow(1f - Mathf.Pow(x / ShellA, 4f), 0.25f), x));
+                    soffit.Add(Plan(RoofC - ShellB * Mathf.Pow(1f - Mathf.Pow(x / ShellA, 4f), 0.25f), x));
                 }
-                float zIn = -StationLength - SkirtIn;
-                band.Add(Plan(zIn, SkirtIn)); band.Add(Plan(zIn, -SkirtIn));
-                shell.Prism(band, skirt, ceil);
-                Underside(band, skirt);
+                soffit.Add(Plan(zIn, SkirtIn)); soffit.Add(Plan(zIn, -SkirtIn));
+                Underside(soffit, skirt);
+                shell.Box(At(zIn - 0.15f, (skirt + ceil) * 0.5f, 0f), q, new Vector3(2f * SkirtIn + 0.6f, ceil - skirt, 0.3f));
             }
-            // between the bands at the open end: the head of the tracks, dark, over the carriages
-            dark.Box(At(Mouth - 0.3f, (rope + 0.62f + ceil) * 0.5f, 0f), q, new Vector3(2f * SkirtIn, ceil - rope - 0.62f, 0.4f));
 
-            // the shell: a vault of half ellipses over the deck. inset draws it in (the inner face), lean tips the
+            // the shell: a vault of half ellipses from the soffit's edge. inset draws it in (the inner face), lean tips the
             // open end forward at the top, fading out over reach metres behind it
             const int Arc = 32;
-            var heart = At(RoofC, deck, 0f);
+            var heart = At(RoofC, skirt, 0f);
             Vector3 OnVault(float z, float theta, float grow, float inset, float lean)
             {
                 float h = Mathf.Max(0.02f, HalfAt(z) - inset), r = Mathf.Max(0.02f, RiseAt(z) * grow - inset), sn = Mathf.Sin(theta);
-                return At(z + lean * sn, deck + r * sn, h * Mathf.Cos(theta));
+                return At(z + lean * sn, skirt + r * sn, h * Mathf.Cos(theta));
             }
-            void Vault(Denkmal.MeshB m, float za, float zb, int rows, bool dense, float grow, float inset, float lean, float reach, bool inside)
+            void Vault(Denkmal.MeshB m, float za, float zb, int rowCount, bool dense, float grow, float inset, float lean, float reach, bool inside)
             {
                 int start = m.v.Count, cols = Arc + 1;
-                for (int i = 0; i <= rows; i++)
+                for (int i = 0; i <= rowCount; i++)
                 {
-                    float f = (float)i / rows;
+                    float f = (float)i / rowCount;
                     float z = Mathf.Lerp(za, zb, dense ? Mathf.Sin(f * Mathf.PI * 0.5f) : f);
                     float ln = lean * Mathf.Clamp01(1f - (za - z) / reach);
                     for (int k = 0; k <= Arc; k++)
@@ -362,11 +376,11 @@ namespace FPVSim.EditorTools
                         m.v.Add(OnVault(z, th, grow, inset, ln)); m.n.Add(Vector3.up); m.uv.Add(new Vector2(ShellA * th, z));
                     }
                 }
-                for (int i = 0; i <= rows; i++)
+                for (int i = 0; i <= rowCount; i++)
                     for (int k = 0; k <= Arc; k++)
                     {
                         int c = start + i * cols + k;
-                        var dz = m.v[start + Mathf.Min(i + 1, rows) * cols + k] - m.v[start + Mathf.Max(i - 1, 0) * cols + k];
+                        var dz = m.v[start + Mathf.Min(i + 1, rowCount) * cols + k] - m.v[start + Mathf.Max(i - 1, 0) * cols + k];
                         var dk = m.v[start + i * cols + Mathf.Min(k + 1, Arc)] - m.v[start + i * cols + Mathf.Max(k - 1, 0)];
                         var nn = Vector3.Cross(dz, dk);
                         if (nn.sqrMagnitude < 1e-10f) nn = m.v[c] - heart;
@@ -374,7 +388,7 @@ namespace FPVSim.EditorTools
                         if (Vector3.Dot(nn, m.v[c] - heart) < 0f) nn = -nn;
                         m.n[c] = inside ? -nn : nn;
                     }
-                for (int i = 0; i < rows; i++)
+                for (int i = 0; i < rowCount; i++)
                     for (int k = 0; k < Arc; k++)
                     {
                         int i0 = start + i * cols + k, i1 = i0 + cols, i2 = i1 + 1, i3 = i0 + 1;
@@ -409,30 +423,34 @@ namespace FPVSim.EditorTools
             }
             // the open end: a thin rim, behind it the shell's inner face and the niche's back wall of panels
             Band(shell, Mouth, 1f, 0f, 1f, RimWidth, Lean);
-            Vault(panel, Mouth, Mouth - NicheDepth, 5, false, 1f, RimWidth, Lean, NicheDepth, true);
+            Vault(panel, Mouth, zw, 5, false, 1f, RimWidth, Lean, NicheDepth, true);
+            Vault(panel, zw, ShellRear, 36, true, 1f, 0.06f, 0f, 5f, true);     // the lining: nothing shows the sky from inside
             {
-                float zw = Mouth - NicheDepth;
-                int c = panel.v.Count;
-                var foot = At(zw, deck, 0f);
-                panel.v.Add(foot); panel.n.Add(toLine); panel.uv.Add(new Vector2(0f, 0f));
-                for (int k = 0; k <= Arc; k++)
+                // the back wall in upright strips from the lip to the arch; over the tracks it begins above the hangers
+                var foot = At(zw, skirt, 0f);
+                float hw = HalfAt(zw) - RimWidth, hr = RiseAt(zw) - RimWidth, slotTop = rope + 0.62f;
+                float Crest(float x) => skirt + hr * Mathf.Sqrt(Mathf.Max(0f, 1f - x * x / (hw * hw)));
+                var xs = new List<float> { -SkirtIn, SkirtIn };
+                for (int k = 0; k <= 64; k++) xs.Add(-hw * Mathf.Cos(Mathf.PI * k / 64f));
+                xs.Sort();
+                for (int k = 0; k + 1 < xs.Count; k++)
                 {
-                    var w = OnVault(zw, Mathf.PI * k / Arc, 1f, RimWidth, 0f);
-                    panel.v.Add(w); panel.n.Add(toLine); panel.uv.Add(new Vector2(Vector3.Dot(w - foot, right), w.y - deck));
-                }
-                for (int k = 0; k < Arc; k++)
-                {
-                    int i0 = c + 1 + k, i1 = c + 2 + k;
-                    if (Vector3.Dot(Vector3.Cross(panel.v[i0] - foot, panel.v[i1] - foot), toLine) > 0f) { panel.t.Add(c); panel.t.Add(i0); panel.t.Add(i1); }
-                    else { panel.t.Add(c); panel.t.Add(i1); panel.t.Add(i0); }
+                    float xa = xs[k], xb = xs[k + 1];
+                    if (xb - xa < 1e-4f) continue;
+                    float lo = Mathf.Abs((xa + xb) * 0.5f) < SkirtIn ? slotTop : skirt;
+                    int c = panel.v.Count;
+                    foreach (var w in new[] { At(zw, Mathf.Min(lo, Crest(xa)), xa), At(zw, Mathf.Min(lo, Crest(xb)), xb), At(zw, Crest(xb), xb), At(zw, Crest(xa), xa) })
+                    {
+                        panel.v.Add(w); panel.n.Add(toLine); panel.uv.Add(new Vector2(Vector3.Dot(w - foot, right), w.y - skirt));
+                    }
+                    Face(panel, c, c + 1, c + 2, c + 3, toLine);
                 }
                 // the joints between the panels, upright and 2.2 m apart
-                float hw = HalfAt(zw) - RimWidth, hr = RiseAt(zw) - RimWidth;
                 for (float x = -8.8f; x <= 8.81f; x += 2.2f)
                 {
                     if (Mathf.Abs(x) >= hw - 0.3f) continue;
-                    float y = hr * Mathf.Sqrt(1f - x * x / (hw * hw));
-                    dark.Box(At(zw + 0.02f, deck + y * 0.5f, x), q, new Vector3(0.035f, y, 0.03f));
+                    float lo = Mathf.Abs(x) < SkirtIn ? slotTop : skirt, top = Crest(x);
+                    dark.Box(At(zw + 0.02f, (lo + top) * 0.5f, x), q, new Vector3(0.035f, top - lo, 0.03f));
                 }
             }
 
@@ -456,7 +474,7 @@ namespace FPVSim.EditorTools
                     dark.Box(At(-StationLength * 0.5f + 0.25f, rope - 0.05f, side + o), q, new Vector3(0.2f, 0.3f, StationLength + 1f));
                 for (int i = 0; i <= 8; i++)
                     foreach (float o in new[] { -0.9f, 0.9f })
-                        dark.Box(At(Mathf.Lerp(Mouth - 0.6f, -StationLength - 0.4f, i / 8f), (rope + ceil) * 0.5f, side + o), q, new Vector3(0.15f, ceil - rope, 0.15f));
+                        dark.Box(At(Mathf.Lerp(zw - 0.5f, -StationLength - 0.4f, i / 8f), (rope + ceil) * 0.5f, side + o), q, new Vector3(0.15f, ceil - rope, 0.15f));
             }
             dark.Cylinder(new Vector3(back.x, rope + 0.7f, back.z), Gauge + 0.35f, 0.4f, 32);   // above the carriages
 
