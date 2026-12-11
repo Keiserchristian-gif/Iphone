@@ -94,6 +94,7 @@ namespace FPVSim.Game
             new View("boden_gasse",    new Vector3(-628f, 0.45f, -393f),  new Vector3(-620, 0f, -378f), 85, true),
             new View("boden_platz",    new Vector3(-832f, 0.6f, -457f),   new Vector3(-815, 0f, -464f), 85, true),
             new View("boden_kante",    new Vector3(-243f, 0.5f, -521f),   new Vector3(-262, 0.1f, -516f), 85, true),   // a kerb in the old town
+            new View("dach_flach",     new Vector3(-203f, 37f, -522f),    new Vector3(-167f, 26f, -498f), 80, false),   // flat roofs of post-war blocks: parapet, stair head, fans
             new View("boden_oben",     new Vector3(-700f, 40f, -612f),    new Vector3(-730, 0f, -600f), 80, true),     // streets from 40 m: is a repeat visible?
             new View("laden_nah",      new Vector3(-622f, 2.0f, -382f), new Vector3(-611, 3.0f, -388f), 80, true),    // a shop front in the Kornpfortstraße
             new View("parkplatz_ufer", new Vector3(-260, 8f, -140),   new Vector3(-300, 0, -175),  100, true),
@@ -114,7 +115,7 @@ namespace FPVSim.Game
             new View("seilbahn_stuetze", new Vector3(-82, 9, -244),   new Vector3(-58.5f, 17, -266), 85, false),
             new View("seilbahn_rhein", new Vector3(380, 45, -154),    new Vector3(250, 60, -10),   100, false),
             new View("seilbahn_berg",  new Vector3(595, 150, 215),    new Vector3(640, 124, 278),  100, false),
-            new View("seilbahn_berg_platz", new Vector3(691f, 1.7f, 301f), new Vector3(660f, 127.5f, 291.5f), 66, true),   // as photo seilbahn_04: the roof's face, from the plateau
+            new View("seilbahn_berg_platz", new Vector3(691f, 1.7f, 301f), new Vector3(660f, 8.5f, 291.5f), 66, true),   // as photo seilbahn_04: the roof's face, from the plateau
             // the Europabrücke (B9) over the Moselle, in the strip added in the west
             new View("europabruecke",  new Vector3(-1175, 8, 35),      new Vector3(-1305, 13, 80),  100, false),
             new View("europabruecke_deck", new Vector3(-1300, 17.6f, -120), new Vector3(-1300, 18.5f, 60), 100, false),

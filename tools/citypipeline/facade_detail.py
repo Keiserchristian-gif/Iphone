@@ -360,6 +360,19 @@ def details(b, faces, party_idx, ctx):
             for i in range(len(ext)):
                 wall_edges[(vkey(ext[i]), vkey(ext[(i + 1) % len(ext)]))] = fi
 
+    # every roof's edges, and how high each wall reaches (a flat roof gets no parapet where it meets another roof
+    # of the house or a wall that rises above it)
+    roof_edges = set()
+    wall_top = {}
+    for fi, (tag, ext, holes) in enumerate(faces):
+        if info[fi][0] is None:
+            continue
+        if tag == 'RoofSurface':
+            for i in range(len(ext)):
+                roof_edges.add((vkey(ext[i]), vkey(ext[(i + 1) % len(ext)])))
+        else:
+            wall_top[fi] = ext[:, 2].max()
+
     # ---- eaves, gutters, downpipes, cornices; dormers on the eave side
     roof_area = 0.0
     pitched = []
@@ -372,6 +385,12 @@ def details(b, faces, party_idx, ctx):
         flat = n[2] > 0.97
         if 0.2 < n[2] <= 0.97:
             pitched.append((fi, ext, n, area, zmin, zmax))
+        # a flat roof of some size: the wall goes on above it as a parapet, and a big one carries a stair head and fans
+        walled = flat and area >= 12 and zmax - zmin < 0.1 and style not in ('Kirche', 'Bruchstein')
+        if walled:
+            walled = parapet(out, ext, style, roof_edges, wall_edges, wall_top)
+            if walled and style in ('Nachkrieg', 'Moderne') and area >= 60:
+                rooftop(out, ext, area, zmax, rng_key + str(fi))
         # roof edges over facade walls, merged into straight runs (the data splits edges at every T-junction)
         runs = []
         for i in range(len(ext)):
@@ -394,7 +413,7 @@ def details(b, faces, party_idx, ctx):
             if L < 1.5:
                 continue
             if flat:
-                cornice(out, p, q, w, style)
+                cornice(out, p, q, w, style, walled)
             elif p[2] <= zmin + 0.05:
                 eave(out, p, q, w, n, style, terrain, ruv, hsh(rng_key, i))
                 if house and ctx['dormers'] and abs(n[2]) < 0.9 and n[2] > 0.45:
@@ -482,16 +501,121 @@ def eave(out, p, q, w, n, style, terrain, ruv, r):
 
 
 @_counted
-def cornice(out, p, q, w, style):
-    """Top of a flat-roofed wall: a stone cornice on old houses, a metal coping on post-war ones."""
+def cornice(out, p, q, w, style, walled=False):
+    """Top of a flat-roofed wall: a stone cornice on old houses, a metal coping on post-war ones (theirs lies on
+    the parapet where the roof has one)."""
     dz = np.array([0, 0, 1.0])
     if style in ('Nachkrieg', 'Moderne'):
-        if np.linalg.norm(q - p) > 3.0:
+        if np.linalg.norm(q - p) > 3.0 and not walled:
             out.box(SUB_METAL, p - dz * 0.12, q - p, w * 0.06, dz * 0.14, skip=('-y', '-z'))
     elif style in ('Kirche', 'Bruchstein'):
         return
     else:
         out.box(SUB_TRIM, p - dz * 0.45, q - p, w * 0.24, dz * 0.45, skip=('-y',))
+
+
+@_counted
+def parapet(out, ext, style, roof_edges, wall_edges, wall_top):
+    """Round a flat roof the wall goes on above the roof: a low parapet (Attika) under a metal coping, along every
+    edge that is not shared with another roof of the house and has no wall rising above it. True if any was built."""
+    from buildings import vkey
+    H = 0.5 if style == 'Moderne' else 0.4 if style == 'Nachkrieg' else 0.3
+    T = 0.25
+    dz = np.array([0, 0, 1.0])
+    if Polygon(ext[:, :2]).buffer(-0.7).is_empty:          # a strip too narrow for two parapets
+        return False
+    k = len(ext)
+    turn = sum(ext[i][0] * ext[(i + 1) % k][1] - ext[(i + 1) % k][0] * ext[i][1] for i in range(k))
+    sgn = 1.0 if turn > 0 else -1.0                         # counter-clockwise from above: the roof lies to the left
+    runs = []                                               # [p, q, direction] or None for an edge without
+    for i in range(k):
+        p, q = ext[i], ext[(i + 1) % k]
+        d = np.array([q[0] - p[0], q[1] - p[1], 0.0])
+        L = np.linalg.norm(d)
+        if L < 0.05:
+            continue
+        d /= L
+        wf = wall_edges.get((vkey(q), vkey(p)))
+        if abs(p[2] - q[2]) > 0.05 or (vkey(q), vkey(p)) in roof_edges or (wf is not None and wall_top[wf] > max(p[2], q[2]) + 0.3):
+            runs.append(None)
+        elif runs and runs[-1] is not None and runs[-1][2] @ d > 0.999 and np.allclose(runs[-1][1], p, atol=0.03):
+            runs[-1][1] = q
+        else:
+            runs.append([p, q, d])
+    if len(runs) > 1 and runs[0] is not None and runs[-1] is not None and runs[-1][2] @ runs[0][2] > 0.999 \
+            and np.allclose(runs[-1][1], runs[0][0], atol=0.03):
+        runs[0][0] = runs[-1][0]; runs.pop()
+    built = False
+    for i, run in enumerate(runs):
+        if run is None:
+            continue
+        p, q, d = run
+        L = np.linalg.norm((q - p)[:2])
+        if L < 0.3:
+            continue
+        # where the roof's outline turns outwards (a re-entrant corner) the piece runs on by its own thickness,
+        # so the two meet in a full corner
+        ext_a = ext_b = 0.0
+        prev, nxt = runs[i - 1], runs[(i + 1) % len(runs)]
+        if prev is not None and prev is not run and np.allclose(prev[1], p, atol=0.03) and sgn * (prev[2][0] * d[1] - prev[2][1] * d[0]) < -0.05:
+            ext_a = T
+        if nxt is not None and nxt is not run and np.allclose(nxt[0], q, atol=0.03) and sgn * (d[0] * nxt[2][1] - d[1] * nxt[2][0]) < -0.05:
+            ext_b = T
+        inw = sgn * np.array([-d[1], d[0], 0.0])
+        o = np.array([p[0], p[1], max(p[2], q[2]) - 0.02]) - d * ext_a
+        ex = d * (L + ext_a + ext_b)
+        # the two long faces, an end face only where the parapet stops, and the coping as its metal top
+        skip = ['-z', '+z']
+        if prev is not None and np.allclose(prev[1], p, atol=0.03):
+            skip.append('-x')
+        if nxt is not None and np.allclose(nxt[0], q, atol=0.03):
+            skip.append('+x')
+        out.box(SUB_TRIM, o, ex, inw * T, dz * (H + 0.02), skip=skip)
+        top = o + dz * (H + 0.02)
+        out.quad(SUB_METAL, top, top + ex, top + ex + inw * T, top + inw * T, dz)
+        built = True
+    return built
+
+
+@_counted
+def rooftop(out, ext, area, z, key):
+    """What stands on a big flat roof of a post-war block: the head of the staircase or lift (from 120 m2) and one
+    or two fan housings, set well back from the edge and in line with the roof's longest side."""
+    poly = Polygon(ext[:, :2])
+    if not poly.is_valid:
+        return
+    k = len(ext)
+    j = max(range(k), key=lambda i: np.linalg.norm((ext[(i + 1) % k] - ext[i])[:2]))
+    e = np.array([ext[(j + 1) % k][0] - ext[j][0], ext[(j + 1) % k][1] - ext[j][1], 0.0]); e /= max(np.linalg.norm(e), 1e-6)
+    w = np.array([-e[1], e[0], 0.0])
+    dz = np.array([0, 0, 1.0])
+    taken = []
+
+    def place(a, b, margin, tag):
+        inner = poly.buffer(-(margin + np.hypot(a, b) / 2))
+        if inner.is_empty:
+            return None
+        x0, y0, x1, y1 = inner.bounds
+        for t in range(24):
+            c = np.array([x0 + (x1 - x0) * ((hsh(key, tag, 'x') + t * 0.618) % 1.0), y0 + (y1 - y0) * ((hsh(key, tag, 'y') + t * 0.381) % 1.0), z])
+            if inner.contains(Point(c[0], c[1])) and all(np.linalg.norm(c - o) > r + np.hypot(a, b) / 2 + 0.8 for o, r in taken):
+                taken.append((c, np.hypot(a, b) / 2))
+                return c - e * a / 2 - w * b / 2
+        return None
+
+    if area >= 120:
+        a, b, h = 3.4, 2.6, 2.5
+        o = place(a, b, 2.0, 'head')
+        if o is not None:
+            o[2] = z - 0.05
+            out.box(SUB_TRIM, o, e * a, w * b, dz * (h + 0.05), skip=('-z', '+z'))
+            out.box(SUB_METAL, o - e * 0.08 - w * 0.08 + dz * (h + 0.05), e * (a + 0.16), w * (b + 0.16), dz * 0.07, skip=('-z',))
+    for c in range(1 if area < 200 else 2):
+        a, b, h = 1.5, 0.9, 0.75
+        o = place(a, b, 1.5, 'fan%d' % c)
+        if o is not None:
+            o[2] = z + 0.12
+            out.box(SUB_METAL, o - dz * 0.12, e * a, w * b, dz * (h + 0.12), skip=('-z',))
 
 
 @_counted
