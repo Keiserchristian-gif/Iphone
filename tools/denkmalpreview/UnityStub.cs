@@ -98,6 +98,7 @@ namespace UnityEngine
         public static float Sqrt(float a) => (float)Math.Sqrt(a);
         public static int CeilToInt(float a) => (int)Math.Ceiling(a);
         public static int FloorToInt(float a) => (int)Math.Floor(a);
+        public static int RoundToInt(float a) => (int)Math.Round(a);
     }
 }
 

@@ -104,16 +104,19 @@ namespace FPVSim.EditorTools
                 S(GP(0.0f, 7.0f, -0.55f), 0.8f, 0.14f), S(GP(0.05f, 4.5f, -0.75f), 0.95f, 0.16f).Rip(0.12f, 9f, 0f), S(GP(0.1f, 1.8f, -0.8f), 1.2f, 0.18f).Rip(0.15f, 9f, 2f), S(GP(0.1f, 0.2f, -0.7f), 1.35f, 0.18f).Rip(0.15f, 9f, 3.5f)
             }, 22, 3, X, PGen - 0.05f, 0f, 0f);
 
-            Wing(m, -1f);
-            Wing(m, 1f);
+            // photos deutsches_eck_00 and the 2025 close-up: the outer wing is long and held out sideways over the plate's edge (about 5.5 m
+            // from her shoulder to its tip), the inner one is shorter and stands up behind the horse's chest
+            Wing(m, -1f, 1.6f, 1.4f, 1.3f);
+            Wing(m, 1f, 0.7f, 1.0f, 1f);
         }
 
         /// <summary>A wing raised behind the shoulder: the arm bone up and out, rows of long feathers fanned over it.</summary>
-        static void Wing(FigMesh m, float sd)
+        static void Wing(FigMesh m, float sd, float ka, float kl, float kn)
         {
             // the arm: root at the shoulder blade, the wrist high above the head
-            Vector3 root = GP(sd * 0.45f, 7.0f, -0.55f), elbow = GP(sd * 0.8f, 7.2f, -0.65f), wrist = GP(sd * 1.15f, 7.35f, -0.75f);
-            Tube(m, new[] { root, elbow, wrist }, new[] { 0.18f, 0.14f, 0.11f }, PWing, 8, 3);
+            Vector3 root = GP(sd * 0.45f, 7.0f, -0.55f), elbow = GP(sd * (0.45f + 0.9f * ka), 7.0f + 0.35f * ka, -0.55f - 0.1f * ka);
+            Vector3 wrist = GP(sd * (0.45f + 1.7f * ka), 7.0f + 0.8f * ka, -0.55f - 0.2f * ka);
+            Tube(m, new[] { root, elbow, wrist }, new[] { 0.2f * Mathf.Sqrt(ka + 0.5f), 0.15f * Mathf.Sqrt(ka + 0.5f), 0.11f }, PWing, 8, 3);
             Vector3 Arm(float t) => t < 0.5f ? Vector3.Lerp(root, elbow, t * 2f) : Vector3.Lerp(elbow, wrist, (t - 0.5f) * 2f);
             // each row: n feathers, their bases along the arm, length from a to b, fan from the first to the last direction
             void Row(int n, float t0, float t1, float len0, float len1, Vector3 d0, Vector3 d1, float width, float back, float patina)
@@ -123,19 +126,19 @@ namespace FPVSim.EditorTools
                     float f = n == 1 ? 0f : (float)i / (n - 1);
                     var b = Arm(Mathf.Lerp(t0, t1, f)) + new Vector3(0f, 0f, back);
                     var d = Vector3.Lerp(d0, d1, f); d = new Vector3(d.x * sd, d.y, d.z).normalized;
-                    float len = Mathf.Lerp(len0, len1, f);
+                    float len = Mathf.Lerp(len0, len1, f) * kl;
                     var side = Vector3.Cross(d, new Vector3(0f, 0f, 1f)).normalized;      // the feather's width runs across the wing
                     var curl = new Vector3(0f, -0.06f, -0.12f) * len;
                     Sweep(m, new[]
                     {
-                        S(b, width * 0.5f, 0.03f), S(b + d * len * 0.35f + curl * 0.3f, width, 0.035f), S(b + d * len * 0.7f + curl * 0.7f, width * 1.05f, 0.035f),
-                        S(b + d * len + curl, width * 0.4f, 0.025f)
+                        S(b, width * kl * 0.5f, 0.03f), S(b + d * len * 0.35f + curl * 0.3f, width * kl, 0.035f), S(b + d * len * 0.7f + curl * 0.7f, width * kl * 1.05f, 0.035f),
+                        S(b + d * len + curl, width * kl * 0.4f, 0.025f)
                     }, 8, 2, side, patina, 0f, Auto, 1);
                 }
             }
-            Row(8, 0.45f, 1.0f, 1.9f, 1.15f, new Vector3(0.35f, 0.9f, -0.25f), new Vector3(0.9f, 0.45f, -0.2f), 0.2f, -0.05f, PWing);        // primaries
-            Row(7, 0.0f, 0.55f, 1.35f, 1.0f, new Vector3(0.15f, 0.95f, -0.3f), new Vector3(0.5f, 0.8f, -0.35f), 0.21f, -0.12f, PWing + 0.05f);   // secondaries
-            Row(7, 0.05f, 0.95f, 0.8f, 0.6f, new Vector3(0.25f, 0.9f, -0.15f), new Vector3(0.9f, 0.4f, -0.1f), 0.18f, 0.06f, PWing + 0.1f);      // coverts
+            Row(Mathf.RoundToInt(8 * kn), 0.45f, 1.0f, 1.9f, 1.15f, new Vector3(0.35f, 0.9f, -0.25f), new Vector3(0.9f, 0.45f, -0.2f), 0.2f, -0.05f, PWing);        // primaries
+            Row(Mathf.RoundToInt(7 * kn), 0.0f, 0.55f, 1.35f, 1.0f, new Vector3(0.15f, 0.95f, -0.3f), new Vector3(0.5f, 0.8f, -0.35f), 0.21f, -0.12f, PWing + 0.05f);   // secondaries
+            Row(Mathf.RoundToInt(7 * kn), 0.05f, 0.95f, 0.8f, 0.6f, new Vector3(0.25f, 0.9f, -0.15f), new Vector3(0.9f, 0.4f, -0.1f), 0.18f, 0.06f, PWing + 0.1f);      // coverts
         }
     }
 }

@@ -26,7 +26,7 @@ namespace FPVSim.EditorTools
             Vector3 lo = new Vector3(1e9f, 1e9f, 1e9f), hi = -lo;
             foreach (var p in m.V) { lo = new Vector3(Mathf.Min(lo.x, p.x), Mathf.Min(lo.y, p.y), Mathf.Min(lo.z, p.z)); hi = new Vector3(Mathf.Max(hi.x, p.x), Mathf.Max(hi.y, p.y), Mathf.Max(hi.z, p.z)); }
             if (lo.y < -1.5f || hi.y < 13.0f || hi.y > 14.6f) Fail($"height {lo.y:F2}..{hi.y:F2} m, expected -1.5 (buried ends) to about 14.5 m");
-            if (lo.x < -5.8f || hi.x > 4.3f || lo.z < -6.5f || hi.z > 6.5f) Fail($"outside the slab: x {lo.x:F1}..{hi.x:F1}, z {lo.z:F1}..{hi.z:F1}");
+            if (lo.x < -9.8f || hi.x > 4.3f || lo.z < -6.5f || hi.z > 6.5f) Fail($"outside the slab: x {lo.x:F1}..{hi.x:F1}, z {lo.z:F1}..{hi.z:F1}");
             log($"bounds x {lo.x:F2}..{hi.x:F2}  y {lo.y:F2}..{hi.y:F2}  z {lo.z:F2}..{hi.z:F2}");
 
             // closed surface: welded edges seen once are open; only the deliberately buried rings may be

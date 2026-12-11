@@ -83,8 +83,8 @@ namespace FPVSim.EditorTools
             // the cape over both shoulders and down the back to the saddle
             Sweep(m, new[]
             {
-                S(-1.95f, 10.55f, -0.25f, 0.95f, 0.30f).Roll(90f), S(-1.0f, 11.12f, -0.4f, 0.8f, 0.30f).Roll(90f), S(0f, 11.3f, -0.5f, 0.75f, 0.3f).Roll(90f),
-                S(1.0f, 11.12f, -0.4f, 0.8f, 0.30f).Roll(90f), S(1.95f, 10.55f, -0.25f, 0.95f, 0.30f).Roll(90f)
+                S(-1.7f, 10.55f, -0.25f, 0.85f, 0.30f).Roll(90f), S(-1.0f, 11.12f, -0.4f, 0.8f, 0.30f).Roll(90f), S(0f, 11.3f, -0.5f, 0.75f, 0.3f).Roll(90f),
+                S(1.0f, 11.12f, -0.4f, 0.8f, 0.30f).Roll(90f), S(1.7f, 10.55f, -0.25f, 0.85f, 0.30f).Roll(90f)
             }, 14, 3, Vector3.forward, PCloak + 0.1f, Auto, Auto);
             Sweep(m, new[]
             {
@@ -96,9 +96,9 @@ namespace FPVSim.EditorTools
             {
                 Sweep(m, new[]
                 {
-                    S(sd * 1.6f, 10.7f, -0.45f, 0.55f, 0.2f), S(sd * 2.2f, 9.3f, -0.9f, 0.8f, 0.22f).Rip(0.08f, 15f, 0f),
-                    S(sd * 2.8f, 7.2f, -1.4f, 1.1f, 0.3f).Rip(0.12f, 17f, 1.5f), S(sd * 3.1f, 5.2f, -1.9f, 1.3f, 0.34f).Rip(0.16f, 17f, 3f),
-                    S(sd * 2.95f, 3.4f, -2.4f, 1.4f, 0.34f).Rip(0.18f, 19f, 4.5f), S(sd * 2.8f, 2.5f, -2.7f, 1.3f, 0.26f).Rip(0.18f, 19f, 6f)
+                    S(sd * 1.6f, 10.7f, -0.45f, 0.55f, 0.2f), S(sd * 1.95f, 9.3f, -0.9f, 0.7f, 0.22f).Rip(0.08f, 15f, 0f),
+                    S(sd * 2.3f, 7.2f, -1.4f, 0.9f, 0.3f).Rip(0.12f, 17f, 1.5f), S(sd * 2.45f, 5.2f, -1.9f, 1.0f, 0.34f).Rip(0.16f, 17f, 3f),
+                    S(sd * 2.4f, 3.4f, -2.4f, 1.05f, 0.34f).Rip(0.18f, 19f, 4.5f), S(sd * 2.3f, 2.5f, -2.7f, 1.0f, 0.26f).Rip(0.18f, 19f, 6f)
                 }, 28, 3, new Vector3(sd * 0.55f, 0f, 0.83f), 0.50f, 0f, Auto, 3, 0.08f);
             }
         }
