@@ -6,7 +6,8 @@
 //     so the stones are as large as real ones and a face needs no uv;
 //   - for surfaces without a pattern (asphalt, gravel, concrete) mixes the scan with a turned and shifted copy of
 //     itself, where a noise says so: the repeat disappears;
-//   - mixes in a second, worn scan in patches (old cracked asphalt in the newer one);
+//   - goes over into a second scan and back, softly and without a jump in tone (older, coarser asphalt in the newer
+//     one): a patch with a firm edge and its own tone reads as camouflage from above;
 //   - varies brightness and tint over tens of metres, and the gloss with the brightness (joints are dull);
 //   - for road markings paints over the asphalt and lets the paint wear off in spots.
 //
@@ -14,6 +15,7 @@
 //   _BaseMap_ST.xy           1 / metres the scan covers
 //   _DetailAlbedoMap_ST.xy   1 / metres the worn scan covers
 //   _DetailAlbedoMapScale    how much of the worn scan (0 = none)
+//   _DetailNormalMapScale    brightness of the first scan / brightness of the worn scan
 //   _Parallax                > 0.5: mix with a turned copy (surfaces without a pattern)
 //   _OcclusionStrength       strength of the large brightness and tint variation
 //   _ClearCoatMask           how much the gloss follows the brightness of the scan
@@ -69,11 +71,11 @@ void BodenSurface(float3 positionWS, float3 n, out SurfaceData sd, out float3 no
     half worn = 0.0;
     if (_DetailAlbedoMapScale > 0.01)
     {
-        half3 wcol = SAMPLE_TEXTURE2D(_WornMap, sampler_BaseMap, m.yx * _DetailAlbedoMap_ST.xy + 0.29).rgb;
-        // patches with a fairly firm edge that the grain of the scan frays
-        worn = smoothstep(0.54, 0.62, big.r * 0.62 + mid.b * 0.30 + (rel - 1.0) * 0.10) * _DetailAlbedoMapScale;
-        // the worn scan carries the cracks and stains, the first scan keeps its grain
-        col = lerp(col, wcol * lerp(1.0, rel, 0.7), worn);
+        half3 wcol = SAMPLE_TEXTURE2D(_WornMap, sampler_BaseMap, m.yx * _DetailAlbedoMap_ST.xy + 0.29).rgb * _DetailNormalMapScale;
+        // wide, soft transitions over several metres
+        worn = smoothstep(0.36, 0.68, big.r * 0.62 + mid.b * 0.38) * _DetailAlbedoMapScale;
+        // the worn scan carries the stains and the coarser stone, the first scan keeps a little of its grain
+        col = lerp(col, wcol * lerp(1.0, rel, 0.35), worn);
     }
 
     // large variation: lighter and darker stretches, slightly warmer and cooler
@@ -83,7 +85,7 @@ void BodenSurface(float3 positionWS, float3 n, out SurfaceData sd, out float3 no
     col *= _BaseColor.rgb;
 
     half smooth = _Smoothness * saturate(1.0 + _ClearCoatMask * (rel - 1.0)) * (0.75 + 0.5 * mid.a);
-    smooth = lerp(smooth, smooth * 1.6 + 0.08, worn);
+    smooth = lerp(smooth, smooth * 0.85, worn);     // old asphalt is rougher and duller
 
     if (_EmissionColor.a > 0.01)
     {

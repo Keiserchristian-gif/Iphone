@@ -48,6 +48,7 @@ LIFT = {'road': ROAD_LIFT, 'lot': ROAD_LIFT, 'ped': 0.09, 'foot': 0.095}
 MARK_LIFT = ROAD_LIFT + 0.015
 KERB_H = 0.14                           # pavement above the road
 SIDEWALK_TOP = ROAD_LIFT + KERB_H
+DECK_BLEND = (0.15, 1.0)                # a bridge deck this far above the street surface: all street .. all deck
 
 DRIVE = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street',
          'service', 'road', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link'}
@@ -588,6 +589,9 @@ def main(geo, cd):
 
     # ---------------------------------------------------------------- traffic on the decks
     update_features(cd, bridge_info, ground)
+    # a path of two metres with a trunk in its middle: the trees come from crowns seen from above, which reach over
+    # paths and roads. Such a tree moves to the nearest edge, or goes if the edge is far
+    clear_trees(cd, union_all([C] + list(FOOT_G.values())), B, ground)
 
     # ---------------------------------------------------------------- street furniture
     props = street_props(nodes, ntags, road_lines, C, B, water, rng)
@@ -840,7 +844,7 @@ def build_bridges_info(bridges, dom, ground, half_width):
         stone = any('Balduin' in (it['tg'].get('name') or '') for it in g)
         c = {'ways': [(it['w'], it['p'], it['tg']) for it in g], 'items': g, 'main': main, 'kind': kind,
              'name': name, 'foot': foot_print, 'carr': carr_g, 'stone': stone}
-        c['deck_at'] = deck_function(g)
+        c['deck_at'] = deck_function(g, ground)
         # where the deck meets the ground: the bridge mesh replaces the ground surfaces there
         low = []
         for it in g:
@@ -852,8 +856,12 @@ def build_bridges_info(bridges, dom, ground, half_width):
     return info
 
 
-def deck_function(items):
-    """deck(x, z): the deck height of the nearest bridge way at that point."""
+def deck_function(items, ground):
+    """deck(x, z): the deck height of the nearest bridge way at that point.
+    The deck is measured along the way's centre line. Where a bridge comes down to the ground, the terrain across its
+    width is not level with that line, and a deck taken from the line alone dips below the terrain (the terrain then
+    shows through as a dark, ragged band along the kerb) or stands off it. So within the last metre above the ground
+    the deck goes over into the street surface, which follows the terrain at every point (ROAD_LIFT above it)."""
     lines = [it['ln'] for it in items]
     tree = STRtree(lines)
 
@@ -865,7 +873,11 @@ def deck_function(items):
             j = tree.nearest(pt)
             it = items[j]
             s = it['ln'].project(pt)
-            out[k] = np.interp(s, it['ss'], it['deck'])
+            d = np.interp(s, it['ss'], it['deck'])
+            g = ground(x, z) + ROAD_LIFT
+            c = d - g                                   # clearance above the street surface
+            t = min(max((c - DECK_BLEND[0]) / (DECK_BLEND[1] - DECK_BLEND[0]), 0.0), 1.0)
+            out[k] = g + max(c, 0.0) * t * t * (3 - 2 * t)
         return out
     return f
 
@@ -961,7 +973,9 @@ def build_bridge(c, tm, ground, gvec, marks):
     n += emit_surface(out, fp, body, bottom, up=False, cell=1.0 if stone else 3.0, mesh_of=mesh_of)
     def at_ground(x, z):
         return deck(x, z)[0] - ground(x, z) < 1.0
-    n += emit_walls(out, fp, body, top, bottom, step=1.0 if stone else 2.0, mesh_of=mesh_of, skip=at_ground)
+    # the sides start as soon as the deck leaves the ground, so no gap opens under a ramp; the parapets later
+    n += emit_walls(out, fp, body, top, bottom, step=1.0 if stone else 2.0, mesh_of=mesh_of,
+                    skip=lambda x, z: deck(x, z)[0] - ground(x, z) < 0.3)
 
     # parapets / railings along the edges, not where the bridge meets the road
     rail_h = 1.1
@@ -1058,6 +1072,52 @@ def update_features(cd, bridge_info, ground):
         nb += 1
     json.dump(feats, open(path, 'w'))
     print('features: roads on bridge decks', nb, '| on the ground', nf)
+
+
+def clear_trees(cd, hard, buildings, ground, reach=3.5, beyond=0.8):
+    """Trees whose trunk stands on a carriageway or a footpath move just beyond its nearest edge (at most `reach`
+    metres, never into a building, another hard surface or a parked car), the others are removed."""
+    path = os.path.join(cd, 'features.json')
+    feats = json.load(open(path))
+    parts = polys(hard)
+    tree = STRtree(parts)
+    prepare(buildings)
+    cars = []
+    pk = os.path.join(cd, 'parked.json')
+    if os.path.exists(pk):
+        cars = [Point(c[0], c[2]) for c in json.load(open(pk))['cars']]
+    ctree = STRtree(cars) if cars else None
+    kept, moved, gone = [], 0, 0
+    for t in feats['trees']:
+        pt = Point(t[0], t[2])
+        inside = [j for j in tree.query(pt, predicate='within')]
+        if not inside:
+            kept.append(t)
+            continue
+        pg = parts[inside[0]]
+        best = None
+        for ring in [pg.exterior] + list(pg.interiors):
+            q = ring.interpolate(ring.project(pt))
+            d = pt.distance(q)
+            if best is None or d < best[0]:
+                best = (d, q)
+        d, q = best
+        ok = False
+        if 1e-6 < d <= reach:
+            k = (d + beyond) / d
+            x, z = pt.x + (q.x - pt.x) * k, pt.y + (q.y - pt.y) * k
+            np_ = Point(x, z)
+            ok = (REGION.contains(np_) and len(tree.query(np_.buffer(0.4), predicate='intersects')) == 0
+                  and not buildings.intersects(np_.buffer(0.6))
+                  and (ctree is None or len(ctree.query(np_.buffer(3.0), predicate='intersects')) == 0))
+        if ok:
+            kept.append([round(x, 2), round(ground(x, z), 2), round(z, 2)] + list(t[3:]))
+            moved += 1
+        else:
+            gone += 1
+    feats['trees'] = kept
+    json.dump(feats, open(path, 'w'))
+    print('trees on roads and paths: moved', moved, '| removed', gone, '| trees', len(kept))
 
 
 # ------------------------------------------------------------------------------------------- props

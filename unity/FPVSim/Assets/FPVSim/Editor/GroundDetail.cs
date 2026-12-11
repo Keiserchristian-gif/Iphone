@@ -12,8 +12,11 @@ namespace FPVSim.EditorTools
     /// </summary>
     public static class GroundDetail
     {
-        const int MapRes = 1024;          // alphamap: 2 m per pixel on a 2048 m terrain
-        const float Paving = 0.50f, Grass = 0.62f, Asphalt = 0.45f;   // blend weights of the detail layers
+        const int MapRes = 2048;          // alphamap: 1.1 m per pixel, so a lawn ends within a metre and not within three
+        // blend weights of the detail layers. High: from a few metres up the aerial image is a blur with the shadows,
+        // cars and markings of the day it was taken, so it only tints the scans
+        const float Paving = 0.80f, Grass = 0.78f, Asphalt = 0.85f, Earth = 0.65f;
+        const int MaxFill = 14;           // pixels an undecided spot looks for its neighbours' ground
         const float UnderTreeGrass = 0.8f;
         const int Layers = 7, MeadowLayer = 5, EarthLayer = 6;
 
@@ -31,21 +34,16 @@ namespace FPVSim.EditorTools
             data.alphamapResolution = MapRes;
 
             var px = ReadSmall(ortho, MapRes);
+            var kind = Classify(px, isRiver);
             var a = new float[MapRes, MapRes, Layers];
             int nPave = 0, nGrass = 0, nAsph = 0, nRock = 0;
             for (int y = 0; y < MapRes; y++)
                 for (int x = 0; x < MapRes; x++)
                 {
-                    Color c = px[y * MapRes + x];
-                    Color.RGBToHSV(c, out float h, out float s, out float v);
-                    float wPave = 0f, wGrass = 0f, wAsph = 0f;
-                    bool green = h > 0.17f && h < 0.45f && s > 0.18f && v > 0.18f;
-                    bool waterish = h > 0.40f && h < 0.60f && s > 0.12f && v < 0.45f;   // greenish-blue river water
-                    bool river = isRiver != null && isRiver((x + 0.5f) / MapRes, (y + 0.5f) / MapRes);
-                    if (river) { }
-                    else if (green && !waterish) wGrass = Grass;
-                    else if (s < 0.16f && v > 0.52f) wPave = Paving;
-                    else if (s < 0.18f && v > 0.18f && v <= 0.52f) wAsph = Asphalt;
+                    byte k = kind[y * MapRes + x];
+                    bool river = k == River;
+                    float wPave = k == Paved ? Paving : 0f, wGrass = k == Lawn ? Grass : 0f, wAsph = k == Tar ? Asphalt : 0f;
+                    float wSoil = k == Soil ? Earth : 0f;
                     if (wPave > 0) nPave++; else if (wGrass > 0) nGrass++; else if (wAsph > 0) nAsph++;
                     // steep slopes (the cliffs under Ehrenbreitstein, quay walls): the aerial image only sees them from
                     // above, smeared and in shadow, so rock takes over there
@@ -57,18 +55,73 @@ namespace FPVSim.EditorTools
                     float n1 = Fbm(x, y, MapRes, 48, 71), n2 = Fbm(x, y, MapRes, 160, 73);
                     float wMeadow = wGrass * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.50f, 0.62f, n1 * 0.7f + n2 * 0.3f)) * 0.85f;
                     float wEarth = (wGrass - wMeadow) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.63f, 0.72f, n2 * 0.6f + (1f - n1) * 0.4f)) * 0.8f;
-                    a[y, x, 0] = (1f - wPave - wGrass - wAsph) * keep;
+                    a[y, x, 0] = (1f - wPave - wGrass - wAsph - wSoil) * keep;
                     a[y, x, 1] = wPave * keep;
                     a[y, x, 2] = (wGrass - wMeadow - wEarth) * keep;
                     a[y, x, 3] = wAsph * keep;
                     a[y, x, 4] = wRock;
                     a[y, x, MeadowLayer] = wMeadow * keep;
-                    a[y, x, EarthLayer] = wEarth * keep;
+                    a[y, x, EarthLayer] = (wEarth + wSoil) * keep;
                 }
             data.SetAlphamaps(0, 0, a);
             float tot = MapRes * MapRes / 100f;
             Debug.Log($"FPV Sim: Bodendetails – Pflaster {nPave / tot:F0} %, Gras {nGrass / tot:F0} %, Asphalt {nAsph / tot:F0} %, Fels {nRock / tot:F1} %");
             return a;
+        }
+
+        const byte Unknown = 0, Lawn = 1, Paved = 2, Tar = 3, Soil = 4, River = 5;
+
+        /// <summary>
+        /// What the ground is at each pixel of the (reduced) aerial image, row 0 = south. Colour decides where it is
+        /// clear: green is lawn, light grey paving, mid grey asphalt, warm and dull bare earth. It is not clear in the
+        /// shadows of buildings and trees (dark and blue in the image) and on anything coloured (cars, awnings, pitches):
+        /// such a spot takes the ground of its nearest clear neighbours, so a street stays a street in the shade.
+        /// Before, those spots showed the plain aerial image: blue, blurred stains beside every tall house.
+        /// </summary>
+        static byte[] Classify(Color[] px, System.Func<float, float, bool> isRiver)
+        {
+            int n = MapRes;
+            var kind = new byte[n * n];
+            var queue = new System.Collections.Generic.Queue<int>(n * n / 2);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    int i = y * n + x;
+                    if (isRiver != null && isRiver((x + 0.5f) / n, (y + 0.5f) / n)) { kind[i] = River; continue; }
+                    Color.RGBToHSV(px[i], out float h, out float s, out float v);
+                    bool green = h > 0.17f && h < 0.45f && s > 0.18f && v > 0.18f;
+                    // dark and greenish-blue: a shadow (the rivers are known from the terrain, not from their colour)
+                    bool shade = h > 0.40f && h < 0.72f && s > 0.12f && v < 0.45f;
+                    if (green && !shade) kind[i] = Lawn;
+                    else if (shade || v < 0.27f) kind[i] = Unknown;
+                    else if (s < 0.17f) kind[i] = v > 0.52f ? Paved : Tar;
+                    else if ((h < 0.14f || h > 0.92f) && s < 0.26f) kind[i] = v > 0.52f ? Paved : Tar;   // sandstone, warm light
+                    else if ((h < 0.14f || h > 0.92f) && s < 0.50f) kind[i] = Soil;
+                    else kind[i] = Unknown;
+                    // bare earth does not spread: a tiled roof is as warm as earth, and its shadow is a street
+                    if (kind[i] == Lawn || kind[i] == Paved || kind[i] == Tar) queue.Enqueue(i);
+                }
+            // nearest clear neighbour, breadth first, at most MaxFill pixels away
+            var dist = new byte[n * n];
+            while (queue.Count > 0)
+            {
+                int i = queue.Dequeue();
+                if (dist[i] >= MaxFill) continue;
+                int x = i % n, y = i / n;
+                for (int d = 0; d < 4; d++)
+                {
+                    int xx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), yy = y + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                    if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+                    int j = yy * n + xx;
+                    if (kind[j] != Unknown) continue;
+                    kind[j] = kind[i]; dist[j] = (byte)(dist[i] + 1);
+                    queue.Enqueue(j);
+                }
+            }
+            // far from anything clear (a large roof's shadow, a coloured pitch): hard ground by its brightness
+            for (int i = 0; i < kind.Length; i++)
+                if (kind[i] == Unknown) kind[i] = px[i].maxColorComponent > 0.5f ? Paved : Tar;
+            return kind;
         }
 
         /// <summary>

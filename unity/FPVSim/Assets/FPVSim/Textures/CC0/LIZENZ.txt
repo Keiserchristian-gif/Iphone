@@ -4,9 +4,9 @@ Quelle: ambientCG (https://ambientcg.com), Lizenz CC0 1.0 Universal (gemeinfrei,
 auch kommerziell nutzbar). Verkleinert auf 1024 px, Normalmaps im OpenGL-Format.
 
 Asphalt015        Fahrbahn, Markierungen, Asphalt-Bodendetail des Geländes
-Asphalt026B       Ältere, rissige Asphaltflächen (Flickstellen in der Fahrbahn)
+Asphalt031        Älterer, gröberer, fleckiger Asphalt (Abschnitte der Fahrbahn)
 PavingStones070   Kopfsteinpflaster (surface=sett)
-PavingStones126A  Natursteinplatten in Fußgängerzonen und auf Wegen
+PavingStones110   Graues Betonpflaster (20 x 10 cm) in Fußgängerzonen und auf Wegen
 PavingStones108   Gehwegpflaster, Pflaster-Bodendetail des Geländes
 PavingStones151   Bogenpflaster auf Plätzen
 Granite002A       Bordsteine

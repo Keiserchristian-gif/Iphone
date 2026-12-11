@@ -28,29 +28,30 @@ namespace FPVSim.EditorTools
         /// <summary>
         /// How a surface is laid (Shaders/BodenForward.hlsl). tile = metres the scan covers in reality, mean = its mean
         /// brightness (linear), mix = no pattern, so a turned copy may be mixed in against the repeat.
-        /// worn = a second scan that takes over in patches, gloss = how much the gloss follows the brightness.
+        /// worn = a second scan that takes over in stretches (wornMean = its mean brightness: it is brought to the first
+        /// scan's, so a stretch differs in grain and stains, not in tone), gloss = how much the gloss follows the brightness.
         /// </summary>
         class Surface
         {
             public string tex; public float tile, tileY, smooth, mean; public Color tint;
-            public bool mix; public string worn; public float wornTile, wornAmount, macro = 1f, gloss = 0.6f;
+            public bool mix; public string worn; public float wornTile, wornAmount, wornMean, macro = 1f, gloss = 0.6f;
         }
 
         static readonly Dictionary<string, Surface> Surfaces = new Dictionary<string, Surface>
         {
-            // carriageway: fine-grained asphalt, with patches of older, darker, cracked asphalt
-            { "asphalt",  new Surface { tex = "Asphalt015", tile = 2.2f, smooth = 0.20f, mean = 0.17f, tint = new Color(0.80f, 0.80f, 0.80f),
-                                        mix = true, worn = "Asphalt026B", wornTile = 4.5f, wornAmount = 0.62f, gloss = 0.5f } },
+            // carriageway: fine-grained asphalt that goes over into older, coarser, mottled asphalt and back
+            { "asphalt",  new Surface { tex = "Asphalt015", tile = 2.2f, smooth = 0.20f, mean = 0.18f, tint = new Color(0.80f, 0.80f, 0.80f),
+                                        mix = true, worn = "Asphalt031", wornTile = 3.1f, wornAmount = 0.85f, wornMean = 0.195f, gloss = 0.5f } },
             // old town lanes: grey setts with moss in the joints, 9 to 10 cm stones
             { "sett",     new Surface { tex = "PavingStones070", tile = 1.25f, smooth = 0.24f, mean = 0.25f, tint = new Color(0.90f, 0.89f, 0.87f) } },
-            // pedestrian streets and paths: large natural stone slabs
-            { "paving",   new Surface { tex = "PavingStones126A", tile = 3.5f, smooth = 0.26f, mean = 0.33f, tint = new Color(0.84f, 0.83f, 0.81f) } },
+            // pedestrian streets and paths: grey concrete pavers, 20 x 10 cm (the scan is 3.2 x 1.6 m)
+            { "paving",   new Surface { tex = "PavingStones110", tile = 3.2f, tileY = 1.6f, smooth = 0.20f, mean = 0.19f, tint = new Color(1.22f, 1.19f, 1.10f) } },
             // pavements: concrete pavers, weathered, joints going green
             { "sidewalk", new Surface { tex = "PavingStones108", tile = 2.4f, smooth = 0.18f, mean = 0.32f, tint = new Color(0.86f, 0.86f, 0.85f) } },
             { "kerb",     new Surface { tex = "Granite002A", tile = 1.2f, smooth = 0.28f, mean = 0.44f, tint = new Color(0.72f, 0.72f, 0.72f), mix = true, macro = 0.6f } },
             // road markings: the asphalt below, painted over (see SurfaceMaterial)
-            { "marking",  new Surface { tex = "Asphalt015", tile = 2.2f, smooth = 0.20f, mean = 0.17f, tint = new Color(0.80f, 0.80f, 0.80f),
-                                        mix = true, worn = "Asphalt026B", wornTile = 4.5f, wornAmount = 0.62f, gloss = 0.5f } },
+            { "marking",  new Surface { tex = "Asphalt015", tile = 2.2f, smooth = 0.20f, mean = 0.18f, tint = new Color(0.80f, 0.80f, 0.80f),
+                                        mix = true, worn = "Asphalt031", wornTile = 3.1f, wornAmount = 0.85f, wornMean = 0.195f, gloss = 0.5f } },
             { "concrete", new Surface { tex = "Concrete034", tile = 3.0f, tileY = 1.5f, smooth = 0.15f, mean = 0.48f, tint = new Color(0.80f, 0.79f, 0.77f), mix = true, macro = 1.3f } },
             { "stone",    new Surface { tex = "Granite005A", tile = 2.2f, smooth = 0.15f, mean = 0.33f, tint = new Color(0.86f, 0.74f, 0.64f), mix = true } },
             // squares: small setts laid in fans, 5.4 m per scan as in reality
@@ -270,6 +271,7 @@ namespace FPVSim.EditorTools
                     m.SetTextureScale("_DetailAlbedoMap", new Vector2(1f / s.wornTile, 1f / s.wornTile));
                 }
                 m.SetFloat("_DetailAlbedoMapScale", worn != null ? s.wornAmount : 0f);
+                m.SetFloat("_DetailNormalMapScale", worn != null && s.wornMean > 0f ? s.mean / s.wornMean : 1f);
                 var paint = MarkingPaint; paint.a = sub == "marking" ? 0.85f : 0f;
                 m.SetColor("_EmissionColor", paint);
             }
