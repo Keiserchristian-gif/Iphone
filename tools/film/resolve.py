@@ -47,9 +47,16 @@ def main():
     timing = json.loads((AUDIO / "voice_timing.json").read_text())["lines"]
 
     # (1) clips
-    used = sorted({it["src"] for it in items})
+    paths = {}
+    for it in items:
+        paths[it["path"].stem] = it["path"]
+        if it.get("src2"):
+            p2 = edit.clip_path(src_root, it["src2"])
+            paths[p2.stem] = p2
+    used = sorted(paths)
     for cid in used:
-        shutil.copy2(src_root / cid / (cid + ".mp4"), R / "clips" / (cid + ".mp4"))
+        shutil.copy2(paths[cid], R / "clips" / (cid + ".mp4"))
+    avail = {c: edit.probe_frames(paths[c]) for c in used}
     # (2) audio tracks, full length starting at 0
     n = int(round(total / FPS * SR))
     def cut(x):
@@ -74,14 +81,14 @@ def main():
     for i, it in enumerate(items, 1):
         spd = it.get("speed", 1.0)
         nsrc = int(round(it["frames"] * spd))
-        s_in = edit.HANDLE + edit.fr(it["ss"])
+        s_in = edit.hd(it) + edit.fr(it["ss"])
         s_out = s_in + nsrc
         r_in, r_out = it["start"], it["start"] + it["frames"]
         lines.append("%03d  AX       V     C        %s %s %s %s" % (i, tcs(s_in), tcs(s_out), tc(r_in), tc(r_out)))
         if spd != 1.0:
             lines.append("M2   AX                %.1f                %s" % (spd * FPS, tcs(s_in)))
-        lines.append("* FROM CLIP NAME: %s.mp4" % it["src"])
-        lines.append("* COMMENT: %s%s" % (it["id"], " zoom %.2f" % it["zoom"] if it.get("zoom") else ""))
+        lines.append("* FROM CLIP NAME: %s.mp4" % it["path"].stem)
+        lines.append("* COMMENT: %s%s%s" % (it["id"], " zoom %.2f" % it["zoom"] if it.get("zoom") else "", " (second half crossfades to S11_nacht_umschalten_nacht.mp4 over 1 s at the middle)" if it.get("src2") else ""))
         lines.append("")
     (R / "schnittliste_video.edl").write_text("\n".join(lines))
 
@@ -117,8 +124,8 @@ def main():
     for it in items:
         spd = it.get("speed", 1.0)
         nsrc = int(round(it["frames"] * spd))
-        s_in = edit.HANDLE + edit.fr(it["ss"])
-        c = ET.SubElement(spine, "asset-clip", ref="a_" + it["src"], name=it["id"] + " " + it["src"], offset=rt(it["start"]),
+        s_in = edit.hd(it) + edit.fr(it["ss"])
+        c = ET.SubElement(spine, "asset-clip", ref="a_" + it["path"].stem, name=it["id"] + " " + it["path"].stem, offset=rt(it["start"]),
                           start=rt(s_in), duration=rt(it["frames"]), tcFormat="NDF", format="r1")
         if it.get("zoom"):
             ET.SubElement(c, "adjust-transform", scale="%.3f %.3f" % (it["zoom"], it["zoom"]))
@@ -129,6 +136,11 @@ def main():
         if first is None:
             first = c
             first_start = s_in
+        if it.get("src2"):
+            O = it["frames"] // 2 - 15
+            nz = ET.SubElement(c, "asset-clip", ref="a_" + edit.clip_path(src_root, it["src2"]).stem, name="S11 Nacht (blendet 1 s ein)",
+                               lane="2", offset=rt(s_in + O), start=rt(s_in + O), duration=rt(it["frames"] - O), tcFormat="NDF", format="r1")
+            ET.SubElement(nz, "adjust-blend", amount="1")
     # connected audio: relative to the first spine clip (which sits at timeline 0)
     def connect(ref, name, t_frames, dur_fr, src_start, lane):
         ET.SubElement(first, "asset-clip", ref=ref, name=name, lane=str(lane), offset=rt(first_start + t_frames),
@@ -198,7 +210,9 @@ Der fertige Film zum Vergleichen: `../FPV_Koblenz.mp4`.
    sind sie als kurze Uebergaenge gerechnet (Beschreibung in `uebergaenge.txt`); in Resolve ersetzt du sie durch eigene
    Uebergaenge oder importierst den fertigen Film als Referenz. Die Zeitlupen von S02 bis S04 und S07 stehen als
    Geschwindigkeitsaenderung in der Zeitleiste (der Film rechnet Zwischenbilder durch Ueberblenden).
-6. Musik absenken, wenn der Sprecher spricht: Fairlight-Seite, Spur `musik` mit Automations-Kurve oder dem Dynamics-Ducker
+6. Tag zu Nacht (S11): die Zeitleiste enthaelt den Tag-Clip und darueber (Spur V2) den Nacht-Clip; blende ihn in Resolve ueber
+   1 s ein (Ueberblendung am Anfang des Nacht-Clips), falls der Import das nicht schon tut.
+7. Musik absenken, wenn der Sprecher spricht: Fairlight-Seite, Spur `musik` mit Automations-Kurve oder dem Dynamics-Ducker
    (etwa 8 dB, schneller Einsatz 40 ms, Rueckkehr 450 ms). Zielwerte des fertigen Films: Lautheit -14 LUFS, Spitze unter -1 dBTP.
 
 ## Grenzen (ehrlich)

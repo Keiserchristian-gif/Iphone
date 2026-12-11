@@ -43,12 +43,12 @@ EDL = [
     dict(id="S09", src="S09_freestyler_rhein", ss=0.0, d=3.7, tr=("hard", 0)),
     dict(id="C1", src="S08_whoop_spielplatz", ss=2.4, d=1.6, zoom=1.12, tr=("hard", 0)),      # cutaway: whoop
     dict(id="C2", src="S09_freestyler_rhein", ss=3.7, d=0.8, zoom=1.15, tr=("hard", 0)),      # cutaway: Rhein
-    dict(id="S10a", src="S10_werkstatt", ss=0.0, d=1.6, tr=("hard", 0)),
-    dict(id="C3", src="S05_denkmal_tag", ss=3.1, d=0.9, zoom=1.10, tr=("hard", 0)),
-    dict(id="S10b", src="S10_werkstatt", ss=1.6, d=1.7, tr=("hard", 0)),
-    dict(id="C4", src="S06_gasse_tag", ss=0.0, d=0.9, zoom=1.20, tr=("hard", 0)),
-    dict(id="S10c", src="S10_werkstatt", ss=3.3, d=1.2, tr=("hard", 0)),
-    dict(id="S11", src="S11_nacht_umschalten", ss=0.0, d=3.3, tr=("hard", 0)),
+    dict(id="S10a", src="S10_werkstatt_rates", handle=0, ss=0.0, d=1.7, zoom=1.3, tr=("hard", 0)),
+    dict(id="S10b", src="S10_werkstatt_pids", handle=0, ss=0.0, d=1.5, zoom=1.3, tr=("hard", 0)),
+    dict(id="C3", src="S09_freestyler_rhein", ss=1.2, d=0.8, zoom=1.3, tr=("hard", 0)),        # cutaway: water
+    dict(id="S10c", src="S10_werkstatt_import", handle=0, ss=0.0, d=1.5, zoom=1.3, tr=("hard", 0)),
+    dict(id="C4", src="S07_seilbahn", ss=2.6, d=0.8, zoom=1.15, tr=("hard", 0)),              # cutaway: gondola
+    dict(id="S11", src="S11_tag", src2="S11_nacht", ss=0.0, d=3.3, tr=("hard", 0)),            # day -> night dissolve
     dict(id="S12", src="S12_nacht_wasser", ss=1.0, d=1.95, tr=("streak", 10)),
     dict(id="S13", src="S13_nacht_gasse", ss=0.0, d=1.5, tr=("dissolve", 10)),
     dict(id="S14", src="S14_finale", ss=0.0, d=3.9, tr=("hard", 0)),
@@ -82,7 +82,18 @@ def fr(s):
 
 
 def clip_path(src_root, cid):
+    if cid == "S11_tag":
+        return src_root / "S11_nacht_umschalten" / "_tag" / "S11_nacht_umschalten_tag.mp4"
+    if cid == "S11_nacht":
+        return src_root / "S11_nacht_umschalten" / "_nacht" / "S11_nacht_umschalten_nacht.mp4"
+    if cid.startswith("S10_"):
+        return src_root / "S10_werkstatt" / (cid + ".mp4")
     return src_root / cid / (cid + ".mp4")
+
+
+def hd(it):
+    """Handle frames at the head of the clip file (screen recordings of the workshop have none)."""
+    return it.get("handle", HANDLE)
 
 
 def probe_frames(path):
@@ -117,7 +128,7 @@ def build_timeline(src_root, W, H):
                 raise SystemExit("missing clip: %s" % it["path"])
             avail[it["src"]] = probe_frames(it["path"])
         nf = avail[it["src"]]
-        need_end = HANDLE + fr(it["ss"]) + int(round(it["frames"] * it.get("speed", 1.0))) + (it["tr"][1] // 2)
+        need_end = hd(it) + fr(it["ss"]) + int(round(it["frames"] * it.get("speed", 1.0))) + (it["tr"][1] // 2)
         if need_end > nf:
             print("WARNING: %s needs %d frames, file has %d (clip shorter than planned; clamping)" % (it["id"], need_end, nf))
     return items, total, avail
@@ -355,7 +366,7 @@ def build_audio(items, total_s, args, W):
     whoosh_at("whoosh_short_up", b("S08"), -16)
     place(sfxbuf, sfx("whip_lr"), b("S09") - 0.14, -8)           # whip pan S08 -> S09
     place(sfxbuf, sfx("ui_tick"), b("S10a"), -12)
-    for k in ("C3", "S10b", "C4", "S10c"):
+    for k in ("S10b", "C3", "S10c", "C4"):
         place(sfxbuf, sfx("ui_tick"), b(k), -15)
     whoosh_at("whoosh_long_up", b("S11") + 0.1, -17, 0.8)
     t_switch = b("S11") + 0.5 * (tend["S11"] - b("S11"))
@@ -462,8 +473,8 @@ def build_video(items, total, avail, args, W, H, info, out_path):
             continue
         nxt = items[k + 1]
         half = nfr // 2
-        a_first = HANDLE + fr(it["ss"]) + int(round(it["frames"] * it.get("speed", 1.0))) - half
-        b_first = HANDLE + fr(nxt["ss"]) - half
+        a_first = hd(it) + fr(it["ss"]) + int(round(it["frames"] * it.get("speed", 1.0))) - half
+        b_first = hd(nxt) + fr(nxt["ss"]) - half
         A = decode_frames(it["path"], a_first, nfr, W, H)
         B = decode_frames(nxt["path"], b_first, nfr, W, H)
         T = render_transition(kind, A, B)
@@ -476,29 +487,47 @@ def build_video(items, total, avail, args, W, H, info, out_path):
     for k, it in enumerate(items):
         head = trans_clips[k - 1][1] // 2 if (k - 1) in trans_clips else 0
         tail = trans_clips[k][1] // 2 if k in trans_clips else 0
-        s0 = HANDLE + fr(it["ss"]) + head
+        s0 = hd(it) + fr(it["ss"]) + head
         n = it["frames"] - head - tail
         if n > 0:
-            seg_list.append((it["path"], s0, n, it.get("zoom", 1.0), it["id"], False, it.get("speed", 1.0)))
+            p2 = clip_path(Path(args.src_root), it["src2"]) if it.get("src2") else None
+            seg_list.append((it["path"], s0, n, it.get("zoom", 1.0), it["id"], False, it.get("speed", 1.0), p2))
         if k in trans_clips:
             tp, nfr = trans_clips[k]
-            seg_list.append((tp, 0, nfr, 1.0, "T%d" % k, True, 1.0))
+            seg_list.append((tp, 0, nfr, 1.0, "T%d" % k, True, 1.0, None))
     cmd = [ff, "-y", "-v", "error"]
-    for si, (path, s0, n, z, sid, lossless, spd) in enumerate(seg_list):
-        cmd += ["-i", str(path)]
+    nin = 0
+    common = ("fps=%d,tpad=stop_mode=clone:stop=60,trim=end_frame=%%d,setpts=PTS-STARTPTS,%%sscale=%d:%d:flags=bicubic,"
+              "setsar=1,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv,format=yuv420p") % (FPS, W, H)
+    for si, (path, s0, n, z, sid, lossless, spd, p2) in enumerate(seg_list):
         crop = ("crop=iw/%.4f:ih/%.4f," % (z, z)) if z != 1.0 else ""
         nsrc = int(round(n * spd))
         slow = ("setpts=PTS/%.4f,minterpolate=fps=%d:mi_mode=blend," % (spd, FPS)) if spd != 1.0 else ""
-        chains.append("[%d:v]trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS,%sfps=%d,tpad=stop_mode=clone:stop=60,trim=end_frame=%d,setpts=PTS-STARTPTS,%sscale=%d:%d:flags=bicubic,"
-                      "setsar=1,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv,format=yuv420p[v%d]"
-                      % (si, s0, s0 + nsrc, slow, FPS, n, crop, W, H, si))
+        if p2 is None:
+            cmd += ["-i", str(path)]
+            chains.append(("[%d:v]trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS,%s" + common + "[v%d]")
+                          % (nin, s0, s0 + nsrc, slow, n, crop, si))
+            nin += 1
+        else:
+            # day -> night dissolve of two renderings of the same path, centred in the middle of the item
+            D = 30
+            O = n // 2 - D // 2
+            cmd += ["-i", str(path), "-i", str(p2)]
+            chains.append(("[%d:v]trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS," + common + "[da%d]")
+                          % (nin, s0, s0 + O + D, O + D, "", si))
+            chains.append(("[%d:v]trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS," + common + "[db%d]")
+                          % (nin + 1, s0 + O, s0 + n, n - O, "", si))
+            chains.append("[da%d][db%d]xfade=transition=fade:duration=%.4f:offset=%.4f,setpts=PTS-STARTPTS,fps=%d,"
+                          "tpad=stop_mode=clone:stop=60,trim=end_frame=%d,setpts=PTS-STARTPTS[v%d]"
+                          % (si, si, D / FPS, O / FPS, FPS, n, si))
+            nin += 2
         labels.append("[v%d]" % si)
     ncount = len(seg_list)
     # title input
     title_png = WORK / ("title_%d.png" % W)
     make_title(W, H, title_png)
     cmd += ["-loop", "1", "-framerate", str(FPS), "-i", str(title_png)]
-    ti = ncount
+    ti = nin
     # grade windows (frames -> seconds)
     tsw = info["t_switch"]
     g_steps = [(0.0, 0.0), (0.5, 0.15), (1.0, 0.35), (1.5, 0.65), (2.0, 0.85), (2.5, 1.0)]
