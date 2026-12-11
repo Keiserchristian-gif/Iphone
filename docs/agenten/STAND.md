@@ -22,9 +22,12 @@ Zuletzt geändert: Karten-Agent A, Runde 4 (Prüfung von `2976734`), 11.12.2026
     Karte (Hinweis der Straßen), wo sie ein Zehntel der Fläche kennt.
   - `SceneBuilder.cs`: Betonbau der Testwiese aus Beton-Scan. Neue Ansichten: `denkmal_front`, `seilbahn_tal_boden`,
     `seilbahn_stuetze`.
-- **Mac:** `_host: mac`, am Netzteil. **Der Editor ist zu:** Die Hauptsitzung hat ihn am 11.12. um 12:15 UTC geschlossen
-  (Prozess 78263, von dieser Sitzung gestartet). Es läuft kein Unity. fps ab jetzt mit geschlossenem Editor messen
-  (`./bench_work.sh <tag> 40`). Den Editor öffnet erst der Abschluss-Agent wieder (auf `repo`). `work` auf `2976734`, `repo` auf `66a338a`.
+- **Mac:** `_host: mac`, am Netzteil. **Der Editor ist wieder offen, auf Wunsch des Nutzers** (11.12. 12:50 UTC, Prozess
+  89112, Projekt `repo`, von der Hauptsitzung gestartet; er importiert zuerst Koblenz, rund 10 Minuten). Nicht schließen: Der
+  Nutzer sieht sich die Karte an. Läufe in `work` und `ci` gehen daneben. fps misst du mit offenem Editor und schreibst
+  das dazu; der saubere Wert mit geschlossenem Editor ist 112,8 / 67,7 bei `2976734`, die Schlussmessung macht der
+  Abschluss. `repo` nicht mehr vorziehen, solange der Editor offen ist (sonst importiert er neu). `work` auf `2976734`,
+  `repo` auf `5668a3f`.
 - **Werkzeug:** `tmp/r2a/sheet.swift out.jpg <spalten> <zellbreite> a.jpg "b.png@x,y,w,h" …`. Prüfbilder Runde 4:
   `tmp/r4b/*` (Bau), Prüfer `tmp/r4a/ov.jpg` (4K klein), `c1.jpg` (Denkmal, Fahnen), `c2.jpg` (Seilbahn), `reg.jpg`.
 - **4K-Fotos:** `VIEWS4K="a,b" ./work_cycle.sh <tag> import`; `WIESE=1` die Testwiese. Ein Lauf dauert rund 6 Minuten.
