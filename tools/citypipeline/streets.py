@@ -49,7 +49,9 @@ SUBS = ['asphalt', 'sett', 'paving', 'sidewalk', 'kerb', 'marking', 'concrete', 
         # the aprons at the surfaces' free edges (emit_aprons): the same materials, drawn after the ambient occlusion
         'asphalt_rim', 'sett_rim', 'paving_rim', 'sidewalk_rim', 'concrete_rim', 'square_rim', 'gravel_rim',
         # the quays (quay.py): the wall's face and the coping stones on its edge
-        'quay', 'coping']
+        'quay', 'coping',
+        # the forecourt of the Deutsches Eck: a light, fine, water-bound surface (appended: older indices stay)
+        'plaza', 'plaza_rim']
 S = {n: i for i, n in enumerate(SUBS)}
 RIM = {S[n[:-4]]: S[n] for n in SUBS if n.endswith('_rim')}
 X0, Z0 = RX0 - OX, RY0 - OY            # south-west corner of the map in Unity coordinates
@@ -960,7 +962,7 @@ def main(geo, cd):
         m = surface(tg, 'pedestrian') or 'paving'
         if tg.get('place') == 'square' and 'surface' not in tg and at_deutsches_eck(pg):
             # the forecourt of the Deutsches Eck: a wide, even, nearly white water-bound surface, no setts
-            sq.append((pg, 'gravel'))
+            sq.append((pg, 'plaza'))
             continue
         sq.append((pg, 'square' if (m == 'paving' and pg.area > 300) else m))
     PED_by = defaultdict(list)
@@ -968,7 +970,7 @@ def main(geo, cd):
         PED_by[m].append(g)
     PED = {}
     taken2 = union_all([C, LOTS])
-    for m in ['square', 'paving', 'sett', 'asphalt', 'concrete', 'gravel']:
+    for m in ['square', 'paving', 'sett', 'asphalt', 'concrete', 'gravel', 'plaza']:
         if m in PED_by:
             g = clean(union_all(PED_by[m]).difference(taken2).difference(B), 0.3, 2.0)
             PED[m] = g

@@ -262,21 +262,11 @@ namespace FPVSim.EditorTools
 
         // ------------------------------------------------------------------ materials
 
+        /// <summary>The monument's stone: weathered, nearly black granite ashlar. A photo scan (ambientCG Bricks008, the
+        /// quay walls' ashlar) in its real size through the ground shader, upright faces laid by the mesh's uv.</summary>
         static Material GraniteMaterial(string folder)
         {
-            string ap = folder + "/Granit.png", np = folder + "/Granit_N.png";
-            if (AssetDatabase.LoadAssetAtPath<Texture2D>(ap) == null || AssetDatabase.LoadAssetAtPath<Texture2D>(np) == null)
-                AshlarTextures(ap, np);
-            var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            m.SetColor("_BaseColor", new Color(0.62f, 0.58f, 0.52f));
-            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(ap));
-            m.SetTextureScale("_BaseMap", Vector2.one / MeshB.TexM);
-            m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(np));
-            m.SetFloat("_BumpScale", 1.2f);
-            m.EnableKeyword("_NORMALMAP");
-            m.SetFloat("_Smoothness", 0.18f);
-            AssetDatabase.CreateAsset(m, folder + "/Granit.mat");
-            return m;
+            return StreetImporter.SurfaceMaterial("denkmal", folder, StreetImporter.Noise(folder));
         }
 
         static Material BronzeMaterial(string folder)
@@ -287,111 +277,6 @@ namespace FPVSim.EditorTools
             m.SetFloat("_Smoothness", 0.48f);
             AssetDatabase.CreateAsset(m, folder + "/Bronze.mat");
             return m;
-        }
-
-        /// <summary>Rusticated granite ashlar, 4 x 4 m: courses of 0.5 m, blocks of 0.9-1.7 m, sunken joints.</summary>
-        static void AshlarTextures(string ap, string np)
-        {
-            const int N = 512;
-            float ppm = N / MeshB.TexM;
-            var col = new Color32[N * N];
-            var hgt = new float[N * N];
-            int rows = Mathf.RoundToInt(MeshB.TexM / 0.5f);
-            // block boundaries per course (periodic within the 4 m)
-            var bounds = new List<float>[rows];
-            var rnd = new System.Random(11);
-            for (int r = 0; r < rows; r++)
-            {
-                bounds[r] = new List<float>();
-                float x = (float)rnd.NextDouble() * 0.8f;
-                float first = x;
-                while (x < MeshB.TexM + first - 0.85f)
-                {
-                    bounds[r].Add(x % MeshB.TexM);
-                    x += 0.9f + (float)rnd.NextDouble() * 0.8f;
-                }
-                bounds[r].Sort();
-            }
-            for (int y = 0; y < N; y++)
-            {
-                float my = y / ppm;
-                int r = Mathf.Min(rows - 1, (int)(my / 0.5f));
-                float ry = my - r * 0.5f;
-                var bl = bounds[r];
-                for (int x = 0; x < N; x++)
-                {
-                    float mx = x / ppm;
-                    // find the block and the distance to its vertical joints
-                    int bi = bl.Count - 1; float left = bl[bl.Count - 1] - MeshB.TexM;
-                    for (int k = 0; k < bl.Count; k++) if (bl[k] <= mx) { bi = k; left = bl[k]; }
-                    float right = mx < bl[0] ? bl[0] : bi + 1 < bl.Count ? bl[bi + 1] : bl[0] + MeshB.TexM;
-                    float dx = Mathf.Min(mx - left, right - mx);
-                    float dy = Mathf.Min(ry, 0.5f - ry);
-                    float edge = Mathf.Min(dx, dy);
-                    float joint = 0.018f;
-                    float n1 = Noise(x * 0.09f, y * 0.09f, 3) - 0.5f, n2 = Noise(x * 0.35f, y * 0.35f, 4) - 0.5f;
-                    float blockTone = Hash(bi + r * 31, r, 5);
-                    float tone = 0.78f + (blockTone - 0.5f) * 0.22f + n1 * 0.16f + n2 * 0.1f;
-                    float h;
-                    if (edge < joint) { tone *= 0.55f; h = 0f; }
-                    else
-                    {
-                        // rusticated face: bevelled edges, rough surface
-                        h = Mathf.Clamp01((edge - joint) / 0.06f) * 0.7f + n1 * 0.35f + n2 * 0.2f;
-                        tone *= 0.9f + 0.1f * Mathf.Clamp01((edge - joint) / 0.05f);
-                    }
-                    // a little warm and cool variation between blocks
-                    float warm = (Hash(bi, r, 9) - 0.5f) * 0.08f;
-                    col[y * N + x] = new Color(Mathf.Clamp01(tone * (1f + warm)), Mathf.Clamp01(tone), Mathf.Clamp01(tone * (1f - warm)), 1f);
-                    hgt[y * N + x] = h;
-                }
-            }
-            var a = new Texture2D(N, N, TextureFormat.RGBA32, false);
-            a.SetPixels32(col); a.Apply();
-            File.WriteAllBytes(ap, a.EncodeToPNG());
-            Object.DestroyImmediate(a);
-            var nc = new Color32[N * N];
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++)
-                {
-                    float hl = hgt[y * N + (x + N - 1) % N], hr = hgt[y * N + (x + 1) % N];
-                    float hd = hgt[((y + N - 1) % N) * N + x], hu = hgt[((y + 1) % N) * N + x];
-                    var v = new Vector3((hl - hr) * 3f, (hd - hu) * 3f, 1f).normalized;
-                    nc[y * N + x] = new Color32((byte)((v.x * 0.5f + 0.5f) * 255f), (byte)((v.y * 0.5f + 0.5f) * 255f), (byte)((v.z * 0.5f + 0.5f) * 255f), 255);
-                }
-            var nt = new Texture2D(N, N, TextureFormat.RGBA32, false);
-            nt.SetPixels32(nc); nt.Apply();
-            File.WriteAllBytes(np, nt.EncodeToPNG());
-            Object.DestroyImmediate(nt);
-            AssetDatabase.ImportAsset(ap); AssetDatabase.ImportAsset(np);
-            foreach (var (path, isN) in new[] { (ap, false), (np, true) })
-            {
-                var imp = (TextureImporter)AssetImporter.GetAtPath(path);
-                imp.textureType = isN ? TextureImporterType.NormalMap : TextureImporterType.Default;
-                imp.wrapMode = TextureWrapMode.Repeat;
-                imp.anisoLevel = 8;
-                imp.SaveAndReimport();
-            }
-        }
-
-        static float Hash(int x, int y, int seed)
-        {
-            unchecked
-            {
-                uint h = (uint)(x * 374761393 + y * 668265263 + seed * 1442695041);
-                h = (h ^ (h >> 13)) * 1274126177u;
-                return ((h ^ (h >> 16)) & 0xFFFFFF) / 16777215f;
-            }
-        }
-
-        /// <summary>Value noise that wraps every 512 pixels' worth of cells at the given frequency.</summary>
-        static float Noise(float x, float y, int seed)
-        {
-            int xi = Mathf.FloorToInt(x), yi = Mathf.FloorToInt(y);
-            float fx = x - xi, fy = y - yi;
-            fx = fx * fx * (3f - 2f * fx); fy = fy * fy * (3f - 2f * fy);
-            float a = Hash(xi, yi, seed), b = Hash(xi + 1, yi, seed), c = Hash(xi, yi + 1, seed), d = Hash(xi + 1, yi + 1, seed);
-            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
         }
 
         // ------------------------------------------------------------------ mesh builder

@@ -12,8 +12,9 @@ PavingStones151   Bogenpflaster auf Plätzen
 Granite002A       Bordsteine
 Granite005A       Naturstein der Balduinbrücke
 Concrete034       Beton (Brücken, Pfeiler)
-Bricks008         Quadermauerwerk der Kaimauern an Rhein und Mosel (surface=quay)
+Bricks008         Quadermauerwerk der Kaimauern an Rhein und Mosel (surface=quay) und des Kaiser-Wilhelm-Denkmals
 Gravel022         Schotter und Kieswege, Gleisbett
+Gravel028         Heller, feiner Kies: Vorplatz am Deutschen Eck (surface=plaza); 2048 px, weil der Scan 6 m misst
 PaintedPlaster017 Putzkörnung der Fassaden und Brandwände (Normalmap); mit Plaster005 auch in Art/Facade/putz_detail.png
                   (gepackt mit tools/facadedetail/build_detail.py)
 Grass004          Rasen (Bodendetail des Geländes)

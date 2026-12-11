@@ -64,6 +64,11 @@ namespace FPVSim.EditorTools
                                         macro = 1.4f, gloss = 0.4f, meshUv = true } },
             // coping stones on the quay's edge and the ledge at its foot: light granite slabs
             { "coping",   new Surface { tex = "Granite002A", tile = 1.2f, smooth = 0.22f, mean = 0.44f, tint = new Color(0.84f, 0.82f, 0.78f), mix = true, macro = 0.8f } },
+            // the forecourt of the Deutsches Eck: a wide, even, nearly white water-bound surface (the scan is 6 m)
+            { "plaza",    new Surface { tex = "Gravel028", tile = 6.0f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.27f, 1.30f, 1.37f), mix = true, macro = 0.7f, gloss = 0.2f } },
+            // the Kaiser-Wilhelm-Denkmal (Denkmal.cs): the quay's ashlar, weathered nearly black
+            { "denkmal",  new Surface { tex = "Bricks008", tile = 2.4f, smooth = 0.14f, mean = 0.27f, tint = new Color(0.56f, 0.56f, 0.57f),
+                                        macro = 1.2f, gloss = 0.4f, meshUv = true } },
         };
         static readonly Color MarkingPaint = new Color(0.80f, 0.80f, 0.77f);
 
@@ -243,7 +248,7 @@ namespace FPVSim.EditorTools
 
         // ------------------------------------------------------------------ surface materials
 
-        static Material SurfaceMaterial(string sub, string gen, Texture2D noise)
+        internal static Material SurfaceMaterial(string sub, string gen, Texture2D noise)
         {
             // "<surface>_rim": the aprons at a surface's free edge, the same material drawn later (see below)
             bool rim = sub.EndsWith("_rim");
