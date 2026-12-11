@@ -21,7 +21,7 @@
 //   _ClearCoatMask           how much the gloss follows the brightness of the scan
 //   _EmissionColor           rgb paint colour, a = paint amount (road markings)
 //   _Cutoff                  mean brightness of the scan (linear), so "brighter than usual" can be told
-// _NoiseMap: four independent soft noises (StreetImporter.MacroNoise).
+// _NoiseMap: four independent soft noises (StreetImporter.Noise).
 #ifndef FPVSIM_BODEN_FORWARD_INCLUDED
 #define FPVSIM_BODEN_FORWARD_INCLUDED
 

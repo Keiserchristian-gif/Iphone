@@ -68,7 +68,7 @@ namespace FPVSim.EditorTools
             string json = File.ReadAllText(path);
             var info = JsonUtility.FromJson<StreetsFile>(json);
             var mats = new Material[info.subs.Length];
-            var macro = MacroNoise(gen);
+            var macro = Noise(gen);
             for (int s = 0; s < mats.Length; s++) mats[s] = SurfaceMaterial(info.subs[s], gen, macro);
 
             var root = new GameObject(RootName).transform;
@@ -300,7 +300,16 @@ namespace FPVSim.EditorTools
         /// Four independent tileable soft noises (R, G, B, A), each spread over 0..1 around 0.5: where the worn scan
         /// takes over, where the turned copy is mixed in, lighter and darker stretches (BodenForward.hlsl).
         /// </summary>
-        internal static Texture2D MacroNoise(string gen)
+        internal static Texture2D Noise(string gen)
+        {
+            if (noise == null || noiseGen != gen) { noise = MacroNoise(gen); noiseGen = gen; }
+            return noise;
+        }
+
+        static Texture2D noise;
+        static string noiseGen;
+
+        static Texture2D MacroNoise(string gen)
         {
             string p = $"{gen}/Strasse_Flecken.png";
             const int N = 512;

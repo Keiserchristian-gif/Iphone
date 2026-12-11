@@ -61,12 +61,15 @@ namespace FPVSim.Game
             new View("autos_nah",      new Vector3(-449f, 1.6f, -849f), new Vector3(-457, 0.7f, -858.5f), 60, true),   // parked cars up close
             new View("daecher_nah",    new Vector3(-625f, 18.5f, -400f), new Vector3(-655, 13f, -360f), 80, true),     // low over the old town's roofs
             new View("daecher_flug",   new Vector3(-600f, 24f, -380f),   new Vector3(-745, 22f, -415f), 90, true),     // across the roofs to the Liebfrauenkirche
+            new View("dach_ziegel",    new Vector3(-128f, 36f, -224f),   new Vector3(-104, 23f, -200f), 80, false),    // one of the few clay tile roofs
+            new View("dach_schiefer",  new Vector3(-640f, 21.5f, -385f), new Vector3(-652, 16f, -368f), 70, true),     // slates from three metres
             // the ground from a whoop's height
             new View("boden_asphalt",  new Vector3(-560f, 0.45f, -1157f), new Vector3(-535, 0f, -1153f), 85, true),
             new View("boden_bordstein", new Vector3(-566f, 0.7f, -1155f), new Vector3(-556, 0.1f, -1149f), 80, true),
             new View("boden_rasen",    new Vector3(-562f, 0.6f, -1142f),  new Vector3(-545, 0f, -1128f), 85, true),
             new View("boden_gasse",    new Vector3(-628f, 0.45f, -393f),  new Vector3(-620, 0f, -378f), 85, true),
             new View("boden_platz",    new Vector3(-832f, 0.6f, -457f),   new Vector3(-815, 0f, -464f), 85, true),
+            new View("boden_kante",    new Vector3(-243f, 0.5f, -521f),   new Vector3(-262, 0.1f, -516f), 85, true),   // a kerb in the old town
             new View("boden_oben",     new Vector3(-700f, 40f, -612f),    new Vector3(-730, 0f, -600f), 80, true),     // streets from 40 m: is a repeat visible?
             new View("laden_nah",      new Vector3(-622f, 2.0f, -382f), new Vector3(-611, 3.0f, -388f), 80, true),    // a shop front in the Kornpfortstraße
             new View("parkplatz_ufer", new Vector3(-260, 8f, -140),   new Vector3(-300, 0, -175),  100, true),

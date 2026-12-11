@@ -1,0 +1,133 @@
+// Forward pass of the pitched roofs (FPVSim/Dach): URP's Lit with photo scans of slates and of clay tiles laid along
+// every roof face.
+//
+// The roofs' base colour is the aerial photo, mapped from above (uv = position on the map). From the air that is
+// right, but up close it is a blur of 25 cm pixels, and anything mapped from above runs across the roof faces at any
+// angle. So the covering is laid here, per pixel, in the roof face's own directions (along the eaves, up the slope),
+// which follow from the world position and the face normal alone:
+//   - near the camera the photo is replaced by its own soft average: the roof keeps its real colour;
+//   - on it lies a scan at its real size: slate scales (the Moselle slate of the old town), or flat clay tiles on the
+//     roofs that are red in the photo. Which of the two is decided per building at import (CityImporter.MarkClayRoofs)
+//     and written into the uv: u + 2 means clay. One roof never mixes the two;
+//   - the scan's normal map tilts the light on every slate;
+//   - streaks of weathering run down the slope, patches of lichen grow on it (soft noises, StreetImporter.Noise).
+//
+// Lit's material properties with other meanings, so the SRP batcher takes the shader:
+//   _BaseMap                 the aerial photo
+//   _BumpMap, _BumpScale     normals of the slate scan
+//   _DetailAlbedoMap_ST.xy   1 / metres the slate scan covers, .zw the same for the clay scan
+//   _Cutoff                  mean brightness of the slate scan (linear), _ClearCoatMask that of the clay scan
+#ifndef FPVSIM_DACH_FORWARD_INCLUDED
+#define FPVSIM_DACH_FORWARD_INCLUDED
+
+#include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
+
+TEXTURE2D(_RoofMap);        SAMPLER(sampler_RoofMap);
+TEXTURE2D(_ClayMap);
+TEXTURE2D(_ClayNormalMap);
+TEXTURE2D(_NoiseMap);       SAMPLER(sampler_NoiseMap);
+
+void DachSurface(float3 positionWS, float3 n, float2 uv, bool clay, inout SurfaceData sd, inout float3 normalWS)
+{
+    // flat faces have no slope to lay rows along
+    float pitch = 1.0 - n.y * n.y;
+    if (pitch < 0.004) return;
+    float3 up = normalize(float3(-n.x * n.y, pitch, -n.z * n.y));   // up the slope
+    float3 along = normalize(cross(up, n));                         // along the eaves
+    float2 m = float2(dot(positionWS, along), dot(positionWS, up));
+    float perM = clay ? _DetailAlbedoMap_ST.z : _DetailAlbedoMap_ST.x;
+    float2 ruv = m * perM;
+    // the world position is continuous over the ridges, the roof coordinates are not: take the gradients from it
+    float3 px = ddx(positionWS), py = ddy(positionWS);
+    float2 gx = float2(dot(px, along), dot(px, up));
+    float2 gy = float2(dot(py, along), dot(py, up));
+
+    float dist = distance(positionWS, _WorldSpaceCameraPos);
+    half near = 1.0 - smoothstep(60.0, 180.0, dist);
+
+    // the roof's own colour: the photo averaged over a good metre, so no blurred pixels show up close
+    half3 raw = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, uv, 2.5).rgb;
+    half3 soft = raw * (clay ? half3(0.78, 0.66, 0.60) : _BaseColor.rgb);
+    half3 base = lerp(sd.albedo, soft, near * 0.9);
+
+    half3 scan;
+    half3 nt;
+    if (clay)
+    {
+        scan = SAMPLE_TEXTURE2D_GRAD(_ClayMap, sampler_RoofMap, ruv, gx * perM, gy * perM).rgb;
+        nt = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_ClayNormalMap, sampler_RoofMap, ruv, gx * perM, gy * perM), _BumpScale);
+    }
+    else
+    {
+        scan = SAMPLE_TEXTURE2D_GRAD(_RoofMap, sampler_RoofMap, ruv, gx * perM, gy * perM).rgb;
+        nt = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_BumpMap, sampler_RoofMap, ruv, gx * perM, gy * perM), _BumpScale);
+    }
+    half mean = clay ? _ClearCoatMask : _Cutoff;
+    half rel = dot(scan, half3(0.299, 0.587, 0.114)) / max(mean, 0.01);      // 1 = as bright as the scan's mean
+    // the photo gives the roof's colour, the scan its slates; clay tiles also bring half of their own red
+    half3 col = base * rel;
+    if (clay) col = lerp(col, scan * (dot(base, half3(0.299, 0.587, 0.114)) / max(mean, 0.01)), 0.5);
+
+    // weathering: streaks down the slope, large patches, a little lichen
+    half streak = SAMPLE_TEXTURE2D_GRAD(_NoiseMap, sampler_NoiseMap, float2(m.x * 0.21, m.y * 0.018), gx * float2(0.21, 0.018), gy * float2(0.21, 0.018)).r;
+    half4 patch = SAMPLE_TEXTURE2D_GRAD(_NoiseMap, sampler_NoiseMap, m * 0.037 + 0.37, gx * 0.037, gy * 0.037);
+    half wear = 1.0 + ((streak - 0.5) * 0.34 + (patch.g - 0.5) * 0.30) * near;
+    half lichen = smoothstep(0.60, 0.80, patch.b) * smoothstep(0.42, 0.62, streak) * near;
+
+    col *= wear;
+    col = lerp(col, col * half3(1.02, 1.10, 0.72) + half3(0.02, 0.025, 0.0), lichen * 0.45);
+    sd.albedo = col;
+    sd.smoothness = lerp(sd.smoothness, (clay ? 0.12 : 0.30) * (0.6 + 0.4 * saturate(rel)) * (0.75 + 0.5 * patch.a), near) * (1.0 - 0.5 * lichen);
+    normalWS = normalize(along * nt.x + up * nt.y + n * nt.z);
+}
+
+void DachFragment(
+    Varyings input
+    , out half4 outColor : SV_Target0
+#ifdef _WRITE_RENDERING_LAYERS
+    , out uint outRenderingLayers : SV_Target1
+#endif
+)
+{
+    UNITY_SETUP_INSTANCE_ID(input);
+    UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+
+    // u + 2: this building's roof is of clay tiles (the photo itself lies in 0..1)
+    bool clay = input.uv.x > 1.5;
+    float2 uv = float2(input.uv.x - (clay ? 2.0 : 0.0), input.uv.y);
+
+    SurfaceData surfaceData;
+    InitializeStandardLitSurfaceData(uv, surfaceData);
+
+#ifdef LOD_FADE_CROSSFADE
+    LODFadeCrossFade(input.positionCS);
+#endif
+
+    float3 faceNormal = normalize(input.normalWS);
+    float3 roofNormal = faceNormal;
+    DachSurface(input.positionWS, faceNormal, uv, clay, surfaceData, roofNormal);
+
+    InputData inputData;
+    InitializeInputData(input, surfaceData.normalTS, inputData);
+    inputData.normalWS = roofNormal;
+    SETUP_DEBUG_TEXTURE_DATA(inputData, UNDO_TRANSFORM_TEX(uv, _BaseMap));
+
+#if defined(_DBUFFER)
+    ApplyDecalToSurfaceData(input.positionCS, surfaceData, inputData);
+#endif
+
+    InitializeBakedGIData(input, inputData);
+
+    half4 color = UniversalFragmentPBR(inputData, surfaceData);
+    color.rgb = MixFog(color.rgb, inputData.fogCoord);
+    color.a = OutputAlpha(color.a, IsSurfaceTypeTransparent(_Surface));
+
+    outColor = color;
+
+#ifdef _WRITE_RENDERING_LAYERS
+    outRenderingLayers = EncodeMeshRenderingLayer();
+#endif
+}
+
+#endif

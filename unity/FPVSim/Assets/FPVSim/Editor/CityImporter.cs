@@ -191,6 +191,7 @@ namespace FPVSim.EditorTools
             int n = 33; while (n < 4097 && n < R) n = (n - 1) * 2 + 1;
             if (n > R) n = (n - 1) / 2 + 1;
             var raw = File.ReadAllBytes(Path.Combine(dir, "terrain.raw"));
+            CutUnderStreets(raw, Path.Combine(dir, "terrain_cut.bin"));
             float RawAt(float fr, float fc)
             {
                 int r0 = Mathf.Min((int)fr, R - 2), c0 = Mathf.Min((int)fc, R - 2);
@@ -391,12 +392,16 @@ namespace FPVSim.EditorTools
             for (int i = 0; i < defs.Length; i++) mats[i] = BuildingMaterial(defs[i], ortho, city.size);
             for (int i = defs.Length; i < mats.Length; i++) mats[i] = mats[0];
 
+            int roofSub = Array.FindIndex(defs, d => d.kind == "roof");
+            var photo = GroundDetail.Small(ortho, GroundDetail.MapRes);
+            int clayRoofs = 0;
             var root = new GameObject("Gebäude").transform;
             var meshes = new List<Mesh>();
             foreach (var t in city.tiles)
             {
                 var mesh = ReadCityMesh(Path.Combine(dir, $"tile_{t.i}_{t.j}.citymesh"));
                 if (mesh == null) continue;
+                clayRoofs += MarkClayRoofs(mesh, roofSub, photo, GroundDetail.MapRes);
                 mesh.name = $"Gebaeude_{t.i}_{t.j}";
                 AssetDatabase.CreateAsset(mesh, $"{Gen}/{mesh.name}.asset");
                 var go = new GameObject(mesh.name);
@@ -409,6 +414,8 @@ namespace FPVSim.EditorTools
                 meshes.Add(mesh);
             }
 
+            Debug.Log($"FPV Sim: Dächer – {clayRoofs} Gebäude mit Ziegeldach, die übrigen mit Schiefer");
+
             // every building must be closed: count open edges per building (see BuildingCheck.cs)
             var terrain = Terrain.activeTerrain;
             Physics.SyncTransforms();
@@ -416,6 +423,48 @@ namespace FPVSim.EditorTools
             File.WriteAllText(Path.Combine(Gen, "building_check.txt"), res.ToString() + "\n");
             if (res.openBuildings > 0 || res.invertedFaces > 0) Debug.LogWarning("FPV Sim: Gebäudeprüfung: " + res);
             else Debug.Log("FPV Sim: Gebäudeprüfung: " + res);
+        }
+
+        // metres the roof scans cover: 8 slate scales of 25 cm across, 22 flat tiles of 16 cm across
+        const float SlateScanM = 2.0f, ClayScanM = 3.5f;
+
+        /// <summary>
+        /// Slate or clay tiles: decided per building from the colour of its roof in the aerial image (area-weighted
+        /// over the roof's triangles), so a roof never mixes the two. A clay roof gets u + 2 in its uv, which the roof
+        /// shader reads (Shaders/DachForward.hlsl); the photo itself lies in 0..1.
+        /// </summary>
+        static int MarkClayRoofs(Mesh mesh, int roofSub, Color[] photo, int n)
+        {
+            if (roofSub < 0 || roofSub >= mesh.subMeshCount || photo == null) return 0;
+            var ids = new List<Vector2>();
+            mesh.GetUVs(BuildingCheck.UvChannel, ids);
+            var uv = mesh.uv; var pos = mesh.vertices;
+            var tris = mesh.GetTriangles(roofSub);
+            if (ids.Count != uv.Length || tris.Length == 0) return 0;
+            var sum = new Dictionary<int, Vector4>();
+            for (int t = 0; t < tris.Length; t += 3)
+            {
+                int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                float area = 0.5f * Vector3.Cross(pos[b] - pos[a], pos[c] - pos[a]).magnitude;
+                Vector2 q = (uv[a] + uv[b] + uv[c]) / 3f;
+                int x = Mathf.Clamp((int)(q.x * n), 0, n - 1), y = Mathf.Clamp((int)(q.y * n), 0, n - 1);
+                Color col = photo[y * n + x].linear;
+                int id = (int)ids[a].x;
+                sum.TryGetValue(id, out var v);
+                sum[id] = v + new Vector4(col.r, col.g, col.b, 1f) * area;
+            }
+            var clay = new HashSet<int>();
+            foreach (var kv in sum)
+            {
+                Vector4 v = kv.Value;
+                if (v.x > 1.27f * Mathf.Max(v.z, 1e-6f) && v.x > 1.09f * Mathf.Max(v.y, 1e-6f)) clay.Add(kv.Key);
+            }
+            if (clay.Count == 0) return 0;
+            var done = new bool[uv.Length];
+            foreach (int i in tris)
+                if (!done[i] && clay.Contains((int)ids[i].x)) { uv[i].x += 2f; done[i] = true; }
+            mesh.uv = uv;
+            return clay.Count;
         }
 
         /// <summary>
@@ -438,7 +487,26 @@ namespace FPVSim.EditorTools
                                                  slate ? 0.22f : 0.08f, ortho, Vector2.one, Gen);
                     FacadeGen.RoofDetail(Gen, out var roofDetail, out var roofDetailN);
                     float tiling = size / FacadeGen.RoofTileM;   // roof UV spans the whole map
-                    if (slate)
+                    var dach = slate ? Shader.Find("FPVSim/Dach") : null;
+                    var slateScan = dach != null ? StreetImporter.LoadCc0("RoofingTiles004_Color.jpg", false) : null;
+                    var clayScan = dach != null ? StreetImporter.LoadCc0("RoofingTiles014B_Color.jpg", false) : null;
+                    if (slateScan != null && clayScan != null)
+                    {
+                        // photo scans of slate scales and of flat clay tiles, laid along every roof face at their
+                        // real size (Shaders/DachForward.hlsl); which roof is of clay: MarkClayRoofs
+                        m.shader = dach;
+                        m.SetTexture("_RoofMap", slateScan);
+                        m.SetTexture("_BumpMap", StreetImporter.LoadCc0("RoofingTiles004_Normal.jpg", true));
+                        m.SetFloat("_BumpScale", 1.2f);
+                        m.SetTexture("_ClayMap", clayScan);
+                        m.SetTexture("_ClayNormalMap", StreetImporter.LoadCc0("RoofingTiles014B_Normal.jpg", true));
+                        m.SetTexture("_NoiseMap", StreetImporter.Noise(Gen));
+                        m.SetTextureScale("_DetailAlbedoMap", new Vector2(1f / SlateScanM, 1f / SlateScanM));
+                        m.SetTextureOffset("_DetailAlbedoMap", new Vector2(1f / ClayScanM, 1f / ClayScanM));
+                        m.SetFloat("_Cutoff", 0.0485f);          // mean brightness of the slate scan (linear)
+                        m.SetFloat("_ClearCoatMask", 0.142f);    // and of the clay scan
+                    }
+                    else if (slate)
                     {
                         m.SetTexture("_DetailAlbedoMap", roofDetail);
                         m.SetTextureScale("_DetailAlbedoMap", new Vector2(tiling, tiling));
