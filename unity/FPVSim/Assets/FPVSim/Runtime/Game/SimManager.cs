@@ -32,7 +32,7 @@ namespace FPVSim.Game
             Time.maximumDeltaTime = 0.05f;
             QualitySettings.vSyncCount = 1;
             Application.targetFrameRate = -1;
-            if ((Benchmark.Requested || PhotoTour.Requested) && Benchmark.RedirectToCity()) { enabled = false; return; }   // benchmark and photos run in Koblenz
+            if ((Benchmark.Requested || (PhotoTour.Requested && !PhotoTour.Meadow)) && Benchmark.RedirectToCity()) { enabled = false; return; }   // benchmark and photos run in Koblenz
 
             presets = Presets.All();
             setups = new SetupData[presets.Length];

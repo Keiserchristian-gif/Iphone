@@ -18,6 +18,8 @@ namespace FPVSim.Game
         public static bool Requested => Dir != null || Dir4K != null;
         static string Dir => Arg("-photos");
         static string Dir4K => Arg("-photos4k");
+        /// <summary>-photowiese: the tour stays on the test meadow and takes that map's views.</summary>
+        public static bool Meadow => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-photowiese") >= 0;
 
         static string Arg(string name)
         {
@@ -122,6 +124,14 @@ namespace FPVSim.Game
             new View("umland_rand",    new Vector3(-1330, 28, -700),  new Vector3(-1700, 20, -760), 100, false),
         };
 
+        static readonly View[] MeadowViews =
+        {
+            new View("wiese_start",  new Vector3(0f, 1.6f, -8f),   new Vector3(0f, 2f, 30f),   100, false),   // from the pad along the gates
+            new View("wiese_ring",   new Vector3(20f, 0.8f, 55f),  new Vector3(0f, 3f, 80f),   100, false),   // low towards the tree line
+            new View("wiese_hoch",   new Vector3(0f, 14f, -45f),   new Vector3(0f, 2f, 40f),   100, false),   // the whole course from above
+            new View("wiese_boden",  new Vector3(3f, 0.5f, 3f),    new Vector3(10f, 0f, 12f),  85, false),    // the grass from close by
+        };
+
         public Camera cam;
 
         IEnumerator Start()
@@ -138,8 +148,9 @@ namespace FPVSim.Game
             if (quad != null) { quad.Body.isKinematic = true; quad.transform.position = new Vector3(0f, -500f, 0f); }
             foreach (var r in quad != null ? quad.GetComponentsInChildren<Renderer>() : new Renderer[0]) r.enabled = false;
 
-            var all = new string[Views.Length];
-            for (int i = 0; i < all.Length; i++) all[i] = Views[i].name;
+            var views = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Koblenz" ? Views : MeadowViews;
+            var all = new string[views.Length];
+            for (int i = 0; i < all.Length; i++) all[i] = views[i].name;
             var take = Select(all, Arg("-photoviews"), out string unknown);
             if (unknown.Length > 0) Debug.LogWarning("FPV Sim: Fotomodus – unbekannte Ansichten: " + unknown);
 
@@ -155,7 +166,7 @@ namespace FPVSim.Game
 
             yield return new WaitForSeconds(2f);   // traffic spreads out, trees and probes are ready
             int taken = 0;
-            foreach (var v in Views)
+            foreach (var v in views)
             {
                 if (System.Array.IndexOf(take, v.name) < 0) continue;
                 var pos = v.pos; var look = v.look;

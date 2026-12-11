@@ -39,16 +39,16 @@ void DachSurface(float3 positionWS, float3 n, float2 uv, bool clay, inout Surfac
     {
         // Flat faces have no slope to lay rows along, and their covering is gravel or bitumen. Taken as it is the
         // photo is a blur of 25 cm pixels with the shadows of that one afternoon in it. So here too the photo gives
-        // only the tone of the roof (its average over some eight metres, and a little of its light and dark), and
+        // only the tone of the roof (its average over some twenty metres, and a trace of its light and dark), and
         // on it lies a gravel scan at its real size, mapped from above.
         if (_DetailAlbedoMapScale <= 0.0) return;
         float3 fx = ddx(positionWS), fy = ddy(positionWS);
         half fnear = 1.0 - smoothstep(60.0, 180.0, distance(positionWS, _WorldSpaceCameraPos));
-        half3 favg = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, uv, 5.0).rgb;
+        half3 favg = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, uv, 6.5).rgb;
         half flum = max(dot(favg, half3(0.299, 0.587, 0.114)), 0.004);
         half3 fsoft = lerp(half3(1.0, 1.0, 1.0), favg / flum, 0.5) * clamp(flum * 0.6, 0.07, 0.30);
         half fdetail = dot(sd.albedo, half3(0.299, 0.587, 0.114)) / max(flum * dot(_BaseColor.rgb, half3(0.299, 0.587, 0.114)), 0.004);
-        half3 fbase = fsoft * lerp(clamp(fdetail, 0.45, 2.2), clamp(fdetail, 0.82, 1.22), fnear);
+        half3 fbase = fsoft * lerp(clamp(fdetail, 0.45, 2.2), clamp(fdetail, 0.93, 1.08), fnear);
         float2 fuv = positionWS.xz * _DetailAlbedoMapScale;
         float2 fgx = fx.xz * _DetailAlbedoMapScale, fgy = fy.xz * _DetailAlbedoMapScale;
         half3 fscan = SAMPLE_TEXTURE2D_GRAD(_FlatMap, sampler_RoofMap, fuv, fgx, fgy).rgb;

@@ -75,6 +75,7 @@ namespace FPVSim.EditorTools
         }
 
         const byte Unknown = 0, Lawn = 1, Paved = 2, Tar = 3, Soil = 4, River = 5;
+        const int SmallPatch = 160;        // samples: a patch of green beside a street up to this size is no lawn (some 190 m²)
         const byte Covered = 0x80;         // flag on a kind: the aerial image shows a crown or a roof there, not the ground
         /// <summary>Bits of a ground hint: the hard ground beside a street (1 paving, 2 asphalt), lawn, covered, under a street, under a crown.</summary>
         public const int HintStreet = 3, HintLawn = 4, HintCovered = 8, HintOnStreet = 16, HintCrown = 32;
@@ -166,6 +167,37 @@ namespace FPVSim.EditorTools
                 if (kind[i] != Paved && kind[i] != Tar) continue;
                 int h = hints[i] & HintStreet;
                 if (h == 1) kind[i] = Paved; else if (h == 2) kind[i] = Tar;
+            }
+            // A small patch of green in the hard ground beside a street, where the map has no lawn: a crown's rim, a
+            // hedge, a verge of a few square metres. The terrain blends its ground over a metre, so such a patch came
+            // out as a green blot with grey stains and no edge. It takes the hard ground of its street; the lawns the
+            // map knows are surfaces of their own, and anything larger stays what the photo says.
+            {
+                var seen = new bool[kind.Length];
+                var stack = new System.Collections.Generic.Stack<int>();
+                var part = new System.Collections.Generic.List<int>();
+                for (int start = 0; start < kind.Length; start++)
+                {
+                    if (seen[start] || kind[start] != Lawn) continue;
+                    part.Clear(); stack.Push(start); seen[start] = true;
+                    int beside = 0, tar = 0; bool mapped = false;
+                    while (stack.Count > 0)
+                    {
+                        int i = stack.Pop(); part.Add(i);
+                        int h = hints[i] & HintStreet;
+                        if (h != 0) beside++;
+                        if (h == 2) tar++;
+                        if ((hints[i] & HintLawn) != 0) mapped = true;
+                        int x = i % n, y = i / n;
+                        if (x > 0 && !seen[i - 1] && kind[i - 1] == Lawn) { seen[i - 1] = true; stack.Push(i - 1); }
+                        if (x < n - 1 && !seen[i + 1] && kind[i + 1] == Lawn) { seen[i + 1] = true; stack.Push(i + 1); }
+                        if (y > 0 && !seen[i - n] && kind[i - n] == Lawn) { seen[i - n] = true; stack.Push(i - n); }
+                        if (y < n - 1 && !seen[i + n] && kind[i + n] == Lawn) { seen[i + n] = true; stack.Push(i + n); }
+                    }
+                    if (mapped || part.Count > SmallPatch || 2 * beside < part.Count) continue;
+                    byte to = 2 * tar > beside ? Tar : Paved;
+                    foreach (int i in part) kind[i] = to;
+                }
             }
             // noise of the photo: a single pixel of lawn in hard ground, a single pixel of hard ground in a lawn
             var before = (byte[])kind.Clone();

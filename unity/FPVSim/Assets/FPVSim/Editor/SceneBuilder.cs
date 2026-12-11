@@ -27,15 +27,15 @@ namespace FPVSim.EditorTools
             var rnd = new System.Random(7);
 
             // --- materials
-            var grassTex = MakeGrassTexture();
-            var grass = SaveMat("Grass", new Color(1f, 1f, 1f), 0.15f, grassTex, new Vector2(400, 400));
+            // the lawn of the city map: a grass scan at its real size with worn patches (Shaders/BodenForward.hlsl).
+            // Nothing lies under it here, so it is drawn with the other solid things and takes the corner shading.
+            var grass = StreetImporter.SurfaceMaterial("lawn", Root, StreetImporter.Noise(Root));
+            grass.renderQueue = (int)RenderQueue.Geometry;
+            EditorUtility.SetDirty(grass);
             var concrete = SaveMat("Concrete", new Color(0.62f, 0.62f, 0.6f), 0.2f);
             var darkConcrete = SaveMat("ConcreteDark", new Color(0.38f, 0.38f, 0.37f), 0.15f);
             var gateA = SaveMat("GateOrange", new Color(1f, 0.42f, 0.05f), 0.35f);
             var gateB = SaveMat("GateBlue", new Color(0.1f, 0.35f, 0.95f), 0.35f);
-            var bark = SaveMat("Bark", new Color(0.28f, 0.2f, 0.14f), 0.1f);
-            var leaves = SaveMat("Leaves", new Color(0.18f, 0.36f, 0.12f), 0.1f);
-            var leaves2 = SaveMat("Leaves2", new Color(0.24f, 0.42f, 0.14f), 0.1f);
             var pad = SaveMat("LaunchPad", new Color(0.12f, 0.12f, 0.13f), 0.3f);
             var wood = SaveMat("Wood", new Color(0.55f, 0.42f, 0.28f), 0.2f);
 
@@ -87,16 +87,35 @@ namespace FPVSim.EditorTools
             for (int i = 0; i < 5; i++)
                 Box("Palette", new Vector3(8 + i * 1.4f, 0.4f + (i % 2) * 0.4f, -6), new Vector3(1.2f, 0.8f + (i % 2) * 0.8f, 0.8f), wood);
 
-            // --- trees: a tree line and scattered trees
-            var trees = new GameObject("Bäume").transform;
+            // --- trees: a tree line and scattered trees, the same trees as in the city (TreeField draws them from the
+            // tree instances of a terrain; the terrain itself is flat and stays hidden under the meadow)
+            var td = new TerrainData { heightmapResolution = 33, size = new Vector3(1000f, 10f, 1000f) };
+            AssetDatabase.CreateAsset(td, Root + "/WieseTerrain.asset");
+            td.treePrototypes = new[] { new TreePrototype { prefab = CityImporter.TreePrefab(Root) } };
+            var inst = new System.Collections.Generic.List<TreeInstance>();
             for (int i = 0; i < 160; i++)
             {
                 float a = (float)rnd.NextDouble() * Mathf.PI * 2f;
                 float r = i < 60 ? 70f + (float)rnd.NextDouble() * 25f : 25f + (float)rnd.NextDouble() * 200f;
                 var p = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
-                if (Mathf.Abs(p.x - 28) < 12 && Mathf.Abs(p.z + 18) < 10) continue;
-                Tree(trees, p, 0.7f + (float)rnd.NextDouble() * 0.8f, bark, rnd.NextDouble() > 0.5 ? leaves : leaves2, rnd);
+                float sc = 0.6f + (float)rnd.NextDouble() * 0.8f, w = sc * (0.85f + 0.3f * (float)rnd.NextDouble());
+                float turn = (float)rnd.NextDouble() * Mathf.PI * 2f, g = 0.8f + 0.2f * (float)rnd.NextDouble();
+                // keep the course clear: the bando, the slalom, the gates (a crown is some six metres wide)
+                bool blocked = (Mathf.Abs(p.x - 28) < 15 && Mathf.Abs(p.z + 18) < 13) || (Mathf.Abs(p.x + 30) < 8 && p.z > -3 && p.z < 48);
+                foreach (var q in gp) blocked |= (p - q).sqrMagnitude < 100f;
+                if (blocked) continue;
+                inst.Add(new TreeInstance
+                {
+                    position = new Vector3(p.x / 1000f + 0.5f, 0f, p.z / 1000f + 0.5f),
+                    heightScale = sc, widthScale = w, rotation = turn,
+                    color = new Color(g, g, g, 1f), lightmapColor = Color.white, prototypeIndex = 0,
+                });
             }
+            td.SetTreeInstances(inst.ToArray(), true);
+            var trees = Terrain.CreateTerrainGameObject(td);
+            trees.name = "Bäume";
+            trees.transform.position = new Vector3(-500f, 0f, -500f);
+            trees.GetComponent<Terrain>().drawHeightmap = false;
 
             // --- sim
             var cam = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -264,30 +283,6 @@ namespace FPVSim.EditorTools
             return m;
         }
 
-        static Texture2D MakeGrassTexture()
-        {
-            const int n = 256;
-            var t = new Texture2D(n, n, TextureFormat.RGB24, true);
-            var rnd = new System.Random(3);
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float big = Mathf.PerlinNoise(x * 0.03f, y * 0.03f);
-                    float fine = (float)rnd.NextDouble();
-                    float v = 0.75f + 0.25f * big + 0.12f * (fine - 0.5f);
-                    t.SetPixel(x, y, new Color(0.26f * v, 0.42f * v, 0.14f * v * (0.9f + 0.2f * big)));
-                }
-            t.Apply();
-            var path = Root + "/GrassTex.png";
-            File.WriteAllBytes(path, t.EncodeToPNG());
-            AssetDatabase.ImportAsset(path);
-            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
-            imp.wrapMode = TextureWrapMode.Repeat;
-            imp.anisoLevel = 8;
-            imp.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-        }
-
         static GameObject Box(string name, Vector3 pos, Vector3 size, Material m, Transform parent = null)
         {
             var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -323,26 +318,6 @@ namespace FPVSim.EditorTools
             Box("Pfosten R", new Vector3(size / 2 + t / 2, h / 2, 0), new Vector3(t, h, t), m, g);
             Box("Oben", new Vector3(0, h - t / 2, 0), new Vector3(size + 2 * t, t, t), m, g);
             Box("Unten", new Vector3(0, 0.6f - t / 2, 0), new Vector3(size + 2 * t, t, t), m, g);
-        }
-
-        static void Tree(Transform parent, Vector3 p, float s, Material bark, Material leaf, System.Random rnd)
-        {
-            var t = new GameObject("Baum").transform;
-            t.SetParent(parent, false);
-            t.localPosition = p;
-            float h = 5f * s;
-            Cyl("Stamm", new Vector3(0, h * 0.35f, 0), new Vector3(0.35f * s, h * 0.35f, 0.35f * s), bark, t);
-            for (int k = 0; k < 3; k++)
-            {
-                var c = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                c.name = "Krone";
-                c.transform.SetParent(t, false);
-                float r = (2.2f + (float)rnd.NextDouble()) * s;
-                c.transform.localPosition = new Vector3(((float)rnd.NextDouble() - 0.5f) * s, h * 0.75f + k * 0.8f * s, ((float)rnd.NextDouble() - 0.5f) * s);
-                c.transform.localScale = new Vector3(r, r * 0.9f, r);
-                c.GetComponent<Renderer>().sharedMaterial = leaf;
-                c.isStatic = true;
-            }
         }
     }
 }

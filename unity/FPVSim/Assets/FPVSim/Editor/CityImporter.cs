@@ -390,12 +390,12 @@ namespace FPVSim.EditorTools
         /// The terrain's tree prototype: the same generated tree TreeField draws in play mode (TreeMeshes, shape 0),
         /// with bark, leaf and leaf-card materials, and a trunk collider.
         /// </summary>
-        static GameObject TreePrefab()
+        internal static GameObject TreePrefab(string folder = Gen)
         {
-            string path = Gen + "/Baum.prefab";
+            string path = folder + "/Baum.prefab";
             var mesh = FPVSim.Game.TreeMeshes.Near(0, 1000);
-            AssetDatabase.CreateAsset(mesh, Gen + "/BaumMesh.asset");
-            var mats = TreeTextures.Materials(Gen);
+            AssetDatabase.CreateAsset(mesh, folder + "/BaumMesh.asset");
+            var mats = TreeTextures.Materials(folder);
 
             var go = new GameObject("Baum");
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
