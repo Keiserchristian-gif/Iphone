@@ -54,9 +54,7 @@ Zuletzt geändert: Abschluss-Agent (zweiter, wirklicher Abschluss), 11.12.2026
   nicht schließen. Der Nutzer spielt zeitweise „TRYP FPV“ (dann keine fps-Messung). Nach einem Lauf indiziert Spotlight
   (`mds_stores`) ein, zwei Minuten lang: vor einer Messung mit `ps -axo pid,pcpu,comm | sort -k2 -nr | head` prüfen.
   `repo` nicht vorziehen, solange der Editor offen ist. `work` und `ci` auf `44dc96e` (Tests `abs`), `repo` auf `5668a3f`.
-- **Werkzeug:** `tmp/r2a/sheet.swift out.jpg <spalten> <zellbreite> a.jpg "b.png@x,y,w,h" …`. Prüfbilder Runde 7 in
-  `tmp/r7a/`: `k9c_1.jpg` (Stationen, vier 4K-Ansichten), `k9a_1.jpg` (Lochblech und Rand im 4K-Ausschnitt),
-  `k9b_1.jpg` (Bergstation vom Plateau, Flachdach mit Attika in 4K), `rueck.jpg` (neun kleine Ansichten), `ufer.jpg`.
+- **Werkzeug:** `tmp/r2a/sheet.swift out.jpg <spalten> <zellbreite> a.jpg "b.png@x,y,w,h" …`. Prüfbilder: `tmp/r7a/`, `tmp/r7b/`.
 - **4K-Fotos:** `VIEWS4K="a,b" ./work_cycle.sh <tag> import`; `WIESE=1` die Testwiese.
 - **Pipeline im Container:** Rohdaten unter `scratchpad/geo`; `streets.py <geo> data/citydata` läuft rund 4 Minuten
   (danach `git checkout data/citydata/features.json`). `scratchpad/r6/classify.py` rechnet den Boden ohne Unity nach.

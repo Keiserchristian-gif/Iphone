@@ -746,8 +746,8 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   Stand nicht (zuletzt Runde 4: 112,8 / 67,7).
 - 4K: `photos_abs_4k/` (68 Ansichten, 3840×2160 geprüft an `eck_hoch.png`), `photos_abs_wiese/4k/` (4). Logs ohne
   Ausnahme. Angesehen habe ich nur eine Übersicht mit 16 kleinen Ansichten (`tmp/abs/sheet1.jpg`), keine Ausschnitte.
-- `Vergleich_Boden.html` neu geschrieben (`tmp/abs/make_page.py`): 34 Paare `photos_fin` gegen `photos_k9c` für Boden,
-  Straßen, Dächer, Ufer, Seilbahn und Denkmal, dazu Testwiese; 17 Ansichten ohne Vorher-Bild; 92 Pfade geprüft, alle da.
+- `Vergleich_Boden.html` neu geschrieben (`tmp/abs/make_page.py`): 35 Ansichten `photos_fin` gegen `photos_k9c` für Boden,
+  Straßen, Dächer, Ufer, Seilbahn und Denkmal, dazu Testwiese; 18 mit Vorher-Bild, 17 ohne; 92 Pfade geprüft, alle da.
   Die Hinweise auf der Seite stammen aus der Prüfung Runde 7, nicht aus eigener Sicht.
 - Nicht getan: Editor des Nutzers (89112) nicht geschlossen und nicht neu geöffnet (auf Wunsch des Nutzers offen, nicht
   von mir gestartet). `repo` deshalb nicht vorgezogen (bleibt `5668a3f`, hat nur unverfolgte `.meta`-Dateien).
