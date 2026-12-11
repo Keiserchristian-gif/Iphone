@@ -119,7 +119,7 @@ def s10(shots_dir):
         zoom_clip(os.path.join(d, name + ".png"), part, 1.0, z1=1.04, rev=bool(i % 2))
         parts.append(part)
     lst = os.path.join(d, ".parts.txt")
-    open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
+    open(lst, "w").write("".join(f"file '{os.path.basename(p)}'\n" for p in parts))
     run(["-f", "concat", "-safe", "0", "-i", lst, "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p",
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-r", "30", "-movflags", "+faststart",
          os.path.join(d, "S10_werkstatt.mp4")])
