@@ -2,7 +2,7 @@
 useClip('hfs', 'S04', 1080, 1920, {p916: true, grade: 'day'});
 useClip('blocks', 'S03', 980, 900, {p916: true, cy: 0.4, grade: 'day'});
 useClip('city', 'S04', 980, 900, {p916: true, cy: 0.4, grade: 'day'});
-useClip('bubble', 'S01', 880, 524, {cy: 0.62, zoom: 1.35, grade: 'day'});
+useClip('bubble', 'S01', 880, 524, {p916: true, cy: 0.58, grade: 'day'});
 useClip('gel', 'S02', 960, 860, {p916: true, cy: 0.4, grade: 'day'});
 useClip('o1', 'S05', 1080, 1920, {p916: true, grade: 'day'});
 useClip('o2', 'S06', 1080, 1920, {p916: true, grade: 'day'});
