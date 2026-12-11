@@ -23,6 +23,7 @@ namespace FPVSim.Game
     ///   -kinosub n          sub-frames per picture (motion blur: the pictures of a shutter of 180 degrees are averaged), default of the shot
     ///   -kinoss 2           supersampling: the picture is drawn at 2 x the size and scaled down (1 = off)
     ///   -kinosize 1920x1080 size of the pictures (portrait: 1080x1920; the shots' fov is the HORIZONTAL one)
+    ///   (shot option `opt pfov k`: in portrait the horizontal fov is multiplied by k)
     ///   -kinofovmin a / -kinofovmax b   clamp of the horizontal fov in degrees (portrait: stops the picture from being a slit or a fisheye)
     ///   -kinonight 0|1      day or night for every shot, whatever the shot says (the N key's mechanism, Look.SetNight)
     ///   -kinoshots file     more shots (text format, see Core/KinoPath.cs), replacing those of the same id; for trying paths without a build
@@ -312,7 +313,9 @@ namespace FPVSim.Game
         void Place(KinoPose p, KinoShot s, Drone drone, float t)
         {
             cam.targetTexture = big;
-            cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(Mathf.Clamp(p.fov, fovMin, fovMax), (float)W / H);
+            // portrait: the shot's own `opt pfov k` scales the horizontal fov (a 9:16 picture at the 16:9 fov would be a slit or a fisheye)
+            float pf = H > W && s.opts.TryGetValue("pfov", out var pfo) ? F(pfo[0]) : 1f;
+            cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(Mathf.Clamp(p.fov * pf, fovMin, fovMax), (float)W / H);
             var fwd = new Vector3(p.fwd.x, p.fwd.y, p.fwd.z);
             if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
             cam.transform.SetPositionAndRotation(new Vector3(p.pos.x, p.pos.y, p.pos.z),
