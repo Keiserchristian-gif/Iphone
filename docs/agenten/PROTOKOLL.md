@@ -351,7 +351,41 @@ Wird laufend ergänzt. Ausgangsstand `b1d6679` (Code und Daten von Runde 2, bis 
 ### Tests im Container
 - `dotnet test` in `unity/CoreTests` (Stand `b1d6679`): 71 von 71 bestanden.
 
-### Läuft: erster Bau des Stands `b1d6679` in Unity
-- `./work_cycle.sh k3a import` (Import, Arbeits-App, Fototour nach `photos_k3a`). Ergebnis folgt.
-- Schritt 3 des Abschlusses (App des Nutzers ersetzen) entfällt nach der Regel: Die letzte Kartenprüfung meldet zwei
-  Blocker (R1-01, R1-02). Die App des Nutzers bleibt, wie sie ist.
+### Erster Bau des Stands `b1d6679` in Unity – Fotos `k3a`
+- `./work_cycle.sh k3a import`: Import `EXIT 0`, Build `EXIT 0` („Build Finished, Result: Success“), 62 Fotos
+  (`logs/cycle_k3a.out`). Keine Ausnahme, kein `error CS`, kein Shader-Fehler in `imp_k3a.log`, `build_k3a.log`,
+  `photos_k3a.log`. Weiter da: „The tree Baum must use the Nature/Soft Occlusion shader“ und die Warnung der
+  Gebäudeprüfung „offen 1, Löcher 2, umgedrehte Flächen 8“ (`imp_k3a.log` Zeile 813).
+- Der Import hat die neuen Daten gelesen: „817087 Punkte abgesenkt, 140602 angehoben“ (`imp_k3a.log` Zeile 471;
+  bei `k2e` 777729 / 141353).
+- R1-01 am Foto: behoben. `photos_k3a/boden_bordstein.png` zeigt Bordstein, Bordstein-Oberseite und Gehweg
+  geschlossen; in `photos_k2e/boden_bordstein.png` sah man dort auf Rasen und Stammfüße. Das dunkle Band links unten
+  in `strasse_ring` ist auch weg. Kein Prüfer hat das bestätigt, nur ich.
+- Kein Rückschritt gesehen in `strasse_ring`, `strasse_kastor`, `florin`, `zebra_rhein`, `kreuzung_ampel`,
+  `boden_kante`, `gasse_fpv`, `altstadt`, `daecher_flug` (alle klein, `boden_bordstein` in voller Größe). Die übrigen
+  Ansichten von `k3a` habe ich nicht angesehen.
+- Unverändert offen, am Foto `k3a` gesehen: R1-02 (`baeume_nah`: Pflasterstücke ragen aus der Böschung, keine
+  Kaimauer), R1-03 (`rheinufer_fpv`, `parkplatz_ufer`: gestrichelte dunkle Linien an Flächenkanten), R1-04
+  (`eck_fpv`: Geländehaufen am Denkmalsockel), R1-06 und R1-07 (`boden_oben`: weiche Rasenflecken, unscharfe
+  Flachdächer), R1-08 (`laden_nah`, `gasse_fpv`: Auslagen sind bunte Klötze), R1-09 (`rheinufer_fpv`: Stämme fast
+  schwarz), R1-10 (`strasse_kastor`: Asphalt als runde Zunge).
+
+### Tests (Stand `b1d6679`, `repo` auf `67ee966`)
+- `repo` per Fast-Forward von `3d1c2ff` auf `67ee966` gebracht (Code und Daten = `b1d6679`, danach nur Protokoll).
+- Koblenz im Projekt `ci` aus `repo` neu importiert (`./ci_run.sh imp_fin …ImportFromCommandLine`): `EXIT 0`,
+  „Koblenz importiert“ (`logs/imp_fin.log` Zeile 1595), keine Ausnahme.
+- `./ci_test.sh test_fin`: 86 von 86 bestanden (`logs/test_fin.xml`). Damit sind die Tests zum ersten Mal mit den
+  neuen Straßendaten gelaufen.
+- `dotnet test` im Container: 71 von 71 (siehe oben).
+
+### fps (Arbeits-App vom Stand `b1d6679`, Hoch, 1440×900, 40 s, Editor zu, am Netzteil)
+- 103,6 im Mittel, schlechteste 1 %: 62,3 (`logs/bench_fin_1.txt`)
+- 103,7 im Mittel, schlechteste 1 %: 61,5 (`logs/bench_fin_2.txt`)
+- Ziel (90 / 60) gehalten. Die 120 630 Dreiecke mehr aus Runde 2 kosten nichts Messbares. Reserve bei den
+  schlechtesten 1 % weiter nur 1,5 bis 2,3 fps.
+
+### App des Nutzers: nicht ersetzt
+- Regel des Abschlusses: nur ersetzen, wenn die Tests grün sind und die letzte Kartenprüfung keinen Blocker meldet.
+  Die Tests sind grün, die letzte Prüfung meldet aber zwei Blocker (R1-01, R1-02). R1-02 ist am Foto `k3a` weiter
+  da. `Build/FPV Sim Koblenz.app` (Stand `3d1c2ff`) und `Build/vorher` sind unverändert.
+- Der neueste Stand liegt als Arbeits-App unter `Build/work/FPV Sim Koblenz.app` (Stand `b1d6679`).
