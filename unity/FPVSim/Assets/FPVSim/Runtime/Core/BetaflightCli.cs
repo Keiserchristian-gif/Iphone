@@ -20,6 +20,10 @@ namespace FPVSim.Core
             public string firmware = "";
             /// <summary>True for Betaflight 2025.12 and later (has thr_hover).</summary>
             public bool firmwareHasThrHover;
+            /// <summary>craft_name of the flight controller, empty if none.</summary>
+            public string craftName = "";
+            /// <summary>Number of OSD elements read (all, shown or not) and how many of them the game can draw.</summary>
+            public int osdItems, osdItemsShown;
             public readonly List<string> notes = new List<string>();
             public override string ToString() =>
                 applied == 0 ? "Keine passenden Werte gefunden."
@@ -165,6 +169,16 @@ namespace FPVSim.Core
             res.applied += Set(p, "d_max_gain", v => setup.pids.dMaxGain = v);
             res.applied += Set(p, "d_max_advance", v => setup.pids.dMaxAdvance = v);
 
+            // name and OSD of the real flight controller
+            if (master.TryGetValue("craft_name", out var cn))
+            {
+                string n = cn.Trim();
+                setup.craftName = n == "-" ? "" : n;
+                res.craftName = setup.craftName;
+                if (res.craftName.Length > 0) res.applied++;
+            }
+            ReadOsd(master, setup, res);
+
             // hardware (master section)
             res.applied += Set(master, "dshot_idle_value", v => setup.pids.idle = v / 100f);
             res.applied += Set(master, "gyro_lpf1_static_hz", v => { if (v > 0) setup.pids.gyroLpfHz = v; });
@@ -184,6 +198,37 @@ namespace FPVSim.Core
                 }
             });
             return res;
+        }
+
+        static void ReadOsd(Dictionary<string, string> master, SetupData setup, Result res)
+        {
+            var items = new List<OsdItem>();
+            foreach (var kv in master)
+            {
+                string k = kv.Key;
+                if (!k.StartsWith("osd_") || !k.EndsWith("_pos")) continue;
+                if (!int.TryParse(kv.Value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int raw)) continue;
+                items.Add(OsdLayout.Decode(k.Substring(4, k.Length - 8), raw));
+            }
+            if (items.Count == 0) return;
+
+            // the character grid: an explicit canvas, else the HD or analog default of Betaflight (osd.h)
+            int cols = 30, rows = 16;
+            if (master.TryGetValue("vcd_video_system", out var vs))
+            {
+                string v = vs.Trim().ToUpperInvariant();
+                if (v == "HD") { cols = 53; rows = 20; }
+                else if (v == "NTSC") rows = 13;
+            }
+            if (master.TryGetValue("osd_canvas_width", out var cw) && int.TryParse(cw.Trim(), out int w) && w > 0) cols = w;
+            if (master.TryGetValue("osd_canvas_height", out var ch) && int.TryParse(ch.Trim(), out int h) && h > 0) rows = h;
+
+            setup.osd = new OsdLayout { cols = cols, rows = rows, items = items.ToArray() };
+            res.osdItems = items.Count;
+            foreach (var i in items) if (i.visible && OsdLayout.IsSupported(i.id)) res.osdItemsShown++;
+            res.applied++;
+            res.notes.Add($"OSD übernommen: {res.osdItemsShown} Elemente werden angezeigt, Raster {cols}×{rows}. " +
+                          "Elemente, die das Spiel nicht kennt, bleiben aus.");
         }
 
         static bool IsRateKey(string k) =>

@@ -22,6 +22,8 @@ namespace FPVSim.Game
         static Texture2D selectedBg;
         Vector2 scroll;
         string cliText = "", cliResult = "";
+        string[] usbPorts = new string[0];
+        int usbSelected = -1;
         SetupStats stats;
         bool statsDirty = true;
 
@@ -553,6 +555,8 @@ namespace FPVSim.Game
 
         void CliTab(GUIStyle lab, GUIStyle btn, GUIStyle small)
         {
+            UsbSection(lab, btn, small);
+            GUILayout.Space(8);
             GUILayout.Label("So geht's: Betaflight Configurator → Reiter „CLI“ → „diff all“ eingeben → Ausgabe kopieren " +
                             "und hier einfügen (Cmd+V). Übernommen werden Rates, PIDs, Idle, Props-out und Motor-KV. " +
                             "Einzelne Zeilen wie „set roll_srate = 80“ gehen auch.", small);
@@ -569,6 +573,51 @@ namespace FPVSim.Game
             if (GUILayout.Button("Leeren", btn, GUILayout.Height(30), GUILayout.Width(100))) { cliText = ""; cliResult = ""; }
             GUILayout.EndHorizontal();
             if (!string.IsNullOrEmpty(cliResult)) GUILayout.Label(cliResult, new GUIStyle(lab) { wordWrap = true });
+        }
+
+        /// <summary>Reads the connected drone over USB and applies its PIDs, rates, throttle, name and OSD to this setup.</summary>
+        void UsbSection(GUIStyle lab, GUIStyle btn, GUIStyle small)
+        {
+            // a finished read arrives from the background thread
+            if (DroneReader.TryTake(out string captured))
+            {
+                cliText = captured;
+                var res = BetaflightCli.Apply(edit, captured);
+                string who = res.craftName.Length > 0 ? "„" + res.craftName + "“" : "Drohne";
+                cliResult = $"{who} eingelesen" + (res.firmware.Length > 0 ? " (Betaflight " + res.firmware + ")" : "") + ".\n" + res +
+                            "\nMit „Übernehmen & fliegen“ speichern, mit „Abbrechen“ verwerfen.";
+                statsDirty = true;
+            }
+
+            GUILayout.Label("Drohne per USB einlesen", lab);
+            GUILayout.Label("Drohne mit USB-C anstecken (Betaflight, Betaflight Configurator geschlossen). Es wird nur gelesen. " +
+                            "Danach startet der Flight Controller neu, gespeichert wird dort nichts.", small);
+            bool reading = DroneReader.Current == DroneReader.State.Reading;
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("USB-Ports suchen", btn, GUILayout.Height(30), GUILayout.Width(170)))
+            {
+                usbPorts = DroneReader.Ports();
+                usbSelected = usbPorts.Length == 1 ? 0 : -1;
+                cliResult = usbPorts.Length == 0 ? "Kein Flight Controller gefunden. Kabel prüfen (Datenkabel, nicht nur Ladekabel)." : "";
+            }
+            GUI.enabled = !reading;
+            if (GUILayout.Button(reading ? "Lese …" : "Drohne einlesen", btn, GUILayout.Height(30), GUILayout.Width(170)))
+            {
+                if (usbPorts.Length == 0) usbPorts = DroneReader.Ports();
+                if (usbPorts.Length == 1) usbSelected = 0;
+                if (usbPorts.Length == 0) cliResult = "Kein Flight Controller gefunden. Kabel prüfen (Datenkabel, nicht nur Ladekabel).";
+                else if (usbSelected < 0 || usbSelected >= usbPorts.Length) cliResult = "Mehrere USB-Geräte gefunden, bitte eines auswählen.";
+                else { cliResult = ""; DroneReader.Start(usbPorts[usbSelected]); }
+            }
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
+            for (int i = 0; i < usbPorts.Length; i++)
+            {
+                string name = usbPorts[i].Replace("/dev/", "");
+                if (GUILayout.Toggle(usbSelected == i, "  " + name, GUILayout.Height(22))) usbSelected = i;
+            }
+            if (reading || DroneReader.Current == DroneReader.State.Failed)
+                GUILayout.Label(DroneReader.Status, small);
         }
 
         // ---------------- controls ----------------

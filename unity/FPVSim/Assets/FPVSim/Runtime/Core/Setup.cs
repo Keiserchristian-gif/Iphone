@@ -19,6 +19,10 @@ namespace FPVSim.Core
         public float cameraTilt;     // deg
         public float cameraFov;      // deg
         public bool propsOut;
+        /// <summary>craft_name read from a real flight controller; empty if none.</summary>
+        public string craftName = "";
+        /// <summary>OSD read from a real flight controller; no items means the game's own OSD.</summary>
+        public OsdLayout osd = new OsdLayout();
 
         public static SetupData From(QuadSpec q) => new SetupData
         {
@@ -48,6 +52,7 @@ namespace FPVSim.Core
             var c = (SetupData)MemberwiseClone();
             c.motor = Copy(motor); c.prop = Copy(prop); c.battery = Copy(battery);
             c.rates = Copy(rates); c.pids = Copy(pids);
+            c.osd = osd?.Clone();
             return c;
         }
 

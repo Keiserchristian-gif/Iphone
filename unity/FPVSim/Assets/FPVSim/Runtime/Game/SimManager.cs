@@ -134,6 +134,7 @@ namespace FPVSim.Game
             go.AddComponent<QuadVisual>().Build(quad);
             rig.Attach(quad);
             osd.quad = quad;
+            osd.setup = setups[current];
             feed.quad = quad;
         }
 
