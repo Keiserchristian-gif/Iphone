@@ -569,3 +569,25 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   Schloss, Umland, Plan): keine Löcher, kein Schweben, keine schwarzen oder weißen Flächen, keine neuen Nähte.
 - Urteile: keine Änderung (Punkt 29 bleibt ausbaufähig wegen R1-05, R3-01, R2-03).
 - Nicht fertig: 10 Mängel der Schwere wichtig offen. Tabelle in `STAND.md`.
+
+### Karten-Agent B, Runde 4: Bau (`1ee612a`, `5e40710`, `2976734`; Fotos `k6a`, `k6b`, `k6c`, 4K je Lauf)
+- Echte Fotos angesehen: `deutsches_eck_00/_01/_02/_04`, `seilbahn_01/_04/_05/_07`; dazu das Luftbild am Eck.
+- R1-04 Denkmal: offene Halle unter dem Reiter, drei Stufen, Gesims, Attika, Stufendach; Pfeilerhalle im Halbrund
+  mit Endblöcken; Treppen und Terrasse aus hellerem Granit; Stein dunkelgraubraun; Bronze dunkel; 17 Fahnenmasten an
+  beiden Platzrändern. Beleg: `k6c_4k/denkmal_front`, `eck_spitze` (`tmp/r4b/k6c.jpg`). Rest: Reiter aus einfachen
+  Formen, Bastion ohne Relief, Front im Schatten dunkel.
+- R2-02 Talstation, Bergstation: Schalendach silber auf Betonsäulen, Geländer, sandfarbener Kies ringsum. Beleg:
+  `k6b_4k/seilbahn_tal_boden` (`tmp/r4b/k6b_4k.jpg`). Rest: Kabinen weiß, Kiesplatte mit 24 cm Stufe.
+- R1-18 (Teil): Stützen als Gittermast aus Stahlrohr (`k6a/seilbahn_berg`). Balduinbrücke nicht angefasst.
+- R3-01: Pflasterkeil am Parkplatz weg; Ursache war die Mehrheitsregel für Höfe, die den Hinweis der Karte
+  überstimmte. Jetzt Asphalt und eine Raseninsel unter den Bäumen (`k6b_4k/parkplatz_ufer`, `tmp/r4b/k6b.jpg`).
+- R1-05 (Teil): Boden unter Kronen nur bei klarer Mehrheit hart; Kleckse rechts der Bergstation weg, im Vordergrund
+  bleiben helle Flächen (laut Luftbild dort ein heller Hof und Wege).
+- R1-11 (Teil): Betonbau der Testwiese aus Beton-Scan (`k6c_wiese/wiese_hoch`).
+- Logs `k6a` bis `k6c`: EXIT 0, 0 `error CS`, 0 `warning CS`, keine Ausnahme. Unity-Tests nicht gelaufen (Prüfer).
+- fps `k6c`, Editor 78263 offen, Netzteil, 1440×900: **118,5 / 67,4** (`logs/bench_k6c_open.txt`). Editor nicht
+  geschlossen (nicht von diesem Agenten gestartet). 4K: Fenstergröße wird ignoriert, kein Wert.
+- Rückschritt-Blick: `altstadt`, `boden_platz`, `eck_hoch`, `boden_oben`, `schloss`, `seilbahn_berg` klein
+  (`tmp/r4b/reg.jpg`): keine Löcher, keine neuen Flecken gesehen. Anteile Boden: Gras 31 auf 32 %, Asphalt 23 auf 22 %.
+- Offen: R1-02, R1-03, R1-07, R1-08 / Punkt 24, R2-03, R2-04, R2-05, R3-02, R1-12 bis R1-17, Reste von R1-04, R1-05,
+  R1-11, R2-02, R1-18, R1-20; Punkte 26, 27, 29. Tabelle in `STAND.md`.
