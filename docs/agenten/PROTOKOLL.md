@@ -608,3 +608,26 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
 - Rückschritte: 16 kleine Ansichten (Altstadt, Plätze, Gassen, Florin, Kastor, Schloss, Rasen, Ufer, Kaimauer, Balduin,
   Festung, Europabrücke, Löhrstraße, Ring): keine Löcher, kein Schweben, keine schwarzen/weißen Flächen, keine neuen Nähte.
 - Urteile: keine Änderung. Nicht fertig: 11 Mängel der Schwere wichtig. Tabelle in `STAND.md`.
+
+### Runde 5, Karten-Agent A (Bau), 11.12.2026 – Läufe k7a bis k7c, Stand `c45c3ea`
+- Vorlagen angesehen: `seilbahn_04/_05/_07/_00`, `deutsches_eck_00/_02/_04/_01`. Editor des Nutzers offen (Prozess 89112),
+  nicht angefasst; alle Läufe in `work` und `ci`.
+- R4-01: `SeilbahnBuilder.Covers()` + `CityImporter.BuildTrees` lassen Bäume in und an den Stationen weg. Gesehen in
+  `photos_k7c_4k/seilbahn_tal_boden`: keine Krone im Dach.
+- R4-02: Stützenkopf als Fachwerk aus Rohr (zwei Untergurte, ein Obergurt, Streben, Rohrrahmen für die Seilschuhe), Mast
+  schlanker. Erster Versuch kreuzte die Spur der Gehänge, Test schlug an; Mitte unter den Seilen jetzt frei.
+- R2-02: Schale 128 × 11 Punkte, hinten und seitlich tief, über der Einfahrt nur ein Rand; Scan `Metal009` (ambientCG,
+  CC0, `LIZENZ.txt`); Kabinen als gerundeter Rumpf in vier Materialien; Kies als 1-m-Gitter auf dem Gelände. Rest: Sockel
+  1,1 m (Testregel Kabinenboden 0,8 m über Grund), keine Plattenfugen, Kies 6 m.
+- R1-04: Block mit runden Ecken, Anzug, Gesims, Adler-Relief; Pfeilerhalle mit 0,92-m-Pfeilern, Fries, Gesims, Attika;
+  `denkmal_stufen` heller (Farbwerte über 1 sind sRGB, erst falsch linear gerechnet). Reiter unverändert.
+- R1-05: `ground_hint.png` kennt Kieswege (Rot 30 / 50); heller Boden daneben wird Erde. Harter Boden im Grünen ohne
+  Straße und Haus wird Rasen; erst nur Pflaster (graue Reste aus Asphalt), dann Pflaster und Asphalt als ein Stück
+  (1188 Punkte). Vier kleine graue Flecken bei Bäumen bleiben, Ursache offen. Ufer Ehrenbreitstein nicht angefasst.
+- R1-08: `FacadeGoods` (gedeckte Warenfarben), Flaschen mit Hals. Nur verbessert, Formen bleiben flach.
+- R1-20: `-benchmark4k` rendert in eine 3840×2160-Textur, `Quality` rechnet das Pixelbudget damit. Werte nur mit
+  laufendem Editor (rund 230 % CPU): 62,8 / 41,5 und 49,8 / 36,0 in 4K. Kein Vergleich mit dem Ziel.
+- Prüfungen: Import und Bau k7a bis k7c EXIT 0, 0 `error CS`, 0 `warning CS`; `SeilbahnTests` 2 von 2 (`test_r5a.xml`).
+  Ganze Suite nicht gelaufen. Rückschritte: sechs kleine Ansichten in `k7c`, nichts gesehen.
+- Nicht angefasst: R1-02, R1-03, R1-07, R1-11, R2-03, R2-04, R2-05, R3-02, R1-18, R1-12 bis R1-17, Punkte 26, 27.
+  Nichts widerlegt. Die Pipeline verschiebt bei jedem Lauf fünf Bäume um Zentimeter (`features.json` zurückgesetzt).
