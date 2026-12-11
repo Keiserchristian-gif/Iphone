@@ -239,7 +239,10 @@ namespace FPVSim.EditorTools
 
         static Material SurfaceMaterial(string sub, string gen, Texture2D noise)
         {
-            if (!Surfaces.TryGetValue(sub, out var s)) s = new Surface { tile = 1f, smooth = 0.3f, mean = 1f, tint = Color.gray, macro = 0f, gloss = 0f };
+            // "<surface>_rim": the aprons at a surface's free edge, the same material drawn later (see below)
+            bool rim = sub.EndsWith("_rim");
+            string look = rim ? sub.Substring(0, sub.Length - 4) : sub;
+            if (!Surfaces.TryGetValue(look, out var s)) s = new Surface { tile = 1f, smooth = 0.3f, mean = 1f, tint = Color.gray, macro = 0f, gloss = 0f };
             Texture2D albedo = null, normal = null, worn = null;
             if (s.tex != null)
             {
@@ -280,7 +283,9 @@ namespace FPVSim.EditorTools
             // half-size depth image and darkens whatever stands in a crease, sunlight included: a kerb's 14 cm face
             // is two or three of its pixels high and came out as a black, stepped band along every street. Drawn
             // after it (still opaque, still writing depth) the stone keeps its own light and shadow.
-            if (sub == "kerb") m.renderQueue = (int)RenderQueue.Transparent - 499;
+            // The same goes for the aprons that lead a surface's free edge into the terrain: before, the pass drew a
+            // black outline around every car park, path and lawn.
+            if (sub == "kerb" || rim) m.renderQueue = (int)RenderQueue.Transparent - 499;
             m.enableInstancing = true;
             AssetDatabase.CreateAsset(m, $"{gen}/Strasse_{sub}.mat");
             return m;

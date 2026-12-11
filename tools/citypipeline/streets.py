@@ -16,6 +16,7 @@ citydata/terrain.raw|json, water_mask.png, features.json. Writes (Unity coordina
                             roads OSM calls bridges but which lie on the ground get bridge = false;
                             trees standing on a carriageway or footpath move to its edge
   terrain_cut.bin           terrain samples fitted to the street surfaces (see fit_terrain)
+  ground_hint.png           paving or asphalt beside the streets, for the terrain's detail textures
 
 Surfaces follow the terrain (citydata/terrain.raw, the same heightmap Unity's terrain uses) a few centimetres above
 it: polygons are cut into 3 m cells so no triangle spans a bump. They form one seamless cover (simplify_together,
@@ -41,8 +42,11 @@ from shapely.ops import substring
 from parking import load_osm, to_u, Ground, OX, OY, OZ, RX0, RY0, SIZE
 from buildings import TileMesh
 
-SUBS = ['asphalt', 'sett', 'paving', 'sidewalk', 'kerb', 'marking', 'concrete', 'stone', 'square', 'gravel', 'metal']
+SUBS = ['asphalt', 'sett', 'paving', 'sidewalk', 'kerb', 'marking', 'concrete', 'stone', 'square', 'gravel', 'metal',
+        # the aprons at the surfaces' free edges (emit_aprons): the same materials, drawn after the ambient occlusion
+        'asphalt_rim', 'sett_rim', 'paving_rim', 'sidewalk_rim', 'concrete_rim', 'square_rim', 'gravel_rim']
 S = {n: i for i, n in enumerate(SUBS)}
+RIM = {S[n[:-4]]: S[n] for n in SUBS if n.endswith('_rim')}
 X0, Z0 = RX0 - OX, RY0 - OY            # south-west corner of the map in Unity coordinates
 TILE, CELL = 256.0, 3.0
 REGION = box(X0 + 0.5, Z0 + 0.5, X0 + SIZE - 0.5, Z0 + SIZE - 0.5)   # the terrain
@@ -389,6 +393,25 @@ class KerbFill(Field):
         print('ground lifted to the pavements: %.1f %% of the terrain' % (100 * float((w > 0.05).mean())))
 
 
+def write_ground_hint(cd, ground, layers, low, reach=8.0):
+    """ground_hint.png (1 m per pixel, row 0 = north): what the hard ground beside the streets is. 120 = paving
+    (the nearest surface within `reach` metres is a pavement, a path, a square), 240 = asphalt, 0 = no hint.
+    The terrain's ground is read from the aerial photo, which cannot tell paving from asphalt in the shade of a
+    house: beside a pavement lay stains of asphalt, beside a carriageway stains of paving (GroundDetail.Classify)."""
+    from scipy.ndimage import distance_transform_edt
+    paved = union_all([g for (name, g, sub, key, cell) in layers
+                       if SUBS[sub] in ('sett', 'paving', 'sidewalk', 'kerb', 'concrete', 'square')])
+    tar = union_all([g for (name, g, sub, key, cell) in layers if SUBS[sub] == 'asphalt'] + [low])
+    dp = distance_transform_edt(~raster(paved, ground, 1))
+    dt = distance_transform_edt(~raster(tar, ground, 1))
+    hint = np.zeros(dp.shape, np.uint8)
+    hint[(dt < dp) & (dt < reach)] = 240
+    hint[(dp <= dt) & (dp < reach)] = 120
+    Image.fromarray(hint[::-1]).save(os.path.join(cd, 'ground_hint.png'), optimize=True)
+    print('ground hint: paving %.1f %%, asphalt %.1f %% of the terrain' %
+          (100 * float((hint == 120).mean()), 100 * float((hint == 240).mean())))
+
+
 class EdgeList:
     """The free edges of the surface pieces: those on the rim of everything paved, not against a building."""
 
@@ -412,10 +435,12 @@ class EdgeList:
                 self.rings.append((c, np.asarray(height(c[:, 0], c[:, 1]), np.float64), sub, tm))
 
 
-def emit_aprons(out, edges, terrain, width=0.3, below=0.06):
+def emit_aprons(out, edges, terrain, width=0.45, below=0.05):
     """Every free edge of a surface gets a strip that falls from the edge into the terrain, `width` metres out.
     The surfaces lie 8 to 22 cm above the terrain (so the coarser terrain in the distance cannot cut them); their
-    rim stood in the air and one saw under it from a whoop's height."""
+    rim stood in the air and one saw under it from a whoop's height.
+    The aprons are sub-meshes of their own (RIM): Unity draws them after the ambient occlusion pass, which otherwise
+    paints a black band into the crease between apron and terrain, around every car park and path."""
     from shapely import points, contains_xy
     n = 0
     # all edges at once: is the middle on the rim?
@@ -457,7 +482,7 @@ def emit_aprons(out, edges, terrain, width=0.3, below=0.06):
             tb = min(float(terrain(pb[0], pb[1])) - below, yb - 0.10)
             P = np.array([[c[i][0], ya, c[i][1]], [c[j][0], yb, c[j][1]], [pb[0], tb, pb[1]], [pa[0], ta, pa[1]]])
             I = orient_up(P, np.array([[0, 1, 2], [0, 2, 3]]))
-            add_tris(tm, sub, P, I, (0, 1, 0), P[:, [0, 2]])
+            add_tris(tm, RIM.get(sub, sub), P, I, (0, 1, 0), P[:, [0, 2]])
             n += 2
     out.tris += n
     return n
@@ -774,6 +799,8 @@ def main(geo, cd):
     SWg = union_all([g for (name, g, sub, key, cell) in layers if key == 'sw'])
     road_level = union_all([g for (name, g, sub, key, cell) in layers if key in ('road', 'lot')] + [LOW])
     COVER = union_all([g for (name, g, sub, key, cell) in layers] + [LOW])
+
+    write_ground_hint(cd, ground, layers, LOW)
 
     # behind a pavement the ground lies at the pavement's height, not 14 cm lower at the carriageway's: see KerbFill
     fill = KerbFill(ground, SWg, road_level)
@@ -1334,7 +1361,7 @@ def fit_terrain(cd, ground, meshes, buildings, fill, margin=0.0, deepest=0.5, de
     H = ground.H
     m = 2 * n - 1                                     # half-metre grid over the terrain
     fine = np.full((m, m), np.inf, np.float32)
-    road_like = [k for k, name in enumerate(SUBS) if name not in ('marking', 'metal')]
+    road_like = [k for k, name in enumerate(SUBS) if name not in ('marking', 'metal') and not name.endswith('_rim')]
     for tm in meshes:
         pos = np.vstack(tm.pos); nrm = np.vstack(tm.nrm)
         for sub in road_like:

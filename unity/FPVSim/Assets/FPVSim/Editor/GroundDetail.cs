@@ -21,7 +21,9 @@ namespace FPVSim.EditorTools
         const int Layers = 7, MeadowLayer = 5, EarthLayer = 6;
 
         /// <param name="isRiver">(u, v) on the terrain, 0..1: true where the river is; it keeps the plain aerial image</param>
-        public static float[,,] Apply(TerrainData data, TerrainLayer orthoLayer, Texture2D ortho, string folder, System.Func<float, float, bool> isRiver = null)
+        /// <param name="streetHint">(u, v) on the terrain: 1 = the streets say paving here, 2 = asphalt, 0 = nothing (see StreetHint)</param>
+        public static float[,,] Apply(TerrainData data, TerrainLayer orthoLayer, Texture2D ortho, string folder, System.Func<float, float, bool> isRiver = null,
+                                      System.Func<float, float, int> streetHint = null)
         {
             // every scan at (about) its real size; the lawn is three scans that take turns, so it is no carpet
             var pave = Layer(folder, "Pflaster", "PavingStones108", PavingTex, 2.4f, 0.9f, 0.16f, new Color(0.98f, 0.98f, 0.96f));
@@ -34,7 +36,7 @@ namespace FPVSim.EditorTools
             data.alphamapResolution = MapRes;
 
             var px = Small(ortho, MapRes);
-            var kind = Classify(px, isRiver);
+            var kind = Classify(px, isRiver, streetHint);
             var a = new float[MapRes, MapRes, Layers];
             int nPave = 0, nGrass = 0, nAsph = 0, nRock = 0;
             for (int y = 0; y < MapRes; y++)
@@ -78,7 +80,7 @@ namespace FPVSim.EditorTools
         /// such a spot takes the ground of its nearest clear neighbours, so a street stays a street in the shade.
         /// Before, those spots showed the plain aerial image: blue, blurred stains beside every tall house.
         /// </summary>
-        static byte[] Classify(Color[] px, System.Func<float, float, bool> isRiver)
+        static byte[] Classify(Color[] px, System.Func<float, float, bool> isRiver, System.Func<float, float, int> streetHint)
         {
             int n = MapRes;
             var kind = new byte[n * n];
@@ -144,7 +146,37 @@ namespace FPVSim.EditorTools
                     int np = paved[a] - paved[b] - paved[c] + paved[d], nh = hard[a] - hard[b] - hard[c] + hard[d];
                     kind[i] = 2 * np > nh ? Paved : Tar;
                 }
+            // beside a street the streets know better than the photo, which cannot tell paving from asphalt in a
+            // house's shade: hard ground beside a pavement or a path is paving, beside a carriageway asphalt
+            if (streetHint != null)
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        int i = y * n + x;
+                        if (kind[i] != Paved && kind[i] != Tar) continue;
+                        int h = streetHint((x + 0.5f) / n, (y + 0.5f) / n);
+                        if (h == 1) kind[i] = Paved; else if (h == 2) kind[i] = Tar;
+                    }
             return kind;
+        }
+
+        /// <summary>
+        /// ground_hint.png of tools/citypipeline/streets.py as a function of (u, v) on the terrain: 1 = paving,
+        /// 2 = asphalt, 0 = no hint. Null if the file is missing.
+        /// </summary>
+        public static System.Func<float, float, int> StreetHint(string path)
+        {
+            if (!File.Exists(path)) return null;
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+            if (!t.LoadImage(File.ReadAllBytes(path))) { Object.DestroyImmediate(t); return null; }
+            int w = t.width, h = t.height;
+            var px = t.GetPixels32();          // row 0 = bottom = south, like the terrain
+            Object.DestroyImmediate(t);
+            return (u, v) =>
+            {
+                byte r = px[Mathf.Clamp((int)(v * h), 0, h - 1) * w + Mathf.Clamp((int)(u * w), 0, w - 1)].r;
+                return r < 60 ? 0 : r < 180 ? 1 : 2;
+            };
         }
 
         /// <summary>

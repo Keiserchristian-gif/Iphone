@@ -278,7 +278,8 @@ namespace FPVSim.EditorTools
             AssetDatabase.CreateAsset(layer, Gen + "/Luftbild.terrainlayer");
             data.terrainLayers = new[] { layer };
             float bedNorm = bed;
-            var weights = GroundDetail.Apply(data, layer, ortho, Gen, (u, v) => data.GetInterpolatedHeight(u, v) / hRange <= bedNorm + 0.002f);
+            var weights = GroundDetail.Apply(data, layer, ortho, Gen, (u, v) => data.GetInterpolatedHeight(u, v) / hRange <= bedNorm + 0.002f,
+                                             GroundDetail.StreetHint(Path.Combine(dir, "ground_hint.png")));
             AssetDatabase.CreateAsset(data, Gen + "/Gelaende.asset");
             GroundDetail.Persist(data, weights);
 
