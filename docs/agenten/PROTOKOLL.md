@@ -264,3 +264,75 @@ und aus Rechnungen im Container.
   (dann sieht sie nur das glatte Gelände, keine Stufe), die Brückenkörper davor lassen. Die Schattierung am Fuß der
   Hauswände, die den Straßen dann fehlt, als feste Karte „Abstand zur nächsten Hauswand“ aus der Pipeline in
   `BodenForward.hlsl` einrechnen. Danach fps neu messen (mehr Überzeichnung des Geländes).
+
+### Bau 1: Nähte zwischen Straßenflächen geschlossen (R1-01) – nur im Container, nicht auf dem Mac gebaut
+Stand: Code und Daten sind committet und gepusht, aber **nicht in Unity importiert, nicht fotografiert, nicht
+getestet, fps nicht gemessen**. R1-01 gilt deshalb nicht als erledigt, nur als im Container behoben und nachgemessen.
+
+Was geändert ist (`tools/citypipeline/streets.py`, danach `data/citydata` neu erzeugt):
+- Alle Flächen haben dieselbe Anhebung über dem Gelände (vorher Fahrbahn 8 cm, Platz 9 cm, Fußweg 9,5 cm) und
+  werden in denselben 3-m-Zellen geschnitten (vorher Fußweg 4 m, Bordstein-Oberseite 6 m).
+- Neu `match_vertices`: Liegt ein Eckpunkt einer Fläche auf der Kante einer Nachbarfläche, bekommt die Kante dort
+  auch einen Punkt. Beide lesen die Geländehöhe dann an denselben Stellen. 21 088 Punkte eingefügt; 19 Flächen
+  blieben unverändert, weil sie mit dem Zusatzpunkt ungültig geworden wären.
+- Neu `emit_kerb_faces`: Die senkrechte Bordsteinfläche entsteht aus den Kanten der Gehwegstücke selbst statt aus
+  einer eigenen, alle 3 m abgetasteten Linie. Oberkante der Fläche und Gehwegkante sind dieselben Punkte.
+
+Gemessen mit dem neuen `tools/citypipeline/check_streets.py seams <citydata>` (offene Kanten, die im Grundriss
+aufeinanderliegen, aber nicht in der Höhe), vorher = Daten von `7f70b57`, nachher = neue Daten:
+
+| Naht | vorher: Stufe > 3 mm | nachher: Stufe > 3 mm | größte Stufe vorher → nachher |
+|---|---|---|---|
+| Gehweg gegen seine Bordstein-Oberseite | 34,84 km von 43,8 km | 0,01 km | 1,902 m → 0,134 m |
+| Flächen ohne Gehweg untereinander | 7,04 km von 11,6 km (über 20 mm: 1,64 km) | 0,15 km (über 20 mm: 0,02 km) | 1,959 m → 0,053 m |
+
+Die dritte Zeile der Ausgabe (Gehweg gegen tiefere Fläche, 47,5 km) sind Bordsteine: Dort ist die Stufe gewollt
+und durch die Bordsteinfläche geschlossen.
+
+Nachbau der Ansicht `boden_bordstein` mit `check_streets.py view` (Strahlverfolger: Straßenflächen und Gelände, wie
+Unity es abtastet; Magenta = Unterseite einer Fläche, die Unity nicht zeichnet, dort sieht man hindurch):
+- vorher 158 von 64 000 Bildpunkten Unterseite, dazu Gelände (grün) zwischen Bordstein und Gehweg:
+  `docs/agenten/belege/r2b_bordstein_vorher.png`
+- nachher 0 Bildpunkte, Bordsteinfläche, Bordstein-Oberseite und Gehweg schließen an:
+  `docs/agenten/belege/r2b_bordstein_nachher.png`
+Das ist kein Foto aus dem Spiel: keine Häuser, keine Bäume, keine Texturen, kein Licht.
+
+Was der Schritt kostet und was ungeprüft ist:
+- Dreiecke der Straßenkacheln 926 748 → 1 047 378 (+120 630, +13 %); größte Kachel 64 185 → 70 149 Punkte.
+  Ob die fps-Reserve (R1-20: schlechteste 1 % nur 2 bis 4 fps über dem Ziel) das trägt, ist nicht gemessen.
+- Geändert sind 81 `street_*.citymesh`, `streets.json`, `terrain_cut.bin`, `ground_hint.png`. Brücken, Stadtmöbel
+  und `features.json` sind bitgleich geblieben. Vorher geprüft: `streets.py` erzeugt aus dem Stand `7f70b57` die
+  committeten Daten bitgleich (0 von 124 Dateien verschieden), die Unterschiede kommen also nur aus der Änderung.
+- `StreetsTests.cs` hängt nicht an Dreieckszahlen; gelaufen sind die Tests mit den neuen Daten nicht.
+- Gleiche Anhebung für alle Flächen könnte Flimmern bringen, wo zwei Flächen übereinanderliegen. Nachgemessen
+  (Schwerpunkt jedes Dreiecks gegen alle anderen Dreiecke der Kachel): Flächen, die mit weniger als 5 mm Abstand
+  übereinanderliegen, vorher 60,0 m², nachher 48,1 m² von 0,91 km². Es ist also nicht mehr geworden; die 48 m² sind
+  mögliche Flimmerstellen, die es vorher schon gab. Am Bild nicht geprüft.
+- Reste: 10 m Naht Gehweg/Bordstein und 150 m Naht zwischen anderen Flächen haben noch eine Stufe über 3 mm
+  (größte 13,4 cm bei x −1260 / z 597 und 5,3 cm bei x −1214 / z −229). Nicht angesehen.
+- Sollte der Import oder das Bild schlechter sein als vorher: `git revert` dieses einen Commits stellt Code und
+  Daten von `7f70b57` wieder her.
+
+Nächster Schritt für den Agenten mit Mac: `./work_cycle.sh <tag> import`, dann `boden_bordstein`, `strasse_ring`,
+`boden_kante`, `strasse_kastor` und `florin` in voller Größe ansehen, Tests laufen lassen, fps messen.
+
+### Beobachtungen, nicht behoben
+- Neben dem Bordstein bleibt das Gelände bis 31 cm unter dem Gehweg (`KerbFill`: 0,8 m frei, dann 0,9 m Rampe).
+  Mit geschlossener Naht sieht man das nicht mehr von der Straße aus; von der Rasenseite deckt es die Schürze.
+- Rund 5 % der Gehwegpunkte (8126 von 168 128) liegen 0,7 bis 0,75 m über dem angepassten Gelände: Dort hat
+  `fit_terrain` das Gelände um die vollen 0,5 m abgesenkt (Gehweg = Rohgelände + 0,22 m). Das war mit den alten
+  Daten genauso (10 678 Punkte über 0,6 m, jetzt 10 668) und liegt gehäuft bei x 520 bis 780 / z −520 bis −260.
+  Ursache nicht untersucht; an solchen Stellen hängt der Gehwegrand nur an der Schürze.
+- Brückendecks und anschließende Fahrbahn sind verschieden zerlegt; Risse quer zur Fahrbahn an Brückenköpfen sind
+  möglich, nicht gemessen.
+
+### Offen (alles, was den Mac braucht, und alles Weitere)
+- R1-01: Bau, Foto, Tests, fps des Schritts oben.
+- R1-03: Umbau der Zeichenreihenfolge und der Eckenschattierung nach dem Vorschlag oben; nichts gebaut.
+- R1-02, R1-04 (Punkt 26 Kaimauer), R1-05 bis R1-20, Punkte 24, 25, 27, 29: nicht begonnen.
+- R1-05, R1-08, R1-11 bis R1-20 habe ich nicht selbst am Foto nachgeprüft.
+
+### Was auf dem Mac verändert wurde
+Nur der Ordner `tmp/crop_r2b/` auf der SSD mit vier Ausschnitten (`k2a_park.png`, `k2e_park.png`, `rhein_l.png`,
+`rhein_m.png`). Kein Unity-Lauf gestartet. Die Kopien `work` und `repo` und die App des Nutzers habe ich nicht angefasst (`work`
+stand bei meinem letzten Blick auf `7f70b57`), der Editor des Nutzers war da (vor 03:52 UTC) geschlossen.

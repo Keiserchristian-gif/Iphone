@@ -52,7 +52,9 @@ TILE, CELL = 256.0, 3.0
 REGION = box(X0 + 0.5, Z0 + 0.5, X0 + SIZE - 0.5, Z0 + SIZE - 0.5)   # the terrain
 
 ROAD_LIFT = 0.08                        # carriageways and car parks above the terrain (Traffic.RoadLift)
-LIFT = {'road': ROAD_LIFT, 'lot': ROAD_LIFT, 'ped': 0.09, 'foot': 0.095}
+# Every surface lies at the same height above the terrain. With 8, 9 and 9.5 cm for carriageway, square and path,
+# a path stood a centimetre above the asphalt beside it, as an open step one looks into from a whoop's height.
+LIFT = {'road': ROAD_LIFT, 'lot': ROAD_LIFT, 'ped': ROAD_LIFT, 'foot': ROAD_LIFT}
 MARK_LIFT = ROAD_LIFT + 0.015
 KERB_H = 0.14                           # pavement above the road
 SIDEWALK_TOP = ROAD_LIFT + KERB_H
@@ -343,6 +345,62 @@ def simplify_together(layers, tol):
     return [(lay[0], MultiPolygon(by[k]) if by[k] else MultiPolygon()) + tuple(lay[2:]) for k, lay in enumerate(layers)]
 
 
+def match_vertices(layers, tol=1e-6):
+    """Gives neighbouring surfaces the same points along their common edges: a point of one polygon that lies
+    on an edge of another is added to that edge. A path that ends at a carriageway has its corner there, the
+    carriageway a long straight edge without it; with heights read from the terrain at each one's own points, the
+    two edges parted wherever the ground is not plane, and one looked into the slit."""
+    from shapely import get_coordinates, points, linestrings
+    geoms = [p for lay in layers for p in polys(lay[1])]
+    P = np.unique(get_coordinates(geoms), axis=0)
+    tree = STRtree(points(P))
+
+    def ring(coords):
+        c = np.asarray(coords)[:, :2]
+        a, b = c[:-1], c[1:]
+        seg = linestrings(np.stack([a, b], axis=1))
+        si, pi = tree.query(seg, predicate='dwithin', distance=tol)
+        if len(si) == 0:
+            return c, 0
+        d = b[si] - a[si]
+        L2 = np.einsum('ij,ij->i', d, d)
+        t = np.einsum('ij,ij->i', P[pi] - a[si], d) / np.maximum(L2, 1e-18)
+        Lk = np.sqrt(L2)
+        inner = (t * Lk > 10 * tol) & ((1 - t) * Lk > 10 * tol)
+        si, pi, t = si[inner], pi[inner], t[inner]
+        if len(si) == 0:
+            return c, 0
+        order = np.lexsort((t, si))
+        si, pi = si[order], pi[order]
+        out, k = [], 0
+        for i in range(len(a)):
+            out.append(a[i])
+            while k < len(si) and si[k] == i:
+                out.append(P[pi[k]]); k += 1
+        out.append(b[-1])
+        return np.array(out), len(si)
+
+    added = skipped = 0
+    res = []
+    for lay in layers:
+        new = []
+        for pg in polys(lay[1]):
+            ext, n0 = ring(pg.exterior.coords)
+            holes = []
+            for r in pg.interiors:
+                h, n1 = ring(r.coords)
+                holes.append(h); n0 += n1
+            q = Polygon(ext, holes) if n0 else pg
+            if n0 and not q.is_valid:
+                q, n0 = pg, 0                 # a point a hair off the edge that would fold it: leave this one
+                skipped += 1
+            added += n0
+            new.append(q)
+        res.append((lay[0], MultiPolygon(new) if new else MultiPolygon()) + tuple(lay[2:]))
+    print('points added to match neighbours:', added, '| polygons left as they were:', skipped)
+    return res
+
+
 class Field:
     """A grid over the terrain (`per_m` samples a metre), read bilinearly at Unity x/z (arrays or numbers)."""
 
@@ -472,6 +530,8 @@ class EdgeList:
         self.rim = STRtree(segs)
         self.buildings = buildings
         self.rings = []                     # (xz ring without the closing point, heights, sub, mesh)
+        self.key = None                     # the layer kind of the pieces added next ('sw' = pavement)
+        self.kinds = []                     # per ring
 
     def add(self, pg, height, sub, tm):
         pg = orient(pg, 1.0)                # exterior counter-clockwise: outward = right-hand side
@@ -479,6 +539,51 @@ class EdgeList:
             c = np.asarray(ring.coords)[:-1, :2]
             if len(c) >= 3:
                 self.rings.append((c, np.asarray(height(c[:, 0], c[:, 1]), np.float64), sub, tm))
+                self.kinds.append(self.key)
+
+
+def emit_kerb_faces(out, edges, others, sub, bottom, probe=0.1):
+    """The vertical faces of the pavements where another surface lies beside them (`others`), from the pavement's
+    edge down to bottom(x, z). Built from the edges of the pavement's own pieces, so a face ends exactly at the
+    surface above it. Built from the pavement's outline (as before), face and surface had different points and a
+    slit opened between the kerb's face and its top wherever the ground is not plane."""
+    from shapely import contains_xy
+    prepare(others)
+    n = 0
+    for (c, y, s, tm), kind in zip(edges.rings, edges.kinds):
+        if kind != 'sw':
+            continue
+        nxt = np.roll(c, -1, axis=0); yn = np.roll(y, -1)
+        d = nxt - c
+        L = np.linalg.norm(d, axis=1)
+        ok = L > 1e-3
+        nrm = np.column_stack([d[:, 1], -d[:, 0]]) / np.where(L > 1e-9, L, 1.0)[:, None]
+        mid = (c + nxt) / 2 + nrm * probe
+        ok &= contains_xy(others, mid[:, 0], mid[:, 1])
+        if not ok.any():
+            continue
+        a, b, ya, yb, nr, Lk = c[ok], nxt[ok], y[ok], yn[ok], nrm[ok], L[ok]
+        ba, bb = bottom(a[:, 0], a[:, 1]), bottom(b[:, 0], b[:, 1])
+        m = len(a)
+        P = np.zeros((m * 4, 3), np.float32)
+        P[0::4] = np.column_stack([a[:, 0], ya, a[:, 1]]); P[1::4] = np.column_stack([b[:, 0], yb, b[:, 1]])
+        P[2::4] = np.column_stack([b[:, 0], bb, b[:, 1]]); P[3::4] = np.column_stack([a[:, 0], ba, a[:, 1]])
+        UV = np.zeros((m * 4, 2), np.float32)
+        UV[0::4] = np.column_stack([np.zeros(m), ya]); UV[1::4] = np.column_stack([Lk, yb])
+        UV[2::4] = np.column_stack([Lk, bb]); UV[3::4] = np.column_stack([np.zeros(m), ba])
+        base = np.arange(m) * 4
+        I = np.column_stack([base, base + 1, base + 2, base, base + 2, base + 3])
+        N3 = np.column_stack([nr[:, 0], np.zeros(m), nr[:, 1]])
+        p0, p1, p2 = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]
+        f = np.einsum('ij,ij->i', np.cross(p1 - p0, p2 - p0), N3) < 0
+        I[f] = I[f][:, [0, 2, 1, 3, 5, 4]]
+        tm.pos.append(P); tm.nrm.append(np.repeat(N3, 4, axis=0).astype(np.float32)); tm.uv.append(UV)
+        tm.uv2.append(np.zeros((m * 4, 2), np.float32))
+        tm.sub[sub].append(I.reshape(-1, 3) + tm.count)
+        tm.count += m * 4
+        n += 2 * m
+    out.tris += n
+    return n
 
 
 def emit_aprons(out, edges, terrain, width=0.45, below=0.05):
@@ -838,10 +943,14 @@ def main(geo, cd):
     layers = [('road_' + m, not_water(g.difference(LOW)), S[m], 'road', CELL) for m, g in carriage.items()]
     layers.append(('lots', not_water(LOTS.difference(LOW)), S['asphalt'], 'lot', CELL))
     layers += [('ped_' + m, not_water(g.difference(LOW)), S[m], 'ped', CELL) for m, g in PED.items()]
-    layers += [('foot_' + m, not_water(g.difference(LOW)), S[m], 'foot', 4.0) for m, g in FOOT_G.items()]
+    # All layers are cut into the same cells. Neighbours then have the same points along their common edge and
+    # read the terrain's height there once. With 3 m cells for the pavement, 6 m for the kerb stones beside it
+    # and 4 m for paths, each followed the terrain at its own points only: on a ramp or a camber a slit of some
+    # centimetres opened between pavement and kerb, and one saw through it under the pavement.
+    layers += [('foot_' + m, not_water(g.difference(LOW)), S[m], 'foot', CELL) for m, g in FOOT_G.items()]
     layers.append(('sidewalk', not_water(SW_top.difference(LOW)), S['sidewalk'], 'sw', CELL))
-    layers.append(('kerb_top', not_water(KERB.difference(LOW)), S['kerb'], 'sw', 6.0))
-    layers = simplify_together(layers, 0.06)
+    layers.append(('kerb_top', not_water(KERB.difference(LOW)), S['kerb'], 'sw', CELL))
+    layers = match_vertices(simplify_together(layers, 0.06))
     SWg = union_all([g for (name, g, sub, key, cell) in layers if key == 'sw'])
     road_level = union_all([g for (name, g, sub, key, cell) in layers if key in ('road', 'lot')] + [LOW])
     COVER = union_all([g for (name, g, sub, key, cell) in layers] + [LOW])
@@ -856,13 +965,12 @@ def main(geo, cd):
     stats = {}
     edges = EdgeList(COVER, B)
     for (name, g, sub, key, cell) in layers:
+        edges.key = key
         stats[name] = emit_surface(out, g, sub, heights[key], cell=cell, simplify=0.0, edges=edges)
     # kerb faces where a pavement meets another surface (flush where the ground is lifted to it, a kerb at the
     # carriageway); its free edges get an apron like every other surface's
     others = union_all([g for (name, g, sub, key, cell) in layers if key != 'sw'] + [LOW]).buffer(0.03)
-    prepare(others)
-    stats['kerb_faces'] = emit_walls(out, SWg, S['kerb'], hfun(SIDEWALK_TOP), hfun(-0.1), step=3.0,
-                                     skip=lambda x, z: not others.contains(Point(x, z)), probe=0.1)
+    stats['kerb_faces'] = emit_kerb_faces(out, edges, others, S['kerb'], hfun(-0.1))
 
     # ---------------------------------------------------------------- markings
     marks, bridge_marks = road_markings(road_lines + [(LineString(p), half_width(tg, tg['highway']), tg['highway'], w, tg)
