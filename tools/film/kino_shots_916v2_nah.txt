@@ -1,0 +1,23 @@
+shot S15_denkmal_nacht_nah
+note Nacht, langsamer Halbkreis mit leichtem Steigen um das beleuchtete Denkmal (Hochformat)
+dur 6.0 ; agl 1 ; night 1 ; ease 0.3 ; shake 0.05 0.005 ; sub 2
+opt pfov 1
+key 0.00 -18.8 8.0 -65.8   look -55.5 23.0 -56   fov 56
+key 1.20 -19.0 9.8 -48.9   look -55.5 23.8 -56   fov 56
+key 2.40 -26.4 11.6 -34.1   look -55.5 24.6 -56   fov 56
+key 3.60 -39.3 13.4 -24.3   look -55.5 25.4 -56   fov 56
+key 4.80 -54.9 15.2 -21.2   look -55.5 26.2 -56   fov 56
+key 6.00 -69.9 17.0 -25.2   look -55.5 27.0 -56   fov 56
+end
+shot S16_denkmal_tag_nah
+note Tag, Gegenlicht, langsamer Halbkreis um das Denkmal (Hochformat)
+dur 6.0 ; agl 1 ; night 0 ; ease 0.3 ; shake 0.05 0.005 ; sub 2
+opt pfov 1
+opt sun 18 60 1.7 1.0 0.88 0.7
+key 0.00 -18.8 8.0 -65.8   look -55.5 23.0 -56   fov 56
+key 1.20 -19.0 9.8 -48.9   look -55.5 23.8 -56   fov 56
+key 2.40 -26.4 11.6 -34.1   look -55.5 24.6 -56   fov 56
+key 3.60 -39.3 13.4 -24.3   look -55.5 25.4 -56   fov 56
+key 4.80 -54.9 15.2 -21.2   look -55.5 26.2 -56   fov 56
+key 6.00 -69.9 17.0 -25.2   look -55.5 27.0 -56   fov 56
+end
