@@ -275,7 +275,7 @@ namespace FPVSim.Game
         {
             var s = NewShape();
             int hash(int i, int j) { unchecked { int h = seed * 73856093 ^ i * 19349663 ^ j * 83492791; h ^= h >> 13; h *= 1274126177; h ^= h >> 16; return h; } }
-            float noise(int i, int j) => ((hash(i % seg, j) & 0xffff) / 65535f - 0.5f) * 0.16f;
+            float noise(int i, int j) => ((hash(i % seg, j) & 0xffff) / 65535f - 0.5f) * 0.07f;
             for (int j = 0; j <= rings; j++)
             {
                 float phi = 0.5f * Mathf.PI * j / rings;               // 0 at the top, 90 degrees at the base
