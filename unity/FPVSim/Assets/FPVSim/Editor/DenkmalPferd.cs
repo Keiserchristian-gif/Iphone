@@ -141,7 +141,7 @@ namespace FPVSim.EditorTools
                 Ell(m, HeadPt(0.62f, sd * 0.46f, 0.40f), new Vector3(sd, 0.2f, 0f), 0.28f, 0.07f, 0.09f, PHead, 8);               // brow
                 Ell(m, HeadPt(2.72f, sd * 0.20f, 0.40f), HAxis, 0.14f, 0.1f, 0.08f, PHead, 8);                                    // nostril
                 // ear: upright, pointing a little forward
-                Sweep(m, new[] { S(HeadPt(-0.1f, sd * 0.27f, -0.15f), 0.15f, 0.09f), S(HeadPt(-0.45f, sd * 0.31f, -0.10f), 0.19f, 0.07f), S(HeadPt(-0.95f, sd * 0.36f, 0.05f), 0.07f, 0.035f) }, 10, 2, X, PHead, 0f, Auto, 1);
+                Sweep(m, new[] { S(HeadPt(-0.1f, sd * 0.27f, -0.15f), 0.15f, 0.09f), S(HeadPt(-0.4f, sd * 0.31f, -0.10f), 0.21f, 0.075f), S(HeadPt(-0.72f, sd * 0.35f, 0.02f), 0.10f, 0.05f) }, 10, 2, X, PHead, 0f, Auto, 1);
                 // eyelids round the eye, the nostril's flared rim, the jowl under the cheek, the bar of the lower jaw
                 Ring(m, HeadPt(0.78f, sd * 0.47f, 0.30f), new Vector3(sd, 0.1f, 0.2f), 0.14f, 0.03f, 0.03f, PHead + 0.05f, 14, 6);
                 Ring(m, HeadPt(2.72f, sd * 0.20f, 0.40f), HFace, 0.13f, 0.035f, 0.035f, PHead, 12, 6);

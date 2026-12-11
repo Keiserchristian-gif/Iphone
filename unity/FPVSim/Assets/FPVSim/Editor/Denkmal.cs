@@ -88,11 +88,11 @@ namespace FPVSim.EditorTools
                 while (y0 < WallTop - 0.05f)
                 {
                     float h = Mathf.Min(WallTop - y0, 0.62f + 0.34f * Hash01(ci, 3)), y1 = y0 + h;
-                    float out0 = 0.015f + 0.035f * Hash01(ci, 7);           // how far this course stands out
-                    float bev = Mathf.Min(0.08f, h * 0.2f);
-                    Loft(stone, Outline(G(y0) - 0.07f), Outline(G(y0 + bev) + out0), y0, y0 + bev);
+                    float out0 = 0.01f + 0.03f * Hash01(ci, 7);           // how far this course stands out
+                    float bev = Mathf.Min(0.05f, h * 0.15f);
+                    Loft(stone, Outline(G(y0) - 0.04f), Outline(G(y0 + bev) + out0), y0, y0 + bev);
                     Loft(stone, Outline(G(y0 + bev) + out0), Outline(G(y1 - bev) + out0), y0 + bev, y1 - bev);
-                    Loft(stone, Outline(G(y1 - bev) + out0), Outline(G(y1) - 0.07f), y1 - bev, y1);
+                    Loft(stone, Outline(G(y1 - bev) + out0), Outline(G(y1) - 0.04f), y1 - bev, y1);
                     y0 = y1; ci++;
                 }
             }
