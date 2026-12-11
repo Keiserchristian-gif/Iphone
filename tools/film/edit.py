@@ -33,9 +33,9 @@ HANDLE = 15  # frames of handle at head and tail of each clip file
 # ----------------------------------------------------------------------------------------------------------------
 EDL = [
     dict(id="S01", src="S01_wiese", ss=-0.3, d=6.2, tr=("hard", 0)),
-    dict(id="S02", src="S02_gelaende", ss=-0.5, d=3.93, speed=0.86, tr=("dissolve", 6)),
-    dict(id="S03", src="S03_rohbau", ss=-0.4, d=3.6, speed=0.88, tr=("dissolve", 6)),
-    dict(id="S04", src="S04_fertig", ss=-0.4, d=3.1, speed=0.88, tr=("streak", 10)),
+    dict(id="S02", src="S02_gelaende", ss=-0.5, d=3.93, speed=0.80, tr=("dissolve", 6)),
+    dict(id="S03", src="S03_rohbau", ss=0.14, d=3.6, speed=0.80, tr=("dissolve", 6)),
+    dict(id="S04", src="S04_fertig", ss=0.52, d=3.1, speed=0.80, tr=("streak", 10)),
     dict(id="S05", src="S05_denkmal_tag", ss=0.0, d=2.5, tr=("hard", 0)),
     dict(id="S06", src="S06_gasse_tag", ss=1.0, d=2.5, tr=("wall", 8)),
     dict(id="S07", src="S07_seilbahn", ss=-0.5, d=4.4, speed=0.91, tr=("hard", 0)),
@@ -43,10 +43,10 @@ EDL = [
     dict(id="S09", src="S09_freestyler_rhein", ss=0.0, d=3.7, tr=("hard", 0)),
     dict(id="C1", src="S08_whoop_spielplatz", ss=2.4, d=1.6, zoom=1.12, tr=("hard", 0)),      # cutaway: whoop
     dict(id="C2", src="S09_freestyler_rhein", ss=3.7, d=0.8, zoom=1.15, tr=("hard", 0)),      # cutaway: Rhein
-    dict(id="S10a", src="S10_werkstatt_rates", handle=0, ss=0.0, d=1.7, zoom=1.3, tr=("hard", 0)),
-    dict(id="S10b", src="S10_werkstatt_pids", handle=0, ss=0.0, d=1.5, zoom=1.3, tr=("hard", 0)),
+    dict(id="S10a", src="S10_werkstatt_rates", handle=0, ss=0.0, d=1.7, zoom=1.15, tr=("hard", 0)),
+    dict(id="S10b", src="S10_werkstatt_pids", handle=0, ss=0.0, d=1.5, zoom=1.15, tr=("hard", 0)),
     dict(id="C3", src="S09_freestyler_rhein", ss=1.2, d=0.8, zoom=1.3, tr=("hard", 0)),        # cutaway: water
-    dict(id="S10c", src="S10_werkstatt_import", handle=0, ss=0.0, d=1.5, zoom=1.3, tr=("hard", 0)),
+    dict(id="S10c", src="S10_werkstatt_import", handle=0, ss=0.0, d=1.5, zoom=1.15, tr=("hard", 0)),
     dict(id="C4", src="S07_seilbahn", ss=2.6, d=0.8, zoom=1.15, tr=("hard", 0)),              # cutaway: gondola
     dict(id="S11", src="S11_tag", src2="S11_nacht", ss=0.0, d=3.3, tr=("hard", 0)),            # day -> night dissolve
     dict(id="S12", src="S12_nacht_wasser", ss=1.0, d=1.95, tr=("streak", 10)),

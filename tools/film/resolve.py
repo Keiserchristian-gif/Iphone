@@ -177,7 +177,7 @@ def main():
            "  wall     = dunkle Wand fuellt das Bild kurz ganz und gibt es wieder frei.",
            "  dissolve = kurze Ueberblendung.",
            "Zoom der Zwischenschnitte (C1 bis C4) steht in der EDL als Kommentar und im FCPXML als Skalierung.",
-           "Zeitlupe: S02, S03, S04 (0,86 bis 0,88), S07 (0,91). In FCPXML als timeMap, in der EDL als M2-Zeile."]
+           "Zeitlupe: S02, S03, S04 (0,80), S07 (0,91). In FCPXML als timeMap, in der EDL als M2-Zeile."]
     (R / "uebergaenge.txt").write_text("\n".join(tl) + "\n")
 
     # (5) README
