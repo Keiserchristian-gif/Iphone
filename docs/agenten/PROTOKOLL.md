@@ -730,3 +730,29 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
 - **Rückschritte:** 16 kleine Ansichten (`tmp/r7b/rueck.jpg`: Altstadt, Alte Burg, Autos, Ufer, Balduin, Platz, Brücken,
   Dächer, Denkmal, Festung, Gasse, Kastor, Schloss, Umland, Stütze) ohne Befund.
 - Urteile 1 bis 29 unverändert. Nicht fertig: wichtig offen R2-02, R7-01, R1-02, R1-03, R1-04, R1-05, R1-08, R1-11, R2-03.
+
+## Abschluss-Agent, zweiter (wirklicher) Abschluss, 11.12.2026, Stand `44dc96e`
+- Ausgang: Karte nach 7 Runden nicht ohne Befund (neun wichtige Mängel, kein Blocker), Drohnen nicht begonnen.
+  Seit `44dc96e` nur Protokoll-Commits (`git diff --stat 44dc96e..HEAD`: zwei Dateien unter `docs/agenten`).
+- Kern-Tests im Container: 71 von 71 (`dotnet test` in `unity/CoreTests`).
+- Mac: am Netzteil, kein Batch-Lauf aktiv, kein Spiel. `ci` gegen `work` verglichen (rsync-Probelauf ohne Unterschied),
+  deshalb kein Abgleich und kein neuer Koblenz-Import; `ci_test.sh` nicht benutzt, weil es `ci` auf den alten Stand
+  von `repo` zurücksetzen würde. `tmp/abs_build.sh`: Wiese-Szene neu, Unity-Tests **89 von 89** (`logs/abs_test.xml`),
+  Bau „Result: Success“ (`logs/abs_build.log`), je EXIT 0 (`logs/abs.status`), 0 `error CS`.
+- App: `Build/FPV Sim Koblenz.app` ist jetzt der Stand `44dc96e` (890 MB). Die bisherige (`3d1c2ff`) liegt in
+  `Build/vorher/`, die ältere Kopie dort heißt `FPV Sim Koblenz (aelter, 10.12.).app` (umbenannt, nicht gelöscht).
+- fps der fertigen App: **117,1 / 67,7** (`logs/bench_abs.txt`, Hoch, 1440×900, 40 s, Netzteil, höchste fremde Last
+  6 % CPU). Der Editor des Nutzers war offen im Leerlauf; eine Messung mit geschlossenem Editor gibt es für diesen
+  Stand nicht (zuletzt Runde 4: 112,8 / 67,7).
+- 4K: `photos_abs_4k/` (68 Ansichten, 3840×2160 geprüft an `eck_hoch.png`), `photos_abs_wiese/4k/` (4). Logs ohne
+  Ausnahme. Angesehen habe ich nur eine Übersicht mit 16 kleinen Ansichten (`tmp/abs/sheet1.jpg`), keine Ausschnitte.
+- `Vergleich_Boden.html` neu geschrieben (`tmp/abs/make_page.py`): 34 Paare `photos_fin` gegen `photos_k9c` für Boden,
+  Straßen, Dächer, Ufer, Seilbahn und Denkmal, dazu Testwiese; 17 Ansichten ohne Vorher-Bild; 92 Pfade geprüft, alle da.
+  Die Hinweise auf der Seite stammen aus der Prüfung Runde 7, nicht aus eigener Sicht.
+- Nicht getan: Editor des Nutzers (89112) nicht geschlossen und nicht neu geöffnet (auf Wunsch des Nutzers offen, nicht
+  von mir gestartet). `repo` deshalb nicht vorgezogen (bleibt `5668a3f`, hat nur unverfolgte `.meta`-Dateien).
+- Abweichung zu den Urteilen der Prüfung: Die Punkte 26 und 27 sind nicht „nicht begonnen“. Kaimauern stehen seit
+  Runde 2 (`photos_abs_4k/kaimauer_rhein.png`), die Wiese hat neue Bäume und Gras (`photos_abs_wiese`). Beide bleiben
+  ausbaufähig (R1-02, R1-11).
+- Kein Prozess beendet. Auf dem Mac neu: `Build/` wie oben, `photos_abs_4k`, `photos_abs_wiese`, `logs/abs*`,
+  `logs/bench_abs.*`, `logs/photos4k_abs.log`, `tmp/abs/`, `tmp/abs_build.sh`, `tmp/abs_bench.sh`.

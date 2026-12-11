@@ -2,16 +2,22 @@
 
 Zuletzt geändert: Abschluss-Agent (zweiter, wirklicher Abschluss), 11.12.2026
 
-## Abschluss (Stand 15:55 MEZ; wer weitermacht, wiederholt davon nichts)
-- **Fertig:** Kern-Tests 71 von 71 (Container). Unity-Tests **89 von 89** in `ci` bei `44dc96e` (`logs/abs_test.xml`,
-  Skript `tmp/abs_build.sh`; `ci` war schon gleich `work`, kein Abgleich nötig). App aus `ci` gebaut („Build Finished,
-  Result: Success“, `logs/abs_build.log`) und nach **`Build/FPV Sim Koblenz.app`** gelegt. Die bisherige App (`3d1c2ff`)
-  liegt in `Build/vorher/FPV Sim Koblenz.app`, die noch ältere daneben als `FPV Sim Koblenz (aelter, 10.12.).app`.
-- **fps der fertigen App:** **117,1 / 67,7** (`logs/bench_abs.txt`, Hoch, 1440×900, 40 s, Netzteil; Editor des Nutzers
-  offen im Leerlauf, nicht geschlossen).
-- **Läuft/offen:** 4K-Tour aller Ansichten nach `photos_abs_4k`, Wiese nach `photos_abs_wiese` (`tmp/abs_bench.sh`,
-  Ende an „ABS2 DONE“ in `logs/abs2.status`); `Vergleich_Boden.html` neu (`photos_fin` gegen `photos_k9c`); Protokoll.
-- **Nicht getan:** Editor (89112) nicht geschlossen und `repo` nicht vorgezogen (steht auf `5668a3f`), siehe unten.
+## Abschluss (fertig, 11.12. 16:00 MEZ; nichts davon wiederholen)
+- **Tests:** Kern 71 von 71 (Container, `dotnet test`). Unity **89 von 89** in `ci` bei `44dc96e` (`logs/abs_test.xml`,
+  Skript `tmp/abs_build.sh`; `ci` war schon gleich `work`, Wiese-Szene neu gebaut, Koblenz-Import von `r7b`).
+- **App des Nutzers ersetzt:** `Build/FPV Sim Koblenz.app` = Stand `44dc96e`, aus `ci` gebaut („Build Finished, Result:
+  Success“, `logs/abs_build.log`, 0 `error CS`). Vorher: `Build/vorher/FPV Sim Koblenz.app` (`3d1c2ff`), die noch
+  ältere Kopie daneben als `FPV Sim Koblenz (aelter, 10.12.).app` (nicht gelöscht).
+- **fps der fertigen App:** **117,1 / 67,7** (`logs/bench_abs.txt`, Hoch, 1440×900, 40 s, Netzteil). Der Editor des
+  Nutzers war offen im Leerlauf, also nicht „Editor zu“. 4K-Wert nicht neu gemessen (Runde 7: 88,2 / 61,5).
+- **4K-Bilder der Karte:** `photos_abs_4k/` (68 Ansichten, 3840×2160, mit der fertigen App), Wiese
+  `photos_abs_wiese/4k/` (4). Logs ohne Ausnahme. Selbst nur als Übersicht gesehen (`tmp/abs/sheet1.jpg`, 16 Ansichten klein).
+- **`Vergleich_Boden.html`** neu: `photos_fin` gegen `photos_k9c`, Klick öffnet 4K; 92 Bildpfade geprüft
+  (`tmp/abs/make_page.py`, `tmp/abs/paths.txt`). Drohnen: nur der Hinweis „nicht begonnen“.
+- **Nicht getan:** Editor (89112) nicht geschlossen und nicht neu geöffnet: Er ist auf Wunsch des Nutzers offen und
+  nicht von diesem Agenten gestartet. Deshalb `repo` nicht vorgezogen (steht auf `5668a3f`, der Editor zeigt Runde 4).
+  Nachholen, sobald der Nutzer den Editor schließt: `git -C repo pull --ff-only`, dann öffnen wie `logs/editor_open4.log`.
+- **Offen bleibt:** die Karte (neun wichtige Mängel, Tabelle unten) und Punkt 30 (Drohnen, nicht begonnen).
 
 ## Was gilt
 - **Gebaut in Unity (Mac):** alles bis `44dc96e`. Arbeits-App und Fotos `photos_k9c` (71), 4K `photos_k9c_4k`
@@ -47,7 +53,7 @@ Zuletzt geändert: Abschluss-Agent (zweiter, wirklicher Abschluss), 11.12.2026
 - **Mac:** `_host: mac`, am Netzteil. **Der Editor ist offen, auf Wunsch des Nutzers** (Prozess 89112, Projekt `repo`);
   nicht schließen. Der Nutzer spielt zeitweise „TRYP FPV“ (dann keine fps-Messung). Nach einem Lauf indiziert Spotlight
   (`mds_stores`) ein, zwei Minuten lang: vor einer Messung mit `ps -axo pid,pcpu,comm | sort -k2 -nr | head` prüfen.
-  `repo` nicht vorziehen, solange der Editor offen ist. `work` auf `44dc96e`, `ci` auf `44dc96e` (Tests r7b), `repo` auf `5668a3f`.
+  `repo` nicht vorziehen, solange der Editor offen ist. `work` und `ci` auf `44dc96e` (Tests `abs`), `repo` auf `5668a3f`.
 - **Werkzeug:** `tmp/r2a/sheet.swift out.jpg <spalten> <zellbreite> a.jpg "b.png@x,y,w,h" …`. Prüfbilder Runde 7 in
   `tmp/r7a/`: `k9c_1.jpg` (Stationen, vier 4K-Ansichten), `k9a_1.jpg` (Lochblech und Rand im 4K-Ausschnitt),
   `k9b_1.jpg` (Bergstation vom Plateau, Flachdach mit Attika in 4K), `rueck.jpg` (neun kleine Ansichten), `ufer.jpg`.
