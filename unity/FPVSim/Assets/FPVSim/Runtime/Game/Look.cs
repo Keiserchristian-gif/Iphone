@@ -214,7 +214,7 @@ namespace FPVSim.Game
             if (night)
             {
                 // warm ground bounce and cool sky: the dark has colour, shadows are not flat blue
-                RenderSettings.ambientMode = AmbientMode.Trilinear;
+                RenderSettings.ambientMode = AmbientMode.Trilight;
                 RenderSettings.ambientSkyColor = new Color(0.10f, 0.13f, 0.26f);
                 RenderSettings.ambientEquatorColor = new Color(0.17f, 0.12f, 0.15f);
                 RenderSettings.ambientGroundColor = new Color(0.16f, 0.09f, 0.06f);
