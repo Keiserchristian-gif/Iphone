@@ -109,3 +109,30 @@ Echtes Fliegen sieht am besten aus, weil man den Pilotenstil sieht. Aber das Mac
 - Soll die Stimme im Trailer **Text im Bild** sein (wie oben) oder ein Sprecher? Ich empfehle Text im Bild, ohne Sprecher.
 - Tag und Nacht als **Wischblende** oder als weicher Übergang bei Sonnenuntergang?
 - Willst du selbst mit der Pocket fliegen (authentisch) oder sollen es Kamerapfade sein (planbar)? Ich empfehle die Mischung.
+
+---
+
+## Update-Teaser: „Deine Drohne. Deine Stadt.“ (20 Sekunden)
+
+Ein kurzer Clip passend zum aktuellen Stand: **Drohne per USB einlesen**, **echte Spielplätze** und der **Nachtmodus**. Alles davon gibt es schon im Spiel, deshalb lässt er sich ohne Replay-Technik aufnehmen (Bildschirmaufnahme mit Cmd+Shift+5, die Flüge mit der Pocket).
+
+| Zeit | Bild | Text / Ton |
+|---|---|---|
+| 0:00 | **Echtes iPhone-Video:** Dein Nazgul liegt auf dem Tisch, ein USB-C-Kabel wird eingesteckt. Schnitt auf den Mac. | Text: *„Das ist mein Quad.“* |
+| 0:03 | **Werkstatt:** Reiter Betaflight-Import, Klick auf „Drohne einlesen“. Der Status läuft, dann stehen Name, Rates und PIDs da, die Rates-Kurve springt in Form. | Text: *„Einstecken. Einlesen. Fertig.“* |
+| 0:08 | **Dein OSD:** Dasselbe Bild einmal mit dem Spiel-OSD, einmal mit deinem eigenen Layout (Name oben, Akku unten, Timer rechts). | Text: *„Auch dein OSD.“* |
+| 0:11 | **Spielplatz am Deutschen Eck:** Der Whoop kurvt in 40 cm Höhe durch die Baumstümpfe und das Becken, dann unter der Rutsche durch. | Ton: Motor, Rauschen |
+| 0:16 | **Tag wird Nacht** mit Taste N, derselbe Flug am Rheinufer, Spiegelungen im Wasser. | Text: *„Koblenz. Tag und Nacht.“* |
+| 0:19 | Titel **FPV KOBLENZ** und Hinweis auf die Kartenquellen. | |
+
+### Was schon aufnehmbar ist und was noch fehlt
+
+- **Aufnehmbar jetzt:** alle Szenen dieses Teasers. Die Werkstatt-Szenen am besten mit dem echten Quad, weil sie dann zeigen, dass es wirklich dein Setup ist.
+- **Nur aufnehmbar, wenn der Mac mitspielt:** Die serielle Verbindung ist auf macOS noch nicht mit echter Hardware getestet. Vor dem Dreh einmal ausprobieren, ohne Kamera.
+- **Für den großen Trailer noch zu bauen:** Replay, 4K-Bildfolge, Motorsound, Kamerapfade (siehe oben).
+- **Spielplatz-Szene:** P1 besteht nur aus einer Luftbild-Lesart. Wer den Platz kennt, erkennt Abweichungen. Besser erst P2 mit Schaukel und Zaun zeigen, den Wasserspielplatz nur im Vorbeiflug.
+
+### Was sich im großen Drehbuch dadurch konkret ändert
+- **Akt 3, 0:42:** Der Spielplatz hat jetzt echte Geräte mit Collidern, die Szene ist drehbar.
+- **Akt 5, 1:24:** „Drohne einlesen“ ist gebaut. Die Szene darf echt gedreht werden, mit deinem Quad am Kabel.
+- **Neu zeigbar:** Das OSD deines echten Quads, an seinen Positionen im Spiel.
