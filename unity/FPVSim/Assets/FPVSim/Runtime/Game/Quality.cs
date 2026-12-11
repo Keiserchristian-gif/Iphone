@@ -85,7 +85,7 @@ namespace FPVSim.Game
             // The screen can have far more pixels than the Air draws smoothly (2560 x 1664 in native full screen): above
             // about two million pixels the picture is rendered smaller and scaled up. 1440 x 900 is not affected.
             float scale = p.renderScale;
-            float pixels = (float)Screen.width * Screen.height;
+            float pixels = OutputPixels > 0 ? OutputPixels : (float)Screen.width * Screen.height;
             if (pixels * scale * scale > PixelBudget) scale = Mathf.Sqrt(PixelBudget / pixels);
             lastW = Screen.width; lastH = Screen.height;
             a.renderScale = scale;
@@ -129,6 +129,18 @@ namespace FPVSim.Game
 
         const float PixelBudget = 1728f * 1117f;
         static int lastW, lastH;
+
+        /// <summary>
+        /// The picture's size in pixels when it is not the window's: the benchmark at 3840 x 2160 draws into a texture
+        /// of that size (the Air's own screen is smaller). 0 = the window. The pixel budget then counts these pixels.
+        /// </summary>
+        public static int OutputPixels { get; private set; }
+
+        public static void SetOutputSize(int width, int height)
+        {
+            OutputPixels = width * height;
+            ApplyPipeline();
+        }
 
         /// <summary>Call once per frame: applies the settings again when the window or screen size has changed.</summary>
         public static void WatchScreen()

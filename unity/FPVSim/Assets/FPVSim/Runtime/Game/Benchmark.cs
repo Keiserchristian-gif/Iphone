@@ -8,6 +8,7 @@ namespace FPVSim.Game
 {
     /// <summary>
     /// Performance benchmark, started with the command-line argument -benchmark (optionally -benchmarkOut file,
+    /// -benchmark4k: the picture is drawn for 3840 x 2160 into a texture of that size, whatever the window's size,
     /// -benchmarkSeconds n). Loads Koblenz, carries the drone along a fixed route through the city (the flight
     /// physics, traffic and FPV camera keep running as in the game), records CPU/GPU frame times, writes a short
     /// report and quits. Vsync is off during the run so the result shows the real headroom.
@@ -46,6 +47,8 @@ namespace FPVSim.Game
         float duration = 70f, warmup = 4f, t;
         bool running, done;
         int shotsTaken;
+        RenderTexture target4k;          // -benchmark4k: the cameras draw into this, the window shows it scaled down
+        const int Width4K = 3840, Height4K = 2160;
         static readonly float[] ShotAt = { 0.05f, 0.3f, 0.55f, 0.8f };
 
         static bool HasArg(string a)
@@ -77,6 +80,12 @@ namespace FPVSim.Game
                     System.Globalization.CultureInfo.InvariantCulture, out var secs)) duration = Mathf.Max(10f, secs);
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
+            if (HasArg("-benchmark4k"))
+            {
+                target4k = new RenderTexture(Width4K, Height4K, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Benchmark4K" };
+                target4k.Create();
+                Quality.SetOutputSize(Width4K, Height4K);
+            }
 
             var terrain = Terrain.activeTerrain;
             points = new Vector3[Route.Length];
@@ -124,9 +133,19 @@ namespace FPVSim.Game
             quad.Body.MoveRotation(rot);
         }
 
+        void OnGUI()
+        {
+            if (target4k != null && Event.current.type == EventType.Repaint)
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), target4k, ScaleMode.StretchToFill, false);
+        }
+
         void Update()
         {
             if (done) return;
+            // every camera that would draw into the window draws the 4K picture instead (the rig switches cameras)
+            if (target4k != null)
+                foreach (var c in Camera.allCameras)
+                    if (c.targetTexture == null) c.targetTexture = target4k;
             FrameTimingManager.CaptureFrameTimings();
             if (!running)
             {
@@ -170,7 +189,9 @@ namespace FPVSim.Game
             float avg = Avg(frameMs);
             sb.AppendLine($"FPV Sim Benchmark  {System.DateTime.Now:yyyy-MM-dd HH:mm}");
             sb.AppendLine($"Gerät: {SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName}, {SystemInfo.systemMemorySize} MB");
-            sb.AppendLine($"Auflösung: {Screen.width}x{Screen.height}, Grafik: {Quality.Names[Quality.Level]}, Render-Skalierung: {Quality.CurrentRenderScale:F2}");
+            int outW = target4k != null ? Width4K : Screen.width, outH = target4k != null ? Height4K : Screen.height;
+            sb.AppendLine($"Auflösung: {outW}x{outH}, Grafik: {Quality.Names[Quality.Level]}, Render-Skalierung: {Quality.CurrentRenderScale:F2}" +
+                          (target4k != null ? $" (gerechnet {outW * Quality.CurrentRenderScale:F0}x{outH * Quality.CurrentRenderScale:F0}, Fenster {Screen.width}x{Screen.height})" : ""));
             sb.AppendLine($"Frames: {frameMs.Count} in {duration:F0} s");
             sb.AppendLine($"FPS Mittel: {1000f / Mathf.Max(avg, 0.01f):F1}   1%-Low: {1000f / Mathf.Max(Pct(frameMs, 0.99f), 0.01f):F1}   schlechtester Frame: {Pct(frameMs, 1f):F1} ms");
             sb.AppendLine($"Frame ms: Mittel {avg:F2}  Median {Pct(frameMs, 0.5f):F2}  p95 {Pct(frameMs, 0.95f):F2}  p99 {Pct(frameMs, 0.99f):F2}");
