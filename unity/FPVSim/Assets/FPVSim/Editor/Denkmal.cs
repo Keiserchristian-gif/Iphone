@@ -112,16 +112,43 @@ namespace FPVSim.EditorTools
                 Piece(0.48f, 11.80f, new Vector3(0.30f, 0.13f, 0.20f), -20f);              // beak
                 foreach (float sd in new[] { -1f, 1f })
                 {
-                    for (int k = 0; k < 6; k++)                                            // wing feathers, fanned
+                    for (int k = 0; k < 8; k++)                                            // wing feathers, fanned out nearly flat (photo dk_09)
                     {
-                        float ang = Mathf.Lerp(16f, -58f, k / 5f) * Mathf.Deg2Rad, len = Mathf.Lerp(4.6f, 2.3f, k / 5f);
-                        float cx = sd * (0.55f + Mathf.Cos(ang) * len * 0.5f), cy = 11.0f - 0.12f * k + Mathf.Sin(ang) * len * 0.5f;
-                        Piece(cx, cy, new Vector3(len * 0.5f, 0.27f, 0.24f), sd * ang * Mathf.Rad2Deg);
+                        float ang = Mathf.Lerp(9f, -26f, k / 7f) * Mathf.Deg2Rad, len = Mathf.Lerp(6.4f, 3.0f, k / 7f);
+                        float cx = sd * (0.7f + Mathf.Cos(ang) * len * 0.5f), cy = 10.9f - 0.2f * k + Mathf.Sin(ang) * len * 0.5f;
+                        Piece(cx, cy, new Vector3(len * 0.5f, 0.24f, 0.2f), sd * ang * Mathf.Rad2Deg);
+                    }
+                    for (int sn = 0; sn < 2; sn++)                                         // the serpents coiling out from under the eagle
+                    {
+                        Vector3 prev = Vector3.zero;
+                        for (int q = 0; q <= 9; q++)
+                        {
+                            float tq = q / 9f, xq = sd * (0.9f + tq * (3.4f + sn * 1.6f));
+                            float yq = 8.6f - sn * 0.7f + 0.35f * Mathf.Sin(tq * 9f + sn * 2f) - 0.5f * tq;
+                            var pt = L(xq, yq, Front(yq) - 0.02f);
+                            if (q > 0) stone.Capsule(prev, pt, 0.16f * (1.1f - tq * 0.6f), 0.16f * (1.1f - (tq + 0.11f) * 0.6f));
+                            prev = pt;
+                        }
                     }
                     Piece(sd * 0.55f, 8.75f, new Vector3(0.16f, 0.55f, 0.18f), sd * 18f);  // legs
                     Piece(sd * 0.42f, 8.9f, new Vector3(0.22f, 0.75f, 0.20f), sd * -14f);  // tail feathers
                 }
                 Piece(0f, 8.85f, new Vector3(0.24f, 0.85f, 0.22f), 0f);
+            }
+
+            // the carved inscription across the top of the wall (photo dk_09): a raised border and block letters of different widths
+            {
+                float Fr(float y) => BlockHalf + Batter * Mathf.InverseLerp(WallTop, WallFoot, y) + 0.02f;
+                float yb = WallTop - 1.45f;
+                stone.Box(L(0f, yb + 0.72f, Fr(yb)), rot, new Vector3(2f * BlockHalf - 1.2f, 0.12f, 0.12f));
+                stone.Box(L(0f, yb - 0.72f, Fr(yb)), rot, new Vector3(2f * BlockHalf - 1.2f, 0.12f, 0.12f));
+                float xl = -BlockHalf + 1.6f;
+                for (int q = 0; xl < BlockHalf - 2.2f; q++)
+                {
+                    float wq = 0.55f + 0.45f * Hash01(q, 41);
+                    if (Hash01(q, 5) > 0.17f) stone.Box(L(xl + wq * 0.5f, yb, Fr(yb)), rot, new Vector3(wq, 0.95f, 0.07f));
+                    xl += wq + 0.28f + 0.3f * Hash01(q, 9) * (Hash01(q, 17) > 0.8f ? 3f : 1f);
+                }
             }
 
             // ---------------- three steps of ashlar on the bastion (photos deutsches_eck_00, _04)

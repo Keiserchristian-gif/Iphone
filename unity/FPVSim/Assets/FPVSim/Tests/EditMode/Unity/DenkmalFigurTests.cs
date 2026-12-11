@@ -31,7 +31,7 @@ namespace FPVSim.Tests
             var log = new List<string>();
             Assert.IsTrue(DenkmalFigurCheck.Run(m, s => log.Add(s)), string.Join("\n", log));
             if (detail > 1f) Assert.That(m.Triangles, Is.InRange(60000, DenkmalFigurCheck.MaxTriangles), "fine level");
-            else Assert.Less(m.Triangles, 25000, "coarse level");
+            else Assert.Less(m.Triangles, 35000, "coarse level");
             DenkmalFigur.Detail = 1f;
         }
 
