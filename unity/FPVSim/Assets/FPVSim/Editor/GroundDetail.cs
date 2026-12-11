@@ -80,6 +80,7 @@ namespace FPVSim.EditorTools
 
         const byte Unknown = 0, Lawn = 1, Paved = 2, Tar = 3, Soil = 4, River = 5;
         const int SmallPatch = 160;        // samples: a patch of green beside a street up to this size is no lawn (some 190 m²)
+        const int ShadowOnLawn = 700;      // samples: asphalt in green up to this size (some 850 m²) that touches no street is a shadow
         const byte Covered = 0x80;         // flag on a kind: the aerial image shows a crown or a roof there, not the ground
         /// <summary>Bits of a ground hint: the hard ground beside a street (1 paving, 2 asphalt), lawn, covered, under a street, under a crown.</summary>
         public const int HintStreet = 3, HintLawn = 4, HintCovered = 8, HintOnStreet = 16, HintCrown = 32;
@@ -144,9 +145,10 @@ namespace FPVSim.EditorTools
             for (int i = 0; i < kind.Length; i++)
                 if (kind[i] == Unknown) kind[i] = px[i].maxColorComponent > 0.5f ? Paved : Tar;
 
-            // hard ground: paving or asphalt by the majority within 4 m. Per pixel, every bright stripe of sunlight
-            // between two houses' shadows became a band of paving in the asphalt
-            const int R = 3;
+            // hard ground: paving or asphalt by the majority within 10 m. Per pixel, every bright stripe of sunlight
+            // between two houses' shadows became a band of paving in the asphalt. (4 m while the terrain blended its
+            // grounds softly; with firm borders a yard is one or the other, not a camouflage of both.)
+            const int R = 9;
             int w = n + 1;
             var paved = new int[w * w]; var hard = new int[w * w];
             for (int y = 0; y < n; y++)
@@ -217,6 +219,40 @@ namespace FPVSim.EditorTools
                             }
                     }
                 }
+            }
+            // Asphalt that touches no street and lies in green: the shadow of a tree or a wall on a lawn, dark and grey
+            // in the photo. With firm borders such a patch is a grey blot in a park (the plateau at the cable car's
+            // upper station was full of them). It is lawn.
+            {
+                var seen = new bool[kind.Length];
+                var stack = new System.Collections.Generic.Stack<int>();
+                var part = new System.Collections.Generic.List<int>();
+                int turned = 0;
+                for (int start = 0; start < kind.Length; start++)
+                {
+                    if (seen[start] || kind[start] != Tar) continue;
+                    part.Clear(); stack.Push(start); seen[start] = true;
+                    bool street = false; int green = 0, other = 0;
+                    while (stack.Count > 0)
+                    {
+                        int i = stack.Pop(); part.Add(i);
+                        if ((hints[i] & (HintStreet | HintOnStreet)) != 0) street = true;
+                        int x = i % n, y = i / n;
+                        for (int d = 0; d < 4; d++)
+                        {
+                            int xx = x + (d == 0 ? -1 : d == 1 ? 1 : 0), yy = y + (d == 2 ? -1 : d == 3 ? 1 : 0);
+                            if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+                            int j = yy * n + xx;
+                            if (kind[j] == Tar) { if (!seen[j]) { seen[j] = true; stack.Push(j); } }
+                            else if (kind[j] == Lawn) green++;
+                            else other++;
+                        }
+                    }
+                    if (street || part.Count > ShadowOnLawn || green < 2 * other) continue;
+                    foreach (int i in part) kind[i] = Lawn;
+                    turned += part.Count;
+                }
+                Debug.Log($"FPV Sim: Bodendetails – Asphalt ohne Straße im Grünen wird Rasen: {turned} Punkte");
             }
             // noise of the photo: a single pixel of lawn in hard ground, a single pixel of hard ground in a lawn
             var before = (byte[])kind.Clone();

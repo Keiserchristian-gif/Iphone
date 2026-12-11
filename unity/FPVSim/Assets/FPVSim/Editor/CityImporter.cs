@@ -529,15 +529,17 @@ namespace FPVSim.EditorTools
                     {
                         // flat roofs and the flat faces of the others: a gravel scan at its real size, the photo
                         // gives only the tone (it is a blur with that afternoon's shadows in it)
-                        m.SetTexture("_FlatMap", flatScan);
-                        m.SetTexture("_FlatNormalMap", StreetImporter.LoadCc0("Gravel022_Normal.jpg", true));
-                        var flatWide = StreetImporter.LoadCc0("Asphalt031_Color.jpg", false);
-                        if (flatWide != null) m.SetTexture("_FlatWideMap", flatWide);
                         m.SetFloat("_DetailAlbedoMapScale", 1f / FlatScanM);
                         m.SetFloat("_ClearCoatSmoothness", 0.213f);   // mean brightness of the gravel scan (linear)
                         // photo scans of slate scales and of flat clay tiles, laid along every roof face at their
                         // real size (Shaders/DachForward.hlsl); which roof is of clay: MarkClayRoofs
                         m.shader = dach;
+                        // (after the shader is set: on the Lit shader the material came with, these three textures
+                        // were dropped, and every flat roof was the smooth grey of the default texture)
+                        m.SetTexture("_FlatMap", flatScan);
+                        m.SetTexture("_FlatNormalMap", StreetImporter.LoadCc0("Gravel022_Normal.jpg", true));
+                        var flatWide = StreetImporter.LoadCc0("Asphalt031_Color.jpg", false);
+                        if (flatWide != null) m.SetTexture("_FlatWideMap", flatWide);
                         m.SetTexture("_RoofMap", slateScan);
                         m.SetTexture("_BumpMap", StreetImporter.LoadCc0("RoofingTiles004_Normal.jpg", true));
                         m.SetFloat("_BumpScale", 1.2f);

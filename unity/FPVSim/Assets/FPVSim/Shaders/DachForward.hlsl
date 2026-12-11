@@ -64,7 +64,7 @@ void DachSurface(float3 positionWS, float3 n, float2 uv, bool clay, inout Surfac
         float2 wuv = positionWS.zx / 3.1 + 0.4;
         half3 fwide = SAMPLE_TEXTURE2D_GRAD(_FlatWideMap, sampler_RoofMap, wuv, fx.zx / 3.1, fy.zx / 3.1).rgb;
         fbase *= (1.0 + ((fmot.r - 0.5) * 0.08 + (fmot.a - 0.5) * 0.05) * (1.0 - ffar))
-               * lerp(1.0, clamp(dot(fwide, half3(0.299, 0.587, 0.114)) / 0.195, 0.5, 1.7), 0.85 * (1.0 - ffar));
+               * lerp(1.0, clamp(dot(fwide, half3(0.299, 0.587, 0.114)) / 0.195, 0.5, 1.7), 0.6 * (1.0 - ffar));
         half3 fscan = SAMPLE_TEXTURE2D_GRAD(_FlatMap, sampler_RoofMap, fuv, fgx, fgy).rgb;
         half3 fnt = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_FlatNormalMap, sampler_RoofMap, fuv, fgx, fgy), _BumpScale * fnear);
         half frel = lerp(1.0, dot(fscan, half3(0.299, 0.587, 0.114)) / max(_ClearCoatSmoothness, 0.01), fnear);
