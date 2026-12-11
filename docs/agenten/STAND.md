@@ -3,12 +3,15 @@
 Zuletzt geändert: Agent Block 1, 11.12.2026
 
 
-## Reiterstandbild neu gebaut (Agent Denkmal, 11.12.2026; Details `docs/agenten/DENKMAL.md`)
-- Gelofteter Pferd/Reiter/Genius-Generator `Editor/DenkmalFigur*.cs` (kein Kapselbau mehr), Vorschau `tools/denkmalpreview`. Denkmal gesamt
-  53 445 Dreiecke (Bronzegruppe 38 556), ein Netz, Bronze-Farbverlauf-Material. Unity-Tests 137 von 137 grün (`logs/tests_dk3.xml`).
-- Ansichten `dk_front`, `dk_seite`, `dk_seite_links`, `dk_hinten`, `dk_kopf`, `dk_genius`, `dk_reiter_nah`, `dk_kopf_nah`, `dk_genius_nah`,
-  `dk_nacht` (`tmp/dk_run.sh <tag> <ansichten>` baut und fotografiert, `tmp/dk_photos.sh` nur Fotos, `-night` als 3. Argument).
-- App: `Build/FPV Sim Koblenz.app` neu; die vorige liegt als `Build/vorher/FPV Sim Koblenz (vor Denkmal).app`.
+## Reiterstandbild und Sockel, Runde 2 (Agent Denkmal, 11.12.2026; Details `docs/agenten/DENKMAL.md`, Fotos `docs/agenten/REFERENZ.md` dk_00 bis dk_22)
+- Figur: Generator `Editor/DenkmalFigur*.cs` (Vorschau `tools/denkmalpreview`), zwei Detailstufen per LODGroup (Bronzegruppe 102 988 und 29 844 Dreiecke), raues Fell
+  im Mantel, Schweifstränge, Gesichtsdetails; Sockel dunkel in rauen Quaderschichten, flaches Adlerrelief mit Schlangen, Schriftband, Wappenschilde.
+  Steinteil 36 745 Dreiecke, Gesamt etwa 140 000 (Limit 150 000). Unity-Tests 139 von 139 grün (`logs/tests_dk7.xml`).
+- Noch nicht 1 zu 1: Gesichter grob (Karikatur aus 3 m), Helmrand wirkt wie Hutkrempe, Mantel von hinten als zwei Lappen statt einer Wand,
+  Reliefs erhaben statt eingetieft, keine Maske am Adlerrelief, Schrift nur als Blöcke.
+- Ansichten `dk_front`, `dk_seite`, `dk_seite_links`, `dk_hinten`, `dk_kopf`, `dk_genius`, `dk_reiter_nah`, `dk_*_3m`, `dk_sockel`, `dk_halle`, `dk_treppe`, `dk_nacht`
+  (`tmp/dk_run.sh <tag> <ansichten>`, `tmp/dk_photos.sh` nur Fotos, `-night`). Vergleichsseite `Vergleich_Denkmal.html` auf der SSD (nicht im Repo).
+- Apps: neue Hauptapp; Vorversionen `Build/vorher/FPV Sim Koblenz (vor Denkmal).app` und `(vor Denkmal Runde 2).app`.
 
 ## Block 1 (Agent Block 1, 11.12.2026, Stand `f6e7655`; Details `docs/agenten/BLOCK1.md`)
 - **Neu:** Spielplätze P1 (Wasserspielplatz, Luftbild-Lesart: Sand, Pflaster, Becken, Sandbeete, Holzkanten, Rutsche) und P2
