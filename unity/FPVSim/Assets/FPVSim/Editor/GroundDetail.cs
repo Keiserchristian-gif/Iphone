@@ -76,8 +76,8 @@ namespace FPVSim.EditorTools
 
         const byte Unknown = 0, Lawn = 1, Paved = 2, Tar = 3, Soil = 4, River = 5;
         const byte Covered = 0x80;         // flag on a kind: the aerial image shows a crown or a roof there, not the ground
-        /// <summary>Bits of a ground hint: the hard ground beside a street (1 paving, 2 asphalt), lawn, covered, under a street.</summary>
-        public const int HintStreet = 3, HintLawn = 4, HintCovered = 8, HintOnStreet = 16;
+        /// <summary>Bits of a ground hint: the hard ground beside a street (1 paving, 2 asphalt), lawn, covered, under a street, under a crown.</summary>
+        public const int HintStreet = 3, HintLawn = 4, HintCovered = 8, HintOnStreet = 16, HintCrown = 32;
 
         /// <summary>
         /// What the ground is at each pixel of the (reduced) aerial image, row 0 = south. Colour decides where it is
@@ -199,13 +199,15 @@ namespace FPVSim.EditorTools
 
         /// <summary>
         /// The ground under crowns and roofs: what most of the open ground around is, within the smallest of a few
-        /// windows (4 to 32 pixels) of which enough is open. The nearest clear pixel alone will not do: the rim of
+        /// windows (4 to 16 pixels) that shows some of it. The nearest clear pixel alone will not do: the rim of
         /// a crown is green, and one such pixel turned the ground under a whole row of trees into lawn.
         /// Ground under a street does not count (the terrain is not seen there, and a wood beside a road is no
-        /// asphalt). Where too little is open, deep in a wood, the image's colour stays: green, so forest floor.
+        /// asphalt), nor does water. With no open ground near: under crowns it is a wood, so forest floor (the
+        /// dark crowns were read as asphalt); at a building the image's colour stays, as before.
         /// </summary>
         static void VoteUnderCover(byte[] kind, byte[] hints, int n)
         {
+            const int Enough = 10;
             int w = n + 1;
             var lawn = new int[w * w]; var paved = new int[w * w]; var tar = new int[w * w];
             for (int y = 0; y < n; y++)
@@ -218,26 +220,33 @@ namespace FPVSim.EditorTools
                     paved[i] = (k == Paved ? 1 : 0) + paved[i - 1] + paved[i - w] - paved[i - w - 1];
                     tar[i] = (k == Tar ? 1 : 0) + tar[i - 1] + tar[i - w] - tar[i - w - 1];
                 }
+            int covered = 0, voted = 0, wood = 0;
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                 {
                     int i = y * n + x;
                     if ((hints[i] & HintCovered) == 0 || (hints[i] & HintLawn) != 0 || kind[i] == River) continue;
-                    for (int r = 4; r <= 32; r *= 2)
+                    covered++;
+                    bool done = false;
+                    for (int r = 4; r <= 16 && !done; r *= 2)
                     {
                         int nl = Box(lawn, n, x, y, r), np = Box(paved, n, x, y, r), nt = Box(tar, n, x, y, r);
-                        if (nl + np + nt < Mathf.Max(10, (2 * r + 1) * (2 * r + 1) / 25)) continue;
+                        if (nl + np + nt < Enough) continue;
                         kind[i] = nl > np + nt ? Lawn : np >= nt ? Paved : Tar;
-                        break;
+                        done = true;
                     }
+                    if (done) voted++;
+                    else if ((hints[i] & HintCrown) != 0) { kind[i] = Lawn; wood++; }
                 }
+            float tot = n * n / 100f;
+            Debug.Log($"FPV Sim: Boden unter Kronen und Dächern – {covered / tot:F0} % der Fläche, davon nach dem offenen Boden daneben {voted / tot:F0} %, Waldboden {wood / tot:F0} %");
         }
 
         /// <summary>
         /// ground_hint.png of tools/citypipeline/streets.py as a function of (u, v) on the terrain. Bits:
         /// HintStreet (1 = hard ground here is paving, 2 = asphalt), HintLawn (the map has a lawn here),
-        /// HintCovered (the aerial image shows a crown or a roof here, not the ground), HintOnStreet (a street's
-        /// surface lies over the terrain here). Null if the file is missing.
+        /// HintCovered (the aerial image shows a crown or a roof here, not the ground), HintCrown (a crown),
+        /// HintOnStreet (a street's surface lies over the terrain here). Null if the file is missing.
         /// </summary>
         public static System.Func<float, float, int> GroundHint(string path)
         {
@@ -250,7 +259,7 @@ namespace FPVSim.EditorTools
             return (u, v) =>
             {
                 var c = px[Mathf.Clamp((int)(v * h), 0, h - 1) * w + Mathf.Clamp((int)(u * w), 0, w - 1)];
-                return (c.r < 60 ? 0 : c.r < 180 ? 1 : 2) | (c.g > 127 ? HintLawn : 0) | (c.b > 127 ? HintCovered : 0)
+                return (c.r < 60 ? 0 : c.r < 180 ? 1 : 2) | (c.g > 127 ? HintLawn : 0) | (c.b > 60 ? HintCovered : 0) | (c.b > 200 ? HintCrown : 0)
                        | ((c.r > 90 && c.r < 110) || (c.r > 210 && c.r < 230) ? HintOnStreet : 0);
             };
         }
