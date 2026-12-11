@@ -712,3 +712,21 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
 - Neue Ansichten `seilbahn_berg_platz`, `dach_flach`. Rückschritte: neun kleine Ansichten ohne Befund (`rueck.jpg`).
 - Tests nicht gefahren (Prüfer). Nicht angefasst: R1-02, R1-03, R1-04, R1-05, R1-08, R1-11, R2-03, kleine Mängel,
   Punkte 24, 26, 27, 29. Für R1-02 angesehen (`ufer.jpg`): Kaimauern sauber, Geländer, Böschung und Stufen fehlen.
+
+### Runde 7, Karten-Agent B (Prüfer), 11.12.2026 – Stand `44dc96e`, Fotos `k9c`, 4K `k9c_4k` / `k9b_4k`
+- **Tests:** 89 von 89 grün bei `44dc96e` (`logs/test_r7b.xml`; `ci` per `tmp/r7b_test.sh` abgeglichen, Import EXIT 0,
+  0 `error CS`). Editor des Nutzers (89112) nicht angefasst.
+- **Logs `k9c` (grep):** Import und Bau EXIT 0, 0 `error CS`, 0 `warning CS`; „Exception“ nur in Dateilisten des Baus.
+- **R2-02** am 4K-Bild neben `seilbahn_04`, `_01`, `_07` (`tmp/r7b/st4.jpg`, `crop4.jpg`): Stirn jetzt richtig (flaches
+  Oval, Rand ringsum, Lochblech-Wand ganz, Rand sauber). Abweichungen: Paneele graubraun statt silbergrau; Schuppen von
+  oben ein glattes Rohr statt gewölbter Schalen; Betondeck und Rampe der Talstation fehlen; Untersicht ohne Stahltechnik,
+  Laufwerk Kasten. Bleibt wichtig.
+- **Neu R7-01 (wichtig):** Untersicht Bergstation in 4K (`seilbahn_berg_platz` x 950–1250, y 1290; `d4.jpg`): gepunktete
+  dunkle Naht, frei endende senkrechte Stäbe, dunkler gebogener Streifen.
+- **R1-07** (`tmp/r7b/d2.jpg`, 4K `dach_flach`): Attika mit Blech, Treppenkopf, Lüfter sauber, keine Naht. Herabgestuft
+  auf klein (Rest: Treppenkopf ohne Tür, Innenhöfe, Farbe).
+- **R1-20:** Meldung 116,1 / 66,5 (4K 88,2 / 61,5) liegt vor, nicht nachgemessen; Ziel erfüllt, Mangel geschlossen.
+- **R6-01** geschlossen: Kiesrand in 4K glatt, gezackt ist nur der Baumschatten (`tmp/r7b/kies.jpg`).
+- **Rückschritte:** 16 kleine Ansichten (`tmp/r7b/rueck.jpg`: Altstadt, Alte Burg, Autos, Ufer, Balduin, Platz, Brücken,
+  Dächer, Denkmal, Festung, Gasse, Kastor, Schloss, Umland, Stütze) ohne Befund.
+- Urteile 1 bis 29 unverändert. Nicht fertig: wichtig offen R2-02, R7-01, R1-02, R1-03, R1-04, R1-05, R1-08, R1-11, R2-03.

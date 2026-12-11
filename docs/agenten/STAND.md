@@ -1,6 +1,6 @@
 # Stand (kurz halten, höchstens 90 Zeilen; wer etwas ändert, schreibt diese Datei neu statt anzuhängen)
 
-Zuletzt geändert: Karten-Agent A, Runde 7 (Bau, `5a79f47` bis `44dc96e`), 11.12.2026
+Zuletzt geändert: Karten-Agent B, Runde 7 (Prüfung von `44dc96e`), 11.12.2026
 
 ## Was gilt
 - **Gebaut in Unity (Mac):** alles bis `44dc96e`. Arbeits-App und Fotos `photos_k9c` (71), 4K `photos_k9c_4k`
@@ -10,10 +10,9 @@ Zuletzt geändert: Karten-Agent A, Runde 7 (Bau, `5a79f47` bis `44dc96e`), 11.12
 - **Logs `k9a` bis `k9c` (grep):** Import und Bau EXIT 0, 0 `error CS`, 0 `warning CS`, keine Ausnahme in den Fotoläufen.
   Ein Lauf dauert jetzt rund 2 Minuten. Import meldet weiter „offen 1, Löcher 2, umgedrehte Flächen 8“ (R5-03:
   Gebäude 1652 bei x −742, z −1285, am Südwestrand).
-- **Tests:** zuletzt 89 von 89 bei `326ed56` (`logs/test_r6a.xml`). **Seit Runde 7 nicht gefahren** (Sache des Prüfers);
-  `SeilbahnTests` sind betroffen (Stationen neu), gerechnet halten sie: Gehänge und Laufwerk bleiben unter der Untersicht
-  (Seil + 0,75 m, Laufwerk bis + 0,53 m). Weg: `tmp/r6a_test.sh` (erst `ci` mit `repo` abgleichen, dann `Assets/FPVSim`
-  aus `work`). **Nie `work/unity/FPVSim` mit `--delete` nach `ci` spiegeln.**
+- **Tests:** **89 von 89 grün bei `44dc96e`** (`logs/test_r7b.xml`, Prüfer Runde 7; `ci` per `tmp/r7b_test.sh` aus
+  `repo` + `work` abgeglichen und neu importiert, Import 0 `error CS`). **Nie `work/unity/FPVSim` mit `--delete` nach
+  `ci` spiegeln.**
 - **fps (R1-20):** bei `d193868` (Lauf `k9b`, mit Attiken und neuen Stationen) **116,1 / 66,5** (`logs/bench_k9b.txt`,
   1440×900, Hoch, 40 s, Netzteil). Es lief kein Spiel, Spotlight war fertig (höchste Last danach 12 % CPU); der Editor
   des Nutzers war offen, aber im Leerlauf (1 % CPU). Ziel 90 / 60 erfüllt. Bei 3840×2160: **88,2 / 61,5**
@@ -37,7 +36,7 @@ Zuletzt geändert: Karten-Agent A, Runde 7 (Bau, `5a79f47` bis `44dc96e`), 11.12
 - **Mac:** `_host: mac`, am Netzteil. **Der Editor ist offen, auf Wunsch des Nutzers** (Prozess 89112, Projekt `repo`);
   nicht schließen. Der Nutzer spielt zeitweise „TRYP FPV“ (dann keine fps-Messung). Nach einem Lauf indiziert Spotlight
   (`mds_stores`) ein, zwei Minuten lang: vor einer Messung mit `ps -axo pid,pcpu,comm | sort -k2 -nr | head` prüfen.
-  `repo` nicht vorziehen, solange der Editor offen ist. `work` auf `44dc96e`, `ci` auf `326ed56`, `repo` auf `5668a3f`.
+  `repo` nicht vorziehen, solange der Editor offen ist. `work` auf `44dc96e`, `ci` auf `44dc96e` (Tests r7b), `repo` auf `5668a3f`.
 - **Werkzeug:** `tmp/r2a/sheet.swift out.jpg <spalten> <zellbreite> a.jpg "b.png@x,y,w,h" …`. Prüfbilder Runde 7 in
   `tmp/r7a/`: `k9c_1.jpg` (Stationen, vier 4K-Ansichten), `k9a_1.jpg` (Lochblech und Rand im 4K-Ausschnitt),
   `k9b_1.jpg` (Bergstation vom Plateau, Flachdach mit Attika in 4K), `rueck.jpg` (neun kleine Ansichten), `ufer.jpg`.
@@ -46,20 +45,19 @@ Zuletzt geändert: Karten-Agent A, Runde 7 (Bau, `5a79f47` bis `44dc96e`), 11.12
   (danach `git checkout data/citydata/features.json`). `scratchpad/r6/classify.py` rechnet den Boden ohne Unity nach.
 - **Echte Fotos:** `docs/agenten/REFERENZ.md`. **Reihenfolge (Nutzer):** erst die Karte fertig, dann die Drohnen.
 
-## Mängel (Stand nach Bau Runde 7, Karten-Agent A; noch nicht geprüft)
+## Mängel (Stand nach Prüfung Runde 7, Karten-Agent B; Prüfbilder `tmp/r7b/`)
 | id | Schwere | Stand (Beleg) |
 |---|---|---|
-| R2-02 | wichtig | **gebaut, Prüfung offen** (`tmp/r7a/k9c_1.jpg`, `k9a_1.jpg`): flaches Oval mit Rand, Lochblech, Wand ganz, Schuppen gestuft, Pfeiler schlank, keine Schienen vor dem Dach. Bekannte Abweichungen: Laufwerk der Kabinen ein Kasten; die Talstation hat in echt (`seilbahn_01`) ein Betondeck auf Pfeilern und eine Schienenrampe zur Strecke; Untersicht ohne Technik |
-| R1-07 | wichtig | **gebaut, Prüfung offen** (`tmp/r7a/k9b_1.jpg`, 4K `photos_k9b_4k/dach_flach`): Attika mit Blech, Treppenkopf, Lüfter. Rest: Innenhöfe ohne Attika, Attika in hellem Stein statt in Fassadenfarbe |
-| R1-20 | wichtig | **gemessen:** 116,1 / 66,5 bei `d193868`, 4K 88,2 / 61,5 (Editor offen im Leerlauf, kein Spiel). Prüfer: bestätigen |
+| R2-02 | wichtig | Stirn gut (Oval, Rand, Lochblech, Wand ganz; `tmp/r7b/st4.jpg`, `crop4.jpg`). Abweichungen zu `seilbahn_04`, `_01`, `_07`: Paneele graubraun statt silbergrau; Schuppen wirken von oben wie ein glattes Rohr statt gewölbter Schalen (`photos_k9c_4k/seilbahn_tal`); Betondeck und Schienenrampe der Talstation fehlen; Untersicht ohne Stahltechnik, Laufwerk ein Kasten |
+| R7-01 | wichtig | Bergstation, Untersicht des Dachs in 4K (`photos_k9c_4k/seilbahn_berg_platz` bei x 950–1250, y 1290; `tmp/r7b/d4.jpg` oben links): Naht als gepunktete dunkle Linie, senkrechte Stäbe enden frei unter der Decke, dunkler gebogener Streifen |
 | R1-05 | wichtig | Bergstation sauber. Rest: helle Wegfläche mit welligem Rand rechts vom Kies; Ufer Ehrenbreitstein offen |
-| R1-02 | wichtig | offen: Schrägböschung Rhein, Stufen Schloss, Geländer (Mosel), Moselseite; dunkler Fleck mit Versprung an der Kaimauer (`k7c_4k/eck_spitze`; neu `photos_k9b_4k/eck_spitze`, nicht angesehen). Kaimauern selbst sauber (`tmp/r7a/ufer.jpg`) |
+| R1-02 | wichtig | offen: Schrägböschung Rhein, Stufen Schloss, Geländer (Mosel), Moselseite; dunkler Fleck an der Kaimauer (`photos_k9b_4k/eck_spitze` nur verkleinert gesehen) |
 | R1-03 | wichtig | offen: Kerbe am Fahrbahnrand, Linie in der Kehle des Mauerabsatzes |
 | R1-04 | wichtig | offen: Reiter aus einfachen Formen; Treppen neben dem Block im Schatten zu dunkel; Quader glatt |
 | R1-08 | wichtig | offen: Auslagen fast leer, Regale flache Farbklötze; Punkt 24 |
 | R1-11 | wichtig | offen: Tore dünne Rahmen; Linien im Rasen nicht untersucht |
 | R2-03 | wichtig | offen: Pflaster über Geländebuckeln, Fels-Textur neben der Alten Burg |
-| R6-01 | klein | von mir nicht bestätigt: in `photos_k9c_4k/seilbahn_tal` (`k9c_1.jpg` oben links) ist der Kiesrand eine glatte Kurve, gezackt ist der Schatten der Baumkrone darauf. Prüfer: entscheiden |
+| R1-07 | klein | Attika, Blechabdeckung, Treppenkopf, Lüfter im 4K-Ausschnitt sauber (`tmp/r7b/d2.jpg`). Rest: Treppenkopf ohne Tür, Innenhöfe ohne Attika, Attika heller Stein statt Fassadenfarbe |
 | R5-02 | klein | offen: Stützenkopf breiter und flacher als im Vorbild |
 | R5-03 | klein | offen: Import „offen 1, Löcher 2, umgedrehte Flächen 8“ (Gebäude 1652) |
 | R2-04 | klein | offen: Gehweg-Flecken mit welligen Rändern |
@@ -68,11 +66,11 @@ Zuletzt geändert: Karten-Agent A, Runde 7 (Bau, `5a79f47` bis `44dc96e`), 11.12
 | R1-18 | klein | offen: Balduinbrücke einfarbig braun |
 | R1-12 bis R1-17 | klein | offen wie in Runde 1 |
 
-Rückschritte: neun kleine Ansichten `k9b` ohne Befund (`tmp/r7a/rueck.jpg`: Altstadt, Dächer, Löhrstraße, Eck, Stütze).
+Behoben in Runde 7: R1-20 (fps 116,1 / 66,5 bei `d193868`, 4K 88,2 / 61,5; vom Prüfer nicht nachgemessen, Meldung
+lag vor). R6-01 geschlossen: Kiesrand in 4K glatt, gezackt ist der Baumschatten (`tmp/r7b/kies.jpg`).
+Rückschritte: 16 kleine Ansichten `k9c` ohne Befund (`tmp/r7b/rueck.jpg`). Logs `k9c`: 0 `error CS`, keine Ausnahme.
 
 ## Nächste Schritte
-1. Prüfer (Karten-Agent B): Unity-Tests bei `44dc96e`; R2-02, R1-07, R1-20, R6-01 am 4K-Bild neben `seilbahn_04`,
-   `_01`, `_07` prüfen; `photos_k9b_4k/eck_spitze` ansehen.
-2. Bau: R1-02 (`quay.py`, Punkt 26: Schrägböschung am Rhein, Stufen vor dem Schloss, Geländer an der Mosel als neue
-   Unterfläche in `streets.py` bei `emit_aprons`), R2-03, R1-03, R1-11, Ufer Ehrenbreitstein und Wegfläche (R1-05).
-3. Reste: Reiter und Treppen (R1-04), Auslagen (R1-08, Punkt 24), Punkt 27 (Testwiese), Punkt 29, kleine Mängel.
+1. Bau: R2-02-Rest und R7-01 (Paneelfarbe silbergrau, gewölbte Schalen, Untersicht sauber mit Technik, Deck und
+   Rampe der Talstation), dann R1-02 (`quay.py`, Punkt 26: Böschung, Stufen, Geländer), R2-03, R1-03, R1-11, R1-05.
+2. Reste: Reiter und Treppen (R1-04), Auslagen (R1-08, Punkt 24), Punkt 27 (Testwiese), Punkt 29, kleine Mängel.
