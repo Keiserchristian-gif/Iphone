@@ -480,12 +480,10 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   `Tests/EditMode/Unity/PhotoTourTests.cs`. `work_cycle.sh` auf dem Mac kennt den Schalter noch nicht.
 - **R1-14**: `gasse_firmung` (halbes Bild Hauswand), `baum_krone` (1,4 m neben einem Stamm), `zebra_rhein` (kein
   Zebrastreifen im Bild) in `preview.py` bestätigt und neu gerichtet; vier Ufer-Ansichten neu.
-- **R1-05** (`84742cf`): 14 Bäume standen dort, wo Unity das Gelände zum Flussbett absenkt; entfernt.
-- **R1-13** nachgemessen, nicht behoben: zwei Splitter von 0,013 m² an Gebäude 1652 bei (−742, 28, −1290).
+- **R1-05** (`84742cf`): 14 Bäume im abgesenkten Flussbett entfernt. **R1-13** nur nachgemessen: zwei Splitter von 0,013 m² an Gebäude 1652.
 - Tests: Kern-Tests 71 von 71 (`dotnet test`, Container). Unity-Tests nicht gelaufen. `check_streets.py seams`:
   Stufen über 20 mm zwischen Flächen ohne Gehweg 0,02 km wie vorher; neu eine Stufe von 0,23 m auf 0,23 m Länge
   bei (180, 632). Pipeline zweimal gelaufen, Ergebnis byte-gleich.
-- Beobachtung: `GroundProbe.SurfaceHeight(…, false)` meldet eine Straße nur, wenn sie höchstens 0,2 m über dem
-  Gelände liegt; der Test `Koblenz_StreetTilesHaveColliders` kann an der Höhe deshalb nicht scheitern.
+- Beobachtung: `GroundProbe.SurfaceHeight(…, false)` meldet Straßen nur bis 0,2 m über dem Gelände; `Koblenz_StreetTilesHaveColliders` prüft die Höhe also nicht.
 - Offen: alles, was Unity braucht (Import, Fotos, 4K-Ausschnitte neben den echten Fotos, fps, Unity-Tests), R1-03,
   R1-06 bis R1-09, R1-11 (Punkt 27), Punkt 24, kleine Mängel; Stufen vor dem Schloss, Geländer auf den Mauern.
