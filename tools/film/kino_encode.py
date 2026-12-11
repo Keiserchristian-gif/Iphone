@@ -4,6 +4,9 @@
   kino_encode.py sheet  <frames_dir> <out.jpg> [n=6] [cols=3]    contact sheet of n pictures spread over the clip
   kino_encode.py encode <frames_dir> <shots_dir>                 <id>.mp4 (libx264 crf 14, yuv420p, 30 fps, BT.709), <id>.json, READY
   kino_encode.py sheetmp4 <file.mp4> <out.jpg> [n] [cols]        the same for an encoded clip
+  kino_encode.py s10 <shots_dir>                                 S10_werkstatt: stills in shots_dir/S10_werkstatt (from Kino's
+                                                                 werkstatt_*.png / osd_*.png) -> one 4 s zoom clip per page and
+                                                                 S10_werkstatt.mp4 (4 s, four pages one after the other), json, READY
 
 The ffmpeg binary is the one of the film venv (imageio-ffmpeg); this script runs with that venv's python.
 frames_dir holds 00000.png ... and <id>.render.json (written by Kino.cs). S11_nacht_umschalten_tag / _nacht go to
@@ -85,6 +88,53 @@ def encode(d, shots_dir):
     print("encoded", mp4)
 
 
+S10_MAIN = ["werkstatt_rates", "werkstatt_import", "osd_echte_drohne", "werkstatt_pids"]   # one second each in the main clip
+
+
+def zoom_clip(png, mp4, secs, fps=30, z1=1.10, rev=False):
+    n = int(round(secs * fps))
+    step = (z1 - 1.0) / max(1, n - 1)
+    z = f"{z1}-{step:.6f}*on" if rev else f"1+{step:.6f}*on"
+    # upscale first so that the zoom does not jitter by whole pixels
+    run(["-loop", "1", "-framerate", str(fps), "-i", png, "-t", str(secs + 1),
+         "-vf", f"scale=3840:2160:flags=lanczos,zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps={fps},"
+                f"trim=end_frame={n},format=yuv420p",
+         "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p", "-colorspace", "bt709",
+         "-color_primaries", "bt709", "-color_trc", "bt709", "-r", str(fps), "-movflags", "+faststart", mp4])
+
+
+def s10(shots_dir):
+    d = os.path.join(shots_dir, "S10_werkstatt")
+    pngs = sorted(glob.glob(os.path.join(d, "werkstatt_*.png")) + glob.glob(os.path.join(d, "osd_*.png")))
+    if len(pngs) < 4:
+        raise SystemExit("fewer than 4 stills in " + d)
+    clips = []
+    for p in pngs:
+        name = os.path.splitext(os.path.basename(p))[0]
+        zoom_clip(p, os.path.join(d, "S10_" + name + ".mp4"), 4.0)
+        clips.append(name)
+    parts = []
+    for i, name in enumerate(S10_MAIN):
+        part = os.path.join(d, f".part{i}.mp4")
+        zoom_clip(os.path.join(d, name + ".png"), part, 1.0, z1=1.04, rev=bool(i % 2))
+        parts.append(part)
+    lst = os.path.join(d, ".parts.txt")
+    open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
+    run(["-f", "concat", "-safe", "0", "-i", lst, "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p",
+         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-r", "30", "-movflags", "+faststart",
+         os.path.join(d, "S10_werkstatt.mp4")])
+    for p in parts + [lst]:
+        os.remove(p)
+    info = {"id": "S10_werkstatt", "duration_s": 4.0, "handle_s": 0.0, "fps": 30, "size": "1920x1080",
+            "camera": {"note": "Bildschirmaufnahmen der Werkstatt (Kino, -kino S10 bei Fenster 1920x1080), langsamer Zoom; "
+                               "Hauptclip = " + ", ".join(S10_MAIN) + " je 1 s; je Seite zusaetzlich S10_<seite>.mp4 mit 4 s"},
+            "stills": [os.path.basename(p) for p in pngs], "zoom_clips": ["S10_" + c + ".mp4" for c in clips],
+            "state": "fertig", "night": False, "audio": "none"}
+    json.dump(info, open(os.path.join(d, "S10_werkstatt.json"), "w"), indent=1, ensure_ascii=False)
+    open(os.path.join(d, "READY"), "w").write("ok\n")
+    print("S10 done", d)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a:
@@ -93,6 +143,8 @@ if __name__ == "__main__":
         sheet(a[1], a[2], int(a[3]) if len(a) > 3 else 6, int(a[4]) if len(a) > 4 else 3)
     elif a[0] == "sheetmp4":
         sheet_mp4(a[1], a[2], int(a[3]) if len(a) > 3 else 6, int(a[4]) if len(a) > 4 else 3)
+    elif a[0] == "s10":
+        s10(a[1])
     elif a[0] == "encode":
         encode(a[1], a[2])
     else:
