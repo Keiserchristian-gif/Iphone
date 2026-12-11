@@ -62,13 +62,13 @@ namespace FPVSim.EditorTools
         {
             Vector3[] k =
             {
-                new Vector3(0.110f, 0.068f, 0.050f), new Vector3(0.095f, 0.080f, 0.060f), new Vector3(0.075f, 0.115f, 0.100f),
-                new Vector3(0.100f, 0.200f, 0.170f), new Vector3(0.200f, 0.360f, 0.300f)
+                new Vector3(0.270f, 0.175f, 0.125f), new Vector3(0.250f, 0.205f, 0.150f), new Vector3(0.170f, 0.270f, 0.230f),
+                new Vector3(0.220f, 0.410f, 0.350f), new Vector3(0.340f, 0.600f, 0.520f)
             };
             float f = Mathf.Clamp01(u) * (k.Length - 1);
             int i = Mathf.Min((int)f, k.Length - 2);
             var c = Vector3.Lerp(k[i], k[i + 1], f - i);
-            return Vector3.Lerp(c, new Vector3(0.42f, 0.30f, 0.16f), 0.55f * Mathf.Clamp01(wear));
+            return Vector3.Lerp(c, new Vector3(0.58f, 0.42f, 0.22f), 0.55f * Mathf.Clamp01(wear));
         }
 
         public const float Auto = -1f;       // cap length: a rounded end as long as the section's mean radius

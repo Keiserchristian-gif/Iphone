@@ -518,8 +518,8 @@ namespace FPVSim.EditorTools
             var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Bronze" };
             m.SetTexture("_BaseMap", tex);
             m.SetColor("_BaseColor", Color.white);
-            m.SetFloat("_Metallic", 0.55f);
-            m.SetFloat("_Smoothness", 0.40f);
+            m.SetFloat("_Metallic", 0.22f);
+            m.SetFloat("_Smoothness", 0.34f);
             AssetDatabase.CreateAsset(m, folder + "/Bronze.mat");
             return m;
         }

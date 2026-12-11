@@ -33,18 +33,17 @@ namespace FPVSim.EditorTools
             foreach (float sd in new[] { -1f, 1f })
                 Ell(m, GP(sd * 0.42f, 0.14f, 1.15f), P(0f, 0f, 1f), 0.5f, 0.2f, 0.14f, PGen - 0.2f, 10);
 
-            // ---------------------------------------------------------------- head with veil
+            // ---------------------------------------------------------------- head with long hair
             Sweep(m, new[]
             {
                 S(GP(-0.05f, 7.72f, 0.14f), 0.30f, 0.31f), S(GP(-0.05f, 8.08f, 0.16f), 0.40f, 0.42f), S(GP(-0.05f, 8.48f, 0.12f), 0.44f, 0.46f), S(GP(-0.05f, 8.92f, 0.07f), 0.37f, 0.42f)
             }, 16, 3, X, PGen + 0.12f, Auto, Auto);
-            // the veil over the hair, a band across the brow, falling over the shoulders at the back
+            // the hair, parted in the middle (photo deutsches_eck_04 of the 2025 series: bare head, long hair), falling to the shoulder blades
             Sweep(m, new[]
             {
-                S(GP(-0.05f, 9.0f, 0.0f), 0.36f, 0.30f).Off(0f, 0.24f), S(GP(-0.05f, 8.55f, -0.1f), 0.42f, 0.34f).Off(0f, 0.30f),
-                S(GP(-0.05f, 7.85f, -0.14f), 0.60f, 0.44f).Off(0f, 0.30f), S(GP(0.0f, 7.1f, -0.22f), 0.9f, 0.5f).Off(0f, 0.2f), S(GP(0.0f, 6.2f, -0.35f), 0.8f, 0.3f).Off(0f, 0.12f)
+                S(GP(-0.05f, 9.0f, 0.0f), 0.36f, 0.31f).Off(0f, 0.20f), S(GP(-0.05f, 8.55f, -0.08f), 0.43f, 0.38f).Off(0f, 0.26f),
+                S(GP(-0.05f, 7.95f, -0.16f), 0.50f, 0.30f).Off(0f, 0.30f), S(GP(-0.02f, 7.3f, -0.22f), 0.52f, 0.2f).Off(0f, 0.30f)
             }, 18, 3, X, PGen - 0.05f, Auto, Auto);
-            Ring(m, GP(-0.05f, 8.72f, 0.1f), Vector3.up, 0.40f, 0.05f, 0.07f, PGen, 16, 6);
             Ell(m, GP(-0.05f, 8.2f, 0.56f), P(0f, -0.3f, 1f), 0.2f, 0.07f, 0.09f, PGen + 0.1f, 8);                    // nose
             foreach (float sd in new[] { -1f, 1f })
             {
