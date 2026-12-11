@@ -65,7 +65,7 @@ namespace FPVSim.Game
         {
             // tints of the bark scans, chosen so the bark reflects 10 to 15 % of the light (plane tree: a third).
             // With 2 to 6 % as before a trunk in the shade was a black silhouette.
-            new Color(0.78f, 0.82f, 0.94f), new Color(0.78f, 0.78f, 0.82f), new Color(0.70f, 0.74f, 0.85f), new Color(0.74f, 0.79f, 0.92f),
+            new Color(0.84f, 0.88f, 1.00f), new Color(0.66f, 0.66f, 0.68f), new Color(0.76f, 0.80f, 0.92f), new Color(0.80f, 0.85f, 0.98f),
         };
         const int PlaneVariant = 1;     // this variant wears the second bark (the material's _AltMap)
         readonly Plane[] planes = new Plane[6];

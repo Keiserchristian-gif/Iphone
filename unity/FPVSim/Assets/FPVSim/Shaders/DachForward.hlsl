@@ -17,6 +17,8 @@
 //   _BumpMap, _BumpScale     normals of the slate scan
 //   _DetailAlbedoMap_ST.xy   1 / metres the slate scan covers, .zw the same for the clay scan
 //   _Cutoff                  mean brightness of the slate scan (linear), _ClearCoatMask that of the clay scan
+//   _DetailAlbedoMapScale    1 / metres the gravel scan of the flat roofs covers (0 = flat faces keep the photo),
+//   _ClearCoatSmoothness     its mean brightness
 #ifndef FPVSIM_DACH_FORWARD_INCLUDED
 #define FPVSIM_DACH_FORWARD_INCLUDED
 
@@ -26,13 +28,38 @@
 TEXTURE2D(_RoofMap);        SAMPLER(sampler_RoofMap);
 TEXTURE2D(_ClayMap);
 TEXTURE2D(_ClayNormalMap);
+TEXTURE2D(_FlatMap);
+TEXTURE2D(_FlatNormalMap);
 TEXTURE2D(_NoiseMap);       SAMPLER(sampler_NoiseMap);
 
 void DachSurface(float3 positionWS, float3 n, float2 uv, bool clay, inout SurfaceData sd, inout float3 normalWS)
 {
-    // flat faces have no slope to lay rows along
     float pitch = 1.0 - n.y * n.y;
-    if (pitch < 0.004) return;
+    if (pitch < 0.004)
+    {
+        // Flat faces have no slope to lay rows along, and their covering is gravel or bitumen. Taken as it is the
+        // photo is a blur of 25 cm pixels with the shadows of that one afternoon in it. So here too the photo gives
+        // only the tone of the roof (its average over some eight metres, and a little of its light and dark), and
+        // on it lies a gravel scan at its real size, mapped from above.
+        if (_DetailAlbedoMapScale <= 0.0) return;
+        float3 fx = ddx(positionWS), fy = ddy(positionWS);
+        half fnear = 1.0 - smoothstep(60.0, 180.0, distance(positionWS, _WorldSpaceCameraPos));
+        half3 favg = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, uv, 5.0).rgb;
+        half flum = max(dot(favg, half3(0.299, 0.587, 0.114)), 0.004);
+        half3 fsoft = lerp(half3(1.0, 1.0, 1.0), favg / flum, 0.5) * clamp(flum * 0.6, 0.07, 0.30);
+        half fdetail = dot(sd.albedo, half3(0.299, 0.587, 0.114)) / max(flum * dot(_BaseColor.rgb, half3(0.299, 0.587, 0.114)), 0.004);
+        half3 fbase = fsoft * lerp(clamp(fdetail, 0.45, 2.2), clamp(fdetail, 0.82, 1.22), fnear);
+        float2 fuv = positionWS.xz * _DetailAlbedoMapScale;
+        float2 fgx = fx.xz * _DetailAlbedoMapScale, fgy = fy.xz * _DetailAlbedoMapScale;
+        half3 fscan = SAMPLE_TEXTURE2D_GRAD(_FlatMap, sampler_RoofMap, fuv, fgx, fgy).rgb;
+        half3 fnt = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_FlatNormalMap, sampler_RoofMap, fuv, fgx, fgy), _BumpScale * fnear);
+        half frel = lerp(1.0, dot(fscan, half3(0.299, 0.587, 0.114)) / max(_ClearCoatSmoothness, 0.01), fnear);
+        half fpatch = SAMPLE_TEXTURE2D_GRAD(_NoiseMap, sampler_NoiseMap, positionWS.xz * 0.037 + 0.37, fx.xz * 0.037, fy.xz * 0.037).g;
+        sd.albedo = fbase * frel * (1.0 + (fpatch - 0.5) * 0.30 * fnear);
+        sd.smoothness = lerp(sd.smoothness, 0.08, fnear);
+        normalWS = normalize(float3(fnt.x, fnt.z * (n.y < 0.0 ? -1.0 : 1.0), fnt.y));
+        return;
+    }
     float3 up = normalize(float3(-n.x * n.y, pitch, -n.z * n.y));   // up the slope
     float3 along = normalize(cross(up, n));                         // along the eaves
     float2 m = float2(dot(positionWS, along), dot(positionWS, up));

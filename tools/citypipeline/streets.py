@@ -480,22 +480,33 @@ def osm_lawns(nodes, ways, tags=LAWN_TAGS, parts=False):
     return out if parts else union_all(out)
 
 
-def lawn_surface(nodes, ways, slope, taken, max_slope=0.30):
+def lawn_surface(nodes, ways, slope, taken, max_slope=0.30, flat=0.12, cell=3.0):
     """The mown lawns as a surface like the paths: the terrain blends its ground over 1.1 m samples, so a lawn there
     ends in a soft, pale seam a metre wide and carries blots of whatever the aerial image shows. Not on slopes
     (a bank of grass follows the terrain better than 3 m cells do) and not where another surface or a house is."""
-    keep = []
+    keep = []; steep = []
     for pg in osm_lawns(nodes, ways, MOWN_TAGS, parts=True):
         for p in polys(pg):
             if p.area < 8.0:
                 continue
             c = np.asarray(p.exterior.coords)
             c = np.vstack([c[::max(1, len(c) // 24)], [[p.representative_point().x, p.representative_point().y]]])
-            if np.median(slope(c[:, 0], c[:, 1])) <= max_slope:
-                keep.append(p)
+            if np.median(slope(c[:, 0], c[:, 1])) > max_slope:
+                continue
+            keep.append(p)
+            # and inside a lawn not where the ground bends: over a bank's edge the cells fold into facets with a
+            # zigzag crease, and the terrain's own grass follows the ground there
+            x0, y0, x1, y1 = p.bounds
+            X, Y = np.meshgrid(np.arange(x0, x1 + cell, cell), np.arange(y0, y1 + cell, cell))
+            X = X.ravel(); Y = Y.ravel()
+            s = slope(X, Y) > flat
+            steep += [box(x - cell / 2, y - cell / 2, x + cell / 2, y + cell / 2) for x, y in zip(X[s], Y[s])]
     if not keep:
         return MultiPolygon()
-    return clean(union_all(keep).difference(taken), 0.5, 8.0)
+    lawn = union_all(keep).difference(taken)
+    if steep:
+        lawn = lawn.difference(union_all(steep).buffer(cell, quad_segs=2))
+    return clean(lawn, 0.5, 8.0)
 
 
 def canopy_masks(ground, dom, buildings, above=2.0, grow=2, near=4):

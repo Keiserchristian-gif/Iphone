@@ -451,7 +451,7 @@ namespace FPVSim.EditorTools
         }
 
         // metres the roof scans cover: 8 slate scales of 25 cm across, 22 flat tiles of 16 cm across
-        const float SlateScanM = 2.0f, ClayScanM = 3.5f;
+        const float SlateScanM = 2.0f, ClayScanM = 3.5f, FlatScanM = 1.5f;
 
         /// <summary>
         /// Slate or clay tiles: decided per building from the colour of its roof in the aerial image (area-weighted
@@ -512,11 +512,18 @@ namespace FPVSim.EditorTools
                                                  slate ? 0.22f : 0.08f, ortho, Vector2.one, Gen);
                     FacadeGen.RoofDetail(Gen, out var roofDetail, out var roofDetailN);
                     float tiling = size / FacadeGen.RoofTileM;   // roof UV spans the whole map
-                    var dach = slate ? Shader.Find("FPVSim/Dach") : null;
+                    var dach = Shader.Find("FPVSim/Dach");
                     var slateScan = dach != null ? StreetImporter.LoadCc0("RoofingTiles004_Color.jpg", false) : null;
                     var clayScan = dach != null ? StreetImporter.LoadCc0("RoofingTiles014B_Color.jpg", false) : null;
-                    if (slateScan != null && clayScan != null)
+                    var flatScan = dach != null ? StreetImporter.LoadCc0("Gravel022_Color.jpg", false) : null;
+                    if (slateScan != null && clayScan != null && flatScan != null)
                     {
+                        // flat roofs and the flat faces of the others: a gravel scan at its real size, the photo
+                        // gives only the tone (it is a blur with that afternoon's shadows in it)
+                        m.SetTexture("_FlatMap", flatScan);
+                        m.SetTexture("_FlatNormalMap", StreetImporter.LoadCc0("Gravel022_Normal.jpg", true));
+                        m.SetFloat("_DetailAlbedoMapScale", 1f / FlatScanM);
+                        m.SetFloat("_ClearCoatSmoothness", 0.213f);   // mean brightness of the gravel scan (linear)
                         // photo scans of slate scales and of flat clay tiles, laid along every roof face at their
                         // real size (Shaders/DachForward.hlsl); which roof is of clay: MarkClayRoofs
                         m.shader = dach;

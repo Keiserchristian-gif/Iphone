@@ -9,6 +9,8 @@ Shader "FPVSim/Dach"
         _RoofMap("Slate scan", 2D) = "grey" {}
         _ClayMap("Clay tile scan", 2D) = "grey" {}
         _ClayNormalMap("Clay tile scan, normals", 2D) = "bump" {}
+        _FlatMap("Gravel scan of the flat roofs", 2D) = "grey" {}
+        _FlatNormalMap("Gravel scan, normals", 2D) = "bump" {}
         _NoiseMap("Four soft noises", 2D) = "grey" {}
         [MainColor] _BaseColor("Color", Color) = (1,1,1,1)
         _Cutoff("Alpha Cutoff", Range(0.0, 1.0)) = 0.5

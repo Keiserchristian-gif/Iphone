@@ -20,7 +20,7 @@ namespace FPVSim.EditorTools
         public static Material[] Materials(string folder)
         {
             // bark: photo scans (ambientCG, CC0), a furrowed grey-brown one and the plane tree's flaking plates
-            var bark = Laub(folder, "City_Bark", Bark("Bark003", out var barkN), barkN, new Color(0.78f, 0.82f, 0.94f));
+            var bark = Laub(folder, "City_Bark", Bark("Bark003", out var barkN), barkN, new Color(0.84f, 0.88f, 1.00f));
             bark.SetTexture("_AltMap", Bark("Bark009", out var planeN));
             if (planeN != null) bark.SetTexture("_AltBump", planeN);
             bark.SetFloat("_Gloss", 0.08f);
