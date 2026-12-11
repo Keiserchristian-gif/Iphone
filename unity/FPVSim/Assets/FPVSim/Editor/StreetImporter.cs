@@ -34,6 +34,7 @@ namespace FPVSim.EditorTools
         internal class Surface
         {
             public string tex; public float tile, tileY, smooth, mean; public Color tint;
+            public float bump = 1f;   // strength of the normal map (the plaza's grain is finer than its scan)
             public bool mix; public string worn; public float wornTile, wornAmount, wornMean, macro = 1f, gloss = 0.6f;
             public bool meshUv;     // upright faces take the mesh's uv (metres along the wall, height) instead of the world position
             public bool solid;      // a built thing metres high (monument, station): shaded by the ambient occlusion like a house
@@ -70,7 +71,7 @@ namespace FPVSim.EditorTools
             // Evenly light (photos: nearly white, a touch warm, no darker bands): little of the large variation, and the
             // tint lifts the scan's grey-brown (linear 0.25, 0.23, 0.20) to a light limestone (0.38, 0.36, 0.32). More
             // than that is plain white in sunlight, without grain.
-            { "plaza",    new Surface { tex = "Gravel028", tile = 6.0f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.50f, 1.54f, 1.64f), mix = true, macro = 0.15f, gloss = 0.2f } },
+            { "plaza",    new Surface { tex = "Gravel028", tile = 3.4f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.50f, 1.54f, 1.64f), mix = true, macro = 0.15f, gloss = 0.2f, bump = 0.4f } },
             // mown lawns (streets.py, lawn_surface): the terrain's grass scan, going over into the drier, mossy meadow
             { "lawn",     new Surface { tex = "Grass004", tile = 2.1f, smooth = 0.08f, mean = 0.136f, tint = new Color(1.0f, 1.01f, 0.96f),
                                         mix = true, worn = "Ground037", wornTile = 3.1f, wornAmount = 0.7f, wornMean = 0.21f, macro = 1.0f, gloss = 0.2f } },
@@ -92,7 +93,7 @@ namespace FPVSim.EditorTools
             { "seilbahn_kies", new Surface { tex = "Gravel028", tile = 6.0f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.46f, 1.36f, 1.18f), mix = true, macro = 0.3f, gloss = 0.2f } },
             // playgrounds (PlaygroundImporter.cs): paving, play sand (fine, light), bare earth under the trees, rubber/EPDM fall protection
             { "spiel_pflaster", new Surface { tex = "PavingStones110", tile = 3.2f, tileY = 1.6f, smooth = 0.20f, mean = 0.19f, tint = new Color(1.22f, 1.19f, 1.10f), macro = 0.6f } },
-            { "spiel_sand", new Surface { tex = "Ground054", tile = 2.0f, smooth = 0.04f, mean = 0.25f, tint = new Color(1.75f, 1.95f, 2.35f), mix = true, macro = 0.5f, gloss = 0.1f } },
+            { "spiel_sand", new Surface { tex = "Ground054", tile = 2.0f, smooth = 0.04f, mean = 0.25f, tint = new Color(1.28f, 1.32f, 1.39f), mix = true, macro = 0.5f, gloss = 0.1f } },
             { "spiel_erde", new Surface { tex = "Ground003", tile = 3.0f, smooth = 0.06f, mean = 0.20f, tint = new Color(0.80f, 0.82f, 0.74f), mix = true, gloss = 0.2f } },
             { "spiel_kies", new Surface { tex = "Gravel022", tile = 1.5f, smooth = 0.10f, mean = 0.20f, tint = new Color(0.95f, 0.92f, 0.86f), mix = true, gloss = 0.3f } },
             { "spiel_epdm", new Surface { tex = null, tile = 1f, smooth = 0.25f, mean = 1f, tint = new Color(0.04f, 0.30f, 0.30f), macro = 0.3f, gloss = 0f } },
@@ -299,7 +300,7 @@ namespace FPVSim.EditorTools
             float k = 1f / s.tile;
             m.SetTextureScale("_BaseMap", new Vector2(k, s.tileY > 0f ? 1f / s.tileY : k));
             if (normal != null) m.SetTexture("_BumpMap", normal);
-            m.SetFloat("_BumpScale", normal != null ? 1f : 0f);
+            m.SetFloat("_BumpScale", normal != null ? s.bump : 0f);
             m.SetFloat("_Smoothness", s.smooth);
             m.SetFloat("_Metallic", 0f);
             if (boden != null)

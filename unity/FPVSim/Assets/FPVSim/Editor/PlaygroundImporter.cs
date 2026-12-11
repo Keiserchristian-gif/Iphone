@@ -253,12 +253,12 @@ namespace FPVSim.EditorTools
             m[PlaySlot.Yellow] = Mat(gen, "Spiel_Gelb", new Color(0.93f, 0.72f, 0.08f), 0.35f);
             m[PlaySlot.Green] = Mat(gen, "Spiel_Gruen", new Color(0.12f, 0.46f, 0.20f), 0.35f);
             m[PlaySlot.Rubber] = Mat(gen, "Spiel_Gummi", new Color(0.10f, 0.10f, 0.11f), 0.2f);
-            m[PlaySlot.Sand] = Mat(gen, "Spiel_Sand", new Color(1.3f, 1.4f, 1.6f), 0.04f, "Ground054");
+            m[PlaySlot.Sand] = Mat(gen, "Spiel_Sand", new Color(1.28f, 1.32f, 1.39f), 0.04f, "Ground054");
             m[PlaySlot.Stone] = Mat(gen, "Spiel_Stein", new Color(0.50f, 0.49f, 0.46f), 0.2f, "Granite002A");
             m[PlaySlot.Pebble] = Mat(gen, "Spiel_Kiesel", new Color(0.58f, 0.56f, 0.52f), 0.25f, "Gravel022");
-            m[PlaySlot.Mound] = Mat(gen, "Spiel_Huegel", new Color(0.82f, 0.62f, 0.56f), 0.08f, "Ground054");
+            m[PlaySlot.Mound] = Mat(gen, "Spiel_Huegel", new Color(0.96f, 0.76f, 0.70f), 0.08f, "Ground054");
             m[PlaySlot.Chain] = Mat(gen, "Spiel_Kette", new Color(0.34f, 0.35f, 0.36f), 0.5f, null, 0.8f);
-            m[PlaySlot.Basalt] = Mat(gen, "Wahrzeichen_Basalt", new Color(0.30f, 0.30f, 0.31f), 0.22f, "Granite002A");
+            m[PlaySlot.Basalt] = Mat(gen, "Wahrzeichen_Basalt", new Color(0.60f, 0.60f, 0.62f), 0.22f, "Granite002A");
             return m;
         }
 
