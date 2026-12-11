@@ -53,7 +53,7 @@ namespace FPVSim.Game
             // along dir (from the front, a little above), lift the height of the aim point above the frame
             public string drone; public float yaw, dist, lift; public Vector3 dir; public bool damaged;
             public int menu;   // 0 = no menu; else the menu is open on section menu - 1
-            public View(string n, Vector3 p, Vector3 l, float f, bool aboveGround) { name = n; pos = p; look = l; hfov = f; agl = aboveGround; }
+            public View(string n, Vector3 p, Vector3 l, float f, bool aboveGround) : this() { name = n; pos = p; look = l; hfov = f; agl = aboveGround; }
         }
 
         // x/z in Unity metres (origin near the Deutsches Eck); y is above the terrain when agl (roofs and trees ignored)
