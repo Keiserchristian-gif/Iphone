@@ -157,8 +157,9 @@ Ausschnitte dazu liegen auf der SSD unter `tmp/crop_r1b/`.
 - Kein Fehler: das dunkle Band auf der Fahrbahn in `kreuzung_ampel` / `boden_oben` ist der Schatten des linken Hauses.
 
 ### Ergebnis der Prüfung (Stand `7f70b57`, Fotos `k2e`): nicht fertig
-Alle 62 Ansichten klein angesehen, 45 davon zusätzlich in voller Auflösung (alle Boden-, Straßen-, Gassen-, Ufer-,
-Dach- und Nahansichten), dazu 18 vergrößerte Ausschnitte (`tmp/crop_r1b/` auf der SSD).
+Alle 62 Ansichten klein angesehen, 42 davon zusätzlich in voller Auflösung, dazu 17 vergrößerte Ausschnitte
+(`tmp/crop_r1b/` auf der SSD). Nur klein gesehen: `denkmal_nah`, `denkmal_mauer`, `europabruecke_deck`, `felsen_nah`,
+`seilbahn_tal`, `kastor`, die Brücken- und Umland-Totalen, `baum_*`, `werkstatt_*`, die Himmel.
 
 - fps zweite Messung: 102,5 / 61,9 (`logs/bench_r1b_2.txt`). Drei Läufe zusammen (k2e, r1b_1, r1b_2): 102,2 bis 103,1 im
   Mittel, schlechteste 1 %: 61,9 bis 63,8. Ziel erreicht, Reserve 2 bis 4 fps.
@@ -170,7 +171,7 @@ Dach- und Nahansichten), dazu 18 vergrößerte Ausschnitte (`tmp/crop_r1b/` auf 
     Friedrich-Ebert-Ring nicht (R1-01).
   - nur zum Teil: „Kleckse unter Bäumen und in Höfen sind weg“ stimmt für `rheinufer_fpv`, `deutschherren`,
     `balduin_deck`, nicht für `boden_oben`, `dach_ziegel` (links), `parkplatz_ufer` (R1-06).
-  - nicht nachgeprüft: 6078 geschlossene Lücken (Ausgabe der Pipeline im Container, steht in keinem Log auf der SSD).
+  - nicht nachgeprüft: 6078 geschlossene Lücken (Ausgabe der Pipeline; in `imp_k2e.log` und `cycle_k2e.out` steht die Zahl nicht).
 - Mängel (blocker = Fehler oder Ziel verfehlt, wichtig = fällt im Flug auf, klein = Schönheitsfehler):
   - R1-01 blocker: Gehwegplatte schwebt am Friedrich-Ebert-Ring (`boden_bordstein`, `strasse_ring`), siehe oben.
   - R1-02 blocker: Rheinufer – Pflasterstücke ragen aus der Böschung, gezackte Kante, gestreckte Textur, keine
@@ -185,13 +186,13 @@ Dach- und Nahansichten), dazu 18 vergrößerte Ausschnitte (`tmp/crop_r1b/` auf 
   - R1-06 wichtig: Rasen mit grauen, verwaschenen Flecken und meterbreit weichen Rändern (`boden_oben`, `oben_b.png`,
     `dach_ziegel` links, `parkplatz_ufer`, Saum in `dach_schiefer`).
   - R1-07 wichtig: Flachdächer zeigen das unscharfe Luftbild mit eingebackenen Schatten (`boden_oben` rechts und oben
-    links, `liebfrauen` rechts).
-  - R1-08 wichtig: Schaufenster – Auslagen sind bunte Klötze, Puppen flache grüne Flächen, eine Puppe hinter einer
-    Haustür (`laden_nah`, `gasse_fpv`, `gasse_mehl`, `platz_muenz`). Punkt 24 nicht begonnen.
+    links).
+  - R1-08 wichtig: Schaufenster – Auslagen sind bunte Klötze, Puppen flache grüne Flächen
+    (`laden_nah`, `gasse_fpv`, `gasse_mehl`, `platz_muenz`). Punkt 24 nicht begonnen.
   - R1-09 wichtig: Baumstämme im Schatten fast schwarz, in der Sonne hellbeige (`rheinufer_fpv`, `deutschherren`,
     `platz_muenz` gegen `baeume_nah`).
   - R1-10 wichtig: Asphalt endet als runde Zunge oder liegt als dunkles Oval auf dem Pflaster (`strasse_kastor`,
-    `florin`, `florin_a.png`, Hof in `dach_schiefer`).
+    `florin`, `florin_a.png`).
   - R1-11 wichtig: Testwiese (Punkt 27) hat keine Fotoansicht und ist nicht begonnen: nicht prüfbar.
   - R1-12 klein: weiße Splitter am Bordsteinende (`boden_bordstein`, `bordstein_b.png`).
   - R1-13 klein: Gebäudeprüfung im Import: „offen 1, Löcher 2, umgedrehte Flächen 8 (z. B. Gebäude 1652)“
