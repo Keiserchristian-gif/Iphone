@@ -55,7 +55,20 @@ def main():
             paths[p2.stem] = p2
     used = sorted(paths)
     for cid in used:
-        shutil.copy2(paths[cid], R / "clips" / (cid + ".mp4"))
+        if cid.startswith("S10_werkstatt_"):
+            # workshop pages: the panel title contained a product name; patch it exactly like edit.py does
+            import subprocess
+            wt = WORK / "workshop_title.png"
+            edit.make_workshop_title(wt)
+            fc = ("[0:v]split=2[a][b];[b]crop=360:34:1030:130,scale=540:34[p];[1:v]format=rgba[t];"
+                  "[a][p]overlay=x='476-7.06*t':y='139-10*t':eval=frame[o];"
+                  "[o][t]overlay=x='476-7.06*t':y='139-10*t':eval=frame:shortest=1,format=yuv420p[v]")
+            subprocess.run([edit.ffmpeg_exe(), "-y", "-v", "error", "-i", str(paths[cid]), "-loop", "1", "-framerate", "30",
+                            "-i", str(wt), "-filter_complex", fc, "-map", "[v]", "-r", "30", "-c:v", "libx264",
+                            "-crf", "12", "-preset", "slow", "-pix_fmt", "yuv420p", "-frames:v",
+                            str(edit.probe_frames(paths[cid])), str(R / "clips" / (cid + ".mp4"))], check=True)
+        else:
+            shutil.copy2(paths[cid], R / "clips" / (cid + ".mp4"))
     avail = {c: edit.probe_frames(paths[c]) for c in used}
     # (2) audio tracks, full length starting at 0
     n = int(round(total / FPS * SR))
@@ -219,6 +232,8 @@ Der fertige Film zum Vergleichen: `../FPV_Koblenz.mp4`.
 - Die Schnittliste konnte ohne Resolve nicht im Programm geprueft werden. Geprueft wurden: gueltiges XML, Zeitcodes lueckenlos,
   Summe der Dauern = Filmlaenge (%d Bilder), alle Medienpfade zeigen auf diesen Ordner. Wenn der Import Fehler meldet,
   die EDL und die WAV-Spuren benutzen.
+- Die Werkstatt-Clips (S10_werkstatt_*) in clips/ sind neu kodiert: der Panel-Titel (enthielt einen Produktnamen) ist durch
+  "Werkstatt - 5-Zoll (eigener Quad)" ersetzt, genau wie im fertigen Film.
 - Farbkorrektur (Tag warm, Nacht kuehl, Vignette) ist hier nicht enthalten, sie ist im fertigen Film eingebrannt.
 """
     t_sw = edl["audio"]["t_title"]
