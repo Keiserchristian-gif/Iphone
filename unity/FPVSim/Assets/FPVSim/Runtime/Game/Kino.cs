@@ -135,7 +135,7 @@ namespace FPVSim.Game
             var radio = FindAnyObjectByType<RadioInput>();
             if (radio != null) radio.enabled = false;
             var quad = FindAnyObjectByType<QuadController>();
-            if (quad != null) { quad.Body.isKinematic = true; quad.transform.position = new Vector3(0f, -500f, 0f); }
+            if (quad != null) { quadCtl = quad; quadHome = quad.transform.position; quad.Body.isKinematic = true; quad.transform.position = new Vector3(0f, -500f, 0f); }
             foreach (var r in quad != null ? quad.GetComponentsInChildren<Renderer>() : new Renderer[0]) r.enabled = false;
             terrain = Terrain.activeTerrain;
             cam.nearClipPlane = 0.03f;
@@ -614,6 +614,8 @@ namespace FPVSim.Game
         /// S10_werkstatt: the workshop's pages and the OSD as stills in the window's size (run with -screen-width 1920
         /// -screen-height 1080), over a view of the Rhine at the Deutsches Eck: rates, throttle curve, PIDs, camera, import, parts, two OSDs.
         /// </summary>
+        QuadController quadCtl; Vector3 quadHome;
+
         IEnumerator RunWerkstatt()
         {
             string dir = Path.Combine(outDir, "S10_werkstatt");
@@ -643,6 +645,7 @@ namespace FPVSim.Game
             var osdc = FindAnyObjectByType<Osd>();
             if (osdc != null)
             {
+                if (quadCtl != null) quadCtl.transform.position = quadHome + Vector3.up * 1.4f;   // so the OSD reads a plausible height
                 var own = osdc.setup ?? SetupData.From(Presets.Nazgul5());
                 var demo = own.Clone();
                 BetaflightCli.Apply(demo, OsdDemo);
