@@ -44,6 +44,9 @@ Shader "FPVSim/Wasser"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
+
+            float _Night;     // global, set by Look: 0 day, 1 night
 
             TEXTURE2D(_WaveMap); SAMPLER(sampler_WaveMap);
 
@@ -85,6 +88,42 @@ Shader "FPVSim/Wasser"
                 float2 q = float2(c * p.x - s * p.y, s * p.x + c * p.y);
                 float2 g = SAMPLE_TEXTURE2D(_WaveMap, sampler_WaveMap, (q + drift * _Time.y) / metres).rg;
                 return float2(c * g.x + s * g.y, -s * g.x + c * g.y);   // the slopes turned back
+            }
+
+            // Night: the lit city mirrored in the river. The reflected ray is marched through the scene's depth and
+            // the colour at the hit is taken from the opaque texture, a few taps stretched downwards so lamps
+            // become the long wobbling streaks of real water. a = how much of a reflection was found.
+            half4 NightMirror(float3 P, half3 R, half3 N, half2 slope)
+            {
+                float stepLen = 1.5;
+                float3 pos = P + half3(0, 0.05, 0);
+                [loop] for (int i = 0; i < 30; i++)
+                {
+                    pos += R * stepLen;
+                    stepLen *= 1.2;
+                    float4 clip = TransformWorldToHClip(pos);
+                    if (clip.w <= 0.1) break;
+                    float4 sp = ComputeScreenPos(clip);
+                    float2 uv = sp.xy / sp.w;
+                    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break;
+                    float sceneEye = LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams);
+                    float behind = clip.w - sceneEye;
+                    if (behind > 0.0 && behind < max(stepLen * 1.6, 2.0))
+                    {
+                        // streaks: the reflection of a light is a vertical smear on the water
+                        float2 shimmer = float2(slope.x * 0.02, 0.0);
+                        half3 c = 0;
+                        c += SampleSceneColor(uv + shimmer) * 0.30;
+                        c += SampleSceneColor(uv + shimmer + float2(0.0, 0.006)) * 0.24;
+                        c += SampleSceneColor(uv + shimmer + float2(0.0, 0.014)) * 0.18;
+                        c += SampleSceneColor(uv + shimmer + float2(0.0, 0.026)) * 0.14;
+                        c += SampleSceneColor(uv + shimmer + float2(0.0, -0.005)) * 0.14;
+                        float2 e = min(uv, 1.0 - uv);
+                        half edge = saturate(min(e.x, e.y) * 14.0);
+                        return half4(c, edge);
+                    }
+                }
+                return 0;
             }
 
             half4 Frag(Varyings input) : SV_Target
@@ -131,7 +170,15 @@ Shader "FPVSim/Wasser"
                 float glitter = pow(saturate(dot(N, H)), power) * (power + 8.0) * 0.0398 * _Glitter.z;
                 half3 sunSpec = sun.color * (glitter * shadow * lerp(0.06, 1.0, fresnel));
 
-                half3 color = lerp(body, sky, fresnel) + sunSpec;
+                half reflect_ = fresnel;
+                if (_Night > 0.5)
+                {
+                    half4 m = NightMirror(positionWS, R, N, slope);
+                    sky = lerp(sky, m.rgb, m.a);
+                    sunSpec *= 6.0;                       // moon glitter
+                    reflect_ = saturate(fresnel * 2.2 + 0.16);
+                }
+                half3 color = lerp(body, sky, reflect_) + sunSpec;
                 color = MixFog(color, input.fogFactor);
                 half alpha = saturate(depth / _ShoreFade);
                 return half4(color, alpha);

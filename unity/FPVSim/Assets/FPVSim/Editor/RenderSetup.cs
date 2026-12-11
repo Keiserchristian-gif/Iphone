@@ -45,7 +45,7 @@ namespace FPVSim.EditorTools
             a.colorGradingMode = ColorGradingMode.HighDynamicRange;
             a.colorGradingLutSize = 32;
             a.supportsCameraDepthTexture = true;      // haze and water read the scene's depth
-            a.supportsCameraOpaqueTexture = false;
+            a.supportsCameraOpaqueTexture = true;      // cameras opt in (Look.Setup): the night river mirrors the lit city from it
             var so = new SerializedObject(a);
             Set(so, "m_SoftShadowsSupported", true);
             Set(so, "m_SoftShadowQuality", 3);        // high

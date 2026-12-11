@@ -228,6 +228,7 @@ namespace FPVSim.Game
                 if (kb.gKey.wasPressedThisFrame && !wizard.Open) OpenWorkshop();
                 if (kb.vKey.wasPressedThisFrame) feed.SetMode(feed.mode == VideoMode.HD ? VideoMode.Analog : VideoMode.HD);
                 if (kb.hKey.wasPressedThisFrame) helpOpen = !helpOpen;
+                if (kb.nKey.wasPressedThisFrame) Look.SetNight(!Look.Night);
                 if (kb.oKey.wasPressedThisFrame) osd.visible = !osd.visible;
                 if (kb.digit1Key.wasPressedThisFrame) Spawn(0);
                 if (kb.digit2Key.wasPressedThisFrame) Spawn(1);

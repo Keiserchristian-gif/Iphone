@@ -226,6 +226,16 @@ namespace FPVSim.Game
 
         void SecGraphics()
         {
+            Group("Tageszeit");
+            Card(() =>
+            {
+                Row("Licht (N)", () =>
+                {
+                    int t = Segmented(Look.Night ? 1 : 0, new[] { "Tag", "Nacht" });
+                    if ((t == 1) != Look.Night) Look.SetNight(t == 1);
+                });
+            });
+            GUILayout.Label("Nacht: Mondlicht, beleuchtete Fenster und Laternen, Spiegelungen im Wasser.", S.Hint);
             Group("Bildqualität");
             Card(() =>
             {
@@ -419,6 +429,7 @@ namespace FPVSim.Game
                 Key("R R", "Zurück zum Start");
                 Key("C", "Kamera FPV / Verfolger / Sicht");
                 Key("V", "Video HD / Analog");
+            Key("N", "Tag / Nacht");
                 Key("O", "OSD ein und aus");
                 Key("1 2 3", "Drohne wechseln");
                 Key("K", "Koblenz laden");

@@ -15,6 +15,8 @@ namespace FPVSim.Game
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             data.antialiasingQuality = AntialiasingQuality.Medium;
+            InitNight();
+            data.requiresColorOption = Night ? CameraOverrideOption.On : CameraOverrideOption.Off;
         }
 
         // ---- sky: a 360° HDR panorama (Art/Sky, Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)", CC0) ----
@@ -25,8 +27,41 @@ namespace FPVSim.Game
         public const float SkyExposure = 1.0f;
         /// <summary>The panorama's colour just above the horizon: haze and the sky below the horizon take it.</summary>
         public static readonly Color Horizon = new Color(0.45f, 0.485f, 0.585f);
+        /// <summary>The haze at night: the warm glow of the city over the horizon (linear light).</summary>
+        public static readonly Color NightHaze = new Color(0.115f, 0.075f, 0.105f);
 
         public static Quaternion SunRotation => Quaternion.Euler(SunElevation, SunYaw, 0f);
+
+        // ---- night: the same world lit by the moon, windows, lamps and car lights ----
+        const string NightKey = "fpvsim.night";
+        static bool nightInit;
+        /// <summary>True while the night look is on. Chosen in the menu (saved), with N, or with -night / -day on the command line.</summary>
+        public static bool Night { get; private set; }
+        /// <summary>Heading the moonlight travels towards and its height: the moon stands in the north-west over the Moselle.</summary>
+        public const float MoonYaw = 150f, MoonElevation = 36f;
+        public static Quaternion MoonRotation => Quaternion.Euler(MoonElevation, MoonYaw, 0f);
+
+        static void InitNight()
+        {
+            if (nightInit) return;
+            nightInit = true;
+            Night = PlayerPrefs.GetInt(NightKey, 0) == 1;
+            foreach (var a in System.Environment.GetCommandLineArgs())
+            {
+                if (a == "-night") Night = true;
+                else if (a == "-day") Night = false;
+            }
+        }
+
+        /// <summary>Day or night at runtime: light, sky, haze, colour grading and the glow of windows and lamps follow.</summary>
+        public static void SetNight(bool on, bool save = true)
+        {
+            InitNight();
+            Night = on;
+            if (save) PlayerPrefs.SetInt(NightKey, on ? 1 : 0);
+            RefreshAmbient();
+            foreach (var cam in Camera.allCameras) Setup(cam);
+        }
 
         /// <summary>Turns the panorama so that its sun stands where the sunlight comes from.</summary>
         public static float SkyRotation
@@ -57,14 +92,18 @@ namespace FPVSim.Game
 
         public static void Apply(VolumeProfile p)
         {
+            InitNight();
+            if (Night) { ApplyNight(p); return; }
             var tm = Get<Tonemapping>(p);
             tm.mode.Override(TonemappingMode.ACES);
             var ca = Get<ColorAdjustments>(p);
             ca.postExposure.Override(0.45f);    // ACES renders mid-tones darker than they are
             ca.contrast.Override(8f);
             ca.saturation.Override(10f);
+            ca.colorFilter.Override(Color.white);
             var wb = Get<WhiteBalance>(p);
             wb.temperature.Override(4f);
+            wb.tint.Override(0f);
             // lift the deepest shadows a touch: on a laptop screen pure black under trees and cliffs reads as holes
             var lgg = Get<LiftGammaGain>(p);
             lgg.lift.Override(new Vector4(1f, 1f, 1f, 0.015f));
@@ -72,8 +111,33 @@ namespace FPVSim.Game
             bloom.threshold.Override(1.35f);
             bloom.intensity.Override(0.22f);
             bloom.scatter.Override(0.62f);
+            bloom.tint.Override(Color.white);
             var vig = Get<Vignette>(p);
             vig.intensity.Override(0.2f);
+        }
+
+        /// <summary>Night grading: lifted exposure, rich colour, a warm cast, strong soft bloom so lamps and windows glow.</summary>
+        static void ApplyNight(VolumeProfile p)
+        {
+            var tm = Get<Tonemapping>(p);
+            tm.mode.Override(TonemappingMode.ACES);
+            var ca = Get<ColorAdjustments>(p);
+            ca.postExposure.Override(1.05f);
+            ca.contrast.Override(14f);
+            ca.saturation.Override(24f);
+            ca.colorFilter.Override(new Color(1f, 0.96f, 0.93f));
+            var wb = Get<WhiteBalance>(p);
+            wb.temperature.Override(9f);
+            wb.tint.Override(4f);
+            var lgg = Get<LiftGammaGain>(p);      // shadows lean a little towards violet, so the dark is not flat grey
+            lgg.lift.Override(new Vector4(1.02f, 0.98f, 1.06f, 0.0f));
+            var bloom = Get<Bloom>(p);
+            bloom.threshold.Override(0.85f);
+            bloom.intensity.Override(0.85f);
+            bloom.scatter.Override(0.72f);
+            bloom.tint.Override(new Color(1f, 0.88f, 0.75f));
+            var vig = Get<Vignette>(p);
+            vig.intensity.Override(0.32f);
         }
 
         static T Get<T>(VolumeProfile p) where T : VolumeComponent
@@ -97,12 +161,18 @@ namespace FPVSim.Game
         /// </summary>
         static void Atmosphere()
         {
+            InitNight();
+            bool night = Night;
             var sky = RenderSettings.skybox;
             bool panorama = sky != null && sky.shader != null && sky.shader.name == "FPVSim/Himmel";
             if (panorama)
             {
-                sky = new Material(sky) { name = "Himmel (Laufzeit)" };
+                if (sky.name != "Himmel (Laufzeit)") sky = new Material(sky) { name = "Himmel (Laufzeit)" };
                 ApplySky(sky);
+                sky.SetFloat("_Night", night ? 1f : 0f);
+                var toMoon = -(MoonRotation * Vector3.forward);
+                sky.SetVector("_MoonDir", new Vector4(toMoon.x, toMoon.y, toMoon.z, 0f));
+                if (night) sky.SetVector("_GroundColor", NightHaze);
                 RenderSettings.skybox = sky;
             }
             else if (sky != null && sky.shader != null && sky.shader.name == "Skybox/Procedural")
@@ -119,27 +189,53 @@ namespace FPVSim.Game
             var sun = RenderSettings.sun;
             if (sun != null)
             {
-                sun.color = new Color(1f, 0.945f, 0.86f);
-                sun.intensity = 1.4f;       // sun to sky as measured in the panorama (about 2 : 1 on level ground)
-                sun.shadowStrength = 0.88f;
-                if (panorama)
+                if (night)
                 {
-                    sun.transform.rotation = SunRotation;
-                    if (Application.isPlaying && sun.GetComponent<Wolkenschatten>() == null)
-                        sun.gameObject.AddComponent<Wolkenschatten>();
+                    // the sun light becomes the moon: cool and dim, still casting soft shadows
+                    sun.color = new Color(0.52f, 0.64f, 1f);
+                    sun.intensity = 0.34f;
+                    sun.shadowStrength = 0.7f;
+                    sun.transform.rotation = MoonRotation;
+                }
+                else
+                {
+                    sun.color = new Color(1f, 0.945f, 0.86f);
+                    sun.intensity = 1.4f;       // sun to sky as measured in the panorama (about 2 : 1 on level ground)
+                    sun.shadowStrength = 0.88f;
+                    if (panorama) sun.transform.rotation = SunRotation;
+                }
+                if (panorama && Application.isPlaying)
+                {
+                    var cs = sun.GetComponent<Wolkenschatten>();
+                    if (cs == null && !night) cs = sun.gameObject.AddComponent<Wolkenschatten>();
+                    if (cs != null) cs.enabled = !night;      // clouds cast no visible shadows in the moonlight
                 }
             }
-            RenderSettings.ambientMode = AmbientMode.Skybox;
-            RenderSettings.ambientIntensity = panorama ? 1.0f : 1.2f;
-            RenderSettings.reflectionIntensity = 1f;
+            if (night)
+            {
+                // warm ground bounce and cool sky: the dark has colour, shadows are not flat blue
+                RenderSettings.ambientMode = AmbientMode.Trilinear;
+                RenderSettings.ambientSkyColor = new Color(0.10f, 0.13f, 0.26f);
+                RenderSettings.ambientEquatorColor = new Color(0.17f, 0.12f, 0.15f);
+                RenderSettings.ambientGroundColor = new Color(0.16f, 0.09f, 0.06f);
+                RenderSettings.ambientIntensity = 1f;
+                RenderSettings.reflectionIntensity = 0.7f;
+            }
+            else
+            {
+                RenderSettings.ambientMode = AmbientMode.Skybox;
+                RenderSettings.ambientIntensity = panorama ? 1.0f : 1.2f;
+                RenderSettings.reflectionIntensity = 1f;
+            }
+            Shader.SetGlobalFloat("_Night", night ? 1f : 0f);
 
             // haze: a full-screen pass with height where the renderer has it, the built-in distance fog otherwise
-            var haze = panorama ? Horizon * SkyExposure : new Color(0.74f, 0.81f, 0.88f);
+            var haze = night ? NightHaze : panorama ? Horizon * SkyExposure : new Color(0.74f, 0.81f, 0.88f);
             RenderSettings.fogColor = haze.gamma;   // colours set from code are read as sRGB
             Shader.SetGlobalVector("_DunstColor", haze);
-            Shader.SetGlobalVector("_DunstSunColor", new Vector4(1.05f, 0.93f, 0.76f, 0.55f));
+            Shader.SetGlobalVector("_DunstSunColor", night ? new Vector4(0.30f, 0.34f, 0.62f, 0.35f) : new Vector4(1.05f, 0.93f, 0.76f, 0.55f));
             // density at river level: a tenth of the view is gone after 480 m, half after 3 km; thinner with height
-            Shader.SetGlobalVector("_DunstParams", new Vector4(0.00022f, 1f / 420f, 2f, 0.93f));
+            Shader.SetGlobalVector("_DunstParams", night ? new Vector4(0.00030f, 1f / 380f, 2f, 0.9f) : new Vector4(0.00022f, 1f / 420f, 2f, 0.93f));
             var toSun = sun != null ? -sun.transform.forward : Vector3.up;
             Shader.SetGlobalVector("_DunstSunDir", toSun);
             // where the land ends (the Umland's border) it dissolves into the haze over the last 900 m
@@ -177,7 +273,8 @@ namespace FPVSim.Game
         /// </summary>
         static void SkyReflection()
         {
-            if (Object.FindAnyObjectByType<ReflectionProbe>() != null) return;
+            var existing = Object.FindAnyObjectByType<ReflectionProbe>();
+            if (existing != null) { existing.RenderProbe(); return; }     // day and night: mirror the sky that is up now
             var go = new GameObject("Himmelsspiegelung");
             var probe = go.AddComponent<ReflectionProbe>();
             probe.mode = ReflectionProbeMode.Realtime;

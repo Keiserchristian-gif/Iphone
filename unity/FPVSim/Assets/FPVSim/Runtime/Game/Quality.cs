@@ -111,6 +111,7 @@ namespace FPVSim.Game
                     else if (f is FullScreenPassRendererFeature && f.name == HazeFeature) f.SetActive(p.haze);
                 }
             }
+            a.supportsCameraOpaqueTexture = true;      // only cameras that ask for it copy the colour (Look: at night, for the river)
             a.msaaSampleCount = p.msaa;
             RenderSettings.fog = !HazePassActive;
         }
