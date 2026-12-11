@@ -130,3 +130,13 @@ Laden mit `python3 tools/referenz/hole_bilder.py <ordner>`. Nur ansehen (CC0 bis
   geschwungener Oberkante, Schweif breit bis zum Sprunggelenk, Flügel des Genius steil nach oben außen. `dk_06` die beste Gesamtansicht
   von vorn links: großer Außenflügel waagerecht über den Plattenrand, Sandalen mit Riemen, Gewand von der Schulter gerutscht.
 - `dk_08` Gesamtansicht Platz mit Halle und Treppe. `dk_07` nicht angesehen.
+
+### Runde 2: `dk_09` bis `dk_22` (alle angesehen, Zusammenschau am 11.12.2026; nur ansehen, Lizenzen in `bilder.json`)
+- `dk_09` Sockel von vorn: sehr dunkle, rau bossierte Quader in Schichten, flaches Adlerrelief mit waagerecht gespreizten Schwingen, Schriftband, Halle mit Wappenschilden.
+  `dk_10`, `dk_11`, `dk_12`, `dk_18` Nahaufnahmen der Reliefs: Schwingen und Schlangen sind **flach eingetieft**, am Ansatz der Schwingen sitzt ein
+  grimmiges Gesicht mit Flügelhelm (Maske) an der Ecke, Schlangenköpfe mit Augen. Grünliche Moosränder an den Fugen.
+- `dk_13` Rückseite aus der Ferne mit einer rostbraunen Stahlskulptur im Vordergrund (nur Silhouette), `dk_14` vom Rhein: Kaimauer, Fahnenreihe,
+  Standbild klein über der Halle. `dk_20` Platz mit weißen Pylonen, `dk_21` Wappengalerie als Panorama (Balustrade mit Wappen der Länder).
+- `dk_15` und `dk_19` angestrahlt bei Nacht (Goldgrün, Gesicht heller, Pferd rötlich), `dk_17` Standbild von unten: Dreiviertel von vorn rechts, Kopf des Pferds tief,
+  Genius links mit Flügel zur Seite. `dk_22` und `dk_16` (Tafel mit Entwurfsdaten Bruno Schmitz, Emil Hundrieser) nur als Text beziehungsweise Silhouette.
+- Bronze zeigt in allen Tagesfotos **graugrün bis dunkeloliv**, Pferd stellenweise rotbraun (Nachtfotos), nicht einheitlich braun.
