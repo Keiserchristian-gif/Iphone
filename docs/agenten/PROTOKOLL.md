@@ -33,3 +33,27 @@ gestoppt wurde. Nichts davon ist von einem Prüfer bestätigt.
 - Offen bzw. nicht mehr begonnen: Ansicht der Fotos `k1d` mit Urteil, Punkte 26 (Rheinufer), 24 (Schaufenster),
   27 (Testwiese), Unity-Tests mit dem neuen Stand.
 - Der Unity-Editor des Nutzers ist geschlossen. `repo` steht noch auf `3d1c2ff`.
+
+## Karten-Agent A, Runde 1 (Bau), zweiter Durchgang
+Wird laufend ergänzt. Baut auf dem unterbrochenen Durchgang auf (Stand `2d4d17e`, Fotos `photos_k1d`).
+
+### Fotos `k1d` angesehen (eigenes Urteil)
+- Gut: Asphalt aus der Nähe (`boden_asphalt`, `boden_kante`), Kopfsteinpflaster (`boden_gasse`, `gasse_fpv`),
+  Bogenpflaster (`boden_platz`, `platz_plan`), Schieferdeckung aus drei Metern (`daecher_nah`).
+- Mängel:
+  - `zebra_rhein`, `boden_oben`, `kreuzung_ampel`: Quer über jede Straße liegt alle 64 m ein 1 m breiter Graben.
+    Ursache gefunden (Rechnung im Container): `grid_pieces` in `streets.py` schneidet jeden 64-m-Block in
+    `int(64 // 3) = 21` Zellen zu 3 m, also nur 63 m. 3,1 % aller Fahrbahn- und Gehwegflächen fehlen, bei den
+    Bordstein-Oberseiten (6-m-Zellen) 12,2 %. Der Fehler steckt seit dem ersten Straßen-Commit `30e49a9` drin.
+  - `strasse_kastor`, `altstadt`: dunkle, gezackte Naht zwischen Asphalt und Pflaster. Vermutete Ursache: jede Fläche
+    wird einzeln vereinfacht (`simplify(0.06)`), die gemeinsamen Kanten passen danach nicht mehr.
+  - `zebra_rhein`, `rheinufer_fpv`: Flächen enden mit offener Kante 8 bis 22 cm über dem Gelände (Gehweg-Rückseite
+    22 cm). Aus Whoop-Höhe sieht man darunter.
+  - `boden_oben`: Fußweg-Stummel mit runden Enden liegen als helle Lappen auf dem gepflasterten Gelände.
+  - `daecher_flug`, `dach_schiefer`: Schiefer zu hell und fleckig (weiße Flecken). `dach_ziegel`: zu dunkel/violett.
+  - `dach_schiefer`, `altstadt`: Gelände in Höfen mit verwaschenen grünen Klecksen.
+  - `laden_nah`: Auslagen sind bunte Flächen (Punkt 24 offen). `rheinufer_fpv`: Stämme fast schwarz.
+- Frage Eckenschattierung/fps geklärt: Die App rechnet die Eckenschattierung ohne Schalter auf dem halben Bild
+  (`RenderSetup.cs` setzt `Downsample = true`; im Bauprojekt steht `Assets/Settings/PC_Renderer.asset`: `Downsample: 1`).
+  Der Wert ohne Schalter ist also der „halbe“: 103,6 / 63,5 fps (`logs/bench_k1d_half.txt`), Ziel erfüllt. Die Messung
+  „voll“ (91,8 / 54,4) war ein Versuch und ist nicht der Stand der App. Wird am Ende ohne Schalter nachgemessen.
