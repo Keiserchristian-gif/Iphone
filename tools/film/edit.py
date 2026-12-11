@@ -395,7 +395,7 @@ def mix_and_master(total_s, preview):
              "[m][vsc]sidechaincompress=threshold=%(th)s:ratio=%(ra)s:attack=%(at)s:release=%(rl)s:makeup=1:knee=2:detection=rms[md];"
              "[2:a]%(f)s[s];"
              "[3:a]%(f)s[a0];[a0][vsc2]sidechaincompress=threshold=0.02:ratio=2.5:attack=80:release=600[a];"
-             "[md][vm][s][a]amix=inputs=4:normalize=0:duration=first[mix]") % dict(DUCK, f=fmt)
+             "[md][vm][s][a]amix=inputs=4:normalize=0:duration=first,alimiter=limit=0.30:attack=5:release=60:level=0[mix]") % dict(DUCK, f=fmt)
     run([ff, "-y", "-v", "error", "-i", WORK / "music_stem.wav", "-i", WORK / "voice_stem.wav", "-i", WORK / "sfx_stem.wav",
          "-i", WORK / "atmo_stem.wav", "-filter_complex", graph, "-map", "[mix]", "-c:a", "pcm_f32le", pre])
     # loudnorm pass 1
@@ -411,7 +411,7 @@ def mix_and_master(total_s, preview):
     return master, js
 
 
-DUCK = dict(mv=-4.0, th=0.012, ra=5.0, at=35, rl=450)
+DUCK = dict(mv=-7.0, th=0.05, ra=3.0, at=35, rl=450)
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -503,7 +503,7 @@ def build_video(items, total, avail, args, W, H, info, out_path):
     gs.write_text(graph)
     vid = WORK / ("video_silent_%d.mp4" % W)
     preset = ["-preset", "ultrafast", "-crf", "26"] if args.preview else ["-preset", "slow", "-crf", "15"]
-    cmd += ["-filter_complex_script", str(gs), "-map", "[vout]", "-frames:v", str(total), "-r", str(FPS),
+    cmd += ["-/filter_complex", str(gs), "-map", "[vout]", "-frames:v", str(total), "-r", str(FPS),
             "-c:v", "libx264", *preset, "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
             "-color_trc", "bt709", "-color_range", "tv", str(vid)]
     run(cmd)

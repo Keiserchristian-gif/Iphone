@@ -144,9 +144,11 @@ def process(x, sr_native, pitch_semitones, target_lufs):
     y = fade(y, 0.012, 0.18)
     cur = lufs(y)
     y = y * 10 ** ((target_lufs - cur) / 20)
-    pk = np.max(np.abs(y))
-    if pk > 0.7:                                           # soft peak control
-        y = np.tanh(y / 0.7 * 0.9) / 0.9 * 0.7 if pk > 0.9 else y
+    # soft peak limiter: above -9 dBFS the peaks are rounded off towards a ceiling of -5 dBFS
+    thr, ceil = 0.355, 0.56
+    ay = np.abs(y)
+    over = ay > thr
+    y = np.where(over, np.sign(y) * (thr + (ceil - thr) * np.tanh((ay - thr) / (ceil - thr))), y)
     return y
 
 
