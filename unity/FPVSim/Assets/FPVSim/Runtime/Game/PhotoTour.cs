@@ -134,6 +134,10 @@ namespace FPVSim.Game
             new View("b1_p2_whoop",        new Vector3(-330f, 0.5f, -218f),  new Vector3(-390f, 0.5f, -217f), 100, true),   // P2 Peter-Altmeier-Ufer, whoop height
             new View("b1_p2_3m",           new Vector3(-335f, 3.0f, -222f),  new Vector3(-375f, 1f, -217f),   90,  true),
             new View("b1_p2_geraete",      new Vector3(-372f, 0.7f, -211f),  new Vector3(-381f, 0.9f, -217.5f), 80, true),  // slide, springy and sandpit from close by
+            new View("b1_p1_rutsche",      new Vector3(-165f, 2.2f, -149f),  new Vector3(-173f, 1.2f, -158f), 80,  true),   // P1 slide and timber posts, from the east
+            new View("b1_p1_becken",       new Vector3(-196f, 3.0f, -137f),  new Vector3(-190f, 0.5f, -147f), 80,  true),   // P1 basin and sand beds
+            new View("b1_p2_schaukel",     new Vector3(-350f, 2.6f, -212f),  new Vector3(-358.7f, 1.0f, -217.9f), 80, true), // P2 swing
+            new View("b1_p2_rutsche",      new Vector3(-369f, 3.2f, -208f),  new Vector3(-381f, 0.8f, -217f), 80,  true),   // P2 slide, springy, sandpit
             // the Europabrücke (B9) over the Moselle, in the strip added in the west
             new View("europabruecke",  new Vector3(-1175, 8, 35),      new Vector3(-1305, 13, 80),  100, false),
             new View("europabruecke_deck", new Vector3(-1300, 17.6f, -120), new Vector3(-1300, 18.5f, 60), 100, false),

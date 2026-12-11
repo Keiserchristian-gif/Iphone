@@ -183,7 +183,7 @@ namespace FPVSim.EditorTools
         static Material[] PlayMaterials(string gen)
         {
             var m = new Material[PlaySlot.Count];
-            m[PlaySlot.Wood] = Mat(gen, "Spiel_Holz", new Color(1.25f, 1.15f, 1.02f), 0.12f, "Wood062");
+            m[PlaySlot.Wood] = Mat(gen, "Spiel_Holz", new Color(1.1f, 1.04f, 0.97f), 0.12f, "Wood062");
             m[PlaySlot.WoodDark] = Mat(gen, "Spiel_HolzDunkel", new Color(0.9f, 0.85f, 0.8f), 0.14f, "Wood060");
             m[PlaySlot.Steel] = Mat(gen, "Spiel_Stahl", new Color(0.58f, 0.60f, 0.61f), 0.55f, null, 0.6f);
             m[PlaySlot.Chute] = Mat(gen, "Spiel_Rutsche", new Color(0.72f, 0.74f, 0.75f), 0.7f, null, 0.8f);
@@ -195,7 +195,7 @@ namespace FPVSim.EditorTools
             m[PlaySlot.Sand] = Mat(gen, "Spiel_Sand", new Color(0.62f, 0.54f, 0.40f), 0.04f, "Ground054");
             m[PlaySlot.Stone] = Mat(gen, "Spiel_Stein", new Color(0.50f, 0.49f, 0.46f), 0.2f, "Granite002A");
             m[PlaySlot.Pebble] = Mat(gen, "Spiel_Kiesel", new Color(0.58f, 0.56f, 0.52f), 0.25f, "Gravel022");
-            m[PlaySlot.Mound] = Mat(gen, "Spiel_Huegel", new Color(0.74f, 0.52f, 0.46f), 0.08f, "Ground054");
+            m[PlaySlot.Mound] = Mat(gen, "Spiel_Huegel", new Color(0.82f, 0.62f, 0.56f), 0.08f, "Ground054");
             m[PlaySlot.Chain] = Mat(gen, "Spiel_Kette", new Color(0.34f, 0.35f, 0.36f), 0.5f, null, 0.8f);
             return m;
         }
