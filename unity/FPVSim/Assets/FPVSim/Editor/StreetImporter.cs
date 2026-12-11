@@ -31,7 +31,7 @@ namespace FPVSim.EditorTools
         /// worn = a second scan that takes over in stretches (wornMean = its mean brightness: it is brought to the first
         /// scan's, so a stretch differs in grain and stains, not in tone), gloss = how much the gloss follows the brightness.
         /// </summary>
-        class Surface
+        internal class Surface
         {
             public string tex; public float tile, tileY, smooth, mean; public Color tint;
             public bool mix; public string worn; public float wornTile, wornAmount, wornMean, macro = 1f, gloss = 0.6f;
@@ -65,7 +65,9 @@ namespace FPVSim.EditorTools
             // coping stones on the quay's edge and the ledge at its foot: light granite slabs
             { "coping",   new Surface { tex = "Granite002A", tile = 1.2f, smooth = 0.22f, mean = 0.44f, tint = new Color(0.84f, 0.82f, 0.78f), mix = true, macro = 0.8f } },
             // the forecourt of the Deutsches Eck: a wide, even, nearly white water-bound surface (the scan is 6 m)
-            { "plaza",    new Surface { tex = "Gravel028", tile = 6.0f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.27f, 1.30f, 1.37f), mix = true, macro = 0.7f, gloss = 0.2f } },
+            // Evenly light (photos: nearly white, a touch warm, no darker bands): little of the large variation, and the
+            // tint lifts the scan's grey-brown (linear 0.25, 0.23, 0.20) to a light limestone (0.44, 0.42, 0.39)
+            { "plaza",    new Surface { tex = "Gravel028", tile = 6.0f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.73f, 1.79f, 1.95f), mix = true, macro = 0.15f, gloss = 0.2f } },
             // mown lawns (streets.py, lawn_surface): the terrain's grass scan, going over into the drier, mossy meadow
             { "lawn",     new Surface { tex = "Grass004", tile = 2.1f, smooth = 0.08f, mean = 0.136f, tint = new Color(1.0f, 1.01f, 0.96f),
                                         mix = true, worn = "Ground037", wornTile = 3.1f, wornAmount = 0.7f, wornMean = 0.21f, macro = 1.0f, gloss = 0.2f } },
@@ -73,6 +75,9 @@ namespace FPVSim.EditorTools
             { "denkmal",  new Surface { tex = "Bricks008", tile = 2.4f, smooth = 0.14f, mean = 0.27f, tint = new Color(0.56f, 0.56f, 0.57f),
                                         macro = 1.2f, gloss = 0.4f, meshUv = true } },
         };
+        /// <summary>The look of a street surface, for the terrain: its ground beside a street is the same ground.</summary>
+        internal static Surface Look(string name) => Surfaces[name];
+
         static readonly Color MarkingPaint = new Color(0.80f, 0.80f, 0.77f);
 
         public static void Build(string dir, string gen)
@@ -318,7 +323,8 @@ namespace FPVSim.EditorTools
             if (imp.textureType != type) { imp.textureType = type; dirty = true; }
             if (imp.wrapMode != TextureWrapMode.Repeat) { imp.wrapMode = TextureWrapMode.Repeat; dirty = true; }
             if (imp.anisoLevel != 8) { imp.anisoLevel = 8; dirty = true; }
-            if (imp.maxTextureSize != 1024) { imp.maxTextureSize = 1024; dirty = true; }
+            // 2048 where the file has it (Gravel028 covers 6 m: at 1024 a pixel is 6 mm and the grain is gone)
+            if (imp.maxTextureSize != 2048) { imp.maxTextureSize = 2048; dirty = true; }
             if (dirty) imp.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
         }

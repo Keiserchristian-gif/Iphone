@@ -15,11 +15,14 @@ namespace FPVSim.EditorTools
         internal const int MapRes = 2048;          // alphamap: 1.1 m per pixel, so a lawn ends within a metre and not within three
         // blend weights of the detail layers. High: from a few metres up the aerial image is a blur with the shadows,
         // cars and markings of the day it was taken, so it only tints the scans
-        const float Paving = 0.80f, Grass = 0.78f, Asphalt = 0.85f, Earth = 0.65f;
+        // (the terrain's shader lets the strongest scan win, so these only say how much of the aerial image tints it:
+        // next to nothing. With a fifth of it, every shadow and car of the photo was a soft stain on the paving,
+        // and the terrain's asphalt was lighter than the carriageway beside it.)
+        const float Paving = 0.96f, Grass = 0.96f, Asphalt = 0.97f, Earth = 0.88f;
         const int MaxFill = 14;           // pixels an undecided spot looks for its neighbours' ground
-        const float UnderTreeGrass = 0.8f;
+        const float UnderTreeGrass = 0.96f;
         // under a crown or a roof the aerial image shows the crown, not the ground: the scan stands alone there
-        const float CoveredHard = 0.96f, CoveredGrass = 0.9f;
+        const float CoveredHard = 0.97f, CoveredGrass = 0.96f;
         const int Layers = 7, MeadowLayer = 5, EarthLayer = 6;
 
         /// <param name="isRiver">(u, v) on the terrain, 0..1: true where the river is; it keeps the plain aerial image</param>
@@ -56,10 +59,11 @@ namespace FPVSim.EditorTools
                     float wRock = river ? 0f : 0.92f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(30f, 48f, steep));
                     if (wRock > 0.3f) nRock++;
                     float keep = 1f - wRock;
-                    // lawn: mown grass, with stretches of mossy, drier meadow and a few worn, earthy spots
+                    // lawn: mown grass with a few worn, earthy spots. The stretches of drier, mossy meadow are the
+                    // shader's (the lawn's worn scan, as on the mapped lawns), so the meadow layer stays empty
                     float n1 = Fbm(x, y, MapRes, 48, 71), n2 = Fbm(x, y, MapRes, 160, 73);
-                    float wMeadow = wGrass * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.50f, 0.62f, n1 * 0.7f + n2 * 0.3f)) * 0.85f;
-                    float wEarth = (wGrass - wMeadow) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.63f, 0.72f, n2 * 0.6f + (1f - n1) * 0.4f)) * 0.8f;
+                    float wMeadow = 0f;
+                    float wEarth = wGrass * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.63f, 0.72f, n2 * 0.6f + (1f - n1) * 0.4f)) * 0.8f;
                     a[y, x, 0] = (1f - wPave - wGrass - wAsph - wSoil) * keep;
                     a[y, x, 1] = wPave * keep;
                     a[y, x, 2] = (wGrass - wMeadow - wEarth) * keep;
@@ -353,6 +357,55 @@ namespace FPVSim.EditorTools
             }
             Persist(data, a);
             Debug.Log($"FPV Sim: Rasen unter Baumkronen: {changed * 100f / (n * n):F1} % der Fläche");
+        }
+
+        /// <summary>
+        /// The terrain's material (Shaders/Gelaende.shader): paving, lawn and asphalt with the scans and the look of
+        /// the street surfaces "sidewalk", "lawn" and "asphalt", rock and earth as before. Null without the shader.
+        /// </summary>
+        public static Material TerrainMaterial(TerrainData data, Texture2D ortho, string gen)
+        {
+            var sh = Shader.Find("FPVSim/Gelaende");
+            if (sh == null) return null;
+            var m = new Material(sh) { name = "Gelaende" };
+            m.SetTexture("_Ortho", ortho);
+            var noise = StreetImporter.Noise(gen);
+            if (noise != null) m.SetTexture("_NoiseMap", noise);
+            Ground(m, "P", StreetImporter.Look("sidewalk"));
+            Ground(m, "G", StreetImporter.Look("lawn"));
+            Ground(m, "A", StreetImporter.Look("asphalt"));
+            Ground(m, "R", new StreetImporter.Surface { tex = "Rock023", tile = 9.0f, smooth = 0.10f, mean = 0.26f, tint = new Color(0.82f, 0.80f, 0.76f), mix = true, gloss = 0.3f });
+            Ground(m, "E", new StreetImporter.Surface { tex = "Ground003", tile = 3.0f, smooth = 0.06f, mean = 0.20f, tint = new Color(0.80f, 0.82f, 0.74f), mix = true, gloss = 0.2f });
+            m.SetVector("_Bumps", new Vector4(1f, 1f, 1f, 1.3f));
+            m.SetVector("_BumpE", new Vector4(1.1f, 0f, 0f, 0f));
+            // a border moves by up to a fifth of a weight with the scans' relief and is a twentieth wide: some 30 and 8 cm
+            m.SetVector("_Kanten", new Vector4(0.22f, 0.05f, MapRes / Mathf.Max(data.size.x, 1f), 0f));
+            BindWeights(m, data);
+            return m;
+        }
+
+        static void Ground(Material m, string x, StreetImporter.Surface s)
+        {
+            var col = StreetImporter.LoadCc0(s.tex + "_Color.jpg", false);
+            var nrm = StreetImporter.LoadCc0(s.tex + "_Normal.jpg", true);
+            var worn = s.worn != null ? StreetImporter.LoadCc0(s.worn + "_Color.jpg", false) : null;
+            if (col != null) m.SetTexture("_Scan" + x, col);
+            if (nrm != null) m.SetTexture("_Scan" + x + "n", nrm);
+            if (worn != null) m.SetTexture("_Scan" + x + "w", worn);
+            m.SetVector("_Look" + x, new Vector4(1f / s.tile, s.mix && col != null ? 1f : 0f, s.macro, s.gloss));
+            m.SetVector("_Tint" + x, new Vector4(s.tint.r, s.tint.g, s.tint.b, s.smooth));
+            m.SetVector("_Mean" + x, new Vector4(col != null ? s.mean : 1f, worn != null ? 1f / s.wornTile : 1f, worn != null ? s.wornAmount : 0f,
+                                                 worn != null && s.wornMean > 0f ? s.mean / s.wornMean : 1f));
+        }
+
+        /// <summary>Gives the material the terrain's weight textures as they are now (call again after the last change of the weights).</summary>
+        public static void BindWeights(Material m, TerrainData data)
+        {
+            if (m == null || !m.HasProperty("_CtlA")) return;
+            var tex = data.alphamapTextures;
+            if (tex.Length > 0) m.SetTexture("_CtlA", tex[0]);
+            if (tex.Length > 1) m.SetTexture("_CtlB", tex[1]);
+            EditorUtility.SetDirty(m);
         }
 
         /// <summary>

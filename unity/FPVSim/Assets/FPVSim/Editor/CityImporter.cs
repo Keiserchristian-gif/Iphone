@@ -100,6 +100,7 @@ namespace FPVSim.EditorTools
             var terrain = BuildTerrain(dir, tinfo, ortho);
             var treeSpots = BuildTrees(dir, tinfo, terrain);
             GroundDetail.UnderTrees(terrain.terrainData, treeSpots);
+            GroundDetail.BindWeights(terrain.materialTemplate, terrain.terrainData);
             BuildBuildings(dir, city, ortho);
             Denkmal.Build(Gen);                // Kaiser-Wilhelm-Denkmal at the Deutsches Eck, see Denkmal.cs
             StreetImporter.Build(dir, Gen);  // streets, pavements, markings, bridges, street furniture
@@ -307,12 +308,20 @@ namespace FPVSim.EditorTools
             go.transform.position = new Vector3(t.x0, wMin, t.z0);
             go.isStatic = true;
             var terrain = go.GetComponent<Terrain>();
-            var sh = Shader.Find("Universal Render Pipeline/Terrain/Lit");
-            if (sh != null)
+            // all grounds in one pass, with firm borders, laid like the street surfaces (Shaders/GelaendeForward.hlsl)
+            var m = GroundDetail.TerrainMaterial(data, ortho, Gen);
+            if (m == null)
             {
-                var m = new Material(sh);
-                // the detail layers carry normal maps; without the keyword on the asset the built app drops that variant
-                m.EnableKeyword("_NORMALMAP");
+                var sh = Shader.Find("Universal Render Pipeline/Terrain/Lit");
+                if (sh != null)
+                {
+                    m = new Material(sh);
+                    // the detail layers carry normal maps; without the keyword on the asset the built app drops that variant
+                    m.EnableKeyword("_NORMALMAP");
+                }
+            }
+            if (m != null)
+            {
                 AssetDatabase.CreateAsset(m, Gen + "/Gelaende.mat");
                 terrain.materialTemplate = m;
             }
