@@ -531,6 +531,8 @@ namespace FPVSim.EditorTools
                         // gives only the tone (it is a blur with that afternoon's shadows in it)
                         m.SetTexture("_FlatMap", flatScan);
                         m.SetTexture("_FlatNormalMap", StreetImporter.LoadCc0("Gravel022_Normal.jpg", true));
+                        var flatWide = StreetImporter.LoadCc0("Asphalt031_Color.jpg", false);
+                        if (flatWide != null) m.SetTexture("_FlatWideMap", flatWide);
                         m.SetFloat("_DetailAlbedoMapScale", 1f / FlatScanM);
                         m.SetFloat("_ClearCoatSmoothness", 0.213f);   // mean brightness of the gravel scan (linear)
                         // photo scans of slate scales and of flat clay tiles, laid along every roof face at their

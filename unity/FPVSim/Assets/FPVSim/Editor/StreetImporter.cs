@@ -46,9 +46,10 @@ namespace FPVSim.EditorTools
             // old town lanes: grey setts with moss in the joints, 9 to 10 cm stones
             { "sett",     new Surface { tex = "PavingStones070", tile = 1.25f, smooth = 0.24f, mean = 0.25f, tint = new Color(0.90f, 0.89f, 0.87f) } },
             // pedestrian streets and paths: grey concrete pavers, 20 x 10 cm (the scan is 3.2 x 1.6 m)
-            { "paving",   new Surface { tex = "PavingStones110", tile = 3.2f, tileY = 1.6f, smooth = 0.20f, mean = 0.19f, tint = new Color(1.22f, 1.19f, 1.10f) } },
+            { "paving",   new Surface { tex = "PavingStones110", tile = 3.2f, tileY = 1.6f, smooth = 0.20f, mean = 0.19f, tint = new Color(1.22f, 1.19f, 1.10f), macro = 0.6f } },
             // pavements: concrete pavers, weathered, joints going green
-            { "sidewalk", new Surface { tex = "PavingStones108", tile = 2.4f, smooth = 0.18f, mean = 0.32f, tint = new Color(0.86f, 0.86f, 0.85f) } },
+            // (half of the large variation: at full strength a pavement had soft light and dark blots ten metres wide)
+            { "sidewalk", new Surface { tex = "PavingStones108", tile = 2.4f, smooth = 0.18f, mean = 0.32f, tint = new Color(0.80f, 0.80f, 0.79f), macro = 0.5f } },
             { "kerb",     new Surface { tex = "Granite002A", tile = 1.2f, smooth = 0.28f, mean = 0.44f, tint = new Color(0.72f, 0.72f, 0.72f), mix = true, macro = 0.6f } },
             // road markings: the asphalt below, painted over (see SurfaceMaterial)
             { "marking",  new Surface { tex = "Asphalt015", tile = 2.2f, smooth = 0.20f, mean = 0.18f, tint = new Color(0.80f, 0.80f, 0.80f),
@@ -66,8 +67,9 @@ namespace FPVSim.EditorTools
             { "coping",   new Surface { tex = "Granite002A", tile = 1.2f, smooth = 0.22f, mean = 0.44f, tint = new Color(0.84f, 0.82f, 0.78f), mix = true, macro = 0.8f } },
             // the forecourt of the Deutsches Eck: a wide, even, nearly white water-bound surface (the scan is 6 m)
             // Evenly light (photos: nearly white, a touch warm, no darker bands): little of the large variation, and the
-            // tint lifts the scan's grey-brown (linear 0.25, 0.23, 0.20) to a light limestone (0.44, 0.42, 0.39)
-            { "plaza",    new Surface { tex = "Gravel028", tile = 6.0f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.73f, 1.79f, 1.95f), mix = true, macro = 0.15f, gloss = 0.2f } },
+            // tint lifts the scan's grey-brown (linear 0.25, 0.23, 0.20) to a light limestone (0.38, 0.36, 0.32). More
+            // than that is plain white in sunlight, without grain.
+            { "plaza",    new Surface { tex = "Gravel028", tile = 6.0f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.50f, 1.54f, 1.64f), mix = true, macro = 0.15f, gloss = 0.2f } },
             // mown lawns (streets.py, lawn_surface): the terrain's grass scan, going over into the drier, mossy meadow
             { "lawn",     new Surface { tex = "Grass004", tile = 2.1f, smooth = 0.08f, mean = 0.136f, tint = new Color(1.0f, 1.01f, 0.96f),
                                         mix = true, worn = "Ground037", wornTile = 3.1f, wornAmount = 0.7f, wornMean = 0.21f, macro = 1.0f, gloss = 0.2f } },
@@ -353,15 +355,20 @@ namespace FPVSim.EditorTools
                 {
                     for (int c = 0; c < 4; c++)
                     {
+                        // Gradient noise, read at a place that a second, slow noise pushes about. Value noise on a
+                        // square lattice of three cells showed from above as a chequerboard of light and dark tiles
+                        // (the lawn's two scans differ a lot in colour): its blots sit on the lattice and have its axes.
+                        float ux = x / (float)N + 0.09f * (GradNoise(x * 2f / N, y * 2f / N, 2, 911 + c * 7) - 0.5f);
+                        float uy = y / (float)N + 0.09f * (GradNoise(x * 2f / N, y * 2f / N, 2, 977 + c * 7) - 0.5f);
                         float v = 0f, amp = 1f, tot = 0f;
                         for (int o = 0; o < 5; o++)
                         {
-                            int per = 3 << o;
-                            v += amp * ValueNoise(x * per / (float)N, y * per / (float)N, per, 31 + o + c * 53);
+                            int per = 4 << o;
+                            v += amp * GradNoise(ux * per, uy * per, per, 31 + o + c * 53);
                             tot += amp; amp *= 0.55f;
                         }
                         v /= tot;                                    // 0..1, crowded around 0.5
-                        ch[c] = (byte)Mathf.Clamp((0.5f + (v - 0.5f) * 2.1f) * 255f, 0, 255);
+                        ch[c] = (byte)Mathf.Clamp((0.5f + (v - 0.5f) * 2.8f) * 255f, 0, 255);
                     }
                     px[y * N + x] = new Color32(ch[0], ch[1], ch[2], ch[3]);
                 }
@@ -380,14 +387,21 @@ namespace FPVSim.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
         }
 
-        static float ValueNoise(float x, float y, int period, int seed)
+        /// <summary>Tileable gradient noise, about 0..1 around 0.5.</summary>
+        static float GradNoise(float x, float y, int period, int seed)
         {
             int x0 = Mathf.FloorToInt(x), y0 = Mathf.FloorToInt(y);
             float fx = x - x0, fy = y - y0;
-            fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-            float a = Hash(x0, y0, period, seed), b = Hash(x0 + 1, y0, period, seed);
-            float c = Hash(x0, y0 + 1, period, seed), d = Hash(x0 + 1, y0 + 1, period, seed);
-            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+            float u = fx * fx * fx * (fx * (fx * 6f - 15f) + 10f), v = fy * fy * fy * (fy * (fy * 6f - 15f) + 10f);
+            float n00 = Grad(x0, y0, fx, fy, period, seed), n10 = Grad(x0 + 1, y0, fx - 1f, fy, period, seed);
+            float n01 = Grad(x0, y0 + 1, fx, fy - 1f, period, seed), n11 = Grad(x0 + 1, y0 + 1, fx - 1f, fy - 1f, period, seed);
+            return 0.5f + 0.7071f * Mathf.Lerp(Mathf.Lerp(n00, n10, u), Mathf.Lerp(n01, n11, u), v);
+        }
+
+        static float Grad(int ix, int iy, float dx, float dy, int period, int seed)
+        {
+            float a = Hash(ix, iy, period, seed) * 2f * Mathf.PI;
+            return Mathf.Cos(a) * dx + Mathf.Sin(a) * dy;
         }
 
         static float Hash(int x, int y, int period, int seed)

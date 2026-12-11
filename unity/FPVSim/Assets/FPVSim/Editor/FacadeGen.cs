@@ -615,7 +615,6 @@ namespace FPVSim.EditorTools
             normal = AssetDatabase.LoadAssetAtPath<Texture2D>(np);
             if (albedo != null && normal != null) return;
             const int N = 256;
-            float ppm = N / RoofTileM;
             const int Cols = 4, Rows = 6;   // shingles across, rows down (per 1.2 m)
             var col = new Color32[N * N];
             var hgt = new float[N * N];

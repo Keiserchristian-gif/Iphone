@@ -30,6 +30,7 @@ TEXTURE2D(_ClayMap);
 TEXTURE2D(_ClayNormalMap);
 TEXTURE2D(_FlatMap);
 TEXTURE2D(_FlatNormalMap);
+TEXTURE2D(_FlatWideMap);
 TEXTURE2D(_NoiseMap);       SAMPLER(sampler_NoiseMap);
 
 void DachSurface(float3 positionWS, float3 n, float2 uv, bool clay, inout SurfaceData sd, inout float3 normalWS)
@@ -56,14 +57,19 @@ void DachSurface(float3 positionWS, float3 n, float2 uv, bool clay, inout Surfac
         half ffar = smoothstep(120.0, 320.0, distance(positionWS, _WorldSpaceCameraPos));
         half3 fbase = fsoft * lerp(1.0, clamp(fdetail, 0.45, 2.2), ffar);
         half4 fmot = SAMPLE_TEXTURE2D_GRAD(_NoiseMap, sampler_NoiseMap, positionWS.xz * 0.11 + 0.21, fx.xz * 0.11, fy.xz * 0.11);
-        half3 fwide = SAMPLE_TEXTURE2D_GRAD(_FlatMap, sampler_RoofMap, fuv * 0.17 + 0.4, fgx0 * 0.17, fgy0 * 0.17).rgb;
-        fbase *= (1.0 + ((fmot.r - 0.5) * 0.22 + (fmot.a - 0.5) * 0.12) * (1.0 - ffar))
-               * lerp(1.0, dot(fwide, half3(0.299, 0.587, 0.114)) / max(_ClearCoatSmoothness, 0.01), 0.6 * (1.0 - ffar));
+        // What shows from 20 to 100 m, where the gravel's grain is smaller than a pixel: the stains, patches and coarse
+        // grain of a mineral-surfaced bitumen sheet, from a scan of old, mottled asphalt at its real size (3.1 m).
+        // Before, the gravel scan itself stood in for it, six times too large, and a soft noise: the roof was a
+        // smooth grey with clouds in it.
+        float2 wuv = positionWS.zx / 3.1 + 0.4;
+        half3 fwide = SAMPLE_TEXTURE2D_GRAD(_FlatWideMap, sampler_RoofMap, wuv, fx.zx / 3.1, fy.zx / 3.1).rgb;
+        fbase *= (1.0 + ((fmot.r - 0.5) * 0.08 + (fmot.a - 0.5) * 0.05) * (1.0 - ffar))
+               * lerp(1.0, clamp(dot(fwide, half3(0.299, 0.587, 0.114)) / 0.195, 0.5, 1.7), 0.85 * (1.0 - ffar));
         half3 fscan = SAMPLE_TEXTURE2D_GRAD(_FlatMap, sampler_RoofMap, fuv, fgx, fgy).rgb;
         half3 fnt = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_FlatNormalMap, sampler_RoofMap, fuv, fgx, fgy), _BumpScale * fnear);
         half frel = lerp(1.0, dot(fscan, half3(0.299, 0.587, 0.114)) / max(_ClearCoatSmoothness, 0.01), fnear);
         half fpatch = SAMPLE_TEXTURE2D_GRAD(_NoiseMap, sampler_NoiseMap, positionWS.xz * 0.037 + 0.37, fx.xz * 0.037, fy.xz * 0.037).g;
-        sd.albedo = fbase * frel * (1.0 + (fpatch - 0.5) * 0.30 * fnear);
+        sd.albedo = fbase * frel * (1.0 + (fpatch - 0.5) * 0.12 * fnear);
         sd.smoothness = lerp(sd.smoothness, 0.08, fnear);
         normalWS = normalize(float3(fnt.x, fnt.z * (n.y < 0.0 ? -1.0 : 1.0), fnt.y));
         return;

@@ -1,10 +1,11 @@
 Fototexturen für Straßen, Gehwege, Bordsteine und Brücken
 
 Quelle: ambientCG (https://ambientcg.com), Lizenz CC0 1.0 Universal (gemeinfrei, keine Namensnennung nötig,
-auch kommerziell nutzbar). Verkleinert auf 1024 px, Normalmaps im OpenGL-Format.
+auch kommerziell nutzbar). Verkleinert auf 1024 px (Gravel028: 2048 px), Normalmaps im OpenGL-Format.
 
 Asphalt015        Fahrbahn, Markierungen, Asphalt-Bodendetail des Geländes
-Asphalt031        Älterer, gröberer, fleckiger Asphalt (Abschnitte der Fahrbahn)
+Asphalt031        Älterer, gröberer, fleckiger Asphalt (Abschnitte der Fahrbahn; Flecken und Korn der Flachdächer;
+                  Asphalt-Boden des Geländes)
 PavingStones070   Kopfsteinpflaster (surface=sett)
 PavingStones110   Graues Betonpflaster (20 x 10 cm) in Fußgängerzonen und auf Wegen
 PavingStones108   Gehwegpflaster, Pflaster-Bodendetail des Geländes
