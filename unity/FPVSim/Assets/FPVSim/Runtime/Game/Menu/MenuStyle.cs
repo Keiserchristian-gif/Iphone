@@ -17,7 +17,9 @@ namespace FPVSim.Game
         public const float RowH = 38f, LabelW = 230f, ValueW = 72f, Pad = 28f;
 
         public readonly GUIStyle Panel, Sidebar, Brand_, SideItem, SideItemOn, Title, Desc, GroupTitle, Card,
-            RowLabel, Hint, Value, Button, ButtonPrimary, SegOff, SegOn, SwitchOn, SwitchOff, Divider, Slider, Thumb, Footer;
+            RowLabel, Hint, Value, Button, ButtonPrimary, SegOff, SegOn, SwitchOn, SwitchOff, Divider, SliderClear, Thumb, Footer,
+            TrackOn, TrackOff, TrackBar, Fill, Chip, ChipValue, ChipLabel, Gimbal, LampOn, LampOff, KeyCap, BarLabel, BarValue;
+        public readonly Texture2D KnobTex, DotTex, DimTex, WhiteTex, AccentTex;
 
         static MenuStyle instance;
         public static MenuStyle Get() => instance ??= new MenuStyle();
@@ -64,11 +66,39 @@ namespace FPVSim.Game
             Divider = new GUIStyle { fixedHeight = 1, margin = new RectOffset(0, 0, 0, 0) };
             Divider.normal.background = Solid(new Color(1, 1, 1, 0.07f));
 
-            Slider = new GUIStyle { fixedHeight = 18, border = new RectOffset(8, 8, 0, 0), margin = new RectOffset(4, 4, 0, 0) };
-            Slider.normal.background = Track();
+            SliderClear = new GUIStyle { fixedHeight = 18, margin = new RectOffset(4, 4, 0, 0) };   // groove and fill are drawn by the menu
             Thumb = new GUIStyle { fixedWidth = 18, fixedHeight = 18 };
             Thumb.normal.background = Round(Accent, 9, clear, 18);
             Thumb.hover.background = Thumb.active.background = Round(Color.white, 9, clear, 18);
+
+            // modern controls: pill switch, filled groove, chips, gimbal monitor, key caps
+            KnobTex = Round(Color.white, 11, clear, 22);
+            DotTex = Round(Accent, 9, clear, 18);
+            DimTex = Solid(new Color(0, 0, 0, 0.52f));
+            WhiteTex = Solid(Color.white);
+            AccentTex = Solid(Accent);
+            TrackOn = Box(Round(Accent, 14, clear), 14);
+            TrackOff = Box(Round(new Color(1, 1, 1, 0.16f), 14, clear), 14);
+            TrackBar = Box(Round(new Color(1, 1, 1, 0.13f), 3, clear), 3);
+            Fill = Box(Round(Accent, 3, clear), 3);
+            Chip = Box(Round(new Color(1, 1, 1, 0.06f), 9, clear), 9);
+            Chip.padding = new RectOffset(14, 14, 9, 9);
+            ChipValue = Label(20, FontStyle.Bold, Text);
+            ChipLabel = Label(Small, FontStyle.Normal, Dim);
+            Gimbal = Box(Round(new Color(0, 0, 0, 0.30f), 12, new Color(1, 1, 1, 0.10f)), 12);
+            LampOff = Label(Small, FontStyle.Bold, Dim);
+            LampOff.alignment = TextAnchor.MiddleCenter; LampOff.border = new RectOffset(10, 10, 10, 10);
+            LampOff.normal.background = Round(new Color(1, 1, 1, 0.07f), 10, clear);
+            LampOff.padding = new RectOffset(12, 12, 2, 2); LampOff.margin = new RectOffset(0, 6, 0, 0);
+            LampOn = new GUIStyle(LampOff);
+            LampOn.normal.background = Round(new Color(Accent.r, Accent.g, Accent.b, 0.28f), 10, clear);
+            LampOn.normal.textColor = Color.white;
+            KeyCap = Label(Small, FontStyle.Bold, Text);
+            KeyCap.alignment = TextAnchor.MiddleCenter; KeyCap.border = new RectOffset(6, 6, 6, 6);
+            KeyCap.normal.background = Round(new Color(1, 1, 1, 0.10f), 6, new Color(1, 1, 1, 0.12f));
+            KeyCap.padding = new RectOffset(9, 9, 2, 2); KeyCap.margin = new RectOffset(0, 8, 0, 0);
+            BarLabel = Label(Small, FontStyle.Normal, Dim); BarLabel.alignment = TextAnchor.MiddleLeft;
+            BarValue = Label(Small, FontStyle.Bold, Accent); BarValue.alignment = TextAnchor.MiddleRight;
         }
 
         // building blocks
@@ -127,24 +157,6 @@ namespace FPVSim.Game
                     float edge = Mathf.Clamp01(1.5f + d);              // 1 within the outer pixel ring
                     var c = outline.a > 0f ? Color.Lerp(fill, outline, edge) : fill;
                     t.SetPixel(x, y, new Color(c.r, c.g, c.b, c.a * a));
-                }
-            t.Apply();
-            return t;
-        }
-
-        /// <summary>Slider groove: 6 px bar with round ends in an 18 px tall texture.</summary>
-        static Texture2D Track()
-        {
-            const int w = 16, h = 18;
-            var t = new Texture2D(w, h, TextureFormat.RGBA32, false)
-            { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    float qx = Mathf.Abs(x + 0.5f - w * 0.5f) - (w * 0.5f - 3f);
-                    float qy = Mathf.Abs(y + 0.5f - h * 0.5f) - (3f - 3f);
-                    float d = Mathf.Sqrt(Mathf.Max(qx, 0f) * Mathf.Max(qx, 0f) + Mathf.Max(qy, 0f) * Mathf.Max(qy, 0f)) - 3f;
-                    t.SetPixel(x, y, new Color(1, 1, 1, 0.16f * Mathf.Clamp01(0.5f - d)));
                 }
             t.Apply();
             return t;

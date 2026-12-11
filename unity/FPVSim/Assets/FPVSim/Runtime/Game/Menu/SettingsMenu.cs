@@ -10,6 +10,7 @@ namespace FPVSim.Game
     {
         // wiring, set by SimManager
         public QuadSpec[] presets;
+        public QuadSpec[] specs;      // the pilot's current setups (workshop values), same order as presets
         public int current;
         public CameraRig rig;
         public VideoFeed feed;
@@ -20,10 +21,14 @@ namespace FPVSim.Game
         public Action<int> selectDrone;
         public Action openWorkshop, resetHere, resetStart, close, cameraChanged;
 
-        static readonly string[] Sections = { "Fliegen", "Schaden", "Grafik", "Kamera", "Funke", "Anzeige" };
-        const float W = 920f, H = 580f, SideW = 200f;
+        static readonly string[] Sections = { "Fliegen", "Schaden", "Grafik", "Kamera", "Funke", "Anzeige", "Hilfe" };
+        const float W = 1000f, H = 640f, SideW = 214f, BodyH = 452f;
         public int section;        // the sidebar's chosen section (the photo mode opens the menu on one)
+        readonly Vector2[] scroll = new Vector2[Sections.Length];
         MenuStyle S;
+        bool deadbandDirty;
+        QuadSpec statSpec;
+        SetupStats stats;
 
         public void Draw()
         {
@@ -33,6 +38,7 @@ namespace FPVSim.Game
             var oldMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
             float sw = Screen.width / sc, sh = Screen.height / sc;
+            if (Event.current.type == EventType.Repaint) GUI.DrawTexture(new Rect(0, 0, sw, sh), S.DimTex);   // dim the scene behind the panel
             var r = new Rect((sw - W) / 2, (sh - H) / 2, W, H);
             GUI.Box(r, GUIContent.none, S.Panel);
 
@@ -41,6 +47,7 @@ namespace FPVSim.Game
             float cx = r.x + SideW + 8 + MenuStyle.Pad, cw = W - SideW - 8 - MenuStyle.Pad * 2;
             GUILayout.BeginArea(new Rect(cx, r.y + 24, cw, H - 48));
             Header(section);
+            scroll[section] = GUILayout.BeginScrollView(scroll[section], false, false, GUIStyle.none, GUIStyle.none, GUILayout.Height(BodyH));
             switch (section)
             {
                 case 0: SecFly(); break;
@@ -49,7 +56,9 @@ namespace FPVSim.Game
                 case 3: SecCamera(); break;
                 case 4: SecRadio(); break;
                 case 5: SecDisplay(); break;
+                case 6: SecHelp(); break;
             }
+            GUILayout.EndScrollView();
             GUILayout.FlexibleSpace();
             GUILayout.BeginHorizontal();
             if (!string.IsNullOrEmpty(attribution)) GUILayout.Label(attribution, S.Footer, GUILayout.Width(cw - 200));
@@ -67,10 +76,18 @@ namespace FPVSim.Game
             GUI.Box(r, GUIContent.none, S.Sidebar);
             GUILayout.BeginArea(new Rect(r.x + 10, r.y + 16, r.width - 20, r.height - 28));
             GUILayout.Label("FPV Sim", S.Brand_);
-            GUILayout.Label(SceneManager.GetActiveScene().name, S.Hint);
-            GUILayout.Space(14);
+            string drone = presets != null && current >= 0 && current < presets.Length ? presets[current].displayName : "";
+            GUILayout.Label(SceneManager.GetActiveScene().name + "  ·  " + drone, S.Hint);
+            GUILayout.Space(10);
             for (int i = 0; i < Sections.Length; i++)
+            {
                 if (GUILayout.Button(Sections[i], i == section ? S.SideItemOn : S.SideItem, GUILayout.Height(40))) section = i;
+                if (i == section && Event.current.type == EventType.Repaint)
+                {
+                    var b = GUILayoutUtility.GetLastRect();
+                    GUI.DrawTexture(new Rect(b.x, b.y + 9, 3f, b.height - 18f), S.AccentTex);   // accent bar of the open section
+                }
+            }
             GUILayout.FlexibleSpace();
             GUILayout.Label("Esc schließt das Menü", S.Hint);
             if (GUILayout.Button("Beenden", S.Button, GUILayout.Height(34))) Application.Quit();
@@ -81,10 +98,11 @@ namespace FPVSim.Game
         {
             "Karte, Drohne und Startposition.",
             "Ob Aufprälle Folgen haben: Props brechen, der Rahmen reißt.",
-            "Bildqualität gegen Framerate.",
+            "Bildqualität, Bildrate und Anzeige der Frames pro Sekunde.",
             "Kamerawinkel, Sichtfeld und das Videosignal der Brille.",
-            "Funke oder Tastatur und die Turtle-Taste.",
+            "Live-Monitor der Sticks und Schalter, Einrichten der Funke.",
             "Fenster und Einblendungen.",
+            "Alle Tasten auf einen Blick.",
         };
 
         void Header(int i)
@@ -124,6 +142,8 @@ namespace FPVSim.Game
                         if (GUILayout.Button(presets[i].displayName, i == current ? S.SegOn : S.SegOff, GUILayout.Height(30))) selectDrone(i);
                 });
                 Divider();
+                DroneStats();
+                Divider();
                 Row("Werkstatt (G)", () =>
                 {
                     GUILayout.Label("Teile, Rates, PIDs, Betaflight-Import", S.Hint);
@@ -143,6 +163,32 @@ namespace FPVSim.Game
             });
         }
 
+        /// <summary>Four figures of the chosen drone as the pilot has set it up (workshop values).</summary>
+        void DroneStats()
+        {
+            var spec = CurrentSpec();
+            if (spec == null) return;
+            if (!ReferenceEquals(spec, statSpec))
+            {
+                statSpec = spec;
+                try { stats = SetupStats.Of(spec); } catch (Exception) { stats = default; }
+            }
+            GUILayout.Space(8);
+            GUILayout.BeginHorizontal();
+            Chip("Gewicht", stats.allUpWeightG.ToString("0") + " g");
+            Chip("Schub/Gewicht", stats.thrustToWeight.ToString("0.0"));
+            Chip("Schwebegas", stats.hoverThrottlePct.ToString("0") + " %");
+            Chip("Max. Rate", Mathf.Max(stats.maxRollRate, stats.maxPitchRate).ToString("0") + " °/s");
+            GUILayout.EndHorizontal();
+            GUILayout.Space(8);
+        }
+
+        QuadSpec CurrentSpec()
+        {
+            if (specs != null && current >= 0 && current < specs.Length && specs[current] != null) return specs[current];
+            return presets != null && current >= 0 && current < presets.Length ? presets[current] : null;
+        }
+
         void SecDamage()
         {
             Group("Crash");
@@ -150,7 +196,12 @@ namespace FPVSim.Game
             Card(() =>
             {
                 bool now = on;
-                Row("Schaden aktiv", () => { GUILayout.FlexibleSpace(); now = Switch(on); });
+                Row("Schaden aktiv", () =>
+                {
+                    GUILayout.Label(on ? "Props brechen, der Rahmen reißt" : "Aufprälle bleiben folgenlos", S.Hint);
+                    GUILayout.FlexibleSpace();
+                    now = Switch(on);
+                });
                 if (now != on) SetupStore.DamageEnabled = now;
                 if (SetupStore.DamageEnabled)
                 {
@@ -164,8 +215,8 @@ namespace FPVSim.Game
                 GUILayout.Label("Aus: Props brechen nicht, der Rahmen reißt nicht. Ein harter Aufprall bleibt ein Aufprall ohne Folgen.", S.Hint);
             else
             {
-                var spec = presets[current];
-                string txt = spec.prop.breakable
+                var spec = CurrentSpec();
+                string txt = spec != null && spec.prop.breakable
                     ? $"Alle Props brechen ab ca. {DamageRules.CrashThreshold(spec.frame.crashSpeed, SetupStore.ImpactSensitivity) * 3.6f:F0} km/h Aufprallgeschwindigkeit, ein einzelner Prop ab etwa 60 % davon. Höher = empfindlicher."
                     : "Diese Drohne hat geschützte Props (Ducts), sie brechen ohnehin nicht.";
                 GUILayout.Label(txt, S.Hint);
@@ -184,6 +235,39 @@ namespace FPVSim.Game
                 });
             });
             GUILayout.Label("Niedrig ist am schnellsten, Hoch zeigt Schatten, Wolken und Wasser in voller Qualität.", S.Hint);
+            Group("Bildrate");
+            Card(() =>
+            {
+                bool vs = MenuPrefs.VSync;
+                Row("Vertikale Synchronisation", () =>
+                {
+                    GUILayout.Label("verhindert Reißen im Bild", S.Hint);
+                    GUILayout.FlexibleSpace();
+                    bool nv = Switch(vs);
+                    if (nv != vs) MenuPrefs.VSync = nv;
+                });
+                if (!MenuPrefs.VSync)
+                {
+                    Divider();
+                    Row("Bildraten-Limit", () =>
+                    {
+                        int[] limits = { 0, 60, 120 };
+                        string[] names = { "Unbegrenzt", "60", "120" };
+                        int idx = Array.IndexOf(limits, MenuPrefs.FpsLimit);
+                        int ni = Segmented(idx < 0 ? 0 : idx, names);
+                        if (ni != idx) MenuPrefs.FpsLimit = limits[ni];
+                    });
+                }
+                Divider();
+                Row("FPS anzeigen", () =>
+                {
+                    GUILayout.FlexibleSpace();
+                    bool f = MenuPrefs.ShowFps;
+                    bool nf = Switch(f);
+                    if (nf != f) MenuPrefs.ShowFps = nf;
+                });
+            });
+            GUILayout.Label("Für die geringste Verzögerung: V-Sync aus und das Limit auf 120.", S.Hint);
         }
 
         void SecCamera()
@@ -193,6 +277,12 @@ namespace FPVSim.Game
             {
                 float tilt = Mathf.Round(Slider("Kamera-Winkel", rig.tiltDeg, 0f, 70f, 1f, rig.tiltDeg.ToString("F0") + "°"));
                 if (tilt != rig.tiltDeg) { rig.tiltDeg = tilt; cameraChanged(); }
+                Row("Schnellwahl", () =>
+                {
+                    foreach (int a in new[] { 0, 10, 20, 30, 40, 50 })
+                        if (GUILayout.Button(a + "°", Mathf.Approximately(rig.tiltDeg, a) ? S.SegOn : S.SegOff, GUILayout.Height(28), GUILayout.MinWidth(44)))
+                        { rig.tiltDeg = a; cameraChanged(); }
+                });
                 Divider();
                 float fov = Mathf.Round(Slider("Sichtfeld (FOV)", rig.horizontalFov, 60f, 160f, 1f, rig.horizontalFov.ToString("F0") + "°"));
                 if (fov != rig.horizontalFov) { rig.horizontalFov = fov; cameraChanged(); }
@@ -218,18 +308,40 @@ namespace FPVSim.Game
 
         void SecRadio()
         {
-            string dev = radio.Device != null ? radio.Device.displayName : "keine";
+            var st = radio.Sticks;
+            Group("Live-Monitor");
+            Card(() =>
+            {
+                GUILayout.Space(10);
+                GUILayout.BeginHorizontal();
+                Gimbal(st.Yaw, st.Throttle * 2f - 1f);
+                GUILayout.Space(18);
+                GUILayout.BeginVertical();
+                Bar("Gas", st.Throttle, false);
+                Bar("Gieren", st.Yaw, true);
+                Bar("Rollen", st.Roll, true);
+                Bar("Nicken", st.Pitch, true);
+                GUILayout.Space(6);
+                GUILayout.BeginHorizontal();
+                Lamp("SCHARF", radio.ArmSwitch);
+                Lamp("ANGLE", radio.AngleSwitch);
+                Lamp("TURTLE", radio.TurtleSwitch);
+                GUILayout.EndHorizontal();
+                GUILayout.EndVertical();
+                GUILayout.Space(18);
+                Gimbal(st.Roll, st.Pitch);
+                GUILayout.EndHorizontal();
+                GUILayout.Space(10);
+            });
             Group("Eingabegerät");
             Card(() =>
             {
+                string dev = radio.Device != null ? radio.Device.displayName : "keine";
                 Row("Aktuell", () =>
                 {
                     GUILayout.Label(radio.UsingKeyboard ? "Tastatur (Gerät: " + dev + ")" : radio.Profile.deviceName, S.Value);
                 });
-            });
-            Group("Einrichten");
-            Card(() =>
-            {
+                Divider();
                 Row("Funke", () =>
                 {
                     GUILayout.FlexibleSpace();
@@ -243,6 +355,18 @@ namespace FPVSim.Game
                     if (GUILayout.Button("Festlegen", S.Button, GUILayout.Width(190), GUILayout.Height(30))) wizard.BeginTurtleOnly();
                     GUI.enabled = true;
                 });
+                if (!radio.UsingKeyboard)
+                {
+                    Divider();
+                    float db = radio.Profile.deadband;
+                    float nd = Slider("Stick-Totzone", db, 0f, 0.1f, 0.005f, (db * 100f).ToString("0.0") + " %");
+                    if (!Mathf.Approximately(nd, db)) { radio.Profile.deadband = nd; deadbandDirty = true; }
+                    if (deadbandDirty && Event.current.type == EventType.MouseUp)
+                    {
+                        deadbandDirty = false;
+                        try { RadioInput.SaveProfile(radio.Profile); } catch (Exception e) { Debug.LogWarning("Radio profile not saved: " + e.Message); }
+                    }
+                }
             });
         }
 
@@ -253,8 +377,17 @@ namespace FPVSim.Game
             {
                 Row("OSD (O)", () =>
                 {
+                    GUILayout.Label("Akku, Gas, Zeit und Warnungen im Bild", S.Hint);
                     GUILayout.FlexibleSpace();
                     osd.visible = Switch(osd.visible);
+                });
+                Divider();
+                Row("FPS anzeigen", () =>
+                {
+                    GUILayout.FlexibleSpace();
+                    bool f = MenuPrefs.ShowFps;
+                    bool nf = Switch(f);
+                    if (nf != f) MenuPrefs.ShowFps = nf;
                 });
             });
             if (!Application.isEditor)
@@ -270,6 +403,42 @@ namespace FPVSim.Game
                     });
                 });
             }
+        }
+
+        void SecHelp()
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical(GUILayout.Width(412));
+            Group("Tastatur");
+            Card(() =>
+            {
+                Key("Esc", "Menü öffnen und schließen");
+                Key("G", "Werkstatt");
+                Key("R", "Hier aufstellen");
+                Key("R R", "Zurück zum Start");
+                Key("C", "Kamera FPV / Verfolger / Sicht");
+                Key("V", "Video HD / Analog");
+                Key("O", "OSD ein und aus");
+                Key("1 2 3", "Drohne wechseln");
+                Key("K", "Koblenz laden");
+                Key("H", "Kurzhilfe im Bild");
+            });
+            GUILayout.EndVertical();
+            GUILayout.Space(14);
+            GUILayout.BeginVertical();
+            Group("Ohne Funke");
+            Card(() =>
+            {
+                Key("W S", "Gas hoch und runter");
+                Key("A D", "Gieren");
+                Key("Pfeile", "Rollen und Nicken");
+                Key("Leertaste", "Scharf und unscharf");
+                Key("M", "Angle und Acro");
+                Key("T", "Turtle: nach dem Crash umdrehen");
+            });
+            GUILayout.Label("Mit Funke legst du Scharf, Angle, Turtle und Reset unter Funke fest.", S.Hint);
+            GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
         }
 
         // ---------- building blocks ----------
@@ -300,22 +469,37 @@ namespace FPVSim.Game
             GUILayout.EndHorizontal();
         }
 
+        /// <summary>Slider with a coloured fill up to the thumb and the value on the right.</summary>
         float Slider(string label, float v, float min, float max, float step, string valueText)
         {
             float res = v;
             Row(label, () =>
             {
-                float nv = GUILayout.HorizontalSlider(v, min, max, S.Slider, S.Thumb, GUILayout.ExpandWidth(true));
+                var r = GUILayoutUtility.GetRect(0, 18, GUILayout.ExpandWidth(true), GUILayout.Height(18));
+                if (Event.current.type == EventType.Repaint)
+                {
+                    var groove = new Rect(r.x + 4, r.center.y - 3, r.width - 8, 6);
+                    S.TrackBar.Draw(groove, GUIContent.none, false, false, false, false);
+                    float fw = Mathf.InverseLerp(min, max, v) * (r.width - 18f) + 5f;     // up to the centre of the thumb
+                    if (fw > 6f) S.Fill.Draw(new Rect(groove.x, groove.y, fw, groove.height), GUIContent.none, false, false, false, false);
+                }
+                float nv = GUI.HorizontalSlider(r, v, min, max, S.SliderClear, S.Thumb);
                 res = Mathf.Round(nv / step) * step;
                 GUILayout.Label(valueText, S.Value, GUILayout.Width(MenuStyle.ValueW));
             });
             return Mathf.Clamp(res, min, max);
         }
 
+        /// <summary>Pill switch with a knob that sits left (off) or right (on).</summary>
         bool Switch(bool on)
         {
-            if (GUILayout.Button(on ? "AN" : "AUS", on ? S.SwitchOn : S.SwitchOff, GUILayout.Width(80), GUILayout.Height(30))) return !on;
-            return on;
+            var r = GUILayoutUtility.GetRect(52, 28, GUILayout.Width(52), GUILayout.Height(28));
+            if (Event.current.type == EventType.Repaint)
+            {
+                (on ? S.TrackOn : S.TrackOff).Draw(r, GUIContent.none, false, false, false, false);
+                GUI.DrawTexture(new Rect(on ? r.xMax - 25f : r.x + 3f, r.y + 3f, 22f, 22f), S.KnobTex);
+            }
+            return GUI.Button(r, GUIContent.none, GUIStyle.none) ? !on : on;
         }
 
         int Segmented(int selected, string[] names)
@@ -324,6 +508,69 @@ namespace FPVSim.Game
             for (int i = 0; i < names.Length; i++)
                 if (GUILayout.Button(names[i], i == selected ? S.SegOn : S.SegOff, GUILayout.Height(30), GUILayout.MinWidth(90))) res = i;
             return res;
+        }
+
+        void Chip(string label, string value)
+        {
+            GUILayout.BeginVertical(S.Chip, GUILayout.Width(124));
+            GUILayout.Label(value, S.ChipValue);
+            GUILayout.Label(label, S.ChipLabel);
+            GUILayout.EndVertical();
+            GUILayout.Space(10);
+        }
+
+        void Lamp(string text, bool on) => GUILayout.Label(text, on ? S.LampOn : S.LampOff, GUILayout.Height(24));
+
+        void Key(string keys, string text)
+        {
+            GUILayout.BeginHorizontal(GUILayout.Height(30));
+            GUILayout.BeginHorizontal(GUILayout.Width(118));
+            foreach (var k in keys.Split(' ')) GUILayout.Label(k, S.KeyCap, GUILayout.MinWidth(30), GUILayout.Height(24));
+            GUILayout.EndHorizontal();
+            GUILayout.Label(text, S.RowLabel, GUILayout.Height(30));
+            GUILayout.EndHorizontal();
+        }
+
+        Rect Space(float w, float h) => GUILayoutUtility.GetRect(w, h, GUILayout.Width(w), GUILayout.Height(h));
+
+        /// <summary>One stick as a square with crosshair and a dot. x and y in -1..1, up is positive.</summary>
+        void Gimbal(float x, float y)
+        {
+            var r = Space(150, 150);
+            if (Event.current.type != EventType.Repaint) return;
+            S.Gimbal.Draw(r, GUIContent.none, false, false, false, false);
+            var old = GUI.color;
+            GUI.color = new Color(1, 1, 1, 0.10f);
+            GUI.DrawTexture(new Rect(r.center.x - 0.5f, r.y + 10, 1f, r.height - 20), S.WhiteTex);
+            GUI.DrawTexture(new Rect(r.x + 10, r.center.y - 0.5f, r.width - 20, 1f), S.WhiteTex);
+            GUI.color = old;
+            float rad = r.width * 0.5f - 18f;
+            var p = new Vector2(r.center.x + Mathf.Clamp(x, -1f, 1f) * rad, r.center.y - Mathf.Clamp(y, -1f, 1f) * rad);
+            GUI.DrawTexture(new Rect(p.x - 9, p.y - 9, 18, 18), S.DotTex);
+        }
+
+        /// <summary>One channel as a bar. Bipolar bars fill from the centre.</summary>
+        void Bar(string label, float v, bool bipolar)
+        {
+            GUILayout.BeginHorizontal(GUILayout.Height(26));
+            GUILayout.Label(label, S.BarLabel, GUILayout.Width(64), GUILayout.Height(26));
+            var r = GUILayoutUtility.GetRect(0, 26, GUILayout.ExpandWidth(true), GUILayout.Height(26));
+            if (Event.current.type == EventType.Repaint)
+            {
+                var tr = new Rect(r.x, r.center.y - 4, r.width, 8);
+                S.TrackBar.Draw(tr, GUIContent.none, false, false, false, false);
+                Rect fr;
+                if (bipolar)
+                {
+                    float t = (Mathf.Clamp(v, -1f, 1f) + 1f) * 0.5f;
+                    float mid = tr.center.x, x1 = tr.x + t * tr.width;
+                    fr = new Rect(Mathf.Min(mid, x1), tr.y, Mathf.Abs(x1 - mid), tr.height);
+                }
+                else fr = new Rect(tr.x, tr.y, Mathf.Clamp01(v) * tr.width, tr.height);
+                if (fr.width > 6f) S.Fill.Draw(fr, GUIContent.none, false, false, false, false);
+            }
+            GUILayout.Label((v * 100f).ToString("0") + " %", S.BarValue, GUILayout.Width(52), GUILayout.Height(26));
+            GUILayout.EndHorizontal();
         }
     }
 }

@@ -148,6 +148,12 @@ namespace FPVSim.Game
             new View("drohne_schaden", new Vector3(6f, 0f, 9f), Vector3.zero, 24, false) { drone = "nazgul5",     yaw = 200f, dist = 1.0f, lift = 0.03f, dir = new Vector3(0.8f, 0.3f, -0.6f), damaged = true },
             // the pause menu over the meadow, on the section "Schaden"
             new View("menu_offen",   new Vector3(0f, 1.6f, -8f),   new Vector3(0f, 2f, 30f),   100, false) { menu = 2 },
+            new View("menu_fliegen", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = 1 },
+            new View("menu_grafik", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = 3 },
+            new View("menu_kamera", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = 4 },
+            new View("menu_funke", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = 5 },
+            new View("menu_anzeige", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = 6 },
+            new View("menu_hilfe", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = 7 },
         };
 
         public Camera cam;

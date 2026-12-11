@@ -31,8 +31,7 @@ namespace FPVSim.Game
         {
             Time.fixedDeltaTime = 0.001f;           // 1 kHz physics and flight controller
             Time.maximumDeltaTime = 0.05f;
-            QualitySettings.vSyncCount = 1;
-            Application.targetFrameRate = -1;
+            MenuPrefs.Apply();                      // V-Sync on and no frame limit unless the pilot changed it in the menu
             if ((Benchmark.Requested || (PhotoTour.Requested && !PhotoTour.Meadow)) && Benchmark.RedirectToCity()) { enabled = false; return; }   // benchmark and photos run in Koblenz
 
             presets = Presets.All();
@@ -82,7 +81,7 @@ namespace FPVSim.Game
 
             menu = new SettingsMenu
             {
-                presets = presets, rig = rig, feed = feed, radio = radio, wizard = wizard, osd = osd, attribution = attribution,
+                presets = presets, specs = specs, rig = rig, feed = feed, radio = radio, wizard = wizard, osd = osd, attribution = attribution,
                 selectDrone = i => { SaveCameraIfChanged(); Spawn(i); menuOpen = false; },
                 openWorkshop = OpenWorkshop,
                 resetHere = () => { ResetHere(); menuOpen = false; },
@@ -249,6 +248,7 @@ namespace FPVSim.Game
 
         void OnGUI()
         {
+            FpsOverlay.Draw();
             int fs = Mathf.Max(14, Screen.height / 50);
             if (helpOpen && !menuOpen)
             {
