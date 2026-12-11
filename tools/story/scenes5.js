@@ -8,9 +8,9 @@ useClip('o2', 'S06', 688, 860, {p916: true});
 useClip('o3', 'S07', 688, 860, {p916: true});
 useClip('whoop', 'S08', 900, 600);
 useClip('free', 'S09', 900, 600);
-useClip('wr', 'Wr', 660, 824, {cx: 0.5, cy: 0.56, zoom: 1.16});
-useClip('wp', 'Wp', 660, 824, {cx: 0.5, cy: 0.56, zoom: 1.16});
-useClip('wi', 'Wi', 660, 824, {cx: 0.5, cy: 0.56, zoom: 1.16});
+useClip('wr', 'Wr', 900, 720, {cx: 0.5, cy: 0.53, zoom: 1.31});
+useClip('wp', 'Wp', 900, 720, {cx: 0.5, cy: 0.53, zoom: 1.31});
+useClip('wi', 'Wi', 900, 720, {cx: 0.5, cy: 0.53, zoom: 1.31});
 useClip('nt', 'S11t', 1080, 1920, {p916: true});
 useClip('nn', 'S11n', 1080, 1920, {p916: true});
 useClip('s12', 'S12', 800, 880, {p916: true});
@@ -153,12 +153,12 @@ scene({id: 'flug', b0: 'N1b', b1: 'N1b', title: ['WHOOP UND', 'FREESTYLER'], ini
 }});
 
 scene({id: 'werte', b0: 'N2', b1: 'N2', title: ['DEIN QUAD', 'DEINE WERTE'], init(g, s) {
-  const R = {x: 105, y: 232, w: 330, h: 412, r: 26};
+  const R = {x: 45, y: 262, w: 450, h: 360, r: 26};
   const tP = W('N2', 'PIDs') - 0.12, tG = W('N2', 'Gaskurve') - 0.12, tB = W('N2', 'Betaflight');
   const cv = clipView(g, [{use: 'wr', t0: s.t0 + 0.1, ss: 0.0, speed: 0.85}, {use: 'wp', t0: tP, ss: 0.2, speed: 0.85, fade: 0.2},
                           {use: 'wr', t0: tG, ss: 1.4, speed: 0.85, fade: 0.2}], R.r);
-  const chips = [['RATES', 140, s.t0 + 0.3, tP], ['PIDs', 270, tP, tG], ['GASKURVE', 400, tG, s.t1]].map(([n, x, a, b]) => ({g: chip(g, x, 676, n, 15), a, b}));
-  const pill = igPill(g, R.x + 62, R.y + 24, 'werkstatt');
+  const chips = [['RATES', 140, s.t0 + 0.3, tP], ['PIDs', 270, tP, tG], ['GASKURVE', 400, tG, s.t1]].map(([n, x, a, b]) => ({g: chip(g, x, 668, n, 15), a, b}));
+  const pill = igPill(g, R.x + 62, R.y - 16, 'werkstatt');
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
   fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.1 + u * 1.2), E.io);
   ev(s.t0 + 0.3, 'pop'); ev(tP, 'pop'); ev(tG, 'pop'); ev(tB, 'chime', 0.5);
@@ -171,11 +171,11 @@ scene({id: 'werte', b0: 'N2', b1: 'N2', title: ['DEIN QUAD', 'DEINE WERTE'], ini
 }});
 
 scene({id: 'import', b0: 'N3', b1: 'N3', title: ['DEIN SETUP', 'PER EINFÜGEN'], init(g, s) {
-  const R = {x: 105, y: 232, w: 330, h: 412, r: 26};
+  const R = {x: 45, y: 262, w: 450, h: 360, r: 26};
   const tE = W('N3', 'importierst'), tF = W('N3', 'Einfügen');
   const cv = clipView(g, [{use: 'wi', t0: s.t0 + 0.1, ss: 0.0, speed: 0.8}], R.r);
-  const pill = igPill(g, R.x + 62, R.y + 24, 'werkstatt');
-  const tag = chip(g, 270, 676, 'einfügen', 15);
+  const pill = igPill(g, R.x + 62, R.y - 16, 'werkstatt');
+  const tag = chip(g, 270, 668, 'einfügen', 15);
   const ok = G(g); circ(ok, 0, 0, 22, 'ln fd', {}); const okk = checkIcon(ok, 'ln'); okk.style.stroke = '#ff6a2b';
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
   fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.6 + u * 1.1), E.io);
@@ -220,9 +220,9 @@ scene({id: 'nacht2', b0: 'N4b', b1: 'N4b', title: ['NACHTS IN', 'KOBLENZ'], init
 scene({id: 'ende1', b0: 'S1', b1: 'S2', title: ['FPV KOBLENZ', 'DAS ERGEBNIS'], init(g, s) {
   const tS2 = B.S2.start;
   fullscreen({scene: s, tIn: s.t0, tOut: TOTAL + 0.2, fin: 0.6, fout: 0.1, segs: [{use: 'fin', t0: s.t0, ss: 0.5, speed: 0.6}],
-    dim: t => lerp(0.72, 0.36, E.io(prog(t, tS2 + 0.3, 1.0)) * 0) , blur: t => 0, text: t => 1});
+    dim: t => 0.5, blur: t => 0, text: t => 1});
   const gl = G(g, {class: 'glow'});
-  const card = rect(gl, 100, 256, 340, 388, 26, 'ln'); const cf = rect(g, 100, 256, 340, 388, 26, 'fs', {}); cf.style.display = ''; cf.setAttribute('fill', 'rgba(6,7,10,.62)');
+  const card = rect(gl, 100, 256, 340, 388, 26, 'ln'); const cf = rect(g, 100, 256, 340, 388, 26, 'fs', {}); cf.style.display = ''; cf.setAttribute('fill', 'rgba(6,7,10,.7)');
   const hd = txt(g, 270, 304, 'FPV KOBLENZ', 'mont', 25); const hl = line(g, 140, 322, 400, 322, 'l3');
   const items = [['Echte', 'ECHTE KARTE'], ['deine', 'DEINE FUNKE'], ['Tag', 'TAG UND NACHT'], ['dein', 'DEIN SETUP']].map((it, i) => {
     const y = 372 + i * 54; const gr = G(g); const c = circ(G(gr, {class: 'glow'}), 140, y, 15, 'ln', {}); const ck = G(gr); T(ck, 140, y, 1); const kk = checkIcon(ck, 'ln'); kk.style.stroke = '#ff6a2b';
