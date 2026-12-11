@@ -1,0 +1,21 @@
+# Film „FPV KOBLENZ“: Quellen und Lizenzen (11.12.2026)
+
+Budget 0 €. Alles im Film ist selbst erzeugt oder frei lizenziert. Es werden keine fremden Aufnahmen, keine
+Stock-Musik und keine Sound-Bibliotheken benutzt.
+
+| Bestandteil | Herkunft | Lizenz |
+|---|---|---|
+| Sprecherstimme | Modell `de_DE-thorsten-high` (Thorsten-Voice, Aufnahmen von Thorsten Müller) aus `rhasspy/piper-voices` | CC0 1.0 (gemeinfrei) |
+| Sprachsynthese-Programm | `piper-tts` 1.9.x (OHF-Voice/piper1-gpl) mit espeak-ng, lokal als Werkzeug im venv | GPL-3.0-or-later (nur das Programm; der erzeugte Ton ist die Ausgabe der CC0-Stimme, das Programm wird nicht weitergegeben) |
+| Schrift im Titel | Montserrat (Variable Font, `google/fonts`, `ofl/montserrat`), Datei `film/assets/fonts/Montserrat-VF.ttf`, Lizenztext `Montserrat-OFL.txt` daneben | SIL Open Font License 1.1 |
+| Musik | selbst synthetisiert mit `tools/film/music.py` (numpy: Pads, FM-Glocken, Sinus-Puls, erzeugter Nachhall) | eigenes Werk, keine Samples |
+| Soundeffekte | selbst synthetisiert mit `tools/film/sfx.py` (Rauschen, Filter, Sinus, FM) | eigenes Werk, keine Samples |
+| Bilder | Renderings des Spiels (Unity) aus Karten- und Geländedaten | Kartenquellen: LVermGeo RLP (Landesamt für Vermessung und Geobasisinformation Rheinland-Pfalz, Datenlizenz Deutschland, Namensnennung), OpenStreetMap-Mitwirkende (ODbL); Nennung im Abspann: „Karten: LVermGeo RLP, OpenStreetMap“ |
+| Werkzeuge | ffmpeg (aus `imageio-ffmpeg`, BSD-2 für das Python-Paket, das Programm ist GPL), numpy, scipy (BSD), Pillow (HPND) | nur zum Erzeugen benutzt, nichts davon steckt im Film |
+
+## Hinweise
+- Die Stimme im Film ist ausschließlich Thorsten (CC0). Die Stimme aus dem Referenzvideo des Nutzers (Instagram-Reel
+  von Dritten) wird weder geklont noch nachgebaut; es wurde nur ein freies Profil mit ähnlichem Charakter gewählt
+  (tief, ruhig, männlich, Grundton etwa 105 bis 120 Hz).
+- Vorlagenfotos (Wikimedia, CC BY/BY-SA) kommen nicht im Film vor.
+- Keine Firmennamen oder Logos im Bild.
