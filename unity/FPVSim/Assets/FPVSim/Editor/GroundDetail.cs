@@ -12,7 +12,7 @@ namespace FPVSim.EditorTools
     /// </summary>
     public static class GroundDetail
     {
-        const int MapRes = 2048;          // alphamap: 1.1 m per pixel, so a lawn ends within a metre and not within three
+        internal const int MapRes = 2048;          // alphamap: 1.1 m per pixel, so a lawn ends within a metre and not within three
         // blend weights of the detail layers. High: from a few metres up the aerial image is a blur with the shadows,
         // cars and markings of the day it was taken, so it only tints the scans
         const float Paving = 0.80f, Grass = 0.78f, Asphalt = 0.85f, Earth = 0.65f;
@@ -33,7 +33,7 @@ namespace FPVSim.EditorTools
             data.terrainLayers = new[] { orthoLayer, pave, grass, asph, rock, meadow, earth };
             data.alphamapResolution = MapRes;
 
-            var px = ReadSmall(ortho, MapRes);
+            var px = Small(ortho, MapRes);
             var kind = Classify(px, isRiver);
             var a = new float[MapRes, MapRes, Layers];
             int nPave = 0, nGrass = 0, nAsph = 0, nRock = 0;
@@ -121,6 +121,29 @@ namespace FPVSim.EditorTools
             // far from anything clear (a large roof's shadow, a coloured pitch): hard ground by its brightness
             for (int i = 0; i < kind.Length; i++)
                 if (kind[i] == Unknown) kind[i] = px[i].maxColorComponent > 0.5f ? Paved : Tar;
+
+            // hard ground: paving or asphalt by the majority within 4 m. Per pixel, every bright stripe of sunlight
+            // between two houses' shadows became a band of paving in the asphalt
+            const int R = 3;
+            var paved = new int[(n + 1) * (n + 1)]; var hard = new int[(n + 1) * (n + 1)];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    byte k = kind[y * n + x];
+                    int i = (y + 1) * (n + 1) + x + 1;
+                    paved[i] = (k == Paved ? 1 : 0) + paved[i - 1] + paved[i - n - 1] - paved[i - n - 2];
+                    hard[i] = (k == Paved || k == Tar ? 1 : 0) + hard[i - 1] + hard[i - n - 1] - hard[i - n - 2];
+                }
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    int i = y * n + x;
+                    if (kind[i] != Paved && kind[i] != Tar) continue;
+                    int x0 = Mathf.Max(0, x - R), x1 = Mathf.Min(n, x + R + 1), y0 = Mathf.Max(0, y - R), y1 = Mathf.Min(n, y + R + 1);
+                    int a = y1 * (n + 1) + x1, b = y0 * (n + 1) + x1, c = y1 * (n + 1) + x0, d = y0 * (n + 1) + x0;
+                    int np = paved[a] - paved[b] - paved[c] + paved[d], nh = hard[a] - hard[b] - hard[c] + hard[d];
+                    kind[i] = 2 * np > nh ? Paved : Tar;
+                }
             return kind;
         }
 
@@ -218,6 +241,16 @@ namespace FPVSim.EditorTools
         /// because a GPU readback returns black when Unity runs without graphics (batch mode).
         /// Row 0 is the south edge, as in the texture.
         /// </summary>
+        internal static Color[] Small(Texture2D src, int n)
+        {
+            string key = AssetDatabase.GetAssetPath(src) + "@" + n;
+            if (smallKey != key || small == null) { small = ReadSmall(src, n); smallKey = key; }
+            return small;
+        }
+
+        static Color[] small;
+        static string smallKey;
+
         static Color[] ReadSmall(Texture2D src, int n)
         {
             var t = new Texture2D(2, 2, TextureFormat.RGBA32, false, false);

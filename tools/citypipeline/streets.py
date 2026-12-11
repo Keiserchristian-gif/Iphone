@@ -13,7 +13,9 @@ citydata/terrain.raw|json, water_mask.png, features.json. Writes (Unity coordina
                             piers (beam bridges) or stone arches (the Balduinbrücke)
   streets.json              list of the above, sub-mesh names, street furniture [type, x, z, yaw, on_deck], statistics
   features.json             roads on real bridges get their deck height (the traffic drives on the deck);
-                            roads OSM calls bridges but which lie on the ground get bridge = false
+                            roads OSM calls bridges but which lie on the ground get bridge = false;
+                            trees standing on a carriageway or footpath move to its edge
+  terrain_cut.bin           terrain samples pressed under the street surfaces (see cut_terrain)
 
 Surfaces follow the terrain (citydata/terrain.raw, the same heightmap Unity's terrain uses) a few centimetres above
 it: polygons are cut into 3 m cells so no triangle spans a bump. Materials follow OSM surface=* (asphalt, sett,
@@ -587,6 +589,9 @@ def main(geo, cd):
     total_ground = sum(t['tris'] for t in tiles)
     print('street tiles', len(tiles), 'tris', total_ground, '| bridges', [(b['name'], b['tris']) for b in blist])
 
+    # ---------------------------------------------------------------- the terrain under the streets
+    cut_terrain(cd, ground, [tm for tm in out.tiles.values() if tm.count] + [tm for (c, tm, n) in bridge_meshes], B)
+
     # ---------------------------------------------------------------- traffic on the decks
     update_features(cd, bridge_info, ground)
     # a path of two metres with a trunk in its middle: the trees come from crowns seen from above, which reach over
@@ -1072,6 +1077,91 @@ def update_features(cd, bridge_info, ground):
         nb += 1
     json.dump(feats, open(path, 'w'))
     print('features: roads on bridge decks', nb, '| on the ground', nf)
+
+
+def cut_terrain(cd, ground, meshes, buildings, margin=0.0, deepest=0.5, deepest_at_walls=0.35):
+    """Writes terrain_cut.bin: the terrain samples that must lie lower so no street surface is cut by the terrain.
+
+    The surfaces follow the terrain at their vertices, a few centimetres above it. But the elevation model has the
+    real kerbs, ruts and edges in it, a metre apart: between two vertices the terrain rises through the asphalt and
+    shows as a dark, ragged band, mostly along kerbs. So where a surface lies (and a metre around it), the terrain is
+    pressed under the surface's own plane, by at most `deepest` (a wall of rock that a path crosses stays). The
+    surfaces themselves do not change, nor does terrain.raw: Unity applies the cut when it builds its terrain
+    (CityImporter.BuildTerrain).  Format: int32 count, then count x (uint32 row * n + col, uint16 height as in
+    terrain.raw), little-endian, gzip-compressed."""
+    from scipy.ndimage import minimum_filter
+    n = ground.n
+    H = ground.H
+    m = 2 * n - 1                                     # half-metre grid over the terrain
+    fine = np.full((m, m), np.inf, np.float32)
+    road_like = [k for k, name in enumerate(SUBS) if name not in ('marking', 'metal')]
+    for tm in meshes:
+        pos = np.vstack(tm.pos); nrm = np.vstack(tm.nrm)
+        for sub in road_like:
+            if not tm.sub[sub]:
+                continue
+            I = np.vstack(tm.sub[sub]).astype(np.int64)
+            I = I[nrm[I[:, 0], 1] > 0.5]              # upward faces only
+            if len(I) == 0:
+                continue
+            lift = SIDEWALK_TOP if SUBS[sub] in ('sidewalk', 'kerb') else ROAD_LIFT
+            a, b, c = pos[I[:, 0]].astype(np.float64), pos[I[:, 1]].astype(np.float64), pos[I[:, 2]].astype(np.float64)
+            # bridge decks and piers: only where they lie on the ground
+            cx, cz = (a[:, 0] + b[:, 0] + c[:, 0]) / 3, (a[:, 2] + b[:, 2] + c[:, 2]) / 3
+            gy = np.array([ground(x, z) for x, z in zip(cx, cz)])
+            near = np.abs((a[:, 1] + b[:, 1] + c[:, 1]) / 3 - lift - gy) < 1.0
+            a, b, c = a[near], b[near], c[near]
+            if len(a) == 0:
+                continue
+            # grid coordinates (half metres from the terrain's corner)
+            ax, az = (a[:, 0] - ground.x0) * 2, (a[:, 2] - ground.z0) * 2
+            bx, bz = (b[:, 0] - ground.x0) * 2, (b[:, 2] - ground.z0) * 2
+            cx, cz = (c[:, 0] - ground.x0) * 2, (c[:, 2] - ground.z0) * 2
+            x0 = np.floor(np.minimum(np.minimum(ax, bx), cx)).astype(np.int64)
+            z0 = np.floor(np.minimum(np.minimum(az, bz), cz)).astype(np.int64)
+            wx = np.ceil(np.maximum(np.maximum(ax, bx), cx)).astype(np.int64) - x0
+            wz = np.ceil(np.maximum(np.maximum(az, bz), cz)).astype(np.int64) - z0
+            den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
+            ok = np.abs(den) > 1e-9
+            den = np.where(ok, den, 1.0)
+            for dz in range(int(wz.max()) + 1):
+                for dx in range(int(wx.max()) + 1):
+                    sel = ok & (wx >= dx) & (wz >= dz)
+                    if not sel.any():
+                        continue
+                    px, pz = (x0 + dx).astype(np.float64), (z0 + dz).astype(np.float64)
+                    u = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) / den
+                    v = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) / den
+                    w = 1 - u - v
+                    sel &= (u >= -1e-6) & (v >= -1e-6) & (w >= -1e-6) & (px >= 0) & (pz >= 0) & (px < m) & (pz < m)
+                    if not sel.any():
+                        continue
+                    y = (u * a[:, 1] + v * b[:, 1] + w * c[:, 1] - lift)[sel]
+                    np.minimum.at(fine, (pz[sel].astype(np.int64), px[sel].astype(np.int64)), y.astype(np.float32))
+    direct = fine[::2, ::2]
+    around = minimum_filter(fine, size=5, mode='nearest')[::2, ::2]      # +- 1 m
+    rr, cc = np.nonzero(np.isfinite(around) & (around - margin < H))
+    if len(rr):
+        from shapely import contains_xy
+        at_wall = contains_xy(buildings.buffer(1.0), cc + ground.x0, rr + ground.z0)
+    else:
+        at_wall = np.zeros(0, bool)
+    # at a building only the surface right there counts, and less deep: the walls reach 0.6 m into the terrain
+    limit = np.where(at_wall, direct[rr, cc], around[rr, cc]) - margin
+    old = H[rr, cc]
+    new = np.maximum(limit, old - np.where(at_wall, deepest_at_walls, deepest))
+    keep = np.isfinite(new) & (new < old - 0.01)
+    rr, cc, new, old = rr[keep], cc[keep], new[keep], old[keep]
+    t = json.load(open(os.path.join(cd, 'terrain.json')))
+    q = np.floor((new - t['hmin']) / (t['hmax'] - t['hmin']) * 65535).clip(0, 65535).astype('<u2')
+    rec = np.zeros(len(rr), dtype=[('i', '<u4'), ('h', '<u2')])
+    rec['i'] = rr * n + cc; rec['h'] = q
+    with open(os.path.join(cd, 'terrain_cut.bin'), 'wb') as fo, \
+            gzip.GzipFile(fileobj=fo, mode='wb', compresslevel=9, mtime=0, filename='') as f:
+        f.write(np.int32(len(rec)).tobytes()); f.write(rec.tobytes())
+    print('terrain cut under the streets: samples', len(rec), '| mean %.2f m, deepest %.2f m' %
+          (float((old - new).mean()) if len(rec) else 0, float((old - new).max()) if len(rec) else 0),
+          '| over 10 cm:', int(((old - new) > 0.1).sum()))
 
 
 def clear_trees(cd, hard, buildings, ground, reach=3.5, beyond=0.8):

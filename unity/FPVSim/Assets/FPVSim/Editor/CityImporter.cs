@@ -155,6 +155,34 @@ namespace FPVSim.EditorTools
 
         static float riverSurface;
 
+        /// <summary>
+        /// Presses the terrain under the street surfaces (terrain_cut.bin of tools/citypipeline/streets.py: sample index
+        /// and new height, as in terrain.raw). The elevation model has the real kerbs and edges in it; without the cut
+        /// they rise through the asphalt between two vertices of a street surface, as dark, ragged bands.
+        /// </summary>
+        static void CutUnderStreets(byte[] raw, string path)
+        {
+            if (!File.Exists(path)) return;
+            var bytes = File.ReadAllBytes(path);
+            if (bytes.Length > 2 && bytes[0] == 0x1f && bytes[1] == 0x8b)
+            {
+                using var gz = new System.IO.Compression.GZipStream(new MemoryStream(bytes), System.IO.Compression.CompressionMode.Decompress);
+                using var ms = new MemoryStream();
+                gz.CopyTo(ms);
+                bytes = ms.ToArray();
+            }
+            using var br = new BinaryReader(new MemoryStream(bytes));
+            int count = br.ReadInt32(), lowered = 0;
+            for (int i = 0; i < count; i++)
+            {
+                long k = br.ReadUInt32() * 2L;
+                ushort h = br.ReadUInt16();
+                if (k + 1 >= raw.Length) continue;
+                if (h < (raw[k] | (raw[k + 1] << 8))) { raw[k] = (byte)(h & 0xff); raw[k + 1] = (byte)(h >> 8); lowered++; }
+            }
+            Debug.Log($"FPV Sim: Gelände unter den Straßen abgesenkt: {lowered} Punkte");
+        }
+
         static Terrain BuildTerrain(string dir, TerrainInfo t, Texture2D ortho)
         {
             // terrain.raw holds the elevation model at 1 m (t.resolution samples a side); Unity's heightmap must be
