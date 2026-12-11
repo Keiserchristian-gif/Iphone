@@ -591,3 +591,20 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
   (`tmp/r4b/reg.jpg`): keine Löcher, keine neuen Flecken gesehen. Anteile Boden: Gras 31 auf 32 %, Asphalt 23 auf 22 %.
 - Offen: R1-02, R1-03, R1-07, R1-08 / Punkt 24, R2-03, R2-04, R2-05, R3-02, R1-12 bis R1-17, Reste von R1-04, R1-05,
   R1-11, R2-02, R1-18, R1-20; Punkte 26, 27, 29. Tabelle in `STAND.md`.
+
+### Karten-Agent A, Runde 4: Prüfung des Baus `2976734` (Fotos `k6c`, 4K `k6c_4k`)
+- Logs `cycle/imp/photos4k/photoswiese_k6c`: grep ohne `error CS`, `warning CS`, Ausnahme; Import, Wiese, Bau EXIT 0.
+- Unity-Tests: `./ci_work.sh test_r4a -runTests -testPlatform EditMode` mit `work` = `2976734`: **89 von 89** (`logs/test_r4a.xml`).
+- fps (Editor zu, kein Unity offen, Netzteil): `./bench_work.sh k6c_zu 40` = **112,8 / 67,7** (`logs/bench_k6c_zu.txt`). 4K-Wert fehlt weiter.
+- 4K-Ausschnitte (3840×2160) neben echten Fotos (`deutsches_eck_00/_02/_04`, `seilbahn_04/_05/_07`): `tmp/r4a/ov.jpg`, `c1.jpg`, `c2.jpg`.
+- Denkmal: Halle mit drei Öffnungen, Treppen, Pfeilerhalle, Fahnen bestätigt. Abweichungen: Sockel glatter Rundzylinder statt
+  Rechteckblock mit Relief; Treppen so dunkel wie die Mauern (Foto: hellere Stufen); Pfeilerhalle niedrig wie Balustrade.
+- Talstation: Schale, Säulen, Geländer, Kies bestätigt. Abweichungen: Dach dünne flache Scheibe statt tiefer Schale mit
+  heruntergezogenen Seiten, glatt grau; Kabinen weiß; Kiesplatte mit Betonkante über Asphalt. Neu R4-01: Baumkronen stoßen
+  durchs Dach (`seilbahn_tal_boden` 1300,100).
+- Neu R4-02: Stütze bei der Bergstation von oben ein grober Kastenrahmen mit Vollbalken statt verjüngtem Rohr-Gittermast.
+- Bergstation Vordergrund: helle Flecken mit Grasinseln bleiben (R1-05 wichtig).
+- R3-01 behoben bestätigt (Asphalt, Raseninsel, `parkplatz_ufer`).
+- Rückschritte: 16 kleine Ansichten (Altstadt, Plätze, Gassen, Florin, Kastor, Schloss, Rasen, Ufer, Kaimauer, Balduin,
+  Festung, Europabrücke, Löhrstraße, Ring): keine Löcher, kein Schweben, keine schwarzen/weißen Flächen, keine neuen Nähte.
+- Urteile: keine Änderung. Nicht fertig: 11 Mängel der Schwere wichtig. Tabelle in `STAND.md`.
