@@ -17,7 +17,7 @@ namespace FPVSim.EditorTools
     public static class SeilbahnBuilder
     {
         public const float Gauge = 4.2f;          // half the distance between the two tracks, m
-        public const float CabinDrop = 6.6f;      // cabin floor below the rope, m
+        public const float CabinDrop = 5.0f;      // cabin floor below the rope, m (photo seilbahn_07: the hanger is about as long as the cabin is high)
         public const int Cabins = 18;
         const float StationLength = 34f;          // rope length inside a station, from the bullwheel to the entry
         const float Clearance = 6f;               // cabin floor above the terrain at least, m
@@ -41,18 +41,21 @@ namespace FPVSim.EditorTools
 
             int m = p.Length;
             Vector3 P(int i) => new Vector3(p[i].x, p[i].rope, p[i].z);
-            // a station stands level on the highest ground under it: the rope runs STATION_ROPE above that floor
+            // a station stands at ground level (the pipeline levels the terrain under it, streets.py flatten_stations):
+            // its floor is the ground along the platform's edge, the highest if that is not level, and the rope
+            // runs so high that the cabins pass just over the platform
             foreach (int i in new[] { 0, m - 1 })
             {
                 var node = new Vector3(p[i].x, 0f, p[i].z);
                 var toLine = Flat(P(i == 0 ? 1 : m - 2) - P(i));
                 var side = new Vector3(toLine.z, 0f, -toLine.x);
-                float gmax = float.MinValue;
-                for (float a = RearEnd + 12f; a <= FrontEnd + 12f; a += 2f)
-                    for (float sd = -HalfW; sd <= HalfW; sd += 2f)
-                        gmax = Mathf.Max(gmax, Ground(node + toLine * a + side * sd));
-                float lift = Mathf.Max(0f, gmax - p[i].ground);
-                p[i].ground += lift; p[i].rope += lift;
+                float level = float.MinValue;
+                for (int j = 0; j < 48; j++)
+                {
+                    var o = Super(SlabA, SlabB, 6f, Mathf.PI * 2f * j / 48f);
+                    level = Mathf.Max(level, Ground(node + toLine * (12f + SlabC + o.y) + side * o.x));
+                }
+                p[i].ground = level; p[i].rope = level + SlabTop + CabinGap + CabinDrop;
             }
             var u = Flat(P(m - 1) - P(0));                  // up the line
             var r = new Vector3(u.z, 0f, -u.x);             // to the right of it
@@ -111,8 +114,9 @@ namespace FPVSim.EditorTools
 
             // ---------------- static parts: stations and towers (steel, glass, concrete), ropes
             var steel = new Denkmal.MeshB(); var shell = new Denkmal.MeshB(); var concrete = new Denkmal.MeshB(); var gravel = new Denkmal.MeshB();
-            StationBuilding(steel, shell, concrete, gravel, P(0), Flat(P(1) - P(0)), p[0].ground, Ground);
-            StationBuilding(steel, shell, concrete, gravel, P(m - 1), Flat(P(m - 2) - P(m - 1)), p[m - 1].ground, Ground);
+            var panel = new Denkmal.MeshB(); var dark = new Denkmal.MeshB();
+            StationBuilding(steel, shell, concrete, gravel, panel, dark, P(0), Flat(P(1) - P(0)), p[0].ground, Ground);
+            StationBuilding(steel, shell, concrete, gravel, panel, dark, P(m - 1), Flat(P(m - 2) - P(m - 1)), p[m - 1].ground, Ground);
             for (int i = 1; i < m - 1; i++) Tower(steel, concrete, P(i), u, r, p[i].ground);
 
             var rope = new Denkmal.MeshB();
@@ -130,11 +134,11 @@ namespace FPVSim.EditorTools
 
             var root = new GameObject("Rheinseilbahn");
             var mats = Materials(folder);
-            var bau = ToMesh("SeilbahnBauwerke", folder, steel, shell, concrete, gravel);
+            var bau = ToMesh("SeilbahnBauwerke", folder, steel, shell, concrete, gravel, panel, dark);
             var go = new GameObject("Stationen und Stützen"); go.isStatic = true;
             go.transform.SetParent(root.transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = bau;
-            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { mats.steel, mats.shell, mats.concrete, mats.gravel };
+            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { mats.steel, mats.shell, mats.concrete, mats.gravel, mats.panel, mats.cabinDark };
             go.AddComponent<MeshCollider>().sharedMesh = bau;
 
             var ropeMesh = ToMesh("SeilbahnSeile", folder, rope);
@@ -170,7 +174,8 @@ namespace FPVSim.EditorTools
                 var bc = c.AddComponent<BoxCollider>();
                 bc.center = new Vector3(0f, -(CabinDrop - 1.35f), 0f); bc.size = new Vector3(2.6f, 2.7f, 4.0f);
                 var hb = c.AddComponent<BoxCollider>();
-                hb.center = new Vector3(0f, -2.0f, 0f); hb.size = new Vector3(0.4f, 4.4f, 4.6f);
+                float hang = CabinDrop - 2.6f;          // the hanger, from the carriage down to the cabin's roof
+                hb.center = new Vector3(0f, 0.1f - hang * 0.5f, 0f); hb.size = new Vector3(0.4f, hang + 0.2f, 4.6f);
                 var rb = c.AddComponent<Rigidbody>();
                 rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.Interpolate;
                 gondeln.cabins[i] = rb;
@@ -207,8 +212,8 @@ namespace FPVSim.EditorTools
         // ------------------------------------------------------------------ buildings
 
         // the shell roof's oval, in the station's own axes (x across, z along the axis towards the line)
-        const float HalfW = Gauge + 6f, RearEnd = -(StationLength + Gauge + 3f), FrontEnd = 1f;
-        const float ShellRear = RearEnd - 2f, ShellA = HalfW + 1.5f, ShellB = -ShellRear * 0.5f, ApronWidth = 6f;
+        const float HalfW = Gauge + 6f, RearEnd = -(StationLength + Gauge + 3f);
+        const float ShellRear = RearEnd - 2f, ShellA = HalfW + 1.5f, ShellB = -ShellRear * 0.5f;
 
         static Point[] stationPoints;      // the stations' ends of the line, for Covers(): node and the next point
 
@@ -237,117 +242,257 @@ namespace FPVSim.EditorTools
             return false;
         }
 
+        // the platform: a slab at ground level, a rounded rectangle (superellipse of the 6th degree) round SlabC on the axis
+        const float SlabA = 9.2f, SlabB = 23f, SlabC = -18.5f, SlabTop = 0.12f;
+        const float CabinGap = 0.30f;                 // cabin floor over the platform
+        const float ApronA = ShellA + 6f, ApronB = SlabB + 6f;      // the gravel round the platform (4th degree)
+        const float RoofC = ShellRear * 0.5f;         // the roof oval's middle on the axis
+        const float Mouth = -3f;                      // the roof ends here, cut straight and open towards the line
+        const float DomeRise = 5.6f, RimWidth = 0.4f, NicheDepth = 2.8f, Lean = 1.6f;
+
+        /// <summary>A point on a superellipse of degree <paramref name="deg"/> with the half axes a and b.</summary>
+        static Vector2 Super(float a, float b, float deg, float t)
+        {
+            float c = Mathf.Cos(t), sn = Mathf.Sin(t), e = 2f / deg;
+            return new Vector2(a * Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), e), b * Mathf.Sign(sn) * Mathf.Pow(Mathf.Abs(sn), e));
+        }
+
         /// <summary>
-        /// The station as it stands (photos seilbahn_01, _04, _05): one deep, rounded shell of silver metal, closed
-        /// round the back and the sides and drawn up to a thin rim over the entry, a smaller shell lapping over it
-        /// at the back; under it concrete piers between the tracks and a few slim steel columns. The platform is a
-        /// low concrete plinth in the roof's outline with steel railings and stairs; round it light sandy gravel,
-        /// lying on the terrain as it falls. The bullwheel hangs under the roof at the back.
+        /// The station as it stands (photos seilbahn_04 from the line's side, seilbahn_07 from below): at ground level,
+        /// a platform with no plinth and no steps, fenced with steel bars; over it a thin deck on a concrete core and
+        /// slanting steel struts, the track's rails hung under it; and on the deck the roof, a shell of silver sheets
+        /// in three lapping scales, closed round the back and cut open towards the line: a thin rim round a deep
+        /// niche lined with panels. Round the platform light sandy gravel, lying on the terrain.
         /// </summary>
         static void StationBuilding(Denkmal.MeshB steel, Denkmal.MeshB shell, Denkmal.MeshB concrete, Denkmal.MeshB gravel,
-                                    Vector3 node, Vector3 toLine, float ground, Func<Vector3, float> terrainAt)
+                                    Denkmal.MeshB panel, Denkmal.MeshB dark, Vector3 node, Vector3 toLine, float level, Func<Vector3, float> terrainAt)
         {
             var q = Quaternion.LookRotation(toLine);
+            var right = q * Vector3.right;
             float rope = node.y;
             var front = node + toLine * 12f;
             var back = front - toLine * StationLength;
-            float floor = ground + 1.1f;
-            // the shell hangs from above the carriages (3.4 m over the rope) down to just over the cabins' roofs
-            float hi = rope + 3.4f, ceil = hi - 0.7f, lo = rope - 2.6f, rim = hi - 1.4f;
+            // the deck lies over the bullwheel, which turns over the carriages
+            float floor = level + SlabTop, ceil = rope + 1.2f, deck = ceil + 0.3f;
 
-            Vector3 At(float along, float y, float side) { var c = front + toLine * along + q * Vector3.right * side; c.y = y; return c; }
-            var c0 = At(ShellRear * 0.5f, 0f, 0f);
-            Vector3 OnOval(float a, float b, float t, float y) { var o = Oval(a, b, t, out _); var w = c0 + q * new Vector3(o.x, 0f, o.y); w.y = y; return w; }
+            Vector3 At(float along, float y, float side) { var c = front + toLine * along + right * side; c.y = y; return c; }
+            Vector2 Plan(float along, float side) { var c = At(along, 0f, side); return new Vector2(c.x, c.z); }
+            float HalfAt(float z) { float u = Mathf.Abs((z - RoofC) / ShellB); return u >= 1f ? 0f : ShellA * Mathf.Pow(1f - u * u * u * u, 0.25f); }
+            float RiseAt(float z) { float u = Mathf.Clamp01((Mouth - z) / (Mouth - ShellRear)); return DomeRise * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u * u * u)); }
 
-            // the plinth, in the roof's outline, reaching into the ground
-            var outline = new List<Vector2>();
-            for (int j = 0; j < 64; j++) { var w = OnOval(ShellA - 0.6f, ShellB - 0.6f, Mathf.PI * 2f * j / 64f, 0f); outline.Add(new Vector2(w.x, w.z)); }
-            concrete.Prism(outline, ground - 8f, floor);
+            // the platform, reaching into the ground
+            var slab = new List<Vector2>();
+            for (int j = 0; j < 72; j++) { var o = Super(SlabA, SlabB, 6f, Mathf.PI * 2f * j / 72f); slab.Add(Plan(SlabC + o.y, o.x)); }
+            concrete.Prism(slab, level - 8f, floor);
 
-            Shell(shell, steel, c0, q, ShellA, ShellB, lo, rim, ceil, hi, 1.4f);
-            Shell(shell, steel, At(ShellRear * 0.5f - ShellB * 0.40f, 0f, 0f), q, ShellA * 0.78f, ShellB * 0.52f, hi - 0.5f, hi - 0.5f, hi + 0.9f, hi + 1.9f, 0.9f);
-
-            // what carries the roof: two concrete piers between the tracks, three slim steel columns along either side
-            foreach (float along in new[] { -9f, -24f })
-                concrete.Box(At(along, (floor + ceil) * 0.5f, 0f), q, new Vector3(1.9f, ceil - floor, 4.4f));
-            foreach (float along in new[] { -6f, ShellRear * 0.5f, -37f })
-                foreach (float side in new[] { -1f, 1f })
-                    steel.Cone(At(along, floor, side * (ShellA - 1.9f)), At(along, ceil, side * (ShellA - 1.9f)), 0.2f, 0.2f, 14);
-
-            // railing along the plinth's edge, open at the entry and at the stairs on the two long sides
-            const float stairHalf = 1.7f;
-            Vector3 last = default; bool run = false; float walked = 0f; Vector3 lastPost = default;
-            for (int j = 0; j <= 400; j++)
+            // the deck: the roof's oval, cut straight at the open end
+            var roof = new List<Vector2>();
+            const int Round = 36;
+            for (int i = 0; i <= Round; i++) { float z = Mathf.Lerp(Mouth, ShellRear + 0.02f, Mathf.Sin(Mathf.PI * 0.5f * i / Round)); roof.Add(Plan(z, HalfAt(z))); }
+            for (int i = Round - 1; i >= 0; i--) { float z = Mathf.Lerp(Mouth, ShellRear + 0.02f, Mathf.Sin(Mathf.PI * 0.5f * i / Round)); roof.Add(Plan(z, -HalfAt(z))); }
+            shell.Prism(roof, ceil, deck);
             {
-                float t = Mathf.PI * 2f * j / 400f;
-                var w = OnOval(ShellA - 0.75f, ShellB - 0.75f, t, floor);
-                float along = Vector3.Dot(w - c0, toLine);
-                bool open = Mathf.Sin(t) > 0.80f || Mathf.Abs(along) < stairHalf;
-                if (open) { if (run) { RailSpan(steel, lastPost, last); run = false; } continue; }
-                if (!run) { run = true; lastPost = w; walked = 0f; Post(steel, w); }
-                else
+                // its underside
+                int c = steel.v.Count;
+                var mid = At(RoofC, ceil, 0f);
+                steel.v.Add(mid); steel.n.Add(Vector3.down); steel.uv.Add(new Vector2(mid.x, mid.z));
+                foreach (var o in roof) { steel.v.Add(new Vector3(o.x, ceil, o.y)); steel.n.Add(Vector3.down); steel.uv.Add(o); }
+                for (int i = 0; i < roof.Count; i++)
                 {
-                    walked += (w - last).magnitude;
-                    if (walked >= 2.2f) { RailSpan(steel, lastPost, w); Post(steel, w); lastPost = w; walked = 0f; }
+                    int i0 = c + 1 + i, i1 = c + 1 + (i + 1) % roof.Count;
+                    if (Vector3.Cross(steel.v[i0] - mid, steel.v[i1] - mid).y < 0f) { steel.t.Add(c); steel.t.Add(i0); steel.t.Add(i1); }
+                    else { steel.t.Add(c); steel.t.Add(i1); steel.t.Add(i0); }
                 }
-                last = w;
             }
-            if (run) RailSpan(steel, lastPost, last);
-            // stairs down from the plinth on either long side: slabs reaching into the ground (it falls away differently on every side)
-            foreach (float sd in new[] { -1f, 1f })
-                for (int k = 0; k < 14; k++)
+
+            // the shell: a vault of half ellipses over the deck. inset draws it in (the inner face), lean tips the
+            // open end forward at the top, fading out over reach metres behind it
+            const int Arc = 32;
+            var heart = At(RoofC, deck, 0f);
+            Vector3 OnVault(float z, float theta, float grow, float inset, float lean)
+            {
+                float h = Mathf.Max(0.02f, HalfAt(z) - inset), r = Mathf.Max(0.02f, RiseAt(z) * grow - inset), sn = Mathf.Sin(theta);
+                return At(z + lean * sn, deck + r * sn, h * Mathf.Cos(theta));
+            }
+            void Vault(Denkmal.MeshB m, float za, float zb, int rows, bool dense, float grow, float inset, float lean, float reach, bool inside)
+            {
+                int start = m.v.Count, cols = Arc + 1;
+                for (int i = 0; i <= rows; i++)
                 {
-                    float top = floor - 0.17f * (k + 1);
-                    var c = At(ShellRear * 0.5f, top - 1.5f, sd * (ShellA - 0.6f + 0.3f * (k + 0.5f)));
-                    concrete.Box(c, q, new Vector3(0.3f, 3f, stairHalf * 2f));
+                    float f = (float)i / rows;
+                    float z = Mathf.Lerp(za, zb, dense ? Mathf.Sin(f * Mathf.PI * 0.5f) : f);
+                    float ln = lean * Mathf.Clamp01(1f - (za - z) / reach);
+                    for (int k = 0; k <= Arc; k++)
+                    {
+                        float th = Mathf.PI * k / Arc;
+                        m.v.Add(OnVault(z, th, grow, inset, ln)); m.n.Add(Vector3.up); m.uv.Add(new Vector2(ShellA * th, z));
+                    }
+                }
+                for (int i = 0; i <= rows; i++)
+                    for (int k = 0; k <= Arc; k++)
+                    {
+                        int c = start + i * cols + k;
+                        var dz = m.v[start + Mathf.Min(i + 1, rows) * cols + k] - m.v[start + Mathf.Max(i - 1, 0) * cols + k];
+                        var dk = m.v[start + i * cols + Mathf.Min(k + 1, Arc)] - m.v[start + i * cols + Mathf.Max(k - 1, 0)];
+                        var nn = Vector3.Cross(dz, dk);
+                        if (nn.sqrMagnitude < 1e-10f) nn = m.v[c] - heart;
+                        nn.Normalize();
+                        if (Vector3.Dot(nn, m.v[c] - heart) < 0f) nn = -nn;
+                        m.n[c] = inside ? -nn : nn;
+                    }
+                for (int i = 0; i < rows; i++)
+                    for (int k = 0; k < Arc; k++)
+                    {
+                        int i0 = start + i * cols + k, i1 = i0 + cols, i2 = i1 + 1, i3 = i0 + 1;
+                        Face(m, i0, i1, i2, i3, m.n[i0] + m.n[i2]);
+                    }
+            }
+            // a band between two arches at the same place along the axis, facing the line
+            void Band(Denkmal.MeshB m, float z, float growOut, float insetOut, float growIn, float insetIn, float lean)
+            {
+                var nrm = (toLine * DomeRise - Vector3.up * lean).normalized;
+                int start = m.v.Count;
+                for (int k = 0; k <= Arc; k++)
+                {
+                    float th = Mathf.PI * k / Arc;
+                    foreach (bool outer in new[] { true, false })
+                    {
+                        var w = OnVault(z, th, outer ? growOut : growIn, outer ? insetOut : insetIn, lean);
+                        m.v.Add(w); m.n.Add(nrm); m.uv.Add(new Vector2(ShellA * th, outer ? 0f : RimWidth));
+                    }
+                }
+                for (int k = 0; k < Arc; k++) Face(m, start + 2 * k, start + 2 * k + 1, start + 2 * k + 3, start + 2 * k + 2, nrm);
+            }
+
+            // three scales, each a little higher than the one before and lapping over it with a lip
+            float[] seam = { Mouth, -15f, -28f, ShellRear };
+            const float Lip = 0.8f, Step = 0.07f;
+            for (int k = 0; k < 3; k++)
+            {
+                float za = k == 0 ? Mouth : seam[k] + Lip, zb = seam[k + 1], grow = 1f + Step * k;
+                Vault(shell, za, zb, k == 2 ? 26 : Mathf.CeilToInt((za - zb) / 0.8f), k == 2, grow, 0f, k == 0 ? Lean : 0f, 5f, false);
+                if (k > 0) Band(shell, za, grow, 0f, grow - Step, 0f, 0f);
+            }
+            // the open end: a thin rim, behind it the shell's inner face and the niche's back wall of panels
+            Band(shell, Mouth, 1f, 0f, 1f, RimWidth, Lean);
+            Vault(panel, Mouth, Mouth - NicheDepth, 5, false, 1f, RimWidth, Lean, NicheDepth, true);
+            {
+                float zw = Mouth - NicheDepth;
+                int c = panel.v.Count;
+                var foot = At(zw, deck, 0f);
+                panel.v.Add(foot); panel.n.Add(toLine); panel.uv.Add(new Vector2(0f, 0f));
+                for (int k = 0; k <= Arc; k++)
+                {
+                    var w = OnVault(zw, Mathf.PI * k / Arc, 1f, RimWidth, 0f);
+                    panel.v.Add(w); panel.n.Add(toLine); panel.uv.Add(new Vector2(Vector3.Dot(w - foot, right), w.y - deck));
+                }
+                for (int k = 0; k < Arc; k++)
+                {
+                    int i0 = c + 1 + k, i1 = c + 2 + k;
+                    if (Vector3.Dot(Vector3.Cross(panel.v[i0] - foot, panel.v[i1] - foot), toLine) > 0f) { panel.t.Add(c); panel.t.Add(i0); panel.t.Add(i1); }
+                    else { panel.t.Add(c); panel.t.Add(i1); panel.t.Add(i0); }
+                }
+                // the joints between the panels, upright and 2.2 m apart
+                float hw = HalfAt(zw) - RimWidth, hr = RiseAt(zw) - RimWidth;
+                for (float x = -8.8f; x <= 8.81f; x += 2.2f)
+                {
+                    if (Mathf.Abs(x) >= hw - 0.3f) continue;
+                    float y = hr * Mathf.Sqrt(1f - x * x / (hw * hw));
+                    dark.Box(At(zw + 0.02f, deck + y * 0.5f, x), q, new Vector3(0.035f, y, 0.03f));
+                }
+            }
+
+            // what carries the deck: a concrete core between the tracks at the open end, a smaller one further back,
+            // and two pairs of slanting steel struts along either side
+            concrete.Box(At(-9f, (floor + ceil) * 0.5f, 0f), q, new Vector3(2.4f, ceil - floor, 3.2f));
+            concrete.Box(At(-25f, (floor + ceil) * 0.5f, 0f), q, new Vector3(2.0f, ceil - floor, 2.6f));
+            foreach (float along in new[] { -13f, -30f })
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    var foot = At(along, floor, side * (HalfAt(along) - 3.1f));
+                    concrete.Box(foot + Vector3.up * 0.15f, q, new Vector3(0.8f, 0.3f, 0.8f));
+                    foreach (float o in new[] { -3.2f, 3.2f })
+                        steel.Cone(foot + Vector3.up * 0.25f, At(along + o, ceil, side * (HalfAt(along + o) - 1.1f)), 0.16f, 0.13f, 14);
                 }
 
-            // guide rails along each track, hung from the roof; bullwheel at the back
+            // guide rails along each track, hung from the deck; bullwheel at the back
             foreach (float side in new[] { -Gauge, Gauge })
             {
                 foreach (float o in new[] { -0.45f, 0.45f })
-                    steel.Box(At(-StationLength * 0.5f + 0.5f, rope - 0.05f, side + o), q, new Vector3(0.2f, 0.3f, StationLength + 1f));
-                for (int i = 0; i <= 5; i++)
+                    dark.Box(At(-StationLength * 0.5f + 0.25f, rope - 0.05f, side + o), q, new Vector3(0.2f, 0.3f, StationLength + 1f));
+                for (int i = 0; i <= 8; i++)
                     foreach (float o in new[] { -0.9f, 0.9f })
-                        steel.Box(At(-StationLength * i / 5f - 0.6f, (rope + ceil) * 0.5f, side + o), q, new Vector3(0.15f, ceil - rope, 0.15f));
+                        dark.Box(At(Mathf.Lerp(Mouth - 0.6f, -StationLength - 0.4f, i / 8f), (rope + ceil) * 0.5f, side + o), q, new Vector3(0.15f, ceil - rope, 0.15f));
             }
-            steel.Cylinder(new Vector3(back.x, rope + 0.7f, back.z), Gauge + 0.35f, 0.4f, 32);   // above the carriages
-            steel.Box(new Vector3(back.x, (rope + 1.1f + ceil) * 0.5f, back.z), q, new Vector3(1.2f, ceil - rope - 1.1f, 1.2f));
-            // boarding platform between the tracks
-            concrete.Box(At(-StationLength * 0.5f, floor + 0.1f, 0f), q, new Vector3(2f * Gauge - 3.2f, 0.2f, StationLength - 6f));
+            dark.Cylinder(new Vector3(back.x, rope + 0.7f, back.z), Gauge + 0.35f, 0.4f, 32);   // above the carriages
 
-            // the ground round the station: light, sandy gravel, lying on the terrain; its rim dips into the ground
-            float ga = ShellA + ApronWidth, gb = ShellB + ApronWidth;
-            const float cell = 1f;
-            int nx = Mathf.CeilToInt(ga * 1.08f / cell), nz = Mathf.CeilToInt(gb * 1.08f / cell), wdt = 2 * nx + 1, start = gravel.v.Count;
-            var e = new float[(2 * nz + 1) * wdt];
-            for (int iz = -nz; iz <= nz; iz++)
-                for (int ix = -nx; ix <= nx; ix++)
+            // steel fences along the platform's edge (posts, two rails, upright bars): closed round the back, open at
+            // the end towards the line where the cabins leave, with a gate's width left free on either long side
+            {
+                const float postEvery = 2.4f;
+                Vector3 last = default, lastPost = default; bool run = false; float walked = 0f;
+                for (int j = 0; j <= 720; j++)
                 {
-                    float f = Mathf.Pow(ix * cell / ga, 4f) + Mathf.Pow(iz * cell / gb, 4f);
-                    var w = c0 + q * new Vector3(ix * cell, 0f, iz * cell);
-                    w.y = terrainAt(w) + Mathf.Lerp(0.045f, -0.15f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.78f, 1.02f, f)));
-                    e[(iz + nz) * wdt + ix + nx] = f;
-                    gravel.v.Add(w); gravel.n.Add(Vector3.up); gravel.uv.Add(new Vector2(w.x, w.z));
+                    var o = Super(SlabA - 0.3f, SlabB - 0.3f, 6f, Mathf.PI * 2f * j / 720f);
+                    float along = SlabC + o.y;
+                    var w = At(along, floor, o.x);
+                    bool open = along > Mouth + 1f || (along > -13.4f && along < -10.6f);
+                    if (open) { if (run) { FencePanel(steel, lastPost, last); FencePost(steel, last); run = false; } continue; }
+                    if (!run) { run = true; lastPost = w; walked = 0f; FencePost(steel, w); }
+                    else
+                    {
+                        walked += (w - last).magnitude;
+                        if (walked >= postEvery) { FencePanel(steel, lastPost, w); FencePost(steel, w); lastPost = w; walked = 0f; }
+                    }
+                    last = w;
                 }
-            for (int iz = 0; iz < 2 * nz; iz++)
-                for (int ix = 0; ix < 2 * nx; ix++)
+                if (run) { FencePanel(steel, lastPost, last); FencePost(steel, last); }
+            }
+
+            // the ground round the station: light, sandy gravel in rings from under the platform's edge outwards,
+            // lying on the terrain; the last ring dips into the ground, so the gravel ends in a clean line
+            {
+                const int seg = 120;
+                float[] ring = { 0f, 0.2f, 0.4f, 0.6f, 0.8f, 0.93f, 1f, 1.035f };
+                float[] lift = { 0.05f, 0.05f, 0.05f, 0.05f, 0.05f, 0.05f, 0.02f, -0.15f };
+                int start = gravel.v.Count;
+                for (int j = 0; j <= seg; j++)
                 {
-                    int i0 = iz * wdt + ix, i1 = i0 + 1, i2 = i1 + wdt, i3 = i0 + wdt;
-                    if (Mathf.Max(Mathf.Max(e[i0], e[i1]), Mathf.Max(e[i2], e[i3])) > 1.16f) continue;
-                    Face(gravel, start + i0, start + i1, start + i2, start + i3, Vector3.up);
+                    float t = Mathf.PI * 2f * j / seg;
+                    var a = Super(SlabA - 0.4f, SlabB - 0.4f, 6f, t); var b = Super(ApronA, ApronB, 4f, t);
+                    for (int k = 0; k < ring.Length; k++)
+                    {
+                        var o = Vector2.LerpUnclamped(a, b, ring[k]);
+                        var w = At(SlabC + o.y, 0f, o.x);
+                        w.y = terrainAt(w) + lift[k];
+                        gravel.v.Add(w); gravel.n.Add(Vector3.up); gravel.uv.Add(new Vector2(w.x, w.z));
+                    }
                 }
+                for (int j = 0; j < seg; j++)
+                    for (int k = 0; k + 1 < ring.Length; k++)
+                    {
+                        int i0 = start + j * ring.Length + k, i1 = i0 + ring.Length;
+                        Face(gravel, i0, i1, i1 + 1, i0 + 1, Vector3.up);
+                    }
+            }
         }
 
-        static void Post(Denkmal.MeshB steel, Vector3 foot) =>
-            steel.Box(foot + Vector3.up * 0.65f, Quaternion.identity, new Vector3(0.07f, 1.3f, 0.07f));
+        const float FenceHeight = 1.5f;
 
-        /// <summary>Handrail and two rails below it between two posts.</summary>
-        static void RailSpan(Denkmal.MeshB steel, Vector3 a, Vector3 b)
+        static void FencePost(Denkmal.MeshB steel, Vector3 foot) =>
+            steel.Box(foot + Vector3.up * (FenceHeight * 0.5f + 0.03f), Quaternion.identity, new Vector3(0.07f, FenceHeight + 0.06f, 0.07f));
+
+        /// <summary>A fence panel between two posts: a rail at the top and one near the ground, upright bars between them.</summary>
+        static void FencePanel(Denkmal.MeshB steel, Vector3 a, Vector3 b)
         {
-            if ((b - a).sqrMagnitude < 0.01f) return;
-            foreach (float y in new[] { 0.35f, 0.8f, 1.3f })
-                steel.Cone(a + Vector3.up * y, b + Vector3.up * y, y > 1f ? 0.035f : 0.02f, y > 1f ? 0.035f : 0.02f, 6);
+            float len = (b - a).magnitude;
+            if (len < 0.2f) return;
+            var rot = Quaternion.LookRotation((b - a) / len);
+            foreach (float y in new[] { 0.12f, FenceHeight })
+                steel.Box((a + b) * 0.5f + Vector3.up * y, rot, new Vector3(0.04f, 0.05f, len));
+            int bars = Mathf.Max(1, Mathf.RoundToInt(len / 0.13f));
+            for (int i = 1; i < bars; i++)
+                steel.Box(Vector3.Lerp(a, b, (float)i / bars) + Vector3.up * ((0.12f + FenceHeight) * 0.5f), rot, new Vector3(0.016f, FenceHeight - 0.12f, 0.016f));
         }
 
         /// <summary>A point on a rounded rectangle (superellipse of the 4th degree) and the outward direction there.</summary>
@@ -357,73 +502,6 @@ namespace FPVSim.EditorTools
             float x = a * Mathf.Sign(c) * Mathf.Sqrt(Mathf.Abs(c)), z = b * Mathf.Sign(sn) * Mathf.Sqrt(Mathf.Abs(sn));
             outward = new Vector2(Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(x / a), 3f) / a, Mathf.Sign(sn) * Mathf.Pow(Mathf.Abs(z / b), 3f) / b).normalized;
             return new Vector2(x, z);
-        }
-
-        /// <summary>
-        /// A rounded shell roof round an oval: a deep band that bulges outwards, from <paramref name="lo"/> up to
-        /// <paramref name="hi"/> round the back and the sides; towards the front (the entry, local +z) its lower lip
-        /// rises to <paramref name="rim"/>, so that only a thin rim spans the entry. The band has an inner wall up
-        /// to the ceiling at <paramref name="ceil"/> (drawn into <paramref name="under"/>) and a low dome on top.
-        /// </summary>
-        static void Shell(Denkmal.MeshB m, Denkmal.MeshB under, Vector3 centre, Quaternion q, float a, float b, float lo, float rim, float ceil, float hi, float bulge)
-        {
-            const int seg = 128, rows = 11; const float th = 0.55f;
-            int start = m.v.Count;
-            float arc = 0f; var prev = Oval(a, b, 0f, out _);
-            for (int j = 0; j <= seg; j++)
-            {
-                float t = Mathf.PI * 2f * j / seg;
-                var o = Oval(a, b, t, out var dir);
-                arc += (o - prev).magnitude; prev = o;
-                float w = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 0.95f, Mathf.Sin(t)));
-                float l = Mathf.Lerp(lo, rim, w), h = hi - l, bg = Mathf.Lerp(bulge, bulge * 0.45f, w);
-                // the band's section: distance outwards and height, from the ceiling down the inner wall, round the
-                // lower lip, up the outside and over on to the roof
-                var prof = new[]
-                {
-                    new Vector2(-th, Mathf.Max(ceil, l + 0.35f)), new Vector2(-th, l + 0.30f), new Vector2(-th * 0.6f, l + 0.06f), new Vector2(-0.05f, l),
-                    new Vector2(bg * 0.45f, l + h * 0.07f), new Vector2(bg * 0.85f, l + h * 0.26f), new Vector2(bg, l + h * 0.52f),
-                    new Vector2(bg * 0.90f, l + h * 0.76f), new Vector2(bg * 0.60f, l + h * 0.92f), new Vector2(bg * 0.15f, hi - 0.02f), new Vector2(-1.2f, hi + 0.12f)
-                };
-                float along = 0f;
-                for (int k = 0; k < rows; k++)
-                {
-                    var tan = prof[Mathf.Min(k + 1, rows - 1)] - prof[Mathf.Max(k - 1, 0)];
-                    var pn = new Vector2(tan.y, -tan.x).normalized;       // the section's normal: outwards for a rising line
-                    var pos = centre + q * new Vector3(o.x + dir.x * prof[k].x, 0f, o.y + dir.y * prof[k].x);
-                    pos.y = prof[k].y;
-                    if (k > 0) along += (prof[k] - prof[k - 1]).magnitude;
-                    m.v.Add(pos);
-                    m.n.Add((q * new Vector3(dir.x * pn.x, 0f, dir.y * pn.x) + Vector3.up * pn.y).normalized);
-                    m.uv.Add(new Vector2(arc, along));
-                }
-            }
-            for (int j = 0; j < seg; j++)
-                for (int k = 0; k + 1 < rows; k++)
-                {
-                    int i0 = start + j * rows + k, i1 = i0 + rows, i2 = i1 + 1, i3 = i0 + 1;
-                    Face(m, i0, i1, i2, i3, m.n[i0] + m.n[i2]);
-                }
-            // the low dome on top (seen from above) and the ceiling (seen from below)
-            foreach (bool top in new[] { false, true })
-            {
-                var mb = top ? m : under;
-                int c = mb.v.Count, row = top ? rows - 1 : 0;
-                var mid = centre; mid.y = top ? hi + 0.55f : ceil;
-                var nn = top ? Vector3.up : Vector3.down;
-                mb.v.Add(mid); mb.n.Add(nn); mb.uv.Add(new Vector2(mid.x, mid.z));
-                for (int j = 0; j <= seg; j++)
-                {
-                    var p = m.v[start + j * rows + row];
-                    mb.v.Add(p); mb.n.Add(top ? (Vector3.up + (p - mid).normalized * 0.12f).normalized : nn); mb.uv.Add(new Vector2(p.x, p.z));
-                }
-                for (int j = 0; j < seg; j++)
-                {
-                    int i0 = c + 1 + j, i1 = c + 2 + j;
-                    if (Vector3.Dot(Vector3.Cross(mb.v[i0] - mb.v[c], mb.v[i1] - mb.v[c]), nn) > 0f) { mb.t.Add(c); mb.t.Add(i0); mb.t.Add(i1); }
-                    else { mb.t.Add(c); mb.t.Add(i1); mb.t.Add(i0); }
-                }
-            }
         }
 
         /// <summary>Two triangles over four corners in order round the face, wound to face along <paramref name="outward"/>.</summary>
@@ -542,10 +620,13 @@ namespace FPVSim.EditorTools
             steel.Box(new Vector3(0f, -0.25f, 0f), id, new Vector3(0.3f, 0.6f, 0.6f));
             // the hanger: down from the grip, out in a bow and back in over the roof's middle
             float top = -(CabinDrop - 2.6f);
+            // the bow as drawn for a hanger of 3.45 m, drawn together to this one's length
+            float sh = (top + 0.1f + 0.45f) / -3.45f;
+            Vector3 Bow(float y, float z) => new Vector3(0f, -0.45f + (y + 0.45f) * sh, z * Mathf.Lerp(1f, sh, 0.4f));
             var neck = new[]
             {
-                new Vector3(0f, -0.45f, 0f), new Vector3(0f, -1.0f, -0.12f), new Vector3(0f, -1.7f, -0.42f), new Vector3(0f, -2.5f, -0.6f),
-                new Vector3(0f, -3.1f, -0.52f), new Vector3(0f, -3.55f, -0.28f), new Vector3(0f, top + 0.1f, 0f)
+                Bow(-0.45f, 0f), Bow(-1.0f, -0.12f), Bow(-1.7f, -0.42f), Bow(-2.5f, -0.6f),
+                Bow(-3.1f, -0.52f), Bow(-3.55f, -0.28f), new Vector3(0f, top + 0.1f, 0f)
             };
             for (int i = 0; i + 1 < neck.Length; i++)
                 steel.Capsule(neck[i], neck[i + 1], Mathf.Lerp(0.10f, 0.15f, (float)i / (neck.Length - 2)), Mathf.Lerp(0.10f, 0.15f, (i + 1f) / (neck.Length - 2)), 10);
@@ -631,7 +712,7 @@ namespace FPVSim.EditorTools
             return mesh;
         }
 
-        struct Mats { public Material steel, glass, concrete, rope, cabin, cabinDark, shell, gravel; }
+        struct Mats { public Material steel, glass, concrete, rope, cabin, cabinDark, shell, gravel, panel; }
 
         static Mats Materials(string folder)
         {
@@ -662,6 +743,8 @@ namespace FPVSim.EditorTools
                 gravel = StreetImporter.SurfaceMaterial("seilbahn_kies", folder, StreetImporter.Noise(folder)),
                 // the shell roofs: silver-white coated metal sheets (the same scan, lifted to a light silver)
                 shell = Make("Seilbahn_Schale", new Color(1.32f, 1.325f, 1.34f), 0.55f, 0.5f, "Metal009", 2.4f),
+                // the panels inside the roof's open end: the same sheets, matt and a shade warmer and darker
+                panel = Make("Seilbahn_Paneel", new Color(1.02f, 0.99f, 0.93f), 0.22f, 0.3f, "Metal009", 1.6f),
                 rope = Make("Seilbahn_Seil", new Color(0.16f, 0.16f, 0.17f), 0.5f, 0.6f),
                 // the cabins: silver lower body, black roof and window posts
                 cabin = Make("Seilbahn_Kabine", new Color(0.66f, 0.67f, 0.69f), 0.62f, 0.6f),

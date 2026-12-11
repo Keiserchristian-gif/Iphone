@@ -524,10 +524,10 @@ def canopy_masks(ground, dom, buildings, above=2.0, grow=2, near=4):
     at_house = binary_dilation(built, iterations=near)
     crowns = binary_dilation(binary_opening(high & ~at_house), iterations=grow) & ~at_house
     roofs = (binary_dilation(high, iterations=grow) | binary_dilation(built, iterations=grow)) & ~crowns
-    return crowns, roofs
+    return crowns, roofs, built & roofs
 
 
-def write_ground_hint(cd, ground, layers, low, lawns, crowns, roofs, reach=8.0):
+def write_ground_hint(cd, ground, layers, low, lawns, crowns, roofs, built, reach=8.0):
     """ground_hint.png (1 m per pixel, row 0 = north): what the map knows about the ground and the aerial photo
     cannot see (GroundDetail.Classify reads the ground from the photo's colour).
     Red: the hard ground beside the streets. 120 = paving (the nearest surface within `reach` metres is a
@@ -537,7 +537,8 @@ def write_ground_hint(cd, ground, layers, low, lawns, crowns, roofs, reach=8.0):
     carriageway stains of paving.
     Green: 255 = lawn or planting according to OpenStreetMap.
     Blue: the photo does not show the ground here (see canopy_masks) but 255 = a tree crown, 128 = a roof or
-    what else stands at a building. Read as ground, every crown was a blot of lawn on the paving under it and
+    what else stands at a building or is too slim for a crown (a lamp post, a lattice tower, a young tree),
+    170 = a building's footprint: a patch of 128 with no 170 in it is no house. Read as ground, every crown was a blot of lawn on the paving under it and
     its shadow a blot of asphalt on the lawn."""
     from scipy.ndimage import distance_transform_edt
     paved = union_all([g for (name, g, sub, key, cell) in layers
@@ -560,10 +561,11 @@ def write_ground_hint(cd, ground, layers, low, lawns, crowns, roofs, reach=8.0):
     hint[raster(lawns, ground, 1), 1] = 255
     hint[crowns, 2] = 255
     hint[roofs, 2] = 128
+    hint[built, 2] = 170
     Image.fromarray(hint[::-1]).save(os.path.join(cd, 'ground_hint.png'), optimize=True)
     print('ground hint: paving %.1f %%, asphalt %.1f %%, lawn %.1f %%, crowns %.1f %%, roofs %.1f %% of the terrain' %
           tuple(100 * float(m.mean()) for m in ((hint[..., 0] > 60) & (hint[..., 0] < 180), hint[..., 0] > 180,
-                                                hint[..., 1] > 0, hint[..., 2] > 200, hint[..., 2] == 128)))
+                                                hint[..., 1] > 0, hint[..., 2] > 200, (hint[..., 2] > 60) & (hint[..., 2] < 200))))
 
 
 class EdgeList:
@@ -778,6 +780,55 @@ def flatten_denkmal(ground, margin=4.5):
           % (int(inside.sum()), float(W[inside].min()), float(W[inside].max()), float(old[inside].max())))
 
 
+# the cable car's stations as Editor/SeilbahnBuilder.cs builds them, in a station's own axes (z from the rope's
+# end point "front", 12 m from the station node towards the line; x across): the platform slab and the gravel round it
+STATION_FRONT = 12.0
+STATION_SLAB = (9.2, 23.0, -18.5)        # half width, half length, middle along z (superellipse of the 6th degree)
+STATION_APRON = (17.7, 29.0)             # the gravel's half sizes round the same middle (4th degree)
+STATION_PIT = (6.4, -39.5, 2.6, 0.6)     # under the slab: half width, z from, z to, depth
+
+
+def flatten_stations(ground, cd, blend=9.0):
+    """The cable car's stations stand at ground level (photo seilbahn_04: no plinth, no steps; the gravel runs up
+    to the platform). The elevation model falls by two metres across the valley station, so the station stood on a
+    plinth a metre high with stairs. Here the ground under a station and its gravel becomes level, at the median
+    height under the roof, and runs out into the terrain over `blend` metres. Under the platform slab it lies
+    STATION_PIT[3] lower (the slab's bed; the cabins pass just over the slab).
+    ground.H0 keeps the untouched heights (fit_terrain writes the difference for Unity)."""
+    path = os.path.join(cd, 'seilbahn.json')
+    if not os.path.exists(path):
+        return
+    pts = json.load(open(path))['points']
+    if len(pts) < 2:
+        return
+    if not hasattr(ground, 'H0'):
+        ground.H0 = ground.H.copy()
+    for a, b in ((0, 1), (len(pts) - 1, len(pts) - 2)):
+        node = np.array([pts[a]['x'], pts[a]['z']], float)
+        d = np.array([pts[b]['x'], pts[b]['z']], float) - node
+        d /= np.hypot(*d)
+        front = node + d * STATION_FRONT
+        r = 70
+        c0, r0 = int(round(front[0] - ground.x0)) - r, int(round(front[1] - ground.z0)) - r
+        cc, rr = np.meshgrid(np.arange(c0, c0 + 2 * r + 1), np.arange(r0, r0 + 2 * r + 1))
+        x, z = cc + ground.x0 - front[0], rr + ground.z0 - front[1]
+        lz = x * d[0] + z * d[1]                    # along the axis, towards the line
+        lx = x * d[1] - z * d[0]                    # across, to the right
+        W = ground.H[r0:r0 + 2 * r + 1, c0:c0 + 2 * r + 1].astype(np.float64)
+        old = W.copy()
+        roof = (np.abs(lx) / 11.7) ** 4 + (np.abs(lz + 21.6) / 21.6) ** 4 < 1.0
+        level = float(np.median(W[roof]))
+        pad = (np.abs(lx) / (STATION_APRON[0] + 1.5)) ** 4 + (np.abs(lz - STATION_SLAB[2]) / (STATION_APRON[1] + 1.5)) ** 4 < 1.0
+        w = np.clip(1.0 - ndi.distance_transform_edt(~pad) / blend, 0.0, 1.0)
+        w = w * w * (3.0 - 2.0 * w)
+        W = W * (1.0 - w) + level * w
+        pit = (np.abs(lx) < STATION_PIT[0]) & (lz > STATION_PIT[1]) & (lz < STATION_PIT[2])
+        W[pit] = level - STATION_PIT[3]
+        ground.H[r0:r0 + 2 * r + 1, c0:c0 + 2 * r + 1] = W.astype(ground.H.dtype)
+        print('cable car station at %.0f %.0f: ground levelled at %.2f m over %d samples (was %.2f to %.2f m)'
+              % (node[0], node[1], level, int(pad.sum()), float(old[pad].min()), float(old[pad].max())))
+
+
 def at_deutsches_eck(pg):
     """The square at the tip (place=square 'Deutsches Eck'): its middle lies within 120 m of the monument."""
     c = pg.centroid
@@ -794,6 +845,7 @@ def main(geo, cd):
     dom = Dom(geo)
     rng = np.random.default_rng(3)
     flatten_denkmal(ground)
+    flatten_stations(ground, cd)
     quay = Quay(ground, os.path.join(cd, 'water_mask.png'), REGION)
     quay.write_mask(cd)
 
