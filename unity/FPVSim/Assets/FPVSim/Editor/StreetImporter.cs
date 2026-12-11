@@ -85,6 +85,8 @@ namespace FPVSim.EditorTools
             // (photo seilbahn_04; the forecourt's water-bound scan with a warm tint)
             { "seilbahn_beton", new Surface { tex = "Concrete034", tile = 3.0f, tileY = 1.5f, smooth = 0.15f, mean = 0.48f, tint = new Color(0.74f, 0.73f, 0.71f),
                                         mix = true, macro = 1.0f, solid = true } },
+            { "beton_dunkel", new Surface { tex = "Concrete034", tile = 3.0f, tileY = 1.5f, smooth = 0.12f, mean = 0.48f, tint = new Color(0.50f, 0.50f, 0.49f),
+                                        mix = true, macro = 1.2f, solid = true } },
             { "seilbahn_kies", new Surface { tex = "Gravel028", tile = 6.0f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.46f, 1.36f, 1.18f), mix = true, macro = 0.3f, gloss = 0.2f } },
         };
         /// <summary>The look of a street surface, for the terrain: its ground beside a street is the same ground.</summary>

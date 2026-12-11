@@ -48,7 +48,8 @@ namespace FPVSim.EditorTools
         {
             // stone = dark ashlar (walls, bastion, pedestal), steps = lighter granite slabs (stairs, terrace floor, the
             // slab under the statue), bronze = the statue
-            var stone = new MeshB(); var steps = new MeshB(); var bronze = new MeshB();
+            // dark = the inside of the hall, which is dark in every photo: lit from the ground, its ceiling was lighter than the front
+            var stone = new MeshB(); var steps = new MeshB(); var bronze = new MeshB(); var dark = new MeshB();
             var rot = Quaternion.Euler(0f, Yaw, 0f);
             var basePos = new Vector3(Centre.x, 0f, Centre.z);
             Vector3 L(float x, float y, float z) => basePos + rot * new Vector3(x, 0f, z) + Vector3.up * y;
@@ -83,7 +84,9 @@ namespace FPVSim.EditorTools
                     stone.Box(L(e * pw, (floor + eaves) * 0.5f, s * (Lh * 0.5f - 0.65f)), rot, new Vector3(pw, eaves - floor, 1.3f));
                     stone.Box(L(s * (Wh * 0.5f - 0.65f), (floor + eaves) * 0.5f, e * pl), rot, new Vector3(1.3f, eaves - floor, pl));
                 }
-            stone.Box(L(0f, (floor + eaves) * 0.5f, 0f), rot, new Vector3(3.6f, eaves - floor, 5.0f));
+            dark.Box(L(0f, (floor + eaves) * 0.5f, 0f), rot, new Vector3(3.6f, eaves - floor, 5.0f));
+            dark.Box(L(0f, eaves - 0.04f, 0f), rot, new Vector3(Wh - 0.3f, 0.08f, Lh - 0.3f));     // the ceiling
+            dark.Box(L(0f, floor + 0.03f, 0f), rot, new Vector3(Wh - 2.8f, 0.06f, Lh - 2.8f));     // the floor inside the pillars
             // frieze, cornice in two courses
             stone.Box(L(0f, 21.85f, 0f), rot, new Vector3(Wh, 1.3f, Lh));
             stone.Box(L(0f, 22.675f, 0f), rot, new Vector3(Wh + 0.7f, 0.35f, Lh + 0.7f));
@@ -122,7 +125,7 @@ namespace FPVSim.EditorTools
             // ---------------- the terrace itself and the stairs down to the plaza
             BuildTerrace(steps, basePos, rot);
 
-            var parts = new[] { stone, steps, bronze };
+            var parts = new[] { stone, steps, bronze, dark };
             var mesh = new Mesh { name = "Denkmal", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             Combine(mesh, parts);
             AssetDatabase.CreateAsset(mesh, folder + "/DenkmalMesh.asset");
@@ -135,7 +138,8 @@ namespace FPVSim.EditorTools
             {
                 StreetImporter.SurfaceMaterial("denkmal", folder, noise),
                 StreetImporter.SurfaceMaterial("denkmal_stufen", folder, noise),
-                BronzeMaterial(folder)
+                BronzeMaterial(folder),
+                DarkMaterial(folder)
             };
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             Debug.Log($"FPV Sim: Denkmal am Deutschen Eck – {mesh.vertexCount} Ecken, {mesh.triangles.Length / 3} Dreiecke");
@@ -178,14 +182,14 @@ namespace FPVSim.EditorTools
 
         /// <summary>
         /// The rows of flag poles along both edges of the forecourt and one at the tip (aerial image: a pole about
-        /// every 7 m, 3 m inside the quay's edge; photo deutsches_eck_01). Poles of 11 m, cloth 3 x 1.8 m in the wind.
+        /// every 7 m, on the light ground a few metres inside the quay's edge; photo deutsches_eck_01). Poles of 11 m, cloth 3 x 1.8 m in the wind.
         /// </summary>
         static void Flags(string folder)
         {
             var m = new MeshB();
             var feet = new List<Vector3>();
             for (int i = 0; i < 8; i++) feet.Add(Vector3.Lerp(new Vector3(2.0f, 0f, -13f), new Vector3(15.0f, 0f, 39f), i / 7f));      // Rhine side
-            for (int i = 0; i < 8; i++) feet.Add(Vector3.Lerp(new Vector3(-40.3f, 0f, 14.3f), new Vector3(5.7f, 0f, 46.1f), i / 7f));  // Mosel side
+            for (int i = 0; i < 8; i++) feet.Add(Vector3.Lerp(new Vector3(-38.9f, 0f, 12.2f), new Vector3(7.1f, 0f, 44.0f), i / 7f));  // Mosel side
             feet.Add(new Vector3(12f, 0f, 45.5f));                                                                                  // the tip
             var wind = new Vector3(0.83f, 0f, 0.56f); var side = new Vector3(-0.56f, 0f, 0.83f);
             const float poleH = 11f, len = 3.0f, hgt = 1.8f;
@@ -400,6 +404,15 @@ namespace FPVSim.EditorTools
         }
 
         // ------------------------------------------------------------------ materials
+
+        static Material DarkMaterial(string folder)
+        {
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "DenkmalInnen" };
+            m.SetColor("_BaseColor", new Color(0.035f, 0.033f, 0.030f));
+            m.SetFloat("_Smoothness", 0.05f);
+            AssetDatabase.CreateAsset(m, folder + "/DenkmalInnen.mat");
+            return m;
+        }
 
         static Material BronzeMaterial(string folder)
         {

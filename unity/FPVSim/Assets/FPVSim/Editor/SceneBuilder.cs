@@ -32,8 +32,10 @@ namespace FPVSim.EditorTools
             var grass = StreetImporter.SurfaceMaterial("lawn", Root, StreetImporter.Noise(Root));
             grass.renderQueue = (int)RenderQueue.Geometry;
             EditorUtility.SetDirty(grass);
-            var concrete = SaveMat("Concrete", new Color(0.62f, 0.62f, 0.6f), 0.2f);
-            var darkConcrete = SaveMat("ConcreteDark", new Color(0.38f, 0.38f, 0.37f), 0.15f);
+            // the shell of a building: fair-faced concrete from a photo scan in its real size, lighter slabs and darker
+            // columns and walls (plain grey before: the building was a set of one-coloured boxes)
+            var concrete = StreetImporter.SurfaceMaterial("seilbahn_beton", Root, StreetImporter.Noise(Root));
+            var darkConcrete = StreetImporter.SurfaceMaterial("beton_dunkel", Root, StreetImporter.Noise(Root));
             var gateA = SaveMat("GateOrange", new Color(1f, 0.42f, 0.05f), 0.35f);
             var gateB = SaveMat("GateBlue", new Color(0.1f, 0.35f, 0.95f), 0.35f);
             var pad = SaveMat("LaunchPad", new Color(0.12f, 0.12f, 0.13f), 0.3f);

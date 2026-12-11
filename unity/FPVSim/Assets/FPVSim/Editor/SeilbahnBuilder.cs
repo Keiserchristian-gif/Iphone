@@ -492,7 +492,7 @@ namespace FPVSim.EditorTools
                 concrete = StreetImporter.SurfaceMaterial("seilbahn_beton", folder, StreetImporter.Noise(folder)),
                 gravel = StreetImporter.SurfaceMaterial("seilbahn_kies", folder, StreetImporter.Noise(folder)),
                 // the shell roofs: silver-white coated metal
-                shell = Make("Seilbahn_Schale", new Color(0.84f, 0.85f, 0.86f), 0.55f, 0.3f),
+                shell = Make("Seilbahn_Schale", new Color(0.74f, 0.75f, 0.77f), 0.5f, 0.55f),
                 rope = Make("Seilbahn_Seil", new Color(0.16f, 0.16f, 0.17f), 0.5f, 0.6f),
                 cabin = Make("Seilbahn_Kabine", new Color(0.80f, 0.81f, 0.83f), 0.6f, 0.45f),
             };
