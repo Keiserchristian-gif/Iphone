@@ -22,7 +22,8 @@ namespace FPVSim.Game
     ///   -kinofps 30         frames per second (every 1/fps s a picture; 0.5 s of handle before and after the clip proper)
     ///   -kinosub n          sub-frames per picture (motion blur: the pictures of a shutter of 180 degrees are averaged), default of the shot
     ///   -kinoss 2           supersampling: the picture is drawn at 2 x the size and scaled down (1 = off)
-    ///   -kinosize 1920x1080 size of the pictures
+    ///   -kinosize 1920x1080 size of the pictures (portrait: 1080x1920; the shots' fov is the HORIZONTAL one)
+    ///   -kinofovmin a / -kinofovmax b   clamp of the horizontal fov in degrees (portrait: stops the picture from being a slit or a fisheye)
     ///   -kinonight 0|1      day or night for every shot, whatever the shot says (the N key's mechanism, Look.SetNight)
     ///   -kinoshots file     more shots (text format, see Core/KinoPath.cs), replacing those of the same id; for trying paths without a build
     ///   -kinostate name     fertig | gelaende | rohbau, whatever the shot says
@@ -102,7 +103,7 @@ namespace FPVSim.Game
         // ---------------------------------------------------------------- the run
 
         int W = 1920, H = 1080, ss = 2, fps = 30;
-        float handle = 0.5f;
+        float handle = 0.5f, fovMin = 5f, fovMax = 150f;
         string outDir;
         RenderTexture big, small;
         Texture2D readTex;
@@ -124,6 +125,8 @@ namespace FPVSim.Game
             ss = Mathf.Clamp((int)ArgFloat("-kinoss", 2f), 1, 3);
             fps = Mathf.Clamp((int)ArgFloat("-kinofps", 30f), 1, 120);
             handle = ArgFloat("-kinohandle", 0.5f);
+            fovMin = ArgFloat("-kinofovmin", 5f);
+            fovMax = ArgFloat("-kinofovmax", 150f);
             outDir = ArgValue("-kinoout") ?? Path.Combine(Application.persistentDataPath, "kino");
             Directory.CreateDirectory(outDir);
 
@@ -309,7 +312,7 @@ namespace FPVSim.Game
         void Place(KinoPose p, KinoShot s, Drone drone, float t)
         {
             cam.targetTexture = big;
-            cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(Mathf.Clamp(p.fov, 5f, 150f), (float)W / H);
+            cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(Mathf.Clamp(p.fov, fovMin, fovMax), (float)W / H);
             var fwd = new Vector3(p.fwd.x, p.fwd.y, p.fwd.z);
             if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
             cam.transform.SetPositionAndRotation(new Vector3(p.pos.x, p.pos.y, p.pos.z),

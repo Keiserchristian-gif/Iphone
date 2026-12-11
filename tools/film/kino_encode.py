@@ -41,9 +41,14 @@ def sheet(d, out, n=6, cols=3, width=640):
     for p in pick:
         args += ["-i", p]
     rows = (n + cols - 1) // cols
+    # tile height from the pictures' own shape (16:9 landscape or 9:16 portrait): read from the PNG header
+    with open(pick[0], "rb") as fh:
+        hd = fh.read(24)
+    pw, ph = int.from_bytes(hd[16:20], "big"), int.from_bytes(hd[20:24], "big")
+    th = width * ph // pw if pw else width * 9 // 16
     filt = "".join(f"[{i}:v]scale={width}:-1[s{i}];" for i in range(n))
     filt += "".join(f"[s{i}]" for i in range(n)) + f"xstack=inputs={n}:layout=" + "|".join(
-        f"{(i % cols) * width}_{(i // cols) * (width * 9 // 16)}" for i in range(n))
+        f"{(i % cols) * width}_{(i // cols) * th}" for i in range(n))
     run(args + ["-filter_complex", filt, "-frames:v", "1", "-q:v", "3", out])
 
 
