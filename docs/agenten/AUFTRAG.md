@@ -35,6 +35,27 @@ Der Nutzer hat zuletzt gesagt: „die strukturen sehen alle vollkommen unnatürl
 Straßen. Daraus folgt eine feste Regel: **Oberflächen kommen aus echten Foto-Scans in echter Größe, nicht aus
 per Code gezeichneten Mustern.** Code darf Scans mischen, drehen, abnutzen und verteilen.
 
+## Nachtrag des Nutzers vom 11.12.2026 (gilt vor allem Älteren)
+
+Wörtlich: „Du sollst nicht zwischen Karte und Drohnen wechseln. Du sollst erst die Map vollkommen fertig machen,
+dass ich ein cleanes 4K-Bild erhalte, und dich dann um die Drohnen kümmern. Suche dir als Referenz eigenständig
+Bilder von Koblenz aus den echten Locations aus, um mir ein super Ergebnis liefern zu können.“
+
+Daraus folgt:
+
+1. **Reihenfolge:** Erst die Karte (Punkte 1 bis 29), bis beide Karten-Agenten nacheinander ohne Befund geprüft
+   haben. Erst danach beginnt Punkt 30 (Drohnen). Kein Wechsel dazwischen.
+2. **Echte Fotos als Vorlage:** `docs/agenten/REFERENZ.md` beschreibt 108 Fotos der echten Orte und wo sie liegen.
+   Wer an einem Ort baut, sieht sich vorher dessen Fotos an. Wer prüft, vergleicht Spielfoto und echtes Foto und
+   nennt jede Abweichung in Material, Farbe, Form und Möblierung. Die Fotos sind nur Vorlage, nie Textur.
+3. **Sauberes 4K-Bild:** Die Fototour der Karte wird zusätzlich in 3840×2160 geschrieben (auch wenn das Fenster
+   kleiner ist). Geprüft wird am 4K-Bild in voller Auflösung, in Ausschnitten. „Sauber“ heißt dort: keine
+   Treppchen oder Flimmerkanten, keine unscharfen Flächen im Vordergrund, keine Nähte, Schlitze oder Linien an
+   Flächenkanten, keine sichtbare Wiederholung, keine schwebenden oder durchstoßenden Teile, keine verwaschenen
+   Übergänge. Eine Karte, die nur bei 1440×900 gut aussieht, ist nicht fertig.
+4. **fps:** Das Ziel 3 (90 / 60 bei 1440×900) bleibt. Zusätzlich wird einmal bei 3840×2160 gemessen und der Wert
+   genannt; ein Ziel dafür gibt es nicht, das MacBook Air rechnet dort mit kleinerer Auflösung und skaliert hoch.
+
 ## Die Aufgabenliste
 
 Jeder Punkt wird abgearbeitet und am Ende mit „perfekt“, „okay“ oder „ausbaufähig“ bewertet. Punkte, die als
