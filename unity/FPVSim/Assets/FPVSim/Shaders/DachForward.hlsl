@@ -67,7 +67,9 @@ void DachSurface(float3 positionWS, float3 n, float2 uv, bool clay, inout Surfac
                * lerp(1.0, clamp(dot(fwide, half3(0.299, 0.587, 0.114)) / 0.195, 0.5, 1.7), 0.6 * (1.0 - ffar));
         half3 fscan = SAMPLE_TEXTURE2D_GRAD(_FlatMap, sampler_RoofMap, fuv, fgx, fgy).rgb;
         half3 fnt = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_FlatNormalMap, sampler_RoofMap, fuv, fgx, fgy), _BumpScale * fnear);
-        half frel = lerp(1.0, dot(fscan, half3(0.299, 0.587, 0.114)) / max(_ClearCoatSmoothness, 0.01), fnear);
+        // (a good half of the scan's contrast: its stones are coarse and nearly black and white, a roof's ballast is
+        // washed, dusty and reads as one grey from the air)
+        half frel = lerp(1.0, dot(fscan, half3(0.299, 0.587, 0.114)) / max(_ClearCoatSmoothness, 0.01), 0.55 * fnear);
         half fpatch = SAMPLE_TEXTURE2D_GRAD(_NoiseMap, sampler_NoiseMap, positionWS.xz * 0.037 + 0.37, fx.xz * 0.037, fy.xz * 0.037).g;
         sd.albedo = fbase * frel * (1.0 + (fpatch - 0.5) * 0.12 * fnear);
         sd.smoothness = lerp(sd.smoothness, 0.08, fnear);

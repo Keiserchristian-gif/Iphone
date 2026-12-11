@@ -315,10 +315,13 @@ namespace FPVSim.EditorTools
                     if ((hints[i] & HintCovered) == 0 || (hints[i] & HintLawn) != 0 || kind[i] == River) continue;
                     covered++;
                     bool done = false;
-                    for (int r = 4; r <= 16 && !done; r *= 2)
+                    // under a crown the window starts at 9 m and needs more open ground: at 4 m a tree in a lawn whose
+                    // crown reaches over a path saw only the path, and stood in a blot of paving the shape of its crown
+                    bool crown = (hints[i] & HintCrown) != 0;
+                    for (int r = crown ? 8 : 4; r <= 16 && !done; r *= 2)
                     {
                         int nl = Box(lawn, n, x, y, r), np = Box(paved, n, x, y, r), nt = Box(tar, n, x, y, r);
-                        if (nl + np + nt < Enough) continue;
+                        if (nl + np + nt < (crown ? 3 * Enough : Enough)) continue;
                         kind[i] = nl > np + nt ? Lawn : np >= nt ? Paved : Tar;
                         done = true;
                     }
