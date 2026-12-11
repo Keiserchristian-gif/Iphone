@@ -182,13 +182,12 @@ namespace FPVSim.EditorTools
                     // green (crowns over the street) would tie all the patches of a street into one large lawn
                     if (seen[start] || kind[start] != Lawn || (hints[start] & HintOnStreet) != 0) continue;
                     part.Clear(); stack.Push(start); seen[start] = true;
-                    int beside = 0, tar = 0; bool mapped = false;
+                    int beside = 0; bool mapped = false;
                     while (stack.Count > 0)
                     {
                         int i = stack.Pop(); part.Add(i);
                         int h = hints[i] & HintStreet;
                         if (h != 0) beside++;
-                        if (h == 2) tar++;
                         if ((hints[i] & HintLawn) != 0) mapped = true;
                         int x = i % n, y = i / n;
                         if (x > 0 && !seen[i - 1] && kind[i - 1] == Lawn && (hints[i - 1] & HintOnStreet) == 0) { seen[i - 1] = true; stack.Push(i - 1); }
@@ -197,8 +196,22 @@ namespace FPVSim.EditorTools
                         if (y < n - 1 && !seen[i + n] && kind[i + n] == Lawn && (hints[i + n] & HintOnStreet) == 0) { seen[i + n] = true; stack.Push(i + n); }
                     }
                     if (mapped || part.Count > SmallPatch || 2 * beside < part.Count) continue;
-                    byte to = 2 * tar > beside ? Tar : Paved;
-                    foreach (int i in part) kind[i] = to;
+                    // paving, also beside a carriageway: what is left open between a road and its pavement is a verge
+                    // or a parking bay, and as asphalt the patch was a dark blot in the pavement. The green under
+                    // the rim of the surfaces around it goes with it (their edge does not cover a whole sample).
+                    foreach (int i in part)
+                    {
+                        kind[i] = Paved;
+                        int x = i % n, y = i / n;
+                        for (int dy = -2; dy <= 2; dy++)
+                            for (int dx = -2; dx <= 2; dx++)
+                            {
+                                int xx = x + dx, yy = y + dy;
+                                if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+                                int j = yy * n + xx;
+                                if (kind[j] == Lawn && (hints[j] & HintOnStreet) != 0 && (hints[j] & HintLawn) == 0) kind[j] = Paved;
+                            }
+                    }
                 }
             }
             // noise of the photo: a single pixel of lawn in hard ground, a single pixel of hard ground in a lawn
