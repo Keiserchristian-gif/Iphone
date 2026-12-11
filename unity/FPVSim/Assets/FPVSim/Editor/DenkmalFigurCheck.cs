@@ -7,7 +7,7 @@ namespace FPVSim.EditorTools
     /// <summary>Checks of the statue mesh that need no Unity: valid indices, unit normals, closed surface, winding, size.</summary>
     public static class DenkmalFigurCheck
     {
-        public const int MaxTriangles = 40000;     // the whole monument stays within about 60 000 (stone included)
+        public const int MaxTriangles = 110000;    // the fine level; the whole monument stays within about 150 000 (stone included)
 
         /// <summary>Runs every check; each failure is reported through <paramref name="log"/>. True when all pass.</summary>
         public static bool Run(FigMesh m, Action<string> log)

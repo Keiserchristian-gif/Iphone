@@ -37,6 +37,8 @@ namespace FPVSim.EditorTools
         const float SlabW = 9.8f, SlabL = 13.0f, SlabH = 0.84f, StatueTop = 39.7f - (PedestalTop + SlabH);
         static readonly Vector2 FigShift = new Vector2(0.76f, -0.25f);
         static Vector3 figOrigin; static float figScale;
+        static MeshB figLod0, figLod1;
+        const float FineDetail = 1.6f, CoarseDetail = 0.5f;
 
         /// <summary>True where a tree trunk would stand inside the monument (the importer leaves those trees out).</summary>
         public static bool Covers(float x, float z)
@@ -56,7 +58,7 @@ namespace FPVSim.EditorTools
             // stone = dark ashlar (walls, bastion, pedestal), steps = lighter granite slabs (stairs, terrace floor, the
             // slab under the statue), bronze = the statue
             // dark = the inside of the hall, which is dark in every photo: lit from the ground, its ceiling was lighter than the front
-            var stone = new MeshB(); var steps = new MeshB(); var bronze = new MeshB(); var dark = new MeshB();
+            var stone = new MeshB(); var steps = new MeshB(); var dark = new MeshB();
             var rot = Quaternion.Euler(0f, Yaw, 0f);
             var basePos = new Vector3(Centre.x, 0f, Centre.z);
             Vector3 L(float x, float y, float z) => basePos + rot * new Vector3(x, 0f, z) + Vector3.up * y;
@@ -78,7 +80,22 @@ namespace FPVSim.EditorTools
             }
             Loft(stone, Outline(Batter + 0.3f), Outline(Batter + 0.3f), Deep, Landing + 0.9f);       // plinth
             Loft(stone, Outline(Batter + 0.3f), Outline(Batter), Landing + 0.9f, WallFoot);          // its chamfer
-            Loft(stone, Outline(Batter), Outline(0f), WallFoot, WallTop);                            // the battered wall
+            // the battered wall in courses of rough ashlar (photos dk_08, deutsches_eck_00): every course a little proud of its joint, with
+            // a bevel above and below, so that the joints throw shadows; the courses differ in height and in how far they stand out
+            {
+                float G(float y) => Batter * (WallTop - y) / (WallTop - WallFoot);
+                float y0 = WallFoot; int ci = 0;
+                while (y0 < WallTop - 0.05f)
+                {
+                    float h = Mathf.Min(WallTop - y0, 0.62f + 0.34f * Hash01(ci, 3)), y1 = y0 + h;
+                    float out0 = 0.015f + 0.035f * Hash01(ci, 7);           // how far this course stands out
+                    float bev = Mathf.Min(0.08f, h * 0.2f);
+                    Loft(stone, Outline(G(y0) - 0.07f), Outline(G(y0 + bev) + out0), y0, y0 + bev);
+                    Loft(stone, Outline(G(y0 + bev) + out0), Outline(G(y1 - bev) + out0), y0 + bev, y1 - bev);
+                    Loft(stone, Outline(G(y1 - bev) + out0), Outline(G(y1) - 0.07f), y1 - bev, y1);
+                    y0 = y1; ci++;
+                }
+            }
             Loft(stone, Outline(0f), Outline(0.4f), WallTop, WallTop + 0.25f);                       // cornice: a cove ...
             Loft(stone, Outline(0.4f), Outline(0.4f), WallTop + 0.25f, WallTop + 0.6f);              // ... and a fascia
             stone.Prism(Outline(0.4f), WallTop + 0.58f, WallTop + 0.6f);
@@ -129,6 +146,18 @@ namespace FPVSim.EditorTools
                     stone.Box(L(e * pw, (floor + eaves) * 0.5f, s * (Lh * 0.5f - 0.65f)), rot, new Vector3(pw, eaves - floor, 1.3f));
                     stone.Box(L(s * (Wh * 0.5f - 0.65f), (floor + eaves) * 0.5f, e * pl), rot, new Vector3(1.3f, eaves - floor, pl));
                 }
+            // heraldic shields on the corner piers, a crest above each (photos dk_00 and deutsches_eck_00: shields of the German states, lions' heads)
+            foreach (float sx in new[] { -1f, 1f })
+                foreach (float sz in new[] { -1f, 1f })
+                {
+                    float px = sx * (Wh - pier) * 0.5f, pz = sz * (Lh - pier) * 0.5f;
+                    stone.Box(L(px, 18.9f, sz * (Lh * 0.5f + 0.05f)), rot, new Vector3(1.9f, 2.5f, 0.12f));
+                    stone.Box(L(sx * (Wh * 0.5f + 0.05f), 18.9f, pz), rot, new Vector3(0.12f, 2.5f, 1.9f));
+                    stone.Box(L(px, 18.9f, sz * (Lh * 0.5f + 0.12f)), rot, new Vector3(1.4f, 1.9f, 0.1f));
+                    stone.Box(L(sx * (Wh * 0.5f + 0.12f), 18.9f, pz), rot, new Vector3(0.1f, 1.9f, 1.4f));
+                    stone.Ellipsoid(L(px, 20.45f, sz * (Lh * 0.5f + 0.05f)), rot, new Vector3(0.55f, 0.5f, 0.28f), 14, 8);
+                    stone.Ellipsoid(L(sx * (Wh * 0.5f + 0.05f), 20.45f, pz), rot, new Vector3(0.28f, 0.5f, 0.55f), 14, 8);
+                }
             dark.Box(L(0f, (floor + eaves) * 0.5f, 0f), rot, new Vector3(3.6f, eaves - floor, 5.0f));
             dark.Box(L(0f, eaves - 0.04f, 0f), rot, new Vector3(Wh - 0.3f, 0.08f, Lh - 0.3f));     // the ceiling
             dark.Box(L(0f, floor + 0.03f, 0f), rot, new Vector3(Wh - 2.8f, 0.06f, Lh - 2.8f));     // the floor inside the pillars
@@ -165,29 +194,34 @@ namespace FPVSim.EditorTools
             // top step (photo deutsches_eck_00: horse, emperor and genius stand on one slab). The group is scaled so its highest
             // point, the tip of the plume, reaches the surface model's 39.7 m.
             steps.Box(basePos + Vector3.up * (PedestalTop + SlabH * 0.5f), rot, new Vector3(SlabW, SlabH, SlabL - 0.1f));
-            var fig = DenkmalFigur.Build();
+            // two levels of detail: the fine group (about 85 000 triangles) and a coarse one for far away (about 20 000)
+            var figFine = DenkmalFigur.Build(FineDetail);
             float figTop = 0f;
-            foreach (var p in fig.V) figTop = Mathf.Max(figTop, p.y);
+            foreach (var p in figFine.V) figTop = Mathf.Max(figTop, p.y);
             float fs = StatueTop / figTop;
             figOrigin = basePos + Vector3.up * (PedestalTop + SlabH) + rot * new Vector3(FigShift.x, 0f, FigShift.y);
             figScale = fs;
+            figLod0 = new MeshB(); figLod1 = new MeshB();
+            void Place(FigMesh f, MeshB into)
             {
-                int b0 = bronze.v.Count;
-                for (int i = 0; i < fig.V.Count; i++)
+                for (int i = 0; i < f.V.Count; i++)
                 {
-                    bronze.v.Add(figOrigin + rot * (fig.V[i] * fs));
-                    bronze.n.Add((rot * fig.N[i]).normalized);
-                    bronze.uv.Add(new Vector2(fig.UV[i].x, 0.25f + 0.5f * fig.UV[i].y));       // u = patina, v = the ramp's plain or worn row
+                    into.v.Add(figOrigin + rot * (f.V[i] * fs));
+                    into.n.Add((rot * f.N[i]).normalized);
+                    into.uv.Add(new Vector2(f.UV[i].x, 0.25f + 0.5f * f.UV[i].y));       // u = patina, v = the ramp's plain or worn row
                 }
-                foreach (int t in fig.T) bronze.t.Add(b0 + t);
+                into.t.AddRange(f.T);
             }
+            Place(figFine, figLod0);
+            Place(DenkmalFigur.Build(CoarseDetail), figLod1);
+            DenkmalFigur.Detail = 1f;
 
             // ---------------- the pillared hall in a half-round to the south-west, on the terrace's retaining wall
             TerraceWall(stone);
             // ---------------- the terrace itself and the stairs down to the plaza
             BuildTerrace(steps, basePos, rot);
 
-            var parts = new[] { stone, steps, bronze, dark };
+            var parts = new[] { stone, steps, dark };
             var mesh = new Mesh { name = "Denkmal", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             Combine(mesh, parts);
             AssetDatabase.CreateAsset(mesh, folder + "/DenkmalMesh.asset");
@@ -204,12 +238,12 @@ namespace FPVSim.EditorTools
             {
                 StreetImporter.SurfaceMaterial("denkmal", folder, noise),
                 StreetImporter.SurfaceMaterial("denkmal_stufen", folder, noise),
-                BronzeMaterial(folder),
                 DarkMaterial(folder)
             };
+            FigureObject(go.transform, folder);
             go.AddComponent<MeshCollider>().sharedMesh = colMesh;
             FigureColliders(go.transform, rot);
-            Debug.Log($"FPV Sim: Denkmal am Deutschen Eck – {mesh.vertexCount} Ecken, {mesh.triangles.Length / 3} Dreiecke (Bronzegruppe {bronze.t.Count / 3}, Maßstab {fs:F3})");
+            Debug.Log($"FPV Sim: Denkmal am Deutschen Eck – {mesh.vertexCount} Ecken, {mesh.triangles.Length / 3} Dreiecke (Bronzegruppe {figLod0.t.Count / 3} und {figLod1.t.Count / 3} als Stufe 2, Maßstab {fs:F3})");
 
             Flags(folder);
         }
@@ -254,6 +288,12 @@ namespace FPVSim.EditorTools
                 else { m.t.Add(s0); m.t.Add(s0 + 1); m.t.Add(s0 + 2); m.t.Add(s0 + 1); m.t.Add(s0 + 3); m.t.Add(s0 + 2); }
                 run += len;
             }
+        }
+
+        static float Hash01(int i, int salt)
+        {
+            uint h = (uint)(i * 73856093) ^ (uint)(salt * 19349663); h ^= h >> 13; h *= 1274126177u; h ^= h >> 16;
+            return (h & 0xFFFFFF) / (float)0x1000000;
         }
 
         static void Combine(Mesh mesh, IList<MeshB> parts)
@@ -348,6 +388,32 @@ namespace FPVSim.EditorTools
         }
 
         // ------------------------------------------------------------------ statue
+
+        /// <summary>The bronze group as a child object with two levels of detail (LODGroup), one mesh each, one material.</summary>
+        static void FigureObject(Transform parent, string folder)
+        {
+            var fig = new GameObject("Reiterstandbild");
+            fig.transform.SetParent(parent, false);
+            var bronzeMat = BronzeMaterial(folder);
+            var renderers = new Renderer[2];
+            for (int lod = 0; lod < 2; lod++)
+            {
+                var src = lod == 0 ? figLod0 : figLod1;
+                var mesh = new Mesh { name = "Reiterstandbild_LOD" + lod, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                Combine(mesh, new[] { src });
+                AssetDatabase.CreateAsset(mesh, folder + "/DenkmalFigur" + lod + ".asset");
+                var child = new GameObject("LOD" + lod);
+                child.transform.SetParent(fig.transform, false);
+                child.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = child.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = bronzeMat;
+                renderers[lod] = mr;
+            }
+            var group = fig.AddComponent<LODGroup>();
+            // the group is 14 m high: 3.5 % of the screen's height is about 400 m away at a 60 degree view
+            group.SetLODs(new[] { new LOD(0.035f, new[] { renderers[0] }), new LOD(0.0015f, new[] { renderers[1] }) });
+            group.RecalculateBounds();
+        }
 
         /// <summary>
         /// Rough colliders for the bronze group, in a child of the monument placed at the group's origin and scaled like it:

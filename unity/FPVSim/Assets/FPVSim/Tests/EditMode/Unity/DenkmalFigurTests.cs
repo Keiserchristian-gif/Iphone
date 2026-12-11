@@ -23,6 +23,18 @@ namespace FPVSim.Tests
             Assert.LessOrEqual(m.Triangles, DenkmalFigurCheck.MaxTriangles);
         }
 
+        [TestCase(1.6f)]
+        [TestCase(0.5f)]
+        public void Figure_LevelsOfDetail_PassTheChecksAndDiffer(float detail)
+        {
+            var m = DenkmalFigur.Build(detail);
+            var log = new List<string>();
+            Assert.IsTrue(DenkmalFigurCheck.Run(m, s => log.Add(s)), string.Join("\n", log));
+            if (detail > 1f) Assert.That(m.Triangles, Is.InRange(60000, DenkmalFigurCheck.MaxTriangles), "fine level");
+            else Assert.Less(m.Triangles, 25000, "coarse level");
+            DenkmalFigur.Detail = 1f;
+        }
+
         [Test]
         public void Figure_IsDeterministic()
         {

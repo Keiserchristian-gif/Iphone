@@ -79,6 +79,18 @@ namespace FPVSim.EditorTools
                 S(0f, 4.2f, -5.5f, 0.64f, 0.38f).Rip(0.14f, 7f, 2f), S(0f, 3.1f, -5.3f, 0.56f, 0.32f).Rip(0.14f, 7f, 3f), S(0.08f, 2.4f, -4.9f, 0.30f, 0.20f).Rip(0.10f, 7f, 4f)
             }, 16, 3, X, PMane - 0.1f, Auto, Auto);
 
+            // single strands falling out of the hank, so that its edges are ragged
+            for (int i = 0; i < 9; i++)
+            {
+                float f = (i - 4) / 4f, w = Hash(i, 11, 5) - 0.5f;
+                Sweep(m, new[]
+                {
+                    S(f * 0.22f, 7.2f - 0.1f * Mathf.Abs(f), -4.4f, 0.16f, 0.16f), S(f * 0.5f, 6.0f, -5.15f + w * 0.2f, 0.17f, 0.16f),
+                    S(f * 0.72f + w * 0.2f, 4.6f, -5.45f, 0.17f, 0.15f), S(f * 0.8f + w * 0.3f, 3.5f + w * 0.4f, -5.35f - w * 0.2f, 0.15f, 0.12f),
+                    S(f * 0.62f + w * 0.3f, 2.5f + w * 0.9f, -4.95f - w * 0.3f, 0.05f, 0.05f)
+                }, 8, 3, X, PMane + 0.04f * f, Auto, Auto, 2);
+            }
+
             // ---------------------------------------------------------------- saddle cloth
             Sweep(m, new[]
             {
@@ -130,23 +142,31 @@ namespace FPVSim.EditorTools
                 Ell(m, HeadPt(2.72f, sd * 0.20f, 0.40f), HAxis, 0.14f, 0.1f, 0.08f, PHead, 8);                                    // nostril
                 // ear: upright, pointing a little forward
                 Sweep(m, new[] { S(HeadPt(-0.1f, sd * 0.27f, -0.15f), 0.15f, 0.09f), S(HeadPt(-0.45f, sd * 0.31f, -0.10f), 0.19f, 0.07f), S(HeadPt(-0.95f, sd * 0.36f, 0.05f), 0.07f, 0.035f) }, 10, 2, X, PHead, 0f, Auto, 1);
+                // eyelids round the eye, the nostril's flared rim, the jowl under the cheek, the bar of the lower jaw
+                Ring(m, HeadPt(0.78f, sd * 0.47f, 0.30f), new Vector3(sd, 0.1f, 0.2f), 0.14f, 0.03f, 0.03f, PHead + 0.05f, 14, 6);
+                Ring(m, HeadPt(2.72f, sd * 0.20f, 0.40f), HFace, 0.13f, 0.035f, 0.035f, PHead, 12, 6);
+                Ell(m, HeadPt(1.45f, sd * 0.30f, -0.40f), HAxis, 0.7f, 0.2f, 0.22f, PHead, 10);
+                Ell(m, HeadPt(1.9f, sd * 0.18f, 0.22f), HAxis, 0.9f, 0.10f, 0.08f, PHead, 8);                                  // the vein / ridge along the nose
             }
+            // the lips: an upper pad over the nostrils' line and a lower one, with the mouth's cleft between
+            Ell(m, HeadPt(2.95f, 0f, 0.18f), HAxis, 0.28f, 0.28f, 0.17f, PHead, 12);
+            Ell(m, HeadPt(2.98f, 0f, -0.08f), HAxis, 0.22f, 0.25f, 0.14f, PHead, 12);
         }
 
         static void Mane(FigMesh m)
         {
             // tufts along the crest, hanging to the right side, and the forelock between the ears
             Vector3[] crest = { P(0f, 8.5f, 1.5f), P(0f, 9.1f, 2.4f), P(0f, 9.9f, 3.2f), P(0f, 10.4f, 4.1f), P(0f, 10.85f, 5.1f) };
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 20; i++)
             {
-                float t = i / 11f * (crest.Length - 1);
+                float t = i / 19f * (crest.Length - 1);
                 int k = Mathf.Min((int)t, crest.Length - 2);
                 var c = Vector3.Lerp(crest[k], crest[k + 1], t - k) + new Vector3(0.1f, -0.05f, 0f);
-                float len = Mathf.Lerp(1.7f, 1.0f, i / 11f), sway = 0.12f * Mathf.Sin(i * 1.7f);
+                float len = Mathf.Lerp(1.7f, 1.0f, i / 19f) * (0.9f + 0.2f * Hash(i, 2, 9)), sway = 0.12f * Mathf.Sin(i * 1.7f);
                 Sweep(m, new[]
                 {
-                    S(c, 0.12f, 0.28f), S(c + new Vector3(0.30f + sway, -0.45f * len, -0.10f), 0.20f, 0.30f),
-                    S(c + new Vector3(0.45f, -len, -0.25f), 0.17f, 0.26f), S(c + new Vector3(0.38f - sway, -len * 1.2f, -0.30f), 0.05f, 0.12f)
+                    S(c, 0.09f, 0.26f), S(c + new Vector3(0.30f + sway, -0.45f * len, -0.10f), 0.13f, 0.28f),
+                    S(c + new Vector3(0.45f, -len, -0.25f), 0.11f, 0.24f), S(c + new Vector3(0.38f - sway, -len * 1.2f, -0.30f), 0.03f, 0.10f)
                 }, 8, 2, Vector3.forward, PMane, 0f, Auto, 1);
             }
             foreach (float dx in new[] { -0.14f, 0.0f, 0.15f })

@@ -77,8 +77,8 @@ namespace FPVSim.EditorTools
                                         mix = true, worn = "Ground037", wornTile = 3.1f, wornAmount = 0.7f, wornMean = 0.21f, macro = 1.0f, gloss = 0.2f } },
             // the Kaiser-Wilhelm-Denkmal (Denkmal.cs): the quay's ashlar, weathered nearly black
             // (dark grey-brown, not black: at 0.56 the shaded front was one black block without courses or steps)
-            { "denkmal",  new Surface { tex = "Bricks008", tile = 2.4f, smooth = 0.14f, mean = 0.27f, tint = new Color(0.74f, 0.71f, 0.67f),
-                                        macro = 1.2f, gloss = 0.4f, meshUv = true, solid = true } },
+            { "denkmal",  new Surface { tex = "Bricks008", tile = 2.4f, smooth = 0.14f, mean = 0.27f, tint = new Color(0.64f, 0.60f, 0.55f), bump = 1.7f,
+                                        macro = 1.4f, gloss = 0.4f, meshUv = true, solid = true } },
             // its stairs, the terrace's floor and the slab under the statue: long granite slabs, lighter than the walls
             // (photo deutsches_eck_02: the stairs are a mid grey-brown, about half again as light as the ashlar; at 0.60
             // they came out as dark as the walls)

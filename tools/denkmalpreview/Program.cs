@@ -17,7 +17,7 @@ static class Program
         string outDir = args.Length > 0 ? args[0] : ".";
         Directory.CreateDirectory(outDir);
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var m = DenkmalFigur.Build();
+        var m = DenkmalFigur.Build(float.Parse(Environment.GetEnvironmentVariable("DETAIL") ?? "1", System.Globalization.CultureInfo.InvariantCulture));
         sw.Stop();
         bool ok = DenkmalFigurCheck.Run(m, Console.WriteLine);
         Console.WriteLine($"{m.V.Count} vertices, {m.Triangles} triangles, built in {sw.ElapsedMilliseconds} ms");

@@ -47,8 +47,16 @@ namespace FPVSim.EditorTools
     public static partial class DenkmalFigur
     {
         /// <summary>The whole group, in statue coordinates, with patina and wear in the uv.</summary>
-        public static FigMesh Build()
+        /// <summary>Resolution factor for rings and rows of every sweep: 1 = the base mesh, above it a finer one, below it a coarser LOD.</summary>
+        public static float Detail = 1f;
+        /// <summary>Surface roughness (m) of the sweeps built next: a fur-like noise along the radius, set around the cloak and the like.</summary>
+        public static float Rough = 0f, RoughFreq = 3.2f;
+
+        public static FigMesh Build() => Build(1f);
+
+        public static FigMesh Build(float detail)
         {
+            Detail = detail; Rough = 0f;
             var m = new FigMesh();
             Horse(m);
             Rider(m);
@@ -120,6 +128,11 @@ namespace FPVSim.EditorTools
         public static void Sweep(FigMesh m, Sec[] ctrl, int sides, int sub, Vector3 xdir, float patina, float capA = Auto, float capB = Auto, int capRings = 3, float patinaEnd = float.NaN)
         {
             int n = ctrl.Length;
+            if (Detail != 1f)
+            {
+                sides = Math.Max(8, (int)Math.Round(sides * Detail / 2.0) * 2);
+                sub = Math.Max(1, (int)Math.Ceiling(sub * Detail));
+            }
             var path = new List<Sec>();
             for (int i = 0; i < n - 1; i++)
                 for (int k = 0; k < sub; k++)
@@ -185,6 +198,11 @@ namespace FPVSim.EditorTools
                     float xr = x * cr - y * sr, yr = x * sr + y * cr;
                     xr += s.ox * r.scale; yr += s.oy * r.scale;
                     pos[i, j] = s.c + r.sd * xr + r.u * yr;
+                    if (Rough > 0f && r.scale > 0.99f)
+                    {
+                        var radial = pos[i, j] - s.c; float rl = radial.magnitude;
+                        if (rl > 1e-4f) pos[i, j] += radial * (Rough * (Noise3(pos[i, j] * RoughFreq) - 0.5f + 0.5f * (Noise3(pos[i, j] * RoughFreq * 2.7f) - 0.5f)) / rl);
+                    }
                 }
             }
 

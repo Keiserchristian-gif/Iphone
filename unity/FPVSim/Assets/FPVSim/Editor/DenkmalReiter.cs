@@ -80,6 +80,7 @@ namespace FPVSim.EditorTools
         /// <summary>The cloak: a cape over the shoulders and a heavy, rough drape on each flank down to the horse's hocks.</summary>
         static void Cloak(FigMesh m)
         {
+            Rough = 0.11f; RoughFreq = 3.0f;      // the cloak's surface is rough and fur-like (photos deutsches_eck_00, dk_01, dk_02)
             // the cape over both shoulders and down the back to the saddle
             Sweep(m, new[]
             {
@@ -101,6 +102,7 @@ namespace FPVSim.EditorTools
                     S(sd * 2.4f, 3.4f, -2.4f, 1.05f, 0.34f).Rip(0.18f, 19f, 4.5f), S(sd * 2.3f, 2.5f, -2.7f, 1.0f, 0.26f).Rip(0.18f, 19f, 6f)
                 }, 28, 3, new Vector3(sd * 0.55f, 0f, 0.83f), 0.50f, 0f, Auto, 3, 0.08f);
             }
+            Rough = 0f;
         }
 
         static void EmperorHead(FigMesh m)
@@ -115,6 +117,8 @@ namespace FPVSim.EditorTools
             foreach (float sd in new[] { -1f, 1f })
             {
                 Ball(m, P(sd * 0.2f, 12.05f, 0.62f), 0.075f, PRider + 0.1f, 8);                                                 // eyeball in the socket
+                Ring(m, P(sd * 0.2f, 12.05f, 0.64f), P(0f, 0f, 1f), 0.10f, 0.025f, 0.025f, PRider + 0.1f, 12, 6);                 // the lids
+                Tube(m, new[] { P(sd * 0.5f, 12.3f, 0.2f), P(sd * 0.56f, 11.9f, 0.34f), P(sd * 0.3f, 11.5f, 0.62f) }, new[] { 0.05f }, PHelm - 0.2f, 6, 3);   // the helmet's chin cord
                 Ell(m, P(sd * 0.22f, 12.16f, 0.64f), P(sd, -0.12f, 0f), 0.2f, 0.06f, 0.07f, PRider + 0.1f, 8);                   // heavy brow
                 Ell(m, P(sd * 0.52f, 12.0f, 0.1f), P(0f, 1f, 0f), 0.22f, 0.07f, 0.12f, PRider + 0.1f, 8);                        // ear
                 // moustache, swept out and a little up; the long side whiskers from the ear to the chin
@@ -122,6 +126,7 @@ namespace FPVSim.EditorTools
                 Sweep(m, new[] { S(P(sd * 0.47f, 12.05f, 0.30f), 0.12f, 0.15f), S(P(sd * 0.47f, 11.75f, 0.40f), 0.14f, 0.2f), S(P(sd * 0.28f, 11.45f, 0.55f), 0.08f, 0.1f) }, 10, 2, X, PHelm - 0.1f, 0f, Auto, 1);
             }
             Ell(m, P(0f, 11.98f, 0.72f), P(0f, -0.35f, 1f), 0.26f, 0.10f, 0.14f, PRider + 0.1f, 10);                            // nose
+            Ell(m, P(0f, 11.62f, 0.64f), P(0f, 0f, 1f), 0.10f, 0.20f, 0.05f, PRider + 0.1f, 8);                                  // lower lip under the moustache
             Ell(m, P(0f, 11.55f, 0.58f), P(0f, 0f, 1f), 0.16f, 0.20f, 0.15f, PHelm - 0.1f, 8);                                  // chin tuft
 
             // the helmet: dome, peak in front, neck guard behind, a band round it
@@ -134,6 +139,8 @@ namespace FPVSim.EditorTools
             Ell(m, P(0f, 12.3f, -0.5f), P(0f, -0.15f, -1f), 0.3f, 0.42f, 0.045f, PHelm - 0.1f, 10);
             // the plume: a tall bush of long hairs from the top, falling back and to the left side
             Ball(m, P(0f, 13.0f, 0.08f), 0.2f, PHelm - 0.2f, 8);
+            Ring(m, P(0f, 12.4f, 0.12f), Vector3.up, 0.60f, 0.07f, 0.04f, PHelm - 0.25f, 32, 6);                         // the leaf wreath round the band
+            Ell(m, P(0f, 12.36f, 0.66f), P(0f, 0f, 1f), 0.20f, 0.20f, 0.04f, PHelm - 0.2f, 12);                                    // the badge in front
             for (int i = 0; i < 15; i++)
             {
                 float a = i / 14f - 0.5f;
