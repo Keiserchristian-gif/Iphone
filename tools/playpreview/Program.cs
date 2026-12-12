@@ -44,6 +44,7 @@ static class Program
 
     static int Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "hindernisse") return Obstacles.Run(args);
         string outDir = args.Length > 0 ? args[0] : ".";
         Directory.CreateDirectory(outDir);
         bool failed = false;
@@ -57,12 +58,29 @@ static class Program
             ("mound", new PlayItem { type = "mound" }, 4f), ("ringseat", new PlayItem { type = "ringseat" }, 3f),
             ("log", new PlayItem { type = "log", a = new[] { 3f, 1f } }, 5f), ("stump", new PlayItem { type = "stump" }, 1f), ("post", new PlayItem { type = "post" }, 2f), ("kastorbrunnen", new PlayItem { type = "kastorbrunnen" }, 6f),
         };
-        foreach (var (name, it, extent) in items)
+        var all = new List<(string name, PlayItem it, float extent)>(items);
+        foreach (var t in PlayItems.Types.Keys)
+            if (!all.Exists(e => e.name == t)) all.Add((t, new PlayItem { type = t }, PlayItems.Radius(new PlayItem { type = t }) * 1.6f + 6f));
+        all.Add(("combo_open", new PlayItem { type = "combo", a = new[] { 1.5f, 1f, 2.4f, 0f } }, 9f));
+        int total = 0;
+        foreach (var (name, it, extent) in all)
         {
             var m = new PlayMesh();
             m.AddItem(it, 0f);
             failed |= !Check(name, m, extent, true);
+            total += m.Triangles;
             File.WriteAllText(Path.Combine(outDir, name + ".json"), Dump(m));
+        }
+        Console.WriteLine($"all kinds: {all.Count}, {total} triangles together");
+        // the same bounds as Tests/EditMode/Unity/PlaygroundTests.Item_BuildsCleanGeometryWithCollider (at 3,-2, yaw 30, ground 1 m)
+        foreach (var t in PlayItems.Types.Keys)
+        {
+            var it = new PlayItem { type = t, x = 3f, z = -2f, yaw = 30f, a = t == "log" ? new[] { 3f, 1f, 0.25f, 0.2f } : null };
+            var m = new PlayMesh(); m.AddItem(it, 1f);
+            float r = PlayItems.Radius(it) + 2f, ext = 0f, y0 = 99f, y1 = -99f;
+            foreach (var p in m.V) { ext = Mathf.Max(ext, Mathf.Sqrt((p.x - it.x) * (p.x - it.x) + (p.z - it.z) * (p.z - it.z))); y0 = Mathf.Min(y0, p.y); y1 = Mathf.Max(y1, p.y); }
+            bool ok = ext <= r * 1.6f && y0 >= 0.65f && y1 <= 6.7f && m.CT.Count >= 12;
+            if (!ok) { failed = true; Console.WriteLine($"UNITY-TEST {t}: extent {ext:F2} / {r * 1.6f:F2}, y {y0:F2}..{y1:F2}, col {m.CT.Count / 3} FEHLER"); }
         }
         // a fence
         {

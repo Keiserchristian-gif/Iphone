@@ -98,6 +98,15 @@ namespace FPVSim.EditorTools
             { "spiel_kies", new Surface { tex = "Gravel022", tile = 1.5f, smooth = 0.10f, mean = 0.20f, tint = new Color(0.95f, 0.92f, 0.86f), mix = true, gloss = 0.3f } },
             { "spiel_epdm", new Surface { tex = null, tile = 1f, smooth = 0.25f, mean = 1f, tint = new Color(0.04f, 0.30f, 0.30f), macro = 0.3f, gloss = 0f } },
             { "spiel_gummi", new Surface { tex = null, tile = 1f, smooth = 0.25f, mean = 1f, tint = new Color(0.36f, 0.09f, 0.07f), macro = 0.3f, gloss = 0f } },
+            // more grounds for the other playgrounds and pitches (docs/spielplaetze/LISTE.md): lawn, bark mulch (dark brown earth scan),
+            // asphalt courts, skate concrete, red tartan (rubber granulate) and artificial turf
+            { "spiel_rasen", new Surface { tex = "Grass004", tile = 2.1f, smooth = 0.08f, mean = 0.136f, tint = new Color(1.0f, 1.01f, 0.96f),
+                                        mix = true, worn = "Ground037", wornTile = 3.1f, wornAmount = 0.5f, wornMean = 0.21f, macro = 1.0f, gloss = 0.2f } },
+            { "spiel_mulch", new Surface { tex = "Ground003", tile = 1.6f, smooth = 0.05f, mean = 0.20f, tint = new Color(0.78f, 0.56f, 0.38f), mix = true, macro = 0.4f, gloss = 0.1f } },
+            { "spiel_asphalt", new Surface { tex = "Asphalt015", tile = 3.0f, smooth = 0.15f, mean = 0.2f, tint = new Color(0.95f, 0.95f, 0.95f), mix = true, macro = 0.8f, gloss = 0.3f } },
+            { "spiel_beton", new Surface { tex = "Concrete034", tile = 3.0f, tileY = 1.5f, smooth = 0.2f, mean = 0.48f, tint = new Color(0.86f, 0.85f, 0.83f), mix = true, macro = 0.8f } },
+            { "spiel_tartan", new Surface { tex = null, tile = 1f, smooth = 0.2f, mean = 1f, tint = new Color(0.42f, 0.11f, 0.08f), macro = 0.3f, gloss = 0f } },
+            { "spiel_kunstrasen", new Surface { tex = "Grass004", tile = 1.6f, smooth = 0.12f, mean = 0.136f, tint = new Color(0.78f, 1.02f, 0.70f), macro = 0.2f, gloss = 0.1f } },
         };
         /// <summary>The look of a street surface, for the terrain: its ground beside a street is the same ground.</summary>
         internal static Surface Look(string name) => Surfaces[name];

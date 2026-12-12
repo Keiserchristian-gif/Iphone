@@ -56,7 +56,12 @@ namespace FPVSim.EditorTools
         }
 
         // surface kind -> Strasse material (StreetImporter.Surfaces), and how much later it is drawn than the one below
-        static readonly string[] FloorKinds = { "pflaster", "sand", "erde", "epdm", "gummi", "kies" };
+        static readonly string[] FloorKinds = { "rasen", "asphalt", "beton", "kunstrasen", "tartan", "mulch",
+                                                     "pflaster", "sand", "erde", "epdm", "gummi", "kies" };
+        // the first six are base grounds of the newer playgrounds: drawn before the older six (whose order among themselves is kept), all after the streets (-499)
+
+        /// <summary>Beyond this distance (m) a playground's equipment is not drawn (LODGroup).</summary>
+        public const float CullDistance = 400f;
 
         public static void Build(string dir, string gen)
         {
@@ -79,7 +84,7 @@ namespace FPVSim.EditorTools
                 var go = new GameObject($"{g.id} {g.name}");
                 go.transform.SetParent(root.transform, false);
                 var tag = go.AddComponent<Playground>();
-                tag.id = g.id; tag.playgroundName = g.name; tag.osm = g.osm;
+                tag.id = g.id; tag.playgroundName = g.name; tag.osm = g.osm; tag.kind = g.kind;
                 BuildFloors(g, go.transform, floorMats, gen);
                 tris += BuildEquipment(g, go.transform, mats, gen, tag);
                 items += g.items != null ? g.items.Length : 0;
@@ -203,6 +208,12 @@ namespace FPVSim.EditorTools
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterials = mm;
             mr.shadowCastingMode = ShadowCastingMode.On;
+            // cull the equipment beyond about 400 m (the floors stay): one level, its transition height from the group's size.
+            // Relative screen height = size / (2 d tan(vfov/2)), here for a vertical field of view of 70 degrees.
+            var lod = go.AddComponent<LODGroup>();
+            lod.SetLODs(new[] { new LOD(0.5f, new Renderer[] { mr }) });
+            lod.RecalculateBounds();
+            lod.SetLODs(new[] { new LOD(Mathf.Clamp(lod.size / (2f * CullDistance * Mathf.Tan(35f * Mathf.Deg2Rad)), 0.002f, 0.5f), new Renderer[] { mr }) });
             if (pm.CV.Count > 0)
             {
                 var col = new Mesh { name = $"Spielplatz_{g.id}_Kollision", indexFormat = IndexFormat.UInt32 };
@@ -259,6 +270,11 @@ namespace FPVSim.EditorTools
             m[PlaySlot.Mound] = Mat(gen, "Spiel_Huegel", new Color(0.96f, 0.76f, 0.70f), 0.08f, "Ground054");
             m[PlaySlot.Chain] = Mat(gen, "Spiel_Kette", new Color(0.34f, 0.35f, 0.36f), 0.5f, null, 0.8f);
             m[PlaySlot.Basalt] = Mat(gen, "Wahrzeichen_Basalt", new Color(0.60f, 0.60f, 0.62f), 0.22f, "Granite002A");
+            m[PlaySlot.Rope] = Mat(gen, "Spiel_Seil", new Color(0.62f, 0.52f, 0.36f), 0.15f);
+            m[PlaySlot.Concrete] = Mat(gen, "Spiel_Beton", new Color(0.92f, 0.92f, 0.90f), 0.18f, "Concrete034");
+            m[PlaySlot.White] = Mat(gen, "Spiel_Weiss", new Color(0.86f, 0.87f, 0.86f), 0.35f);
+            m[PlaySlot.Orange] = Mat(gen, "Spiel_Orange", new Color(0.92f, 0.42f, 0.06f), 0.35f);
+            m[PlaySlot.Epdm] = Mat(gen, "Spiel_EPDM", new Color(0.70f, 0.22f, 0.17f), 0.08f);
             return m;
         }
 

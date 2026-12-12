@@ -71,6 +71,9 @@ namespace UnityEngine
     public static class Mathf
     {
         public const float PI = (float)Math.PI;
+        public const float Deg2Rad = PI / 180f, Rad2Deg = 180f / PI;
+        public static float Atan2(float y, float x) => (float)Math.Atan2(y, x);
+        public static int RoundToInt(float a) => (int)Math.Round(a);
         public static float Abs(float a) => Math.Abs(a);
         public static float Min(float a, float b) => Math.Min(a, b);
         public static int Min(int a, int b) => Math.Min(a, b);

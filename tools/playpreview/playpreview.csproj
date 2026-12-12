@@ -9,6 +9,8 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="UnityStub.cs" />
+    <Compile Include="Obstacles.cs" />
     <Compile Include="../../unity/FPVSim/Assets/FPVSim/Runtime/Game/PlaygroundGeo.cs" />
+    <Compile Include="../../unity/FPVSim/Assets/FPVSim/Runtime/Game/PlaygroundGeoKit.cs" />
   </ItemGroup>
 </Project>

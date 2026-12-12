@@ -6,6 +6,7 @@ namespace FPVSim.Game
     public sealed class Playground : MonoBehaviour
     {
         public string id, playgroundName, osm;
+        public string kind;             // spielplatz, bolzplatz, skatepark, calisthenics, spielpunkte ... (PlayGround.kind)
         public int items;
         public string[] itemList;       // "type source" per item, e.g. "slide luftbild"
     }

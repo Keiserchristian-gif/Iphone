@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using FPVSim.EditorTools;
 using FPVSim.Game;
@@ -10,10 +11,8 @@ namespace FPVSim.Tests
     /// <summary>Playgrounds: every kind of equipment builds clean geometry with a collider; the data and the imported scene are consistent.</summary>
     public class PlaygroundTests
     {
-        static readonly string[] Types =
-        {
-            "slide", "swing", "springy", "sandpit", "seesaw", "balance", "roundabout", "tower", "basin", "mound", "ringseat", "log", "stump", "post", "kastorbrunnen",
-        };
+        // every registered kind (PlayItems.Types: the original fifteen and those of PlaygroundGeoKit.cs)
+        static IEnumerable<string> Types => PlayItems.Types.Keys;
 
         [TestCaseSource(nameof(Types))]
         public void Item_BuildsCleanGeometryWithCollider(string type)

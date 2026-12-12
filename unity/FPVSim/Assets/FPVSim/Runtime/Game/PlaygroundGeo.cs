@@ -20,17 +20,19 @@ namespace FPVSim.Game
     public static class PlaySlot
     {
         public const int Wood = 0, WoodDark = 1, Steel = 2, Chute = 3, Red = 4, Blue = 5, Yellow = 6, Green = 7,
-            Rubber = 8, Sand = 9, Stone = 10, Pebble = 11, Mound = 12, Chain = 13, Basalt = 14, Count = 15;
+            Rubber = 8, Sand = 9, Stone = 10, Pebble = 11, Mound = 12, Chain = 13, Basalt = 14,
+            Rope = 15, Concrete = 16, White = 17, Orange = 18, Epdm = 19, Count = 20;
         public static readonly string[] Names =
         {
             "Holz", "HolzDunkel", "Stahl", "Rutsche", "Rot", "Blau", "Gelb", "Gruen", "Gummi", "Sand", "Stein", "Kiesel", "Huegel", "Kette", "Basalt",
+            "Seil", "Beton", "Weiss", "Orange", "EPDM",
         };
     }
 
     [Serializable]
     public class PlayItem
     {
-        public string type;                 // slide, swing, springy, sandpit, seesaw, balance, roundabout, tower, basin, mound, ringseat, log, stump, post
+        public string type;                 // a key of PlayItems.Types (slide, swing, combo, goal ...), see PlayItems and PlaygroundGeoKit.cs
         public float x, z, yaw, s = 1f;     // centre (Unity metres), heading in degrees (front = +z turned by yaw), scale
         public float[] a;                   // type specific numbers, see PlayItems
         public string source = "geschaetzt", yaw_source = "geschaetzt", note = "";
@@ -39,7 +41,7 @@ namespace FPVSim.Game
     [Serializable]
     public class PlayFloor
     {
-        public string kind;                 // pflaster, sand, erde, epdm, gummi, kies
+        public string kind;                 // pflaster, sand, erde, epdm, gummi, kies, rasen, mulch, asphalt, beton, tartan, kunstrasen
         public string source;
         public float[] v;                   // x, z pairs
         public int[] t;                     // triangle indices into v (pairs), counter-clockwise seen from above
@@ -50,19 +52,29 @@ namespace FPVSim.Game
     {
         public float[] p;                   // x, z pairs of the polyline
         public float h = 1f;
-        public string kind = "staketen", source = "osm";
+        public string kind = "staketen", source = "osm";   // staketen (pickets), stabmatte (welded mesh, pitches), holz (timber rails)
     }
 
     [Serializable]
     public class PlayGround
     {
         public string id, name, osm, surface, access, op;
+        public string kind = "spielplatz";  // spielplatz, bolzplatz, basketball, skate, calisthenics, spielpunkt, tischtennis
         public float cx, cz, area;
+        public float[] start;               // the start point at its edge: x, z, yaw (degrees), see PlaygroundStarts.cs
         public float[] outline;             // x, z pairs
         public PlayFloor[] floors;
         public PlayItem[] items;
         public PlayFence[] fences;
         public string[] furniture;          // OSM benches, bins ... inside, drawn by the street furniture (listed here for the record)
+    }
+
+    /// <summary>A collision primitive in world space (PlayMesh.Obs): box (c, half, axes ux uy uz), capsule (a, b, r) or upright cylinder (c, r, y0, y1).</summary>
+    public sealed class PlayObs
+    {
+        public string t, n;
+        public Vector3 c, half, ux, uy, uz, a, b;
+        public float r, y0, y1;
     }
 
     [Serializable]
@@ -78,6 +90,11 @@ namespace FPVSim.Game
         public readonly List<int> CT = new List<int>();
         /// <summary>Ground height at x/z (world); used by items that follow the ground (fences). Default: flat at the frame's y.</summary>
         public Func<float, float, float> GroundY;
+        /// <summary>When set, every collision primitive is also kept here as a simple shape in world space (box, capsule,
+        /// upright cylinder), named after the item it belongs to: the obstacle files of the whoop line tool (tools/playpreview).</summary>
+        public List<PlayObs> Obs;
+        /// <summary>German name of the item being built (for Obs).</summary>
+        public string Part = "";
 
         Vector3 org; Quaternion rot = Quaternion.identity; float sc = 1f;
 
@@ -91,6 +108,14 @@ namespace FPVSim.Game
 
         Vector3 W(Vector3 p) => org + rot * (p * sc);
         Vector3 WD(Vector3 d) => rot * d;
+
+        void ObsBox(Vector3 c, Vector3 size, Quaternion q)
+        {
+            if (Obs == null) return;
+            Obs.Add(new PlayObs { t = "box", n = Part, c = W(c), half = size * (0.5f * sc), ux = WD(q * Vector3.right), uy = WD(q * Vector3.up), uz = WD(q * Vector3.forward) });
+        }
+        void ObsCap(Vector3 a, Vector3 b, float r) { if (Obs != null) Obs.Add(new PlayObs { t = "cap", n = Part, a = W(a), b = W(b), r = r * sc }); }
+        void ObsCyl(Vector3 c, float r, float h) { if (Obs != null) { var w = W(c); Obs.Add(new PlayObs { t = "cyl", n = Part, c = w, r = r * sc, y0 = w.y, y1 = w.y + h * sc }); } }
 
         public int Triangles { get { int n = 0; foreach (var t in T) n += t.Count / 3; return n; } }
 
@@ -309,11 +334,15 @@ namespace FPVSim.Game
         {
             var s = BoxShape(c, size, q);
             Put(slot, s);
-            if (col) PutCol(s);
+            if (col) { PutCol(s); ObsBox(c, size, q); }
         }
 
         /// <summary>A collision-only box (no visible geometry): panels that stand for rails and balusters.</summary>
-        public void ColBox(Vector3 c, Vector3 size, Quaternion? q = null) => PutCol(BoxShape(c, size, q ?? Quaternion.identity));
+        public void ColBox(Vector3 c, Vector3 size, Quaternion? q = null)
+        {
+            PutCol(BoxShape(c, size, q ?? Quaternion.identity));
+            ObsBox(c, size, q ?? Quaternion.identity);
+        }
 
         /// <summary>A bar of rectangular section from a to b: w across (horizontal), t thick.</summary>
         public void Beam(int slot, Vector3 a, Vector3 b, float w, float t, bool col = true)
@@ -337,25 +366,25 @@ namespace FPVSim.Game
             // a four-sided one is a pyramid or post with its corners on the diagonals
             float phase = seg == 4 ? 0.25f * Mathf.PI : 0f;
             Put(slot, CylShape(a, b, r0, r1, seg, caps, phase));
-            if (col) PutCol(CylShape(a, b, r0, r1, Mathf.Min(seg, 8), caps, phase));
+            if (col) { PutCol(CylShape(a, b, r0, r1, Mathf.Min(seg, 8), caps, phase)); ObsCap(a, b, Mathf.Max(r0, r1)); }
         }
 
         public void Ring(int slot, Vector3 c, float rIn, float rOut, float h, int seg = 24, bool col = true)
         {
             Put(slot, RingShape(c, rIn, rOut, h, seg));
-            if (col) PutCol(RingShape(c, rIn, rOut, h, Mathf.Min(seg, 16)));
+            if (col) { PutCol(RingShape(c, rIn, rOut, h, Mathf.Min(seg, 16))); ObsCyl(c, rOut, h); }
         }
 
         public void Dome(int slot, Vector3 c, float r, float h, int seg = 24, int rings = 4, bool col = true)
         {
             Put(slot, DomeShape(c, r, h, seg, rings));
-            if (col) PutCol(DomeShape(c, r, h, Mathf.Min(seg, 16), Mathf.Min(rings, 3)));
+            if (col) { PutCol(DomeShape(c, r, h, Mathf.Min(seg, 16), Mathf.Min(rings, 3))); ObsCyl(c, r, h); }
         }
 
         public void Boulder(int slot, Vector3 c, float r, int seed, bool col = true)
         {
             Put(slot, BoulderShape(c, r, seed, 10, 4));
-            if (col) PutCol(BoulderShape(c, r, seed, 6, 2));
+            if (col) { PutCol(BoulderShape(c, r, seed, 6, 2)); ObsCap(c, c, r); }
         }
 
         /// <summary>A flat horizontal rectangle facing up (sand surface, mats).</summary>
@@ -366,8 +395,165 @@ namespace FPVSim.Game
             AddQuad(s, c + new Vector3(-hw, 0, -hd), c + new Vector3(-hw, 0, hd), c + new Vector3(hw, 0, hd), c + new Vector3(hw, 0, -hd), Vector3.up,
                 new Vector2(-hw, -hd), new Vector2(-hw, hd), new Vector2(hw, hd), new Vector2(hw, -hd));
             Put(slot, s);
-            if (col) PutCol(s);
+            if (col) { PutCol(s); ObsBox(c, new Vector3(w, 0.02f, d), Quaternion.identity); }
         }
+
+        /// <summary>A round bar swept along a polyline (rails, ropes, chutes' edges): rings at every point, turned with the path.
+        /// inside: the surface faces inwards too (a tube one can fly through: both faces drawn and colliding).</summary>
+        public void Sweep(int slot, IList<Vector3> path, float r, int seg = 8, bool col = true, bool inside = false)
+        {
+            if (path.Count < 2) return;
+            var outer = SweepShape(path, r, seg, false);
+            Put(slot, outer);
+            if (inside)
+            {
+                Put(slot, SweepShape(path, r * 0.92f, seg, true));
+                // the rims at both open ends: rings between the outer and the inner surface
+                for (int e = 0; e < 2; e++)
+                {
+                    var p0 = e == 0 ? path[0] : path[path.Count - 1];
+                    var p1 = e == 0 ? path[1] : path[path.Count - 2];
+                    var ax = (p0 - p1).normalized;
+                    var ring = new List<Vector3>();
+                    var u = Vector3.Cross(Mathf.Abs(ax.y) > 0.95f ? Vector3.right : Vector3.up, ax).normalized; var v = Vector3.Cross(ax, u);
+                    var rs = NewShape();
+                    for (int k = 0; k <= seg; k++)
+                    {
+                        float ang = k * 2f * Mathf.PI / seg; var rad = u * Mathf.Cos(ang) + v * Mathf.Sin(ang);
+                        rs.P.Add(p0 + rad * r); rs.N.Add(ax); rs.UV.Add(new Vector2(ang * r, 0f));
+                        rs.P.Add(p0 + rad * (r * 0.92f)); rs.N.Add(ax); rs.UV.Add(new Vector2(ang * r, 0.08f * r));
+                    }
+                    for (int k = 0; k < seg; k++) { int a = k * 2; Tri(rs, a, a + 1, a + 3, ax); Tri(rs, a, a + 3, a + 2, ax); }
+                    Put(slot, rs);
+                }
+            }
+            if (col)
+            {
+                PutCol(SweepShape(path, r, Mathf.Min(seg, 8), false));
+                if (inside) PutCol(SweepShape(path, r * 0.92f, Mathf.Min(seg, 8), true));
+                for (int i = 0; i + 1 < path.Count; i++) ObsCap(path[i], path[i + 1], inside ? 0.04f : r);
+            }
+        }
+
+        static Shape SweepShape(IList<Vector3> path, float r, int seg, bool inward)
+        {
+            var s = NewShape();
+            int n = path.Count;
+            // frames: parallel transport of a normal along the path (no twist)
+            var t0 = (path[1] - path[0]).normalized;
+            Vector3 nrm = Vector3.Cross(Mathf.Abs(t0.y) > 0.95f ? Vector3.right : Vector3.up, t0).normalized;
+            float len = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 t = i == 0 ? (path[1] - path[0]) : i == n - 1 ? (path[n - 1] - path[n - 2]) : (path[i + 1] - path[i - 1]);
+                t = t.normalized;
+                nrm = (nrm - t * Vector3.Dot(nrm, t)).normalized;
+                var bin = Vector3.Cross(t, nrm);
+                if (i > 0) len += (path[i] - path[i - 1]).magnitude;
+                for (int k = 0; k <= seg; k++)
+                {
+                    float ang = k * 2f * Mathf.PI / seg;
+                    var rad = nrm * Mathf.Cos(ang) + bin * Mathf.Sin(ang);
+                    s.P.Add(path[i] + rad * r); s.N.Add(inward ? -rad : rad); s.UV.Add(new Vector2(len, ang * r));
+                }
+            }
+            int row = seg + 1;
+            for (int i = 0; i + 1 < n; i++)
+                for (int k = 0; k < seg; k++)
+                {
+                    int a = i * row + k;
+                    var nn = s.N[a] + s.N[a + row + 1];
+                    Tri(s, a, a + row, a + row + 1, nn); Tri(s, a, a + row + 1, a + 1, nn);
+                }
+            return s;
+        }
+
+        /// <summary>A flat polygon (convex, in order) with a thickness: deck boards, ramps' faces, sculpted panels. Local frame.</summary>
+        public void Slab(int slot, IList<Vector3> top, float thick, bool col = true)
+        {
+            var s = NewShape();
+            int n = top.Count;
+            var nrm = Vector3.Cross(top[1] - top[0], top[2] - top[0]).normalized;
+            if (nrm.y < 0f) nrm = -nrm;
+            var dn = -nrm * thick;
+            int i0 = s.P.Count;
+            for (int i = 0; i < n; i++) { s.P.Add(top[i]); s.N.Add(nrm); s.UV.Add(new Vector2(top[i].x, top[i].z)); }
+            for (int i = 1; i + 1 < n; i++) Tri(s, i0, i0 + i, i0 + i + 1, nrm);
+            int i1 = s.P.Count;
+            for (int i = 0; i < n; i++) { s.P.Add(top[i] + dn); s.N.Add(-nrm); s.UV.Add(new Vector2(top[i].x, top[i].z)); }
+            for (int i = 1; i + 1 < n; i++) Tri(s, i1, i1 + i, i1 + i + 1, -nrm);
+            for (int i = 0; i < n; i++)
+            {
+                var a = top[i]; var b = top[(i + 1) % n];
+                var side = Vector3.Cross(b - a, nrm).normalized;
+                if (Vector3.Dot(side, a - Centroid(top)) < 0f) side = -side;
+                float l = (b - a).magnitude;
+                AddQuad(s, a, b, b + dn, a + dn, side, new Vector2(0, 0), new Vector2(l, 0), new Vector2(l, thick), new Vector2(0, thick));
+            }
+            Put(slot, s);
+            if (col)
+            {
+                PutCol(s);
+                if (Obs != null)
+                {
+                    var c = Centroid(top); float rmax = 0f;
+                    foreach (var p in top) rmax = Mathf.Max(rmax, (p - c).magnitude);
+                    ObsCap(c + dn * 0.5f, c + dn * 0.5f, Mathf.Max(rmax * 0.7f, thick));
+                }
+            }
+        }
+
+        /// <summary>Quads (four corners each, in order) of a surface that faces up: mounds, the curve of a quarter pipe. Flat shaded per quad,
+        /// the vertices of neighbouring quads coincide, so the surface is closed. One upright cylinder stands for it among the obstacles.</summary>
+        public void HeightCells(int slot, List<Vector3[]> quads, bool col = true)
+        {
+            if (quads.Count == 0) return;
+            var s = NewShape();
+            var lo = new Vector3(1e9f, 1e9f, 1e9f); var hi = new Vector3(-1e9f, -1e9f, -1e9f);
+            foreach (var q in quads)
+            {
+                var nrm = Vector3.Cross(q[2] - q[0], q[1] - q[3]).normalized;
+                if (nrm.y < 0f) nrm = -nrm;
+                if (nrm.sqrMagnitude < 0.5f) nrm = Vector3.up;
+                AddQuad(s, q[0], q[1], q[2], q[3], nrm, new Vector2(q[0].x, q[0].z), new Vector2(q[1].x, q[1].z), new Vector2(q[2].x, q[2].z), new Vector2(q[3].x, q[3].z));
+                foreach (var p in q) { lo = new Vector3(Mathf.Min(lo.x, p.x), Mathf.Min(lo.y, p.y), Mathf.Min(lo.z, p.z)); hi = new Vector3(Mathf.Max(hi.x, p.x), Mathf.Max(hi.y, p.y), Mathf.Max(hi.z, p.z)); }
+            }
+            Put(slot, s);
+            if (col)
+            {
+                PutCol(s);
+                var c = (lo + hi) * 0.5f;
+                ObsCyl(new Vector3(c.x, lo.y, c.z), 0.5f * Mathf.Max(hi.x - lo.x, hi.z - lo.z) * 0.85f, hi.y - lo.y);
+            }
+        }
+
+        /// <summary>An arch over a path on the ground (a tunnel): a half tube of radius r, drawn and colliding inside and outside.</summary>
+        public void HalfTube(int slot, IList<Vector3> path, float r, int seg)
+        {
+            foreach (bool inward in new[] { false, true })
+            {
+                var s = NewShape();
+                float rr = inward ? r : r + 0.06f;
+                for (int i = 0; i < path.Count; i++)
+                    for (int k = 0; k <= seg; k++)
+                    {
+                        float a = Mathf.PI * k / seg;
+                        var rad = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                        s.P.Add(path[i] + rad * rr); s.N.Add(inward ? -rad : rad); s.UV.Add(new Vector2(path[i].z, a * rr));
+                    }
+                int row = seg + 1;
+                for (int i = 0; i + 1 < path.Count; i++)
+                    for (int k = 0; k < seg; k++)
+                    {
+                        int a = i * row + k; var nn = s.N[a] + s.N[a + row + 1];
+                        Tri(s, a, a + row, a + row + 1, nn); Tri(s, a, a + row + 1, a + 1, nn);
+                    }
+                Put(slot, s);
+                PutCol(s);
+            }
+        }
+
+        static Vector3 Centroid(IList<Vector3> pts) { var c = Vector3.zero; foreach (var p in pts) c = c + p; return c / pts.Count; }
 
         // -------------------------------------------------------------------------------------- items
 
@@ -377,31 +563,17 @@ namespace FPVSim.Game
         public void AddItem(PlayItem it, float y)
         {
             Frame(new Vector3(it.x, y, it.z), it.yaw, it.s <= 0f ? 1f : it.s);
-            switch (it.type)
-            {
-                case "slide": PlayItems.Slide(this, it); break;
-                case "swing": PlayItems.Swing(this, it); break;
-                case "springy": PlayItems.Springy(this, it); break;
-                case "sandpit": PlayItems.Sandpit(this, it); break;
-                case "seesaw": PlayItems.Seesaw(this, it); break;
-                case "balance": PlayItems.Balance(this, it); break;
-                case "roundabout": PlayItems.Roundabout(this, it); break;
-                case "tower": PlayItems.Tower(this, it); break;
-                case "basin": PlayItems.Basin(this, it); break;
-                case "mound": PlayItems.Mound(this, it); break;
-                case "ringseat": PlayItems.RingSeat(this, it); break;
-                case "log": PlayItems.Log(this, it); break;
-                case "stump": PlayItems.Stump(this, it, 0.30f, 0.16f); break;
-                case "post": PlayItems.Stump(this, it, 1.0f, 0.09f); break;
-                case "kastorbrunnen": PlayItems.Kastorbrunnen(this, it); break;
-                default: throw new ArgumentException("unbekanntes Spielplatzgerät: " + it.type);
-            }
+            if (!PlayItems.Types.TryGetValue(it.type ?? "", out var def)) throw new ArgumentException("unbekanntes Spielplatzgerät: " + it.type);
+            Part = def.name;
+            def.build(this, it);
         }
 
         /// <summary>A fence along a polyline: posts every 2.5 m, two rails, pickets and one collision panel per segment.</summary>
         public void AddFence(PlayFence f)
         {
             Frame(Vector3.zero, 0f, 1f);
+            Part = "Zaun";
+            if (f.kind == "stabmatte") { PlayKit.MeshFence(this, f); return; }
             int n = f.p.Length / 2;
             float h = f.h > 0f ? f.h : 1f;
             Func<float, float, float> gy = GroundY ?? ((x, z) => 0f);
@@ -432,7 +604,7 @@ namespace FPVSim.Game
                         Cyl(PlaySlot.Steel, p, p + Vector3.up * h, 0.011f, 0.011f, 4, false, false);
                     }
                     // collision: one thin panel along the section, from the lower to the higher end
-                    var lo = Mathf.Min(a.y, b.y);
+                    float lo = Mathf.Min(a.y, b.y);
                     var dirv = new Vector3(b.x - a.x, 0f, b.z - a.z);
                     ColBox(new Vector3((a.x + b.x) * 0.5f, lo + h * 0.5f, (a.z + b.z) * 0.5f), new Vector3(0.05f, h, sl), Quaternion.LookRotation(dirv.normalized, Vector3.up));
                 }
@@ -445,30 +617,42 @@ namespace FPVSim.Game
     {
         static float P(PlayItem it, int i, float def) => PlayMesh.P(it, i, def);
 
-        /// <summary>Footprint radius (metres, around x/z) used to keep trees away from an item.</summary>
-        public static float Radius(PlayItem it)
+        /// <summary>One kind of equipment: its German name, the model and its footprint radius. A new kind is one Add(...)
+        /// line here or in PlayKit.Register (PlaygroundGeoKit.cs) and a model function; nothing else needs to change.</summary>
+        public sealed class PlayType { public string id, name; public Action<PlayMesh, PlayItem> build; public Func<PlayItem, float> radius; }
+
+        public static readonly Dictionary<string, PlayType> Types = new Dictionary<string, PlayType>();
+
+        public static void Add(string id, string name, Action<PlayMesh, PlayItem> build, Func<PlayItem, float> radius) =>
+            Types[id] = new PlayType { id = id, name = name, build = build, radius = radius };
+
+        static float Sc(PlayItem it) => it.s <= 0f ? 1f : it.s;
+
+        static PlayItems()
         {
-            float s = it.s <= 0f ? 1f : it.s;
-            switch (it.type)
-            {
-                case "slide": return (1.2f + 1.7f * P(it, 0, 1.3f) + 1.2f) * s * 0.75f;
-                case "swing": return (P(it, 0, 2f) * 0.5f + 1.6f) * s;
-                case "springy": return 0.7f * s;
-                case "sandpit": return 0.5f * Mathf.Max(P(it, 0, 3f), P(it, 1, 3f)) * 1.1f * s;
-                case "seesaw": return 1.5f * s;
-                case "balance": return 0.5f * P(it, 0, 3f) * s + 0.3f;
-                case "roundabout": return 1.1f * s;
-                case "tower": return 1.7f * s;
-                case "basin": return P(it, 0, 3f) + 0.2f;
-                case "mound": return P(it, 0, 2f) + 0.1f;
-                case "ringseat": return P(it, 0, 1.7f) + 0.1f;
-                case "log": return 0.5f * Mathf.Sqrt(P(it, 0, 3f) * P(it, 0, 3f) + P(it, 1, 0f) * P(it, 1, 0f)) + 0.3f;
-                case "stump": return 0.35f;
-                case "post": return 0.3f;
-                case "kastorbrunnen": return 3.2f * s;
-            }
-            return 1f;
+            Add("slide", "Rutsche", Slide, it => (1.2f + 1.7f * P(it, 0, 1.3f) + 1.2f) * Sc(it) * 0.75f);
+            Add("swing", "Schaukel", Swing, it => (P(it, 0, 2f) * 0.5f + 1.6f) * Sc(it));
+            Add("springy", "Federwippe", Springy, it => 0.7f * Sc(it));
+            Add("sandpit", "Sandkasten", Sandpit, it => 0.5f * Mathf.Max(P(it, 0, 3f), P(it, 1, 3f)) * 1.1f * Sc(it));
+            Add("seesaw", "Wippe", Seesaw, it => 1.5f * Sc(it));
+            Add("balance", "Balancierbalken", Balance, it => 0.5f * P(it, 0, 3f) * Sc(it) + 0.3f);
+            Add("roundabout", "Karussell", Roundabout, it => 1.1f * Sc(it));
+            Add("tower", "Spielturm", Tower, it => 1.7f * Sc(it));
+            Add("basin", "Becken", Basin, it => P(it, 0, 3f) + 0.2f);
+            Add("mound", "Sandbeet", Mound, it => P(it, 0, 2f) + 0.1f);
+            Add("ringseat", "Ringsitz", RingSeat, it => P(it, 0, 1.7f) + 0.1f);
+            Add("log", "Holzstamm", Log, it => 0.5f * Mathf.Sqrt(P(it, 0, 3f) * P(it, 0, 3f) + P(it, 1, 0f) * P(it, 1, 0f)) + 0.3f);
+            Add("stump", "Baumstumpf", (m, it) => Stump(m, it, 0.30f, 0.16f), it => 0.35f);
+            Add("post", "Holzpfosten", (m, it) => Stump(m, it, 1.0f, 0.09f), it => 0.3f);
+            Add("kastorbrunnen", "Kastorbrunnen", Kastorbrunnen, it => 3.2f * Sc(it));
+            PlayKit.Register();
         }
+
+        /// <summary>Footprint radius (metres, around x/z) used to keep trees away from an item.</summary>
+        public static float Radius(PlayItem it) => it != null && it.type != null && Types.TryGetValue(it.type, out var d) ? d.radius(it) : 1f;
+
+        /// <summary>German name of a kind of equipment (the type itself when unknown).</summary>
+        public static string NameOf(string type) => type != null && Types.TryGetValue(type, out var d) ? d.name : type;
 
         // ---------------------------------------------------------------------------------------------- slide
         // a[0] platform height (1.3), a[1] colour of the side rails (0 steel, 1 red, 2 blue, 3 yellow, 4 green).
@@ -527,7 +711,7 @@ namespace FPVSim.Game
             }
         }
 
-        static void Guard(PlayMesh m, Vector3 a, Vector3 b)
+        internal static void Guard(PlayMesh m, Vector3 a, Vector3 b)
         {
             const float gh = 0.95f;
             float len = (b - a).magnitude;
