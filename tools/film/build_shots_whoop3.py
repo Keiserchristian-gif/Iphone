@@ -47,8 +47,8 @@ def main():
         i = a.index("--lines"); ver = a[i + 1]; del a[i:i + 2]
     plan_dir, out = a[0], a[1]
     parts = leaders(ver)
-    parts.append(fpv("W_p2_hell_" + ver, "zz_lead_p2", round(LEADERS[ver][1] - 1.2, 2), "Wp2"))
-    parts.append(fpv("W_p1_hell_" + ver, "zz_lead_p1", round(LEADERS[ver][3] - 1.0, 2), "Wp1"))
+    parts.append(fpv("W_p2L3_hell" if ver == "v3" else "W_p2_hell_v2x", "zz_lead_p2", round(LEADERS[ver][1] - 1.2, 2), "Wp2"))
+    parts.append(fpv("W_p1L3_hell" if ver == "v3" else "W_p1_hell_v2x", "zz_lead_p1", round(LEADERS[ver][3] - 1.0, 2), "Wp1"))
     for pair in a[2:]:
         pid, nid = pair.split(":")
         b = block(plan_dir, pid).replace("shot " + pid, "shot " + nid, 1)
