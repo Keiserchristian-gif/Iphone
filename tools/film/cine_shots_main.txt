@@ -30,8 +30,8 @@ dur 4.0 ; ease 0.3 ; shake 0.1 0.005 ; sub 2 ; dof 2.8 ; night 0
 opt sun 24 120 1.6 1.0 0.86 0.68
 opt follow 130 -110
 opt seed G1
-key 0.0  16  3 10   look 0 0 0  fov 38
-key 4.0  12  2 13   look 0 0 0  fov 34
+key 0.0  17  4.5 11   look 0 0 0  fov 38
+key 4.0  13  3.5 14   look 0 0 0  fov 34
 end
 
 # ---- F1: the Festung Ehrenbreitstein from the Rhine side, day ---------------------------------------------------------------------------
@@ -44,13 +44,14 @@ key 0.0  470 55 20   look 760 30 70  fov 70
 key 4.0  590 50 45   look 800 30 80  fov 70
 end
 
-# ---- N1: Kastorhof at night, calm glide ---------------------------------------------------------------------------------------------------
+# ---- N1: Rhine promenade of the Altstadt at night, calm glide over the water ---------------------------------------------------------
+# (first draft stood in the Kastorhof under plane trees: trunks everywhere, 231 hits -> dropped)
 shot N1_altstadt_nacht
-note Kastorhof bei Nacht, ruhiger Gleitflug, Fenster- und Laternenlicht
-dur 5.0 ; agl 1 ; ease 0.3 ; shake 0.05 0.004 ; sub 2 ; night 1
+note Altstadt-Uferfront bei Nacht vom Rhein aus, ruhiger Gleitflug 8 m ueber dem Wasser, Lichter spiegeln sich
+dur 5.0 ; ease 0.3 ; shake 0.05 0.004 ; sub 2 ; night 1
 opt seed N1
-key 0.0  -190 2.2 -208   look -150 12 -262  fov 80
-key 5.0  -176 2.4 -228   look -150 12 -262  fov 80
+key 0.0  95 8 -345   look -120 16 -275  fov 70
+key 5.0  95 8 -200   look -120 16 -215  fov 70
 end
 
 # ---- N2: Kornpfortstrasse lane at night (the path of Q2) ---------------------------------------------------------------------------------
