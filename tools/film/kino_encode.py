@@ -88,6 +88,9 @@ def encode(d, shots_dir):
         "min_height_above_ground_m": meta.get("min_height_above_ground"), "collisions": meta.get("collisions", []),
         "audio": "none",
     }
+    chk_path = os.path.join(d, cid + ".check.json")
+    if os.path.exists(chk_path):
+        info["pfadcheck"] = json.load(open(chk_path))      # the path check (Kino.cs / KinoCheck.cs): envelope, smallest distance, hits
     json.dump(info, open(os.path.join(out_dir, name + ".json"), "w"), indent=1, ensure_ascii=False)
     open(os.path.join(out_dir, "READY"), "w").write("ok\n")
     print("encoded", mp4)

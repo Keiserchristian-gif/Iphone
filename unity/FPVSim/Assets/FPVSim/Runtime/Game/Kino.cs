@@ -112,6 +112,7 @@ namespace FPVSim.Game
         byte[] bytes; int[] acc;
         Terrain terrain;
         World world;
+        KinoCheck checker;
         float lastProgress;
         bool finished;
 
@@ -159,8 +160,18 @@ namespace FPVSim.Game
             Time.captureFramerate = fps;             // game time runs in fixed steps from here: the traffic and the cabins are the same in every run
             yield return new WaitForSeconds(3f);     // the traffic spreads out, trees and probes are ready
             world = new World(terrain);
+            checker = new KinoCheck(terrain);
             Debug.Log($"KINO: {selected.Count} Clips, {W}x{H} (x{ss}), {fps} fps, nach {outDir}");
 
+            if (ArgValue("-kinocheck") != null)
+            {
+                // the path check alone, without a picture (the static world: cars and cabins are checked in the render run)
+                foreach (var shot in selected) CheckOnly(shot);
+                finished = true; Time.captureFramerate = 0;
+                Debug.Log("KINO: Pfadcheck fertig");
+                Application.Quit();
+                yield break;
+            }
             foreach (string sp in specials)
             {
                 if (sp == "MAP") yield return RunMap();
@@ -239,6 +250,7 @@ namespace FPVSim.Game
                 {
                     drone.quad = q; drone.basePos = q.transform.position; drone.baseRot = q.transform.rotation;
                     q.enabled = false;                       // no flight controller: the props are turned by hand below
+                    foreach (var c in q.GetComponentsInChildren<Collider>()) c.enabled = false;     // it must not stop the camera's check
                     if (s.opts.TryGetValue("spin", out var so)) { drone.spin0 = F(so[0]); drone.spin1 = F(so[1]); drone.rpm = F(so[2]); }
                     if (s.opts.TryGetValue("lift", out var lo)) { drone.lift0 = F(lo[0]); drone.lift1 = F(lo[1]); drone.liftH = F(lo[2]); }
                     // opt dronefly [lean]: the drone flies the shot's leader path (nose down by `lean` degrees on top of the climb angle)
@@ -270,6 +282,10 @@ namespace FPVSim.Game
             for (int k = 0; k < 24; k++) { world.Tick(s, -handle); yield return null; }
 
             var hits = new List<string>();
+            Envelopes(s, out float camR, out float droneR);
+            var chk = new KinoCheck.Result { id = s.id, camR = camR, droneR = droneR };
+            bool chkPrev = false, chkDPrev = false; Vector3 chkP = Vector3.zero, chkDP = Vector3.zero;
+            bool ride = s.opts.ContainsKey("ride");
             float minAgl = 1e9f;
             bool havePrev = false; Vector3 prevPos = Vector3.zero;
             lastBeat = Time.realtimeSinceStartup;
@@ -284,6 +300,15 @@ namespace FPVSim.Game
                     var pose = s.Sample(ts);
                     Place(pose, s, drone, ts);
                     world.Tick(s, ts);
+                    {
+                        var cp = cam.transform.position;
+                        checker.Point(chk, cp, camR, ts, false, chkPrev, chkP); chkP = cp; chkPrev = true;
+                        if (drone != null && drone.quad != null && !ride)
+                        {
+                            var dp = drone.quad.transform.position;
+                            checker.Point(chk, dp, droneR, ts, true, chkDPrev, chkDP); chkDP = dp; chkDPrev = true;
+                        }
+                    }
                     if (k == 0) Probe(cam.transform.position, havePrev, prevPos, tOut, hits, ref minAgl);
                     if (k == 0) { prevPos = cam.transform.position; havePrev = true; }
                     yield return new WaitForEndOfFrame();
@@ -298,6 +323,8 @@ namespace FPVSim.Game
                 File.WriteAllBytes(Path.Combine(dir, f.ToString("D5") + ".png"), readTex.EncodeToPNG());
                 lastBeat = Time.realtimeSinceStartup;
             }
+            File.WriteAllText(Path.Combine(dir, s.id + ".check.json"), chk.Json());
+            Debug.Log(chk.Line());
             Time.captureFramerate = 0;
             cam.targetTexture = null;
             if (drone != null && drone.quad != null) drone.quad.enabled = true;
@@ -313,6 +340,51 @@ namespace FPVSim.Game
             sb.Append("  \"note\": \"" + s.note.Replace("\"", "'") + "\"\n}\n");
             File.WriteAllText(Path.Combine(dir, s.id + ".render.json"), sb.ToString());
             Debug.Log($"KINO: {s.id}: {last - first} Bilder in {wall:F0} s, tiefste Hoehe {minAgl:F2} m, {hits.Count} Treffer" + (hits.Count > 0 ? " (" + hits[0] + ")" : ""));
+        }
+
+        /// <summary>The check's envelopes: `opt envelope camR droneR` (default 0.5 m for the camera, 0.09 m for the whoop; a camera that
+        /// sits on the drone takes the drone's); -kinoenv overrides the camera's.</summary>
+        void Envelopes(KinoShot s, out float camR, out float droneR)
+        {
+            droneR = 0.09f;
+            bool ride = s.opts.ContainsKey("ride");
+            camR = ride ? droneR : 0.5f;
+            if (s.opts.TryGetValue("envelope", out var e)) { camR = F(e[0]); if (e.Length > 1) droneR = F(e[1]); }
+            float ov = ArgFloat("-kinoenv", -1f);
+            if (ov > 0f) camR = ov;
+        }
+
+        void PrepareShot(KinoShot s)
+        {
+            s.handle = handle;
+            if (s.agl) s.toWorld = p => new KVec(p.x, p.y + Ground(p.x, p.z), p.z);
+            if (s.leader != null)
+            {
+                s.leader.handle = handle;
+                if (s.leader.agl) s.leader.toWorld = p => new KVec(p.x, p.y + Ground(p.x, p.z), p.z);
+            }
+        }
+
+        Func<float, Vector3?> DroneTrack(KinoShot s)
+        {
+            if (s.leader == null || s.opts.ContainsKey("ride")) return null;
+            return t =>
+            {
+                s.leader.Flight(s.Warp(t) + s.tofs, out var lp, out _, out _);
+                return new Vector3(lp.x, lp.y, lp.z);
+            };
+        }
+
+        void CheckOnly(KinoShot s)
+        {
+            PrepareShot(s);
+            Envelopes(s, out float camR, out float droneR);
+            var res = checker.Run(s, camR, droneR, DroneTrack(s), handle);
+            string dir = Path.Combine(outDir, s.id);
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, s.id + ".check.json"), res.Json());
+            Debug.Log(res.Line());
+            foreach (var h in res.hits.GetRange(0, Mathf.Min(3, res.hits.Count))) Debug.Log("KINO: CHECK-Treffer " + s.id + ": " + h);
         }
 
         static float F(string s) => float.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);
