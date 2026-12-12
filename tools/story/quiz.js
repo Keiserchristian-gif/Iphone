@@ -42,7 +42,7 @@ const rb_upd = clipStack(RB.i, [{use: PL[0].un, t0: T_R, ss: 1.0, speed: 0.25, c
 const rbDim = document.createElement('div'); rbDim.style.cssText = 'position:absolute;inset:0;background:#02030a;opacity:.62'; RB.d.appendChild(rbDim);
 // Schluss: erstes Nachtbild (Schleife), eingefroren bei Clipzeit HS
 const FN = mkLayer();
-const fn_upd = clipStack(FN.i, [{use: PL[0].un, t0: 0, ss: HS, speed: 0, cam: camPath([[0, 0.5, 0.5, 1], [TEND, 0.5, 0.5, 1]])}]);
+const fn_upd = clipStack(FN.i, [{use: PL[0].un, t0: 0, ss: HS, speed: 1e-9, cam: camPath([[0, 0.5, 0.5, 1], [TEND, 0.5, 0.5, 1]])}]);
 
 const wedge = document.getElementById('wedge');
 function renderPlaces(t) {
