@@ -36,3 +36,16 @@ Stand: 12.12.2026, aus den Erfahrungen mit den Linien `p2_schaukel` (v1, v2) und
 ## 4. Ablage und Namen
 - Arbeitsdateien auf der SSD (`film/shots_cine`, `film/out`); in iCloud (`CLAUDE/FPV Koblenz/Film/`) nur das fertige Video mit klarem deutschen Namen, höchste Qualität, keine Vorschau- oder Nebendateien.
 - Keine Firmennamen im Bild, keine Personen, kein Wasserzeichen. Lizenzen in `docs/film/LIZENZEN.md`.
+
+## 5. Lehren aus Linien v3 (Technik-Agent, alles Simulation mit dem Flugkern, keine Messung am echten Whoop)
+- **Einflugtempo:** Rolle, Flips und Gier-Snap mit etwa 7 m/s einfliegen: Höhenverlust nur 0,07 bis 0,3 m. Bei 5 m/s ist der Frontflip unbrauchbar und der Verlust liegt bei 0,45 bis 0,6 m. Ausgangstempo etwa 6,4 m/s (Backflip 8,5).
+- **Anlauf:** Vor jedem Trick mindestens 6 m gerade Strecke mit konstantem Tempo. Wer noch beschleunigt oder kurvt (Kippwinkel über 50 Grad), verliert die Figur. Die Rolle schlug in diesem Fall am Boden auf. Knicke und Höhenwechsel in den letzten 6 m entfernen (Einstiegstempo P1 stieg so von 5,5 auf 6,6 m/s). Anstiege früh und flach beginnen (unter 5 Grad), steile Wegpunkte kurz vor dem Trick auf 4,4 m/s bremsen. Baukasten-Einstellung `accmax` 6.
+- **Pilot hinkt nach:** Er liegt dauerhaft etwa 0,5 m hinter der Sollbahn. Trick-Orte nicht auf Zentimeter planen. Die Anpassung `adapt` richtet den Powerloop-Kreis auf plus/minus 3 cm aus.
+- **Powerloop:** Radius 1,8 m bei 5,6 m/s. Der Kreis braucht 1,2 m Einstiegshöhe, der Scheitel liegt 3,6 m darüber. Ausgang nur etwa 4 m/s, deshalb keine Rolle direkt danach. Seitlichen Versatz beim Anflug vermeiden, sonst driftet der Kreis in Hindernisse.
+- **Split-S:** Waagerechter Anflug in 3,6 m, Austritt in 1,0 m mit 3,7 m/s und 1,6 bis 2,2 m Versatz nach rechts. Diesen Versatz bei der Hindernissuche einplanen.
+- **Flips:** Nach Front- und Backflip fängt der Pilot nicht aktiv ab, Tempospitzen bis 10 m/s. Mittelwerte trotzdem im Soll.
+- **Kamera ist empfindlicher als die Props:** Linse 30,5 mm vor und 22 mm über dem Schwerpunkt. 20 bis 30 cm Linsenabstand zu Geländern und Pfosten planen, den Dive 1,0 m über dem Geländer einfliegen.
+- **Schneiden:** Die letzten 0,2 s einer CSV nicht verwenden (die Bahn läuft aus).
+- **Grenzen:** Stationärer Rückenflug ist unmöglich. Matty-Flip mit Gierteil ist nicht gebaut (keine belastbare Stickbeschreibung). Kehre um Pfosten und Stall liefen nur im Test.
+- **Werkzeug:** `dotnet run --no-build -- build lines/<linie>.json [adapt]` baut aus einer JSON-Liste mit Bausteinen (roll, front, back, yaw, loop, split, dive, gate, postturn, stall) eine kollisionsgeprüfte Linie mit Karte und Zeitleiste. Messwerte in `tools/film/whoop_line/out/trickbank.txt`. Erste Wahl für Videos sind `p2_schaukel_v3` (20,5 s, 5,9 m/s) und `p1_wasser_v3` (20,0 s, 5,7 m/s), die Fassungen v1 und v2 sind älter.
+- **Noch ungeprüft:** Die echten Unity-Collider gegen v3 (Platanenstämme im Osten von P2, Rutsche P1 Sekunde 17 bis 19). Bei P2 stehen viele Stämme an der Bahn, deshalb dort nur feste Kamerapunkte und Verfolger hinten-oben in den freien Sekunden 2 bis 4, 8 bis 11 und 15 bis 18.
