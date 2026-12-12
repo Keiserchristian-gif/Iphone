@@ -24,8 +24,8 @@ Modell (`Runtime/Game/PlaygroundGeo.cs`, `PlaygroundGeoKit.cs`), Maße nach übl
 | P13 | Spielplatz Trottgasse | way/1274251263 | 113 | 1 Rutsche (l1); 2 Bank (l2) | Fallschutz dunkel 113 | 310.3, -482.0, 190° | – |
 | P14 | Spielplatz Rheinsteigufer | way/116002688 | 296 | 1 Karussell (l1); 2 Federwippe (l2) | Erde 190, Sand 106 | 216.1, -671.9, 197° | Boden geschätzt: Erde; Richtung geschätzt bei 2; Zaun 2 Stück (staketen) |
 | P15 | Spielplatz Vor dem Sauerwassertor | way/404288704 | 2850 | 1 Schaukel (g1); 1 Spielkombination (g1); 1 Sandkasten (g1); 2 Federwippe (g2) | Erde 2676, Sand 173 | 619.6, -369.2, 192° | Geräte geschätzt: Federwippe, Sandkasten, Schaukel, Spielkombination; Boden geschätzt: Erde, Sand; Richtung geschätzt bei 5 |
-| P16 | Spielplatz Am Luisenturm (West) | way/1533257895 | 2265 | 1 Spielkombination (l1); 1 Balancierbalken (l1); 1 Schaukel (l1); 1 Federwippe (l1) | Rasen 2121, Sand 144 | 738.6, -883.2, 106° | Richtung geschätzt bei 2 |
-| P17 | Spielplatz Am Luisenturm (Ost) | way/1533270311 | 2686 | 1 Spielkombination (l1) | Rasen 2338, Sand 226, Erde 122 | 848.1, -890.0, 13° | part east of the map edge (x > 903) left out; Richtung geschätzt bei 1 |
+| P16 | Spielplatz Am Luisenturm (West) | way/1533257895 | 2265 | 1 Spielturm (l1); 1 Balancierbalken (l1); 1 Schaukel (l1); 1 Federwippe (l1) | Rasen 2121, Sand 144 | 738.6, -883.2, 106° | Richtung geschätzt bei 2 |
+| P17 | Spielplatz Am Luisenturm (Ost) | way/1533270311 | 2686 | 1 Nestschaukel (l1) | Rasen 2338, Sand 226, Erde 122 | 845.9, -889.6, 11° | part east of the map edge (x > 903) left out |
 | P18 | Spielplatz Lindenallee | way/90245691 | 697 | 1 Sandkasten (l1); 1 Rutsche (l1); 1 Bank (l1) | Erde 603, Sand 94 | 808.6, -1324.8, 147° | Boden geschätzt: Sand; Richtung geschätzt bei 1; Zaun 3 Stück (staketen) |
 | P19 | Spielplatz Grillwiese Neuendorf | node/6433988080 | 488 | 1 Wippe (l1) | Sand 488 | 157.5, 723.5, 360° | – |
 | P20 | Skaterpark | way/151702636 | 654 | 2 Quarterpipe (g2); 1 Funbox (g1); 1 Rail (g1) | Beton 654 | -487.3, -1007.9, 193° | Geräte geschätzt: Funbox, Quarterpipe, Rail |
@@ -37,7 +37,7 @@ Modell (`Runtime/Game/PlaygroundGeo.cs`, `PlaygroundGeoKit.cs`), Maße nach übl
 | P26 | Basketballkorb Neuendorfer Straße | node/11361168506 | 64 | 1 Basketballkorb (o1) | Asphalt 64 | -596.6, 397.5, 167° | Boden geschätzt: Asphalt; Richtung geschätzt bei 1 |
 | P27 | Tischtennis Rheinanlagen | node/12688346200 | 49 | 1 Tischtennis (o1) | Pflaster 49 | -292.0, -227.9, 309° | Boden geschätzt: Pflaster; Richtung geschätzt bei 1 |
 
-**Summe:** 26 Plätze, 116 Geräte: 31 Stumpf, 12 Federwippe, 8 Balancierbalken, 6 Rutsche, 6 Sandkasten, 5 Schaukel, 4 Sandbeet, 4 Holzstamm, 4 Spielkombination, 4 Tor, 3 Tischtennis, 3 Bank, 3 Basketballkorb, 2 Pfosten, 2 Federbrett, 2 Sonnensegel, 2 Spielhaus, 2 Quarterpipe, 2 Sprechrohr, 1 Becken, 1 Ringsitz, 1 Bodentrampolin, 1 Kletterkuppel, 1 Klettergerüst, 1 Karussell, 1 Wippe, 1 Funbox, 1 Rail, 1 Calisthenics, 1 Klangspiel.
+**Summe:** 26 Plätze, 116 Geräte: 31 Stumpf, 12 Federwippe, 8 Balancierbalken, 6 Rutsche, 6 Sandkasten, 5 Schaukel, 4 Sandbeet, 4 Holzstamm, 4 Tor, 3 Tischtennis, 3 Bank, 3 Basketballkorb, 2 Pfosten, 2 Federbrett, 2 Sonnensegel, 2 Spielkombination, 2 Spielhaus, 2 Quarterpipe, 2 Sprechrohr, 1 Becken, 1 Ringsitz, 1 Bodentrampolin, 1 Kletterkuppel, 1 Klettergerüst, 1 Karussell, 1 Spielturm, 1 Nestschaukel, 1 Wippe, 1 Funbox, 1 Rail, 1 Calisthenics, 1 Klangspiel.
 Quellen der Geräte: osm 25, luftbild 75, foto 0, geschaetzt 16.
 
 Nicht gebaut: P4 Forum Mittelrhein (Spielecke im Untergeschoss des Einkaufszentrums, `level=-1`, innen);

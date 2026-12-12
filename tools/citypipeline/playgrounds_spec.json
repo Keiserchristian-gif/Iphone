@@ -1082,18 +1082,15 @@
    ],
    "items": [
     {
-     "type": "combo",
-     "x": 755.6,
-     "z": -883.2,
-     "yaw": 0,
+     "type": "tower",
+     "x": 753.8,
+     "z": -882.8,
+     "yaw": 180,
      "source": "luftbild",
      "yaw_source": "geschaetzt",
-     "note": "brown wooden structure in the sand bed (kind and form estimated)",
+     "note": "brown wooden structure about 2 x 2 m in the sand bed (a tower, estimated)",
      "a": [
-      1.4,
-      3,
-      1.6,
-      0
+      1.2
      ]
     },
     {
@@ -1179,19 +1176,13 @@
    ],
    "items": [
     {
-     "type": "combo",
-     "x": 849.4,
-     "z": -884.4,
+     "type": "nestswing",
+     "x": 846.6,
+     "z": -885.8,
      "yaw": 60,
      "source": "luftbild",
-     "yaw_source": "geschaetzt",
-     "note": "brown wooden structure with a long shadow in the sand (form estimated)",
-     "a": [
-      1.5,
-      5,
-      2.0,
-      1
-     ]
+     "yaw_source": "luftbild",
+     "note": "big wooden A frame with a long shadow in the sand (a nest swing, kind estimated)"
     }
    ]
   },
