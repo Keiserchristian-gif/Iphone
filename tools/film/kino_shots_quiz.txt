@@ -88,3 +88,25 @@ key 1.85 -34.9 10 -31.5   look -55.5 26 -56   fov 79
 key 2.75 -49.5 12 -24.6   look -55.5 26 -56   fov 80
 key 3.70 -66.4 13 -25.9   look -55.5 26 -56   fov 82
 end
+
+shot Q4bt
+note Q4 Variante B: niedriger Seitengleitflug 3,5 m ueber dem Rhein, Ufergebaeude mit Lichtern spiegeln sich, Bruecke links
+dur 4.1 ; night 0 ; agl 0 ; ease 0.2 ; shake 0.08 0.01 ; sub 2
+opt seed Q4b
+opt pfov 1
+key 0.0 -135 3.5 -1040   look -270 -12 -1105   fov 76
+key 2.05 -138 3.5 -1088   look -270 -12 -1135   fov 76
+key 4.1 -142 3.5 -1135   look -270 -12 -1165   fov 76
+key 4.6 -144 3.5 -1160   look -270 -12 -1180   fov 76
+end
+
+shot Q4bn
+note Q4 Variante B: niedriger Seitengleitflug 3,5 m ueber dem Rhein, Ufergebaeude mit Lichtern spiegeln sich, Bruecke links
+dur 4.1 ; night 1 ; agl 0 ; ease 0.2 ; shake 0.08 0.01 ; sub 2
+opt seed Q4b
+opt pfov 1
+key 0.0 -135 3.5 -1040   look -270 -12 -1105   fov 76
+key 2.05 -138 3.5 -1088   look -270 -12 -1135   fov 76
+key 4.1 -142 3.5 -1135   look -270 -12 -1165   fov 76
+key 4.6 -144 3.5 -1160   look -270 -12 -1180   fov 76
+end
