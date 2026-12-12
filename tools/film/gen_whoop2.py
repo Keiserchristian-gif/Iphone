@@ -20,9 +20,10 @@ FOV_MIN, FOV_MAX = 11.0, 44.0
 
 LINES = {
     "p2": {"csv": "p2_schaukel_v2.csv", "dur": 23.1, "ground": 6.38,
-           "tricks": [("powerloop", 6.23, 8.80), ("splits", 14.07, 15.16), ("frontflip", 16.65, 17.62), ("kettenluecke", 20.15, 20.93)]},
+           "tricks": [("powerloop", 6.23, 8.80), ("rolle", 9.73, 10.78), ("splits", 14.07, 15.16), ("frontflip", 16.65, 17.62),
+                          ("dive", 18.57, 19.74), ("kettenluecke", 20.15, 20.93)], "max_clips": 4},
     "p1": {"csv": "p1_wasser_v2.csv", "dur": 22.0, "ground": 4.90,
-           "tricks": [("rolle", 3.28, 4.12), ("splits", 11.56, 12.75), ("backflip", 14.46, 15.36), ("dive", 17.58, 19.83)]},
+           "tricks": [("rolle", 3.28, 4.12), ("splits", 11.56, 12.75), ("backflip", 14.46, 15.36), ("dive", 18.4, 19.8)], "max_clips": 4},
 }
 
 
@@ -122,6 +123,7 @@ def main():
         out += fpv(line, "hell", "-8 0 0.55 0.08", "-0.42 1.18")
     out += slow("p2", "powerloop_zeitlupe", 5.5, 10.0, "-8 0 0.55 0.08", "-0.42 1.18")
     report = []
+    picks = []
     for line, L in LINES.items():
         for name, t0, t1 in L["tricks"]:
             best = None
@@ -142,6 +144,13 @@ def main():
                     best = (key, i, p, fov, dmax, dmin, j)
             if best is None:
                 report.append(f"{line} {name}: KEIN Kandidat ohne Treffer")
+                continue
+            picks.append((best[0][0], line, name, t0, t1, best))
+    for line, L in LINES.items():
+        mine = sorted([x for x in picks if x[1] == line], key=lambda x: x[0])
+        for occ, _, name, t0, t1, best in mine:
+            if occ > 0.40 or sum(1 for q in mine if q[0] < occ or (q[0] == occ and q[2] < name)) >= L["max_clips"]:
+                report.append(f"{line} {name}: verworfen (Sicht verdeckt {occ})")
                 continue
             _, i, p, fov, dmax, dmin, j = best
             cid = f"W_{line}_{name}_fest"
