@@ -107,7 +107,7 @@ static class Program
                     {
                         var q = (float[])f.p.Clone();
                         for (int i = 0; i < q.Length; i += 2) { q[i] -= cx; q[i + 1] -= cz; }
-                        m.AddFence(new PlayFence { p = q, h = f.h });
+                        m.AddFence(new PlayFence { p = q, h = f.h, kind = f.kind });
                     }
                 failed |= !Check(pg.id, m, 200f, pg.items.Length > 0);
                 File.WriteAllText(Path.Combine(outDir, pg.id + ".json"), Dump(m));
