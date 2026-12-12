@@ -44,12 +44,12 @@ key 0.0  470 55 20   look 760 30 70  fov 70
 key 4.0  590 50 45   look 800 30 80  fov 70
 end
 
-# ---- N1: Rhine promenade of the Altstadt at night, calm glide over the water ---------------------------------------------------------
+# ---- G2: Rhine bank and the cable car at night, calm glide over the water ---------------------------------------------------------
 # (first draft stood in the Kastorhof under plane trees: trunks everywhere, 231 hits -> dropped)
-shot N1_altstadt_nacht
-note Altstadt-Uferfront bei Nacht vom Rhein aus, ruhiger Gleitflug 8 m ueber dem Wasser, Lichter spiegeln sich
+shot G2_rhein_nacht
+note Rheinufer und beleuchtete Seilbahngondeln bei Nacht, ruhiger Gleitflug 8 m ueber dem Wasser, Lichter spiegeln sich
 dur 5.0 ; ease 0.3 ; shake 0.05 0.004 ; sub 2 ; night 1
-opt seed N1
+opt seed G2
 key 0.0  95 8 -345   look -120 16 -275  fov 70
 key 5.0  95 8 -200   look -120 16 -215  fov 70
 end
@@ -64,6 +64,50 @@ key 0.0  -630.0 2.1 -397.0 fov 90
 key 3.0  -619.9 2.1 -376.7
 key 5.0  -611.2 2.1 -361.4
 key 5.5  -609.7 2.1 -359.0
+end
+
+
+# ---- night twins of the day clips (same path, same seed) ------------------------------------------------------------------------------
+shot A1_eck_luft_nacht
+note Deutsches Eck aus dem Norden, langsame Annaeherung, 190 m auf 120 m, Nacht (Paar zum Tagclip, gleicher Pfad)
+dur 6.0 ; ease 0.35 ; shake 0 ; sub 2 ; night 1
+opt seed A1
+key 0.0  25 190 470   look -50 15 -50  fov 62
+key 6.0 -10 120 260   look -55 18 -56  fov 62
+end
+
+shot A2_altstadt_luft_nacht
+note Flug ueber die Altstadt Richtung Rhein und Festung, 95 m ueber Grund, Nacht (Paar zum Tagclip, gleicher Pfad)
+dur 4.0 ; agl 1 ; ease 0.3 ; shake 0 ; sub 2 ; night 1
+opt seed A2
+key 0.0 -430 95 -330   look 300 40 -60  fov 70
+key 4.0 -330 90 -295   look 300 40 -60  fov 70
+end
+
+shot G1_gondel_nacht
+note Gondel der Rheinseilbahn ueber dem Rhein, Stadt dahinter, Schaerfentiefe, Nacht (Paar zum Tagclip, gleicher Pfad)
+dur 4.0 ; ease 0.3 ; shake 0.1 0.005 ; sub 2 ; dof 2.8 ; night 1
+opt follow 130 -110
+opt seed G1
+key 0.0  17  4.5 11   look 0 0 0  fov 38
+key 4.0  13  3.5 14   look 0 0 0  fov 34
+end
+
+shot F1_festung_nacht
+note Ueberflug der Festung von der Rheinseite, 45 m ueber Grund, Nacht (Paar zum Tagclip, gleicher Pfad)
+dur 4.0 ; agl 1 ; ease 0.3 ; shake 0 ; sub 2 ; night 1
+opt seed F1
+key 0.0  470 55 20   look 760 30 70  fov 70
+key 4.0  590 50 45   look 800 30 80  fov 70
+end
+
+# ---- N1: over the roofs of the Altstadt at night, towards the Kastorkirche ---------------------------------------------------------
+shot N1_altstadt_nacht
+note Gleitflug 38 m ueber den Daechern der Altstadt auf die Kastorkirche zu, Fenster- und Laternenlicht
+dur 5.0 ; agl 1 ; ease 0.3 ; shake 0.05 0.004 ; sub 2 ; night 1
+opt seed N1
+key 0.0  -420 38 -390   look -152 22 -263  fov 70
+key 5.0  -300 38 -310   look -152 22 -263  fov 70
 end
 
 # ---- T1: the Deutsches Eck, a fixed camera, day and night on one path (the cut dissolves day into night) --------------------------------

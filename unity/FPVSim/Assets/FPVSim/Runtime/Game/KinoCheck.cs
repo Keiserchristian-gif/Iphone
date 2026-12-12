@@ -12,7 +12,7 @@ namespace FPVSim.Game
     /// camera's envelope (a sphere of radius R) is tested against every collider of the scene (buildings = MeshColliders of the same
     /// mesh that is drawn, trees' trunks, street furniture, bridges, the cable car, cars, terrain, the water's thin box) with an
     /// overlap test and a sphere sweep from the previous point; the free distance to the nearest surface is taken with 26 rays (up to
-    /// 6 m); and the crowns of the trees, which have no collider, are tested as ellipsoids from the tree instances of the terrain.
+    /// 60 m); and the crowns of the trees, which have no collider, are tested as ellipsoids from the tree instances of the terrain.
     /// The result goes into the clip's json (pfadcheck). Run with -kinocheck 1 it checks without rendering.
     /// </summary>
     public sealed class KinoCheck
@@ -33,7 +33,7 @@ namespace FPVSim.Game
                 string F(float v) => (v > 1e8f ? "null" : v.ToString("F2", CultureInfo.InvariantCulture));
                 sb.Append("{\n");
                 sb.Append($"  \"pruefhuelle_kamera_m\": {camR.ToString("F2", CultureInfo.InvariantCulture)}, \"pruefhuelle_drohne_m\": {(droneChecked ? droneR.ToString("F2", CultureInfo.InvariantCulture) : "null")},\n");
-                sb.Append("  \"verfahren\": \"Ueberlappung und Sphere-Sweep gegen alle Collider (Gebaeude: MeshCollider des gezeichneten Meshes), 26 Strahlen bis 6 m fuer den freien Abstand, Baumkronen als Ellipsoide, Schritt 1/120 s\",\n");
+                sb.Append("  \"verfahren\": \"Ueberlappung und Sphere-Sweep gegen alle Collider (Gebaeude: MeshCollider des gezeichneten Meshes), 26 Strahlen bis 60 m fuer den freien Abstand, Baumkronen als Ellipsoide, Schritt 1/120 s\",\n");
                 sb.Append($"  \"proben\": {samples}, \"kleinster_abstand_kamera_m\": {F(minDist)}, \"bei_t\": {minT.ToString("F2", CultureInfo.InvariantCulture)}, \"bei_pos\": \"{minPos.x:F1} {minPos.y:F1} {minPos.z:F1}\",\n");
                 sb.Append($"  \"treffer_kamera\": {camHits}, \"kleinster_abstand_laub_m\": {F(leafMin)}, \"kleinster_abstand_wasser_m\": {F(waterMin)},\n");
                 sb.Append($"  \"kleinster_abstand_drohne_m\": {(droneChecked ? F(droneMinDist) : "null")}, \"treffer_drohne\": {(droneChecked ? droneHits.ToString() : "null")},\n");
@@ -118,7 +118,7 @@ namespace FPVSim.Game
             }
             float clear = 1e9f; string near = "";
             foreach (var dir in Dirs)
-                if (Physics.Raycast(pos, dir, out var h, 6f, Mask, QueryTriggerInteraction.Ignore) && h.distance < clear) { clear = h.distance; near = h.collider.name; }
+                if (Physics.Raycast(pos, dir, out var h, 60f, Mask, QueryTriggerInteraction.Ignore) && h.distance < clear) { clear = h.distance; near = h.collider.name; }
             if (Physics.Raycast(pos, Vector3.down, out var wh, 300f, Mask, QueryTriggerInteraction.Ignore) && wh.collider.name.Contains("Rhein"))
                 r.waterMin = Mathf.Min(r.waterMin, wh.distance);
             float leaf = LeafDistance(pos);
