@@ -1,0 +1,83 @@
+# ======================================================================================================================
+# The clips of the cinematic (docs/film/STORYBOARD_CINE.md). Day: warm low sun (opt sun); night: the game's night.
+# Pairs (T1) share the path and the seed. Every clip is path-checked (Kino.cs, KinoCheck.cs): the camera's envelope 0.5 m (0.3 m in lanes).
+# ======================================================================================================================
+
+# ---- A1: the Deutsches Eck from the north, slow approach, day (Mosel left, Rhine right, the Festung behind the Rhine) ---------------
+shot A1_eck_luft_tag
+note Deutsches Eck aus dem Norden, langsame Annaeherung, 190 m auf 120 m, Tag mit warmer Sonne
+dur 6.0 ; ease 0.35 ; shake 0 ; sub 2 ; night 0
+opt sun 24 120 1.6 1.0 0.86 0.68
+opt seed A1
+key 0.0  25 190 470   look -50 15 -50  fov 62
+key 6.0 -10 120 260   look -55 18 -56  fov 62
+end
+
+# ---- A2: over the roofs of the Altstadt towards the Rhine and the Festung, day -----------------------------------------------------
+shot A2_altstadt_luft_tag
+note Flug ueber die Altstadt Richtung Rhein und Festung, 95 m ueber Grund, Tag
+dur 4.0 ; agl 1 ; ease 0.3 ; shake 0 ; sub 2 ; night 0
+opt sun 24 120 1.6 1.0 0.86 0.68
+opt seed A2
+key 0.0 -430 95 -330   look 300 40 -60  fov 70
+key 4.0 -330 90 -295   look 300 40 -60  fov 70
+end
+
+# ---- G1: the cable car, the cabin with the city behind, depth of field, day ----------------------------------------------------------
+shot G1_gondel_tag
+note Gondel der Rheinseilbahn ueber dem Rhein, Stadt dahinter, Schaerfentiefe
+dur 4.0 ; ease 0.3 ; shake 0.1 0.005 ; sub 2 ; dof 2.8 ; night 0
+opt sun 24 120 1.6 1.0 0.86 0.68
+opt follow 130 -110
+opt seed G1
+key 0.0  16  3 10   look 0 0 0  fov 38
+key 4.0  12  2 13   look 0 0 0  fov 34
+end
+
+# ---- F1: the Festung Ehrenbreitstein from the Rhine side, day ---------------------------------------------------------------------------
+shot F1_festung_tag
+note Ueberflug der Festung von der Rheinseite, 45 m ueber Grund
+dur 4.0 ; agl 1 ; ease 0.3 ; shake 0 ; sub 2 ; night 0
+opt sun 24 120 1.6 1.0 0.86 0.68
+opt seed F1
+key 0.0  470 55 20   look 760 30 70  fov 70
+key 4.0  590 50 45   look 800 30 80  fov 70
+end
+
+# ---- N1: Kastorhof at night, calm glide ---------------------------------------------------------------------------------------------------
+shot N1_altstadt_nacht
+note Kastorhof bei Nacht, ruhiger Gleitflug, Fenster- und Laternenlicht
+dur 5.0 ; agl 1 ; ease 0.3 ; shake 0.05 0.004 ; sub 2 ; night 1
+opt seed N1
+key 0.0  -190 2.2 -208   look -150 12 -262  fov 80
+key 5.0  -176 2.4 -228   look -150 12 -262  fov 80
+end
+
+# ---- N2: Kornpfortstrasse lane at night (the path of Q2) ---------------------------------------------------------------------------------
+shot N2_gasse_nacht
+note Altstadtgasse bei Nacht, 2 m, ruhiger Gleitflug
+dur 5.0 ; agl 1 ; ease 0.15 ; fpv 1 ; tilt 4 ; bank 0.12 ; shake 0.3 0.02 ; sub 4 ; night 1
+opt envelope 0.3 0.09
+opt seed N2
+key 0.0  -630.0 2.1 -397.0 fov 90
+key 3.0  -619.9 2.1 -376.7
+key 5.0  -611.2 2.1 -361.4
+key 5.5  -609.7 2.1 -359.0
+end
+
+# ---- T1: the Deutsches Eck, a fixed camera, day and night on one path (the cut dissolves day into night) --------------------------------
+shot T1_eck_tag
+note Deutsches Eck, ruhige Kamera, Tag, goldene Sonne
+dur 10.0 ; ease 0 ; shake 0 ; sub 2 ; night 0
+opt sun 12 120 1.5 1.0 0.78 0.55
+opt seed T1
+key 0.0  95 50 100   look -55 26 -56  fov 62
+key 10.0 80 46 88    look -55 26 -56  fov 62
+end
+shot T1_eck_nacht
+note Deutsches Eck, ruhige Kamera, Nacht
+dur 10.0 ; ease 0 ; shake 0 ; sub 2 ; night 1
+opt seed T1
+key 0.0  95 50 100   look -55 26 -56  fov 62
+key 10.0 80 46 88    look -55 26 -56  fov 62
+end
