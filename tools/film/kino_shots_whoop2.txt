@@ -1,0 +1,216 @@
+# ======================================================================================================================
+# Whoop-Linien v2 (gen_whoop2.py): FPV je Linie in zwei Faerbungen (matt, hell) und feste Kameras je Trick (Whoop >= 150 px breit).
+# Feste Kameras: aus bis zu 162 Kandidaten je Trick gewaehlt (Huelle 0,5 m ohne Treffer, Sicht nicht verdeckt, dann groesstes Sichtfeld).
+# Aufruf: -kino <Id> -kinoshots <abs. Pfad dieser Datei> ; Flugzeit ft = tofs + Clipzeit ; Ausgabe film/shots_cine/<Id>/
+# Zeitlupe: mit -kinofps 60 rendern, mit 30 fps abspielen (render.json vor dem Kodieren: fps 30, Dauer x2, Handle 1.0).
+#
+# ERGEBNIS (Render und Pfadcheck, 12.12.):
+#   W_p2_matt/hell        FPV 23,1 s, kleinster Abstand Linse 0,16 m (Rutschenpfosten, ft 1,33); Vorlauf (ft -0,5..0) beruehrt die gelbe Federwippe
+#   W_p1_matt/hell        FPV 22,0 s, kleinster Abstand Linse 0,24 bis 0,30 m (Rutschengelaender, ft 19,05); Technik-Agent: 0,16 m
+#   W_p2_powerloop_zeitlupe  FPV hell 0,5x, ft 5,5 bis 10,0 (9,0 s + 1,0 s Handles), Linse >= 0,26 m
+#   Feste Kameras (Whoop >= 160 px): P2 Kettenluecke (Stamm verdeckt kurz), P2 Frontflip (17 % Laub), P2 Powerloop (39 % Laub am Scheitel),
+#   P1 Rolle, Split-S, Backflip, Dive (Ende, ab ft 18,4), alle ohne Treffer gegen feste Flaechen.
+#   NICHT geliefert: P2 Split-S, Rolle, Dive aus fester Kamera (Platanenlaub um die Tricks, 74 % bzw. Treffer in jeder Kandidatenkamera).
+# ======================================================================================================================
+shot zz_lead_p2
+note Flugbahn p2_schaukel_v2.csv (CSV), wird nicht selbst gerendert
+dur 23.1 ; ease 0 ; sub 1
+opt csv p2_schaukel_v2.csv 0 0 0 0
+key 0 0 0 0 fov 90
+key 23.1 0 0 0 fov 90
+end
+
+shot zz_lead_p1
+note Flugbahn p1_wasser_v2.csv (CSV), wird nicht selbst gerendert
+dur 22.0 ; ease 0 ; sub 1
+opt csv p1_wasser_v2.csv 0 0 0 0
+key 0 0 0 0 fov 90
+key 22.0 0 0 0 fov 90
+end
+
+shot W_p2_matt
+note FPV der ganzen Linie p2, ein Take, matt
+dur 23.1 ; ease 0 ; sub 8 ; shutter 0.5 ; tilt 32
+opt leader zz_lead_p2
+opt ride
+opt tofs 0
+opt lens -0.5
+opt grade -35 -10 0 0.35
+opt sun 38 200 1.0 0.9 0.92 0.95
+opt envelope 0.15 0.09
+opt seed Wp2
+key 0 0 0 0 fov 128
+key 23.1 0 0 0 fov 128
+end
+
+shot W_p2_hell
+note FPV der ganzen Linie p2, ein Take, hell
+dur 23.1 ; ease 0 ; sub 8 ; shutter 0.5 ; tilt 32
+opt leader zz_lead_p2
+opt ride
+opt tofs 0
+opt lens -0.42 1.18
+opt grade -8 0 0.55 0.08
+opt sun 38 200 1.0 0.9 0.92 0.95
+opt envelope 0.15 0.09
+opt seed Wp2
+key 0 0 0 0 fov 128
+key 23.1 0 0 0 fov 128
+end
+
+shot W_p1_matt
+note FPV der ganzen Linie p1, ein Take, matt
+dur 22.0 ; ease 0 ; sub 8 ; shutter 0.5 ; tilt 32
+opt leader zz_lead_p1
+opt ride
+opt tofs 0
+opt lens -0.5
+opt grade -35 -10 0 0.35
+opt sun 38 200 1.0 0.9 0.92 0.95
+opt envelope 0.15 0.09
+opt seed Wp1
+key 0 0 0 0 fov 128
+key 22.0 0 0 0 fov 128
+end
+
+shot W_p1_hell
+note FPV der ganzen Linie p1, ein Take, hell
+dur 22.0 ; ease 0 ; sub 8 ; shutter 0.5 ; tilt 32
+opt leader zz_lead_p1
+opt ride
+opt tofs 0
+opt lens -0.42 1.18
+opt grade -8 0 0.55 0.08
+opt sun 38 200 1.0 0.9 0.92 0.95
+opt envelope 0.15 0.09
+opt seed Wp1
+key 0 0 0 0 fov 128
+key 22.0 0 0 0 fov 128
+end
+
+shot W_p2_powerloop_zeitlupe
+note FPV Zeitlupe 0,5x (mit -kinofps 60 rendern, mit 30 fps abspielen), Flugzeit 5.5 bis 10.0 s
+dur 4.50 ; ease 0 ; sub 4 ; shutter 0.25 ; tilt 32
+opt leader zz_lead_p2
+opt ride
+opt tofs 5.5
+opt lens -0.42 1.18
+opt grade -8 0 0.55 0.08
+opt sun 38 200 1.0 0.9 0.92 0.95
+opt envelope 0.15 0.09
+opt seed Wp2
+key 0 0 0 0 fov 128
+key 4.50 0 0 0 fov 128
+end
+
+shot W_p2_kettenluecke_fest
+note feste Kamera, kettenluecke, Whoop >= 160 px (dmax 5.3 m), Abstand zu festen Flaechen 0.96, Sicht verdeckt 0.051
+dur 1.48 ; ease 0 ; sub 8 ; shutter 0.3
+opt leader zz_lead_p2
+opt track
+opt tofs 19.80
+opt drone meteor75pro 0 0 0
+opt dronefly 10
+opt grade -8 0 0.5 0.12
+opt sun 38 200 1.0 0.9 0.92 0.95
+opt envelope 0.5 0.09
+opt seed W_p2_kettenluecke_fest
+key 0 -357.93 7.25 -219.92 look 0 0 0 fov 11.0
+key 1.48 -357.93 7.25 -219.92 look 0 0 0 fov 11.0
+end
+
+shot W_p2_frontflip_fest
+note feste Kamera, frontflip, Whoop >= 165 px (dmax 5.1 m), Abstand zu festen Flaechen 1.27, Sicht verdeckt 0.17
+dur 1.67 ; ease 0 ; sub 8 ; shutter 0.3
+opt leader zz_lead_p2
+opt track
+opt tofs 16.30
+opt drone meteor75pro 0 0 0
+opt dronefly 10
+opt grade -8 0 0.5 0.12
+opt sun 38 200 1.0 0.9 0.92 0.95
+opt envelope 0.5 0.09
+opt seed W_p2_frontflip_fest
+key 0 -341.65 7.67 -217.95 look 0 0 0 fov 11.1
+key 1.67 -341.65 7.67 -217.95 look 0 0 0 fov 11.1
+end
+
+shot W_p2_powerloop_fest
+note feste Kamera, powerloop, Whoop >= 165 px (dmax 3.7 m), Abstand zu festen Flaechen 3.69, Sicht verdeckt 0.39
+dur 3.27 ; ease 0 ; sub 8 ; shutter 0.3
+opt leader zz_lead_p2
+opt track
+opt tofs 5.88
+opt drone meteor75pro 0 0 0
+opt dronefly 10
+opt grade -8 0 0.5 0.12
+opt sun 38 200 1.0 0.9 0.92 0.95
+opt envelope 0.5 0.09
+opt seed W_p2_powerloop_fest
+key 0 -359.72 9.95 -215.85 look 0 0 0 fov 15.4
+key 3.27 -359.72 9.95 -215.85 look 0 0 0 fov 15.4
+end
+
+shot W_p1_rolle_fest
+note feste Kamera, rolle, Whoop >= 165 px (dmax 4.6 m), Abstand zu festen Flaechen 1.28, Sicht verdeckt 0.0
+dur 1.54 ; ease 0 ; sub 8 ; shutter 0.3
+opt leader zz_lead_p1
+opt track
+opt tofs 2.93
+opt drone meteor75pro 0 0 0
+opt dronefly 10
+opt grade -8 0 0.5 0.12
+opt sun 38 200 1.0 0.9 0.92 0.95
+opt envelope 0.5 0.09
+opt seed W_p1_rolle_fest
+key 0 -187.77 6.00 -147.99 look 0 0 0 fov 12.3
+key 1.54 -187.77 6.00 -147.99 look 0 0 0 fov 12.3
+end
+
+shot W_p1_splits_fest
+note feste Kamera, splits, Whoop >= 165 px (dmax 3.6 m), Abstand zu festen Flaechen 3.03, Sicht verdeckt 0.0
+dur 1.89 ; ease 0 ; sub 8 ; shutter 0.3
+opt leader zz_lead_p1
+opt track
+opt tofs 11.21
+opt drone meteor75pro 0 0 0
+opt dronefly 10
+opt grade -8 0 0.5 0.12
+opt sun 38 200 1.0 0.9 0.92 0.95
+opt envelope 0.5 0.09
+opt seed W_p1_splits_fest
+key 0 -189.62 7.69 -148.98 look 0 0 0 fov 15.7
+key 1.89 -189.62 7.69 -148.98 look 0 0 0 fov 15.7
+end
+
+shot W_p1_backflip_fest
+note feste Kamera, backflip, Whoop >= 165 px (dmax 4.4 m), Abstand zu festen Flaechen 1.33, Sicht verdeckt 0.0
+dur 1.60 ; ease 0 ; sub 8 ; shutter 0.3
+opt leader zz_lead_p1
+opt track
+opt tofs 14.11
+opt drone meteor75pro 0 0 0
+opt dronefly 10
+opt grade -8 0 0.5 0.12
+opt sun 38 200 1.0 0.9 0.92 0.95
+opt envelope 0.5 0.09
+opt seed W_p1_backflip_fest
+key 0 -185.41 6.15 -156.93 look 0 0 0 fov 12.7
+key 1.60 -185.41 6.15 -156.93 look 0 0 0 fov 12.7
+end
+
+shot W_p1_dive_fest
+note feste Kamera, dive, Whoop >= 165 px (dmax 5.0 m), Abstand zu festen Flaechen 1.15, Sicht verdeckt 0.0
+dur 1.70 ; ease 0 ; sub 8 ; shutter 0.3
+opt leader zz_lead_p1
+opt track
+opt tofs 18.40
+opt drone meteor75pro 0 0 0
+opt dronefly 10
+opt grade -8 0 0.5 0.12
+opt sun 38 200 1.0 0.9 0.92 0.95
+opt envelope 0.5 0.09
+opt seed W_p1_dive_fest
+key 0 -170.11 6.43 -158.78 look 0 0 0 fov 11.3
+key 1.70 -170.11 6.43 -158.78 look 0 0 0 fov 11.3
+end
