@@ -16,7 +16,7 @@ end
 
 shot E1_whoop_fpv
 note FPV der ganzen Linie, ein Take ohne Schnitt, 32 Grad, Fischaugenrand, mattes Bild, Bewegungsunschaerfe 180 Grad
-dur 21.2 ; ease 0 ; sub 4 ; shutter 0.5 ; tilt 32
+dur 21.2 ; ease 0 ; sub 8 ; shutter 0.5 ; tilt 32
 opt leader zz_lead_p2
 opt ride
 opt tofs 0
@@ -30,8 +30,8 @@ key 21.2 0 0 0 fov 128
 end
 
 shot E2_whoop_powerloop_fest
-note feste Kamera S1 (Sued), Powerloop um die Schaukel, Whoop im Bild
-dur 3.4 ; ease 0 ; sub 6 ; shutter 0.5
+note feste Kamera nahe S1 (3,6 m suedlich der Schaukel), Powerloop um die Schaukel, Whoop im Bild
+dur 3.4 ; ease 0 ; sub 8 ; shutter 0.3
 opt leader zz_lead_p2
 opt track
 opt tofs 7.2
@@ -41,13 +41,13 @@ opt grade -35 -10 0 0.35
 opt sun 40 200 0.9 0.8 0.83 0.88
 opt envelope 0.5 0.09
 opt seed E2
-key 0 -358.72 7.94 -223.92 look 0 0 0 fov 74
-key 3.4 -358.72 7.94 -223.92 look 0 0 0 fov 74
+key 0 -358.72 8.0 -221.4 look 0 0 0 fov 52
+key 3.4 -358.72 8.0 -221.4 look 0 0 0 fov 52
 end
 
 shot E3_whoop_splits_fest
-note feste Kamera S3 (Sued), Split-S, Whoop im Bild
-dur 2.8 ; ease 0 ; sub 6 ; shutter 0.5
+note feste Kamera nahe S3, Split-S, Whoop im Bild
+dur 2.8 ; ease 0 ; sub 8 ; shutter 0.3
 opt leader zz_lead_p2
 opt track
 opt tofs 11.9
@@ -57,13 +57,13 @@ opt grade -35 -10 0 0.35
 opt sun 40 200 0.9 0.8 0.83 0.88
 opt envelope 0.5 0.09
 opt seed E3
-key 0 -347.50 7.88 -223.42 look 0 0 0 fov 60
-key 2.8 -347.50 7.88 -223.42 look 0 0 0 fov 60
+key 0 -347.50 8.0 -221.0 look 0 0 0 fov 50
+key 2.8 -347.50 8.0 -221.0 look 0 0 0 fov 50
 end
 
 shot E4_whoop_durchflug_fest
-note feste Kamera S2 (Suedost), Durchflug durch die Schaukel, Whoop im Bild
-dur 2.5 ; ease 0 ; sub 6 ; shutter 0.5
+note feste Kamera nahe S2, Durchflug durch die Schaukel, Whoop im Bild
+dur 2.5 ; ease 0 ; sub 8 ; shutter 0.3
 opt leader zz_lead_p2
 opt track
 opt tofs 15.0
@@ -73,13 +73,13 @@ opt grade -35 -10 0 0.35
 opt sun 40 200 0.9 0.8 0.83 0.88
 opt envelope 0.5 0.09
 opt seed E4
-key 0 -353.22 7.95 -222.92 look 0 0 0 fov 60
-key 2.5 -353.22 7.95 -222.92 look 0 0 0 fov 60
+key 0 -354.8 7.6 -221.0 look 0 0 0 fov 46
+key 2.5 -354.8 7.6 -221.0 look 0 0 0 fov 46
 end
 
 shot E5_powerloop_fpv_kurz
 note FPV-Kurzclip (3 s) des Powerloops um die Schaukel
-dur 3.0 ; ease 0 ; sub 6 ; shutter 0.5 ; tilt 32
+dur 3.0 ; ease 0 ; sub 12 ; shutter 0.5 ; tilt 32
 opt leader zz_lead_p2
 opt ride
 opt tofs 7.45
