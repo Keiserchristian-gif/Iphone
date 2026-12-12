@@ -758,68 +758,100 @@
    "floors": [
     {
      "kind": "gummi",
+     "circle": [
+      493.2,
+      -113.2,
+      2.3
+     ],
+     "source": "luftbild"
+    },
+    {
+     "kind": "epdm",
      "ellipse": [
-      488.5,
-      -116.5,
-      2.6,
-      1.5,
+      493.2,
+      -113.0,
+      1.0,
+      1.6,
       35
-     ]
+     ],
+     "source": "luftbild"
+    },
+    {
+     "kind": "gummi",
+     "circle": [
+      489.4,
+      -120.4,
+      1.9
+     ],
+     "source": "luftbild"
     },
     {
      "kind": "epdm",
      "circle": [
-      495,
-      -108,
-      1.8
-     ]
+      489.4,
+      -120.4,
+      0.9
+     ],
+     "source": "luftbild"
+    },
+    {
+     "kind": "gummi",
+     "circle": [
+      488.9,
+      -129.8,
+      2.9
+     ],
+     "source": "luftbild"
     },
     {
      "kind": "epdm",
-     "circle": [
-      490.0,
+     "ellipse": [
+      489.3,
       -129.6,
-      2.4
-     ]
+      1.4,
+      2.4,
+      35
+     ],
+     "source": "luftbild"
     }
    ],
    "node_overrides": {
     "12265712321": {
      "x": 490.1,
-     "z": -129.2,
+     "z": -129.0,
      "a": [
       1.5,
       2
      ],
      "yaw": 35,
-     "yaw_source": "geschaetzt",
-     "note": "the slide belongs to the playhouse (both mapped at one spot); set at its north-east side, direction assumed"
+     "yaw_source": "luftbild",
+     "note": "the slide of the playhouse: chute towards the north-east (light streak on a blue pad in the aerial image); platform set against the playhouse wall"
     }
    },
    "items": [
     {
      "type": "springy",
-     "x": 495,
-     "z": -108,
-     "yaw": 0,
-     "source": "luftbild",
-     "yaw_source": "geschaetzt",
-     "note": "object on a blue rubber pad; kind estimated",
-     "a": [
-      1
-     ]
-    },
-    {
-     "type": "seesaw",
-     "x": 488.5,
-     "z": -116.5,
-     "yaw": 125,
+     "x": 493.2,
+     "z": -113.0,
+     "yaw": 35,
      "source": "luftbild",
      "yaw_source": "luftbild",
-     "note": "dark bar on a red rubber strip; kind estimated",
      "a": [
-      2.6
-     ]
+      1
+     ],
+     "note": "white bar on a blue pad in a red rubber square (kind estimated)"
+    },
+    {
+     "type": "springy",
+     "x": 489.4,
+     "z": -120.4,
+     "yaw": 35,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "a": [
+      2
+     ],
+     "note": "small object on a blue pad in a red rubber square (kind estimated)"
     }
    ]
   },

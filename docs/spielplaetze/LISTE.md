@@ -20,7 +20,7 @@ Modell (`Runtime/Game/PlaygroundGeo.cs`, `PlaygroundGeoKit.cs`), Maße nach übl
 | P9 | Spielplatz Douquéstraße (klein) | way/131684602 | 125 | 1 Sandkasten (l1); 1 Spielhaus (l1) | Sand 125 | -902.6, 375.7, 116° | Richtung geschätzt bei 1 |
 | P10 | Spielplatz An der Ringmauer | way/618196492 | 1832 | 1 Federwippe (l1); 1 Schaukel (g1) | Erde 1749, Sand 83 | -1381.1, 331.5, 350° | Geräte geschätzt: Schaukel; Boden geschätzt: Erde; part west of the map edge (x < -1399) left out; Richtung geschätzt bei 2; Zaun 1 Stück (staketen) |
 | P11 | Spielplatz Weinbergstraße (Schulhof) | node/5843392225 | 229 | 1 Klettergerüst (l1) | Rasen 229 | -1337.9, 296.0, 176° | – |
-| P12 | Spielplatz Felsenweg (Festung) | way/1325597663 | 1432 | 1 Rutsche (o1); 2 Tischtennis (o2); 1 Sandkasten (o1); 1 Spielhaus (o1); 1 Federwippe (l1); 1 Wippe (l1) | Pflaster 1391, EPDM 28, Gummi rot 12 | 496.1, -126.8, 286° | Richtung geschätzt bei 4 |
+| P12 | Spielplatz Felsenweg (Festung) | way/1325597663 | 1432 | 1 Rutsche (o1); 2 Tischtennis (o2); 1 Sandkasten (o1); 1 Spielhaus (o1); 2 Federwippe (l2) | Pflaster 1377, Gummi rot 36, EPDM 18 | 495.2, -128.1, 288° | Richtung geschätzt bei 3 |
 | P13 | Spielplatz Trottgasse | way/1274251263 | 113 | 1 Rutsche (l1); 2 Bank (l2) | Fallschutz dunkel 113 | 310.3, -482.0, 190° | – |
 | P14 | Spielplatz Rheinsteigufer | way/116002688 | 296 | 1 Karussell (l1); 2 Federwippe (l2) | Erde 190, Sand 106 | 216.1, -671.9, 197° | Boden geschätzt: Erde; Richtung geschätzt bei 2; Zaun 2 Stück (staketen) |
 | P15 | Spielplatz Vor dem Sauerwassertor | way/404288704 | 2850 | 1 Schaukel (g1); 1 Spielkombination (g1); 1 Sandkasten (g1); 2 Federwippe (g2) | Erde 2676, Sand 173 | 619.6, -369.2, 192° | Geräte geschätzt: Federwippe, Sandkasten, Schaukel, Spielkombination; Boden geschätzt: Erde, Sand; Richtung geschätzt bei 5 |
@@ -37,7 +37,7 @@ Modell (`Runtime/Game/PlaygroundGeo.cs`, `PlaygroundGeoKit.cs`), Maße nach übl
 | P26 | Basketballkorb Neuendorfer Straße | node/11361168506 | 64 | 1 Basketballkorb (o1) | Asphalt 64 | -596.6, 397.5, 167° | Boden geschätzt: Asphalt; Richtung geschätzt bei 1 |
 | P27 | Tischtennis Rheinanlagen | node/12688346200 | 49 | 1 Tischtennis (o1) | Pflaster 49 | -292.0, -227.9, 309° | Boden geschätzt: Pflaster; Richtung geschätzt bei 1 |
 
-**Summe:** 26 Plätze, 116 Geräte: 31 Stumpf, 11 Federwippe, 8 Balancierbalken, 6 Rutsche, 6 Sandkasten, 5 Schaukel, 4 Sandbeet, 4 Holzstamm, 4 Spielkombination, 4 Tor, 3 Tischtennis, 3 Bank, 3 Basketballkorb, 2 Pfosten, 2 Federbrett, 2 Sonnensegel, 2 Spielhaus, 2 Wippe, 2 Quarterpipe, 2 Sprechrohr, 1 Becken, 1 Ringsitz, 1 Bodentrampolin, 1 Kletterkuppel, 1 Klettergerüst, 1 Karussell, 1 Funbox, 1 Rail, 1 Calisthenics, 1 Klangspiel.
+**Summe:** 26 Plätze, 116 Geräte: 31 Stumpf, 12 Federwippe, 8 Balancierbalken, 6 Rutsche, 6 Sandkasten, 5 Schaukel, 4 Sandbeet, 4 Holzstamm, 4 Spielkombination, 4 Tor, 3 Tischtennis, 3 Bank, 3 Basketballkorb, 2 Pfosten, 2 Federbrett, 2 Sonnensegel, 2 Spielhaus, 2 Quarterpipe, 2 Sprechrohr, 1 Becken, 1 Ringsitz, 1 Bodentrampolin, 1 Kletterkuppel, 1 Klettergerüst, 1 Karussell, 1 Wippe, 1 Funbox, 1 Rail, 1 Calisthenics, 1 Klangspiel.
 Quellen der Geräte: osm 25, luftbild 75, foto 0, geschaetzt 16.
 
 Nicht gebaut: P4 Forum Mittelrhein (Spielecke im Untergeschoss des Einkaufszentrums, `level=-1`, innen);
