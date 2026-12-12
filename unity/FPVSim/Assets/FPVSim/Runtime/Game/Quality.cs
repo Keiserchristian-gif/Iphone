@@ -55,9 +55,13 @@ namespace FPVSim.Game
             ApplyScene();
         }
 
+        /// <summary>Test switches set at runtime (the benchmark's A/B mode); they win over the command line.</summary>
+        public static readonly System.Collections.Generic.Dictionary<string, float> TestOverrides = new System.Collections.Generic.Dictionary<string, float>();
+
         /// <summary>A decimal test switch from the command line ("-dbgScale 0.8"), or -1 when it is not given.</summary>
         public static float DebugFloat(string name)
         {
+            if (TestOverrides.TryGetValue(name, out var o)) return o;
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++)
                 if (args[i] == name && float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float,
@@ -68,6 +72,7 @@ namespace FPVSim.Game
         /// <summary>A whole-number test switch from the command line ("-dbgMsaa 1"), or -1 when it is not given.</summary>
         public static int DebugArg(string name)
         {
+            if (TestOverrides.TryGetValue(name, out var o)) return Mathf.RoundToInt(o);
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++)
                 if (args[i] == name && int.TryParse(args[i + 1], out var v)) return v;

@@ -75,12 +75,20 @@ namespace FPVSim.Game
             new Spot("festung_blick",    new Vector3(-120, 45, 40),       new Vector3(450, 60, -150),     false),
         };
         const float SpotSettle = 1.5f, SpotMeasure = 5f;
+        // A/B mode (-benchmarkAB "-dbgCascades=3,-dbgSoft=2"): at every place the picture is measured with the normal
+        // settings (A) and with these test switches (B), in the order A B B A, so the Air warming up over the run
+        // weighs on both alike. 0.6 s settle and 2.4 s measure per phase.
+        const float AbSettle = 0.6f, AbMeasure = 2.4f;
+        readonly Dictionary<string, float> abB = new Dictionary<string, float>();
+        bool abMode, abNow, abNoPost;
+        float SpotPeriod => abMode ? 4f * (AbSettle + AbMeasure) : SpotSettle + SpotMeasure;
 
         struct Sample
         {
             public float t, frame, cpu, render, gpu, wait, scale;
             public long batches, setpass, tris, casters, gcBytes;
             public int seg, gcCount;
+            public bool b;
             public Vector3 pos;
         }
 
@@ -144,9 +152,22 @@ namespace FPVSim.Game
             loopMode = HasArg("-benchmarkLoop");
             if (float.TryParse(ArgValue("-benchmarkSeconds"), System.Globalization.NumberStyles.Float,
                     System.Globalization.CultureInfo.InvariantCulture, out var secs)) duration = Mathf.Max(10f, secs);
-            if (spotsMode) duration = Spots.Length * (SpotSettle + SpotMeasure);
+            string ab = ArgValue("-benchmarkAB");
+            if (spotsMode && !string.IsNullOrEmpty(ab))
+            {
+                abMode = true;
+                foreach (var part in ab.Split(','))
+                {
+                    var kv = part.Split('=');
+                    if (kv.Length != 2) continue;
+                    if (kv[0].Trim() == "post") { abNoPost = true; continue; }
+                    if (float.TryParse(kv[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v))
+                        abB[kv[0].Trim()] = v;
+                }
+            }
+            if (spotsMode) duration = Spots.Length * SpotPeriod;
             if (!HasArg("-benchmarkVsync")) QualitySettings.vSyncCount = 0;
-            else { QualitySettings.vSyncCount = 1; }
+            else { QualitySettings.vSyncCount = 1; LateMs = 20f; }
             Application.targetFrameRate = -1;
             if (HasArg("-benchmark4k"))
             {
@@ -274,7 +295,7 @@ namespace FPVSim.Game
             t += Time.fixedDeltaTime;
             if (spotsMode)
             {
-                int k = Mathf.Clamp((int)(Mathf.Max(0f, t - 1f - warmup) / (SpotSettle + SpotMeasure)), 0, Spots.Length - 1);
+                int k = Mathf.Clamp((int)(Mathf.Max(0f, t - 1f - warmup) / SpotPeriod), 0, Spots.Length - 1);
                 quad.Body.MovePosition(points[k]);
                 quad.Body.MoveRotation(spotRot[k]);
                 return;
@@ -319,9 +340,17 @@ namespace FPVSim.Game
                 return;
             }
             float el = t - 1f - warmup;
-            int seg = spotsMode ? Mathf.Clamp((int)(el / (SpotSettle + SpotMeasure)), 0, Spots.Length - 1)
+            int seg = spotsMode ? Mathf.Clamp((int)(el / SpotPeriod), 0, Spots.Length - 1)
                     : Mathf.Clamp((int)(Mathf.Repeat(el, Lap) / Lap * 10f), 0, 9);
-            bool settling = spotsMode && Mathf.Repeat(el, SpotSettle + SpotMeasure) < SpotSettle;
+            bool settling = spotsMode && !abMode && Mathf.Repeat(el, SpotPeriod) < SpotSettle;
+            if (abMode)
+            {
+                float inSpot = Mathf.Repeat(el, SpotPeriod);
+                int phase = Mathf.Clamp((int)(inSpot / (AbSettle + AbMeasure)), 0, 3);
+                settling = Mathf.Repeat(inSpot, AbSettle + AbMeasure) < AbSettle;
+                bool wantB = phase == 1 || phase == 2;
+                if (wantB != abNow) SwitchAB(wantB);
+            }
             int gcNow = System.GC.CollectionCount(0);
             var s = new Sample
             {
@@ -330,7 +359,7 @@ namespace FPVSim.Game
                 pos = quad != null ? quad.transform.position : Vector3.zero,
                 batches = rBatches.Valid ? rBatches.LastValue : -1, setpass = rSetPass.Valid ? rSetPass.LastValue : -1,
                 tris = rTris.Valid ? rTris.LastValue : -1, casters = rCasters.Valid ? rCasters.LastValue : -1,
-                gcBytes = rGc.Valid ? rGc.LastValue : -1,
+                gcBytes = rGc.Valid ? rGc.LastValue : -1, b = abNow,
             };
             lastGcCount = gcNow;
             if (FrameTimingManager.GetLatestTimings(1, timing) > 0)
@@ -350,6 +379,21 @@ namespace FPVSim.Game
                 shotsTaken++;
             }
             if (el > duration) Finish();
+        }
+
+        /// <summary>Puts the B test switches on or off and applies the graphics settings again.</summary>
+        void SwitchAB(bool on)
+        {
+            abNow = on;
+            Quality.TestOverrides.Clear();
+            if (on) foreach (var kv in abB) Quality.TestOverrides[kv.Key] = kv.Value;
+            Quality.Set(Quality.Level, save: false);
+            if (abNoPost)
+                foreach (var c in Camera.allCameras)
+                {
+                    var d = c.GetUniversalAdditionalCameraData();
+                    if (d != null) d.renderPostProcessing = !on;
+                }
         }
 
         static float Pct(List<float> v, float p)
@@ -372,13 +416,16 @@ namespace FPVSim.Game
             return r;
         }
 
+        /// <summary>A frame later than this missed the 60 Hz refresh (with V-Sync on, frames take 16.7 ms by design: 20 ms).</summary>
+        static float LateMs = 16.7f;
+
         static string Line(string label, List<Sample> part)
         {
             if (part.Count == 0) return $"  {label}: keine Frames";
             var fr = Pick(part, s => s.frame);
             float avg = Avg(fr);
             int over = 0, gc = 0; long gcBytes = 0;
-            foreach (var s in part) { if (s.frame > 16.7f) over++; gc += s.gcCount; if (s.gcBytes > 0) gcBytes += s.gcBytes; }
+            foreach (var s in part) { if (s.frame > LateMs) over++; gc += s.gcCount; if (s.gcBytes > 0) gcBytes += s.gcBytes; }
             float M(System.Func<Sample, long> f) { double x = 0; foreach (var s in part) x += f(s); return (float)(x / part.Count); }
             string draws = part[0].batches >= 0
                 ? $"  Batches {M(s => s.batches),5:F0}  SetPass {M(s => s.setpass),4:F0}  Dreiecke {M(s => s.tris) / 1e6f,4:F1}M  Schattenw. {M(s => s.casters),5:F0}"
@@ -386,7 +433,7 @@ namespace FPVSim.Game
             string gcText = gcBytes > 0 ? $"  GC {gcBytes / part.Count / 1024f,5:F1} kB/Frame" : "";
             return $"  {label}: {1000f / Mathf.Max(avg, 0.01f),6:F1} fps  1%-Low {1000f / Mathf.Max(Pct(fr, 0.99f), 0.01f),5:F1}" +
                    $"  CPU {Avg(Pick(part, s => s.cpu)),5:F2}  Render {Avg(Pick(part, s => s.render)),5:F2}  GPU {Avg(Pick(part, s => s.gpu)),5:F2} ms" +
-                   $"  >16,7ms {100f * over / part.Count,4:F1} %  GC-Läufe {gc}  Skala {Avg(Pick(part, s => s.scale)):F2}{draws}{gcText}";
+                   $"  >{LateMs:F1}ms {100f * over / part.Count,4:F1} %  GC-Läufe {gc}  Skala {Avg(Pick(part, s => s.scale)):F2}{draws}{gcText}";
         }
 
         void Finish()
@@ -403,7 +450,7 @@ namespace FPVSim.Game
             sb.AppendLine($"Gerät: {SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName}, {SystemInfo.systemMemorySize} MB");
             int outW = target4k != null ? Width4K : Screen.width, outH = target4k != null ? Height4K : Screen.height;
             sb.AppendLine($"Auflösung: {outW}x{outH}, Grafik: {Quality.Names[Quality.Level]}, Nacht: {(Look.Night ? "ja" : "nein")}, " +
-                          $"Adaptive Auflösung: {(AdaptiveResolution.Enabled ? "an" : "aus")}, V-Sync: {QualitySettings.vSyncCount}, Render-Skalierung: {Quality.CurrentRenderScale:F2}" +
+                          $"Adaptive Auflösung: {(AdaptiveResolution.Enabled ? $"an ({AdaptiveResolution.Changes} Stufenwechsel)" : "aus")}, V-Sync: {QualitySettings.vSyncCount}, Render-Skalierung: {Quality.CurrentRenderScale:F2}" +
                           (target4k != null ? $" (gerechnet {outW * Quality.CurrentRenderScale:F0}x{outH * Quality.CurrentRenderScale:F0}, Fenster {Screen.width}x{Screen.height})" : ""));
             string hide = ArgValue("-benchmarkHide");
             if (hide != null || HasArg("-benchmarkNoPost") || HasArg("-benchmarkNoOpaque"))
@@ -414,7 +461,21 @@ namespace FPVSim.Game
             sb.AppendLine($"CPU Hauptthread ms: Mittel {Avg(cpuMs):F2}  p95 {Pct(cpuMs, 0.95f):F2}");
             sb.AppendLine($"GPU ms: Mittel {Avg(gpuMs):F2}  p95 {Pct(gpuMs, 0.95f):F2}");
             sb.AppendLine(Line("Gesamt", all));
-            if (spotsMode)
+            if (abMode)
+            {
+                sb.AppendLine($"A/B: B = {ArgValue("-benchmarkAB")}");
+                var ta = all.FindAll(s => !s.b); var tb = all.FindAll(s => s.b);
+                sb.AppendLine(Line("Gesamt A", ta));
+                sb.AppendLine(Line("Gesamt B", tb));
+                float fa = 1000f / Mathf.Max(Avg(Pick(ta, s => s.frame)), 0.01f), fb = 1000f / Mathf.Max(Avg(Pick(tb, s => s.frame)), 0.01f);
+                sb.AppendLine($"  B gegen A: {100f * (fb / fa - 1f):+0.0;-0.0} % fps");
+                for (int k = 0; k < Spots.Length; k++)
+                {
+                    sb.AppendLine(Line($"{Spots[k].name,-18} A", all.FindAll(s => s.seg == k && !s.b)));
+                    sb.AppendLine(Line($"{Spots[k].name,-18} B", all.FindAll(s => s.seg == k && s.b)));
+                }
+            }
+            else if (spotsMode)
             {
                 for (int k = 0; k < Spots.Length; k++)
                 {
