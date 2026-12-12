@@ -447,7 +447,7 @@ def build_video(items, total, avail, args, W, H, info):
     lift = "".join(",eq=gamma=%.3f:brightness=%.3f:enable='between(t,%.2f,%.2f)'" % (g, br, a, b) for a, b, g, br in LIFTS)
     gchain += lift
     fchain = ("%sconcat=n=%d:v=1:a=0[vc];[vc]%s,curves=all='0/0.012 0.25/0.23 0.5/0.5 0.75/0.785 1/0.99',"
-              "noise=alls=5:allf=t,vignette=angle=PI/4.4:mode=forward[vg];"
+              "noise=alls=5:allf=t,vignette=angle=PI/3.4:mode=forward[vg];"
               "[%d:v]format=rgba,fade=t=in:st=%.3f:d=0.9:alpha=1,fade=t=out:st=%.3f:d=0.8:alpha=1[tt];"
               "[vg][tt]overlay=x=0:y=0:enable='between(t,%.3f,%.3f)':shortest=1[vo];"
               "[vo]fade=t=out:st=%.3f:d=0.9:color=black,format=yuv420p[vout]"
