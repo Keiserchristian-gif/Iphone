@@ -32,12 +32,13 @@ namespace FPVSim.Game
             public string id, kind, reject = "", note = "";
             public KinoShot shot;
             public Vector3 pos;                       // fixed / ground: the place; gimbal: the place at the middle of the window
+            public bool zoom;
             public float fov, tracklag, frameX, frameY;
             public float dmin, dmax, pxMin, pxMax, pxMean, occl, clear, trackMin, backDist, pitchMean, elevMean, thirds, maxOff;
             public float green = -1f, visTest = -1f;
             public float score;
             public string Line() =>
-                $"{id} {kind} Wertung {score:F1}: Whoop {pxMin:F0}-{pxMax:F0} px (mittel {pxMean:F0}), fov {fov:F1}, Abstand {dmin:F1}-{dmax:F1} m, verdeckt {100f * occl:F0} %, freier Raum {clear:F1} m, "
+                $"{id} {kind} Wertung {score:F1}: Whoop {pxMin:F0}-{pxMax:F0} px (mittel {pxMean:F0}), fov {fov:F1}{(zoom ? " (Zoom)" : "")}, Abstand {dmin:F1}-{dmax:F1} m, verdeckt {100f * occl:F0} %, freier Raum {clear:F1} m, "
                 + $"zur Bahn {trackMin:F1} m, Nick {pitchMean:F0} Grad, Drittel-Abweichung {thirds:F2}, Gruen {(green < 0 ? "-" : (100f * green).ToString("F0"))} %, Whoop im Testbild {(visTest < 0 ? "-" : (100f * visTest).ToString("F0"))} %";
         }
 
@@ -93,7 +94,7 @@ namespace FPVSim.Game
                             float a = az * Mathf.Deg2Rad;
                             float cx = c.x + r * Mathf.Sin(a), cz = c.z + r * Mathf.Cos(a);
                             var pos = new Vector3(cx, ground(cx, cz) + h, cz);
-                            var cd = Evaluate(job, "fixed", "f" + (idx++), new[] { pos }, null, drone, tt, crowns, pxMin, pxMax, clearR, trackMin, occMax, vel, 0.25f, Drop, handle);
+                            var cd = Evaluate(job, "fixed", "f" + (idx++), new[] { pos }, null, drone, tt, crowns, pxMin, pxMax, clearR, trackMin, occMax, vel, 0.07f, Drop, handle);
                             if (cd != null) res.Add(cd);
                         }
             }
@@ -105,7 +106,7 @@ namespace FPVSim.Game
                     for (float z = lo.z - 5f; z <= hi.z + 5f; z += 0.8f)
                     {
                         var pos = new Vector3(x, ground(x, z) + 0.25f, z);
-                        var cd = Evaluate(job, "ground", "g" + (idx++), new[] { pos }, null, drone, tt, crowns, pxMin, pxMax, clearR, trackMin, occMax, vel, 0.2f, Drop, handle);
+                        var cd = Evaluate(job, "ground", "g" + (idx++), new[] { pos }, null, drone, tt, crowns, pxMin, pxMax, clearR, trackMin, occMax, vel, 0.07f, Drop, handle);
                         if (cd != null) res.Add(cd);
                     }
             }
@@ -175,7 +176,8 @@ namespace FPVSim.Game
                     foreach (var dir in GroundDirs)
                         if (Physics.Raycast(p, dir, out var h, clearR, ~(1 << 2), QueryTriggerInteraction.Ignore)) { drop("Boden: Hindernis in Kamera-Naehe"); return null; }
                 }
-                else if (Physics.CheckSphere(p, clearR, ~(1 << 2), QueryTriggerInteraction.Ignore)) { drop(kind + ": Kamera beruehrt feste Flaeche (0,8 m)"); return null; }
+                else if (!FreeOfSolids(p, clearR)) { drop(kind + ": Kamera beruehrt feste Flaeche (0,8 m)"); return null; }
+                else if (kind != "gimbal" && p.y < ground(p.x, p.z) + 0.3f) { drop(kind + ": Kamera am Boden"); return null; }
                 if (chk.LeafDistance(p) < leafMin) { drop(kind + ": Kamera im Laub"); return null; }
             }
             var mid = path[path.Length / 2];
@@ -195,15 +197,42 @@ namespace FPVSim.Game
                 for (int j = Mathf.Max(0, i - 3); j <= Mathf.Min(n - 1, i + 3); j++) tkMin = Mathf.Min(tkMin, Vector3.Distance(cp, drone[j]));
             }
             if (tkMin < trackMin) { drop(kind + ": zu nah an der Bahn"); return null; }
-            // 3. one lens for the window
-            float k = 175f * dmax;
-            if (k > pxMax * 0.98f * dmin) k = 1.03f * pxMin * dmax;
-            if (k > pxMax * 0.98f * dmin) { drop(kind + ": Tiefenschwankung ueber 2:1, Whoop nicht 150-300 px"); return null; }
-            float fpx = k / WhoopM;
-            float fov = 2f * Mathf.Atan(0.5f * W / fpx) * Mathf.Rad2Deg;
-            if (fov > 75f) { drop(kind + ": Brennweite zu weit (Whoop zu klein)"); return null; }
-            fov = Mathf.Max(fov, 6f);
-            fpx = 0.5f * W / Mathf.Tan(0.5f * fov * Mathf.Deg2Rad);
+            // 3. the lens: one field of view for the whole window when the distance varies by less than 1.7 : 1 (the far end gets 175 px, the near end stays
+            //    under the maximum); otherwise a slow zoom that keeps the whoop's width near 190 px (the distance, smoothed over 0.6 s, sets the focal length).
+            float[] zoomT = null, zoomFov = null;
+            float fov;
+            if (175f * dmax <= pxMax * 0.98f * dmin)
+            {
+                float fpx0 = 175f * dmax / WhoopM;
+                fov = Mathf.Max(6f, 2f * Mathf.Atan(0.5f * W / fpx0) * Mathf.Rad2Deg);
+                if (fov > 75f) { drop(kind + ": Brennweite zu weit (Whoop zu klein)"); return null; }
+            }
+            else
+            {
+                const float dtz = 0.1f;
+                float tz0 = -handle - 0.1f, tz1 = job.duration + handle + 0.1f;
+                int nz = Mathf.CeilToInt((tz1 - tz0) / dtz) + 1;
+                zoomT = new float[nz]; zoomFov = new float[nz];
+                var dz = new float[nz];
+                for (int i = 0; i < nz; i++)
+                {
+                    zoomT[i] = tz0 + i * dtz;
+                    var cp = moving ? PathAt(path, times, zoomT[i]) : path[0];
+                    dz[i] = Vector3.Distance(cp, FlightPos(job, zoomT[i]));
+                }
+                float fmin = 1e9f, fmaxv = 0f;
+                for (int i = 0; i < nz; i++)
+                {
+                    float acc = 0f; int cnt = 0;
+                    for (int j = Mathf.Max(0, i - 3); j <= Mathf.Min(nz - 1, i + 3); j++) { acc += dz[j]; cnt++; }
+                    float dsm = acc / cnt;
+                    float fp = 190f * dsm / WhoopM;
+                    zoomFov[i] = Mathf.Clamp(2f * Mathf.Atan(0.5f * W / fp) * Mathf.Rad2Deg, 6f, 70f);
+                    fmin = Mathf.Min(fmin, zoomFov[i]); fmaxv = Mathf.Max(fmaxv, zoomFov[i]);
+                }
+                if (fmaxv > 3.2f * fmin) { drop(kind + ": Zoomhub zu gross (ueber 3,2 : 1)"); return null; }
+                fov = 0.5f * (fmin + fmaxv);
+            }
             // 4. the line of sight
             int blocked = 0;
             for (int i = 0; i < n; i++)
@@ -223,14 +252,16 @@ namespace FPVSim.Game
             }
             cd.frameX = kind == "gimbal" ? 0f : -0.15f * sgn;
             cd.frameY = 0f;
-            var cs = BuildShot(job, kind, path, times, fov, aimLag, cd.frameX, cd.frameY, handle);
+            var cs = BuildShot(job, kind, path, times, fov, aimLag, cd.frameX, cd.frameY, handle, zoomT, zoomFov);
+            cd.zoom = zoomT != null;
             cd.shot = cs;
             float pxLo = 1e9f, pxHi = 0f, pxSum = 0f, th = 0f, pitch = 0f, elev = 0f, maxOff = 0f;
             int inFrame = 0;
-            float tanH = Mathf.Tan(0.5f * fov * Mathf.Deg2Rad);
             for (int i = 0; i < n; i++)
             {
                 var pose = cs.Sample(tt[i]);
+                float tanH = Mathf.Tan(0.5f * pose.fov * Mathf.Deg2Rad);
+                float fpx = 0.5f * W / tanH;
                 var cp = V(pose.pos); var f = V(pose.fwd).normalized;
                 var right = Vector3.Cross(Vector3.up, f).normalized; var up = Vector3.Cross(f, right);
                 var rel = drone[i] - cp;
@@ -259,7 +290,7 @@ namespace FPVSim.Game
             foreach (float r in new[] { 1.2f, 1.6f, 2.0f, 2.8f })
             {
                 if (kind == "ground") { bool free = true; foreach (var dir in GroundDirs) if (Physics.Raycast(mid, dir, r, ~(1 << 2), QueryTriggerInteraction.Ignore)) { free = false; break; } if (!free) break; }
-                else if (Physics.CheckSphere(mid, r, ~(1 << 2), QueryTriggerInteraction.Ignore)) break;
+                else if (!FreeOfSolids(mid, r)) break;
                 cl = r;
             }
             cd.clear = cl;
@@ -267,6 +298,15 @@ namespace FPVSim.Game
             var mdir = (drone[n / 2] - mid).normalized;
             cd.backDist = Physics.Raycast(drone[n / 2] + mdir * 0.3f, mdir, out var bh, 40f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? bh.distance : 40f;
             return cd;
+        }
+
+        readonly Collider[] hitBuf = new Collider[16];
+        /// <summary>No collider (the terrain itself excepted: its height is checked on its own) within r of p.</summary>
+        bool FreeOfSolids(Vector3 p, float r)
+        {
+            int n = Physics.OverlapSphereNonAlloc(p, r, hitBuf, ~(1 << 2), QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (!(hitBuf[i] is TerrainCollider)) return false;
+            return true;
         }
 
         static Vector3 c0(Vector3[] drone) { var s = Vector3.zero; foreach (var d in drone) s += d; return s / drone.Length; }
@@ -293,14 +333,17 @@ namespace FPVSim.Game
         }
 
         /// <summary>The camera as a shot object (the same one the renderer will use, and Sample() of it gives the poses the tests above look at).</summary>
-        static KinoShot BuildShot(KinoShot job, string kind, Vector3[] path, float[] times, float fov, float lag, float fx, float fy, float handle)
+        static KinoShot BuildShot(KinoShot job, string kind, Vector3[] path, float[] times, float fov, float lag, float fx, float fy, float handle, float[] zoomT, float[] zoomFov)
         {
             var cs = new KinoShot { id = job.id + "_" + kind, duration = job.duration, handle = handle, shutter = job.shutter, sub = job.sub };
             cs.leader = job.leader; cs.tofs = job.tofs;
             cs.opts["track"] = new string[0];
             cs.opts["tracklag"] = new[] { lag.ToString("F3", CultureInfo.InvariantCulture) };
             cs.opts["trackframe"] = new[] { fx.ToString("F3", CultureInfo.InvariantCulture), fy.ToString("F3", CultureInfo.InvariantCulture) };
-            if (times == null)
+            if (times == null && zoomT != null)
+                for (int i = 0; i < zoomT.Length; i++)
+                    cs.keys.Add(new KinoKey { t = zoomT[i], pos = K(path[0]), look = new KVec(0, 0, 0), fov = zoomFov[i] });
+            else if (times == null)
             {
                 cs.keys.Add(new KinoKey { t = 0f, pos = K(path[0]), look = new KVec(0, 0, 0), fov = fov });
                 cs.keys.Add(new KinoKey { t = job.duration, pos = K(path[0]), look = new KVec(0, 0, 0), fov = fov });
