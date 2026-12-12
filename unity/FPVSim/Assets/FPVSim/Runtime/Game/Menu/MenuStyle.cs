@@ -17,7 +17,7 @@ namespace FPVSim.Game
         public const float RowH = 38f, LabelW = 230f, ValueW = 72f, Pad = 28f;
 
         public readonly GUIStyle Panel, Sidebar, Brand_, SideItem, SideItemOn, Title, Desc, GroupTitle, Card,
-            RowLabel, Hint, HintInline, Warn, WarnInline, ActionLabel, ActionLabelWarn, ActionSub, CellSet, CellEmpty, CellLearn, SmallButton, Input, DotOn, DotOff, RecLabel, Value, Button, ButtonPrimary, SegOff, SegOn, SwitchOn, SwitchOff, Divider, SliderClear, Thumb, Footer,
+            RowLabel, Hint, HintInline, Warn, WarnInline, ActionLabel, ActionLabelWarn, ActionSub, CellSet, CellEmpty, CellLearn, SmallButton, SmallOn, Input, DotOn, DotOff, RecLabel, Value, Button, ButtonPrimary, SegOff, SegOn, SwitchOn, SwitchOff, Divider, SliderClear, Thumb, Footer,
             TrackOn, TrackOff, TrackBar, Fill, Chip, ChipValue, ChipLabel, Gimbal, LampOn, LampOff, KeyCap, BarLabel, BarValue;
         public readonly Texture2D KnobTex, DotTex, DimTex, WhiteTex, AccentTex;
 
@@ -69,6 +69,7 @@ namespace FPVSim.Game
             CellLearn = Btn(new Color(Accent.r, Accent.g, Accent.b, 0.28f), new Color(Accent.r, Accent.g, Accent.b, 0.36f), new Color(Accent.r, Accent.g, Accent.b, 0.45f), Color.white, Color.white, Small, TextAnchor.MiddleLeft);
             CellLearn.padding = new RectOffset(8, 8, 0, 0); CellLearn.clipping = TextClipping.Clip;
             SegOff = new GUIStyle(Button); SegOff.margin = new RectOffset(0, 4, 0, 0);
+            SmallOn = Btn(new Color(Accent.r, Accent.g, Accent.b, 0.28f), new Color(Accent.r, Accent.g, Accent.b, 0.36f), new Color(Accent.r, Accent.g, Accent.b, 0.45f), Color.white, Color.white, Small, TextAnchor.MiddleCenter); SmallOn.padding = new RectOffset(4, 4, 0, 0);
             SegOn = Btn(new Color(Accent.r, Accent.g, Accent.b, 0.28f), new Color(Accent.r, Accent.g, Accent.b, 0.36f), new Color(Accent.r, Accent.g, Accent.b, 0.45f), Color.white, Color.white, Body, TextAnchor.MiddleCenter);
             SegOn.fontStyle = FontStyle.Bold; SegOn.margin = new RectOffset(0, 4, 0, 0);
             SwitchOn = Btn(Accent * new Color(1, 1, 1, 0.9f), Accent, Accent * 0.85f, new Color(0.02f, 0.08f, 0.12f), new Color(0.02f, 0.08f, 0.12f), Body, TextAnchor.MiddleCenter);

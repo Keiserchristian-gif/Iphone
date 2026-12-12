@@ -178,7 +178,7 @@ namespace FPVSim.Game
 
             GUILayout.BeginVertical(GUILayout.Height(58)); GUILayout.FlexibleSpace();
             GUI.enabled = hasB;
-            if (GUILayout.Button("Bereich", selAction == a.id && hasB ? S.SegOn : S.SmallButton, GUILayout.Width(64), GUILayout.Height(30))) selAction = selAction == a.id ? "" : a.id;
+            if (GUILayout.Button("Bereich", selAction == a.id && hasB ? S.SmallOn : S.SmallButton, GUILayout.Width(64), GUILayout.Height(30))) selAction = selAction == a.id ? "" : a.id;
             GUI.enabled = true;
             GUILayout.FlexibleSpace(); GUILayout.EndVertical();
             GUILayout.Space(8);

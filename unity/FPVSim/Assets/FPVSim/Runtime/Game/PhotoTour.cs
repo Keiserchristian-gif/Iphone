@@ -203,7 +203,7 @@ namespace FPVSim.Game
             new View("menu_belegung", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Belegung", demo = true },
             new View("menu_aufnahme", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Aufnahme" },
             new View("menu_aufnahme_unten", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Aufnahme", scroll = 900f },
-            new View("menu_belegung_detail", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Belegung", demo = true, select = "record", scroll = 760f },
+            new View("menu_belegung_detail", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Belegung", demo = true, select = "record", scroll = 980f },
             new View("menu_belegung_unten", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Belegung", demo = true, scroll = 1500f },
             new View("startpunkt_marker", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { marker = "Eigener Punkt 1", markerAt = new Vector3(4f, 0f, 14f) },
             new View("rec_anzeige", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { badge = true },
