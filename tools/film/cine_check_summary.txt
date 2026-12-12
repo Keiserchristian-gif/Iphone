@@ -1,0 +1,11 @@
+# ======================================================================================================================
+# Pfadcheck (KinoCheck.cs), Stand 12.12.2026. Verfahren: Huelle = Kugel um die Kamera (0,5 m; Gasse 0,3 m), Ueberlappung und Sphere-Sweep
+# im Schritt 1/120 s gegen alle Collider (Gebaeude = MeshCollider des gezeichneten Meshes, Baumstaemme, Strassenobjekte, Seilbahn, Autos,
+# Gelaende, Wasser), 26 Strahlen bis 60 m fuer den freien Abstand, Baumkronen nur als Ellipsoide (Naeherung), Wasserabstand nur senkrecht
+# unter der Kamera. Alle Clips: 0 Treffer. Kleinster Abstand zu einer Flaeche (Render-Lauf mit Autos und Gondeln):
+#   A1 tag/nacht   > 60 m (tiefste Hoehe ueber Grund 112 m, Laub 73 m)    A2 tag/nacht  > 60 m (78 m ueber Grund, Laub 56 m)
+#   F1 tag/nacht   37 m (Laub 27 m)                                        T1 tag/nacht  43,6 m (Wasser)
+#   G1 tag/nacht   1,93 m (Gondelaufhaengung oder Seil, t=1,6 s)           G2 nacht      5,8 m (Wasser)
+#   N1 nacht       20 m (Laub 9,9 m)                                       N2 nacht      1,7 m (Gassenwand, Huelle 0,3 m)
+# Nicht geprueft: Geometrie ohne Collider (falls vorhanden), Kronen genauer als als Ellipsoide, Gondeln im Check-Lauf ohne Render (dort fehlt die Bewegung).
+# ======================================================================================================================

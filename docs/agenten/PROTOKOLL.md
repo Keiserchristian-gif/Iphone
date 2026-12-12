@@ -792,3 +792,9 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
 - Pfade: `tools/film/kino_shots_quiz.txt` (Q1t/n Denkmal 3,7 s, Q2t/n Gasse 4,1 s, Q3t/n Seilbahn 4,1 s, Q4t/n Rhein/Pfaffendorfer Bruecke 4,1 s), Aufruf mit `-kinoshots`.
 - Ausgabe: `/Volumes/Externe SSD/FPV-Sim/film/shots916v2/<Id>/<Id>.mp4` (+json, READY). Q4: untere Haelfte Wasser, Nachtspiegelung schwach. Strassenname der Gasse nicht bestaetigt.
 - Q4b (Variante, Q4t/Q4n unveraendert): 3 m ueber dem Rhein, Seitengleitflug vor dem beleuchteten Ufergebaeude (Westufer, Tuerme), Fensterlichter klar im Wasser gespiegelt. Bruecke NICHT im Bild (Testbahnen mit Bruecke spiegelten nur schwach). Pfad `tools/film/kino_shots_quiz.txt` (Q4bt/Q4bn), Ausgabe `film/shots916v2/Q4bt|Q4bn`.
+
+## Agent Kino: Cine (16:9, film/shots_cine)
+- Pfadcheck `Runtime/Game/KinoCheck.cs` (Huelle, Sweep 1/120 s, 26 Strahlen bis 60 m, Kronen als Ellipsoide, `-kinocheck 1` ohne Bild), Ergebnis als `pfadcheck` im Clip-json; Zusammenfassung am Ende von `tools/film/kino_shots_cine.txt`.
+- Neu in Kino.cs: Flug aus CSV (`opt csv`), Mitflug (`opt leader`, `ride`, `chase`, `track`), `opt lens` (Tonnenverzeichnung) und `opt grade` (mattes Bild).
+- 13 Clips nach `film/shots_cine/<Id>/` (A1/A2/G1/F1 je Tag und Nacht, N1, N2, G2, T1 Tag/Nacht), alle 0 Treffer. N1 zuerst im Kastorhof (231 Treffer, Staemme) und verworfen.
+- Quiz-Paare Q1 bis Q4b nachtraeglich geprueft (ohne Neurender): keine Durchdringung; Q4b 0,75 m ueber Wasser (Huelle 0,5 m), Q2 1,7 m zur Gassenwand, Q3 31 m zur Gondel (nur im Render-Lauf, weil die Kamera der Kabine folgt).

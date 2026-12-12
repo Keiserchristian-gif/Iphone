@@ -140,6 +140,7 @@ def main():
         out.append(leader_text(keys))
     out.append(open(os.path.join(os.path.dirname(__file__), "cine_shots_static.txt")).read() if "--whoop-p1" in __import__("sys").argv else open(os.path.join(os.path.dirname(__file__), "cine_shots_main.txt")).read().replace("{TOTAL}", f"{total:.2f}"))
     path = os.path.join(os.path.dirname(__file__), "kino_shots_cine.txt")
+    out.append(open(os.path.join(os.path.dirname(__file__), "cine_check_summary.txt")).read())
     open(path, "w").write("\n".join(out))
 
 
