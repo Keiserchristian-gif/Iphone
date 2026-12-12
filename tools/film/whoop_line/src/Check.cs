@@ -11,7 +11,7 @@ namespace WhoopLine
     public static class Check
     {
         // Huelle (Meteor75-Klasse): Motorabstand +-26,5 mm, Prop 40 mm (Radius 20 mm), Ringwand aussen Radius 25 mm
-        public const float MotorOff = 0.0265f, PropR = 0.020f, RingR = 0.025f, BodyR = 0.045f;
+        public const float MotorOff = 0.0265f, PropR = 0.025f, RingR = 0.025f, BodyR = 0.045f;
         public static readonly Vector3 CamOff = new Vector3(0f, 0.022f, 0.0305f);   // FPV-Kameralinse im Koerper (Preset)
         public const float MinProp = 0.08f, MinCam = 0.15f;
 
@@ -83,7 +83,7 @@ namespace WhoopLine
             }
             Flush(sec);
             sb.AppendLine(title);
-            sb.AppendLine($"Hülle: 4 Prop-Kreise (Radius {PropR * 1000:F0} mm, Motorabstand {MotorOff * 1000:F1} mm), Kamerapunkt (Linse) {CamOff.Z * 1000:F1} mm vor, {CamOff.Y * 1000:F0} mm über dem Schwerpunkt.");
+            sb.AppendLine($"Hülle: 4 Ringwand-Kreise um die Props (Radius {PropR * 1000:F0} mm, Motorabstand {MotorOff * 1000:F1} mm), Kamerapunkt (Linse) {CamOff.Z * 1000:F1} mm vor, {CamOff.Y * 1000:F0} mm über dem Schwerpunkt.");
             sb.AppendLine($"Vorgabe: Props >= {MinProp * 100:F0} cm, Kamera >= {MinCam * 100:F0} cm zu Festgeräten, Bäumen und Boden. Abstände = kürzeste Entfernung zur Oberfläche.");
             sb.AppendLine("Mindestabstand je Sekunde:");
             foreach (var r in rows) sb.AppendLine(r);

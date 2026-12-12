@@ -24,16 +24,16 @@ namespace WhoopLine
         {
             var l = new List<Ev>(); double ts = def.TSkip;
             Func<string, double> T = n => RealTime(r, p, def.Idx[n], ts);
-            void Add(string name, string a, string b) { l.Add(new Ev { Name = name, T0 = T(a), T1 = T(b) }); }
+            void Add(string name, string a, string b) { l.Add(new Ev { Name = name, T0 = Math.Max(0, T(a)), T1 = T(b) }); }
             Add("Federwippe umfliegen", "sp1", "sp6");
             Add("Rutschen-Tunnel (unter der Plattform)", "tunnelN", "tunnelS");
-            foreach (var m in man) if (m.Name == "Rollsnap") l.Add(new Ev { Name = "Bang: Rollsnap 360 Grad", T0 = m.TStart - ts, T1 = m.TStart + (m.T1 - m.T0) - ts });
+            foreach (var m in man) if (m.Name == "Gierspin") l.Add(new Ev { Name = "Bang: Gier-Snap 360 Grad", T0 = m.TStart - ts, T1 = m.TStart + (m.T1 - m.T0) - ts });
             Add("Powerloop um den Schaukelbalken", "loopStart", "loopEnd");
             foreach (var m in man) if (m.Name == "Halbrolle") l.Add(new Ev { Name = "Split-S: Halbrolle", T0 = m.TStart - ts, T1 = m.TStart + (m.T1 - m.T0) - ts });
             Add("Split-S: Zug nach unten", "splitTop", "splitBottom");
             Add("Durchflug Schaukel (Mittelluecke)", "gapW0", "gapW2");
             Add("Kehre nach Norden (Bang: Gierkehre)", "u1", "u5");
-            Add("Ausgang Richtung Osten", "ex1", "ex4");
+            Add("Ausgang Richtung Osten", "ex1", "ex3");
             return l.OrderBy(e => e.T0).ToList();
         }
 

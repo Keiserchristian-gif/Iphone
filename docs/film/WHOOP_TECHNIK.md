@@ -1,0 +1,47 @@
+# Whoop-Freestyle: Technik, Stil und Spezifikation der Linie
+
+Gilt für Tinywhoops der Meteor75-Klasse (1S, ca. 30 g ohne, im Preset 47 g mit Akku/Kamera, Props 40 mm in Ringwänden, Schub-Gewicht ca. 3,7 statisch, unter Spannungseinbruch nutzbar ca. 2,4 - 3 g). Kennzeichnung: **[belegt]** = steht in den unten genannten Quellen oder im Repo, **[Modell]** = Wert aus unserer Simulation (`tools/film/whoop_line`), **[Deutung]** = eigene Schlussfolgerung, nicht belegt.
+
+## 1. Begriffe: „Sbang“ und „VOCA“
+- **Sbang [belegt, aber unscharf]:** Freestyle-Seiten nennen „Sbang“ einen **Freestyle-Stil** (aggressiv, kraftvoll: schnelle Beschleunigung, enge Kurven, explosive Luftfiguren); ein Forum sagt, Sbang-Piloten flögen viel **auf dem Rücken mit Gier-Spins und „Tracks“**, invertierte 360-Grad-Gierspins seien dafür Grundvoraussetzung; Figurenlisten führen „Sbang Tornado“ (schnelle Rolle in kontrollierten Sturz) und „Sbang Ultimate Combo“. **Herkunft des Namens und eine verbindliche Definition: nicht belegt.**
+- **Unsere Deutung [Deutung]:** „etwas Sbang-Style“ = harte, schnelle Richtungswechsel (Gier-Snaps), Flug auf dem Rücken, Rolle/Dive-Kombinationen, kein glattes Cruisen. Umgesetzt als Gier-Snap 360 Grad, Kehre nach Norden und teilinvertierter Split-S/Powerloop.
+- **VOCA [nicht belegt]:** Zu einem Tinywhoop-Piloten „VOCA“ fand die Recherche keinen frei lesbaren Text (Instagram wurde nicht abgerufen). Verwendet werden nur die **Beobachtungen des Nutzers aus seinen Bildschirmaufnahmen** (`docs/film/WHOOP_STIL_REFERENZ.md`), nichts vom Original.
+
+## 2. Grundregeln des Whoop-Flusses [belegt/Deutung]
+Whoops fliegen tief (0,3 - 1,5 m) und eng an Geräten; Pilotenratschläge (IntoFPV-Threads) betonen Gas in kurzen Stößen (Antrieb nur aus der Gas-Spitze, Akku 1S sackt ein), Tempo vor Tricks, vorausschauend die nächste Linie wählen, ruhiger Fluss statt Hektik. Kamerawinkel bei Whoops meist 20 - 30 Grad [Quellen uneinheitlich, nicht eindeutig belegt]; unsere Stilreferenz verlangt ca. 30 - 35 Grad. Akku und Rates: Freestyle-Rates mit hohen Maximalraten (Preset: 670 Grad/s Roll/Nick, Gier ca. 90 % in 106 ms [Modell]).
+
+## 3. Figuren
+Stickangaben: Mode 2, Gas 0..1, Roll/Nick/Gier -1..1; „Nick zurück“ = Nase hoch.
+
+### 3.1 Powerloop um ein Hindernis (Schaukelbalken)
+- **Typische Folge [belegt, uneinheitlich]:** Anflug mit 40 - 60 % Gas, ca. eine Quad-Länge vor dem Hindernis Nick zurück (ca. 70 %), 70 - 80 % Gas im Steigen, im Scheitel zurück auf 30 - 50 %, ab ca. 270 Grad Gas wieder einspeisen, Ausgang kontrolliert in die Fluchtlinie. Der Kreis liegt in einer Ebene senkrecht zum Balken; das Hindernis liegt innerhalb des Kreises.
+- **Whoop-Grenzen [Modell]:** Der Kreis ist durch die Schubreserve begrenzt (unten braucht man v²/R + g). Mit 4 - 5 m/s ist **R >= ca. 1,3 - 1,8 m** machbar, kleinere nicht; offene Stick-Skripte sackten bei R 1,5 m um ca. 1,2 m ab (Spirale in den Boden). Der Kreis um den Balken: Mittelpunkt 0,6 m über dem Balken (2,4 m über Boden), Unterkante 1,2 m über Boden **zwischen den beiden Sitzketten** (Lücke z0 +/- 0,275 m), Scheitel ca. 4,5 m über Boden.
+- **Unsere Ausführung [Modell]:** Anflug 5 m/s in 1,3 - 1,5 m Höhe, Gas ca. 55 - 60 % am Eintritt, im Scheitel Gas 16 - 25 % (Rückenlage, kaum Schub), Ausgang Gas 55 %; Nick-Rate im Scheitel ca. 150 - 200 Grad/s; Dauer 2,3 s; Geschwindigkeit 4,1 - 4,5 m/s, Radius 1,3 - 1,7 m (kleiner als der geplante 1,8 m, weil die Bahn im Bogen nach innen schneidet). Aussehen: Whoop kippt hoch, das Bild kippt zum Himmel, Balken kommt von oben ins Bild, im Scheitel Rücken zum Boden, dann Sturz mit Balken von unten vorbei.
+
+### 3.2 Split-S
+- **Typische Folge [belegt]:** gerade/leicht steigender Anflug, Rolle um 180 Grad (Rücken zum Boden), sofort Nick zurück bis zum Auslauf in die Gegenrichtung; Gas niedrig bei der Rolle, hoch beim Zug nach unten, am Ausgang zurücknehmen. Höhenverlust ca. 2 R. Die Zahlen aus den Quellen (20 - 40 m Höhe nötig) gelten für große Quads, nicht für Whoops.
+- **Unsere Ausführung [Modell]:** Start in 4,3 m Höhe bei 4,4 m/s; Rollstick 1,0 für ca. 0,3 s bei Gas 2 % (freier Fall 0,3 s), dann Nick zurück mit Regler, Gas steigt von 20 % auf ca. 55 % am Boden des Bogens; Bogenradius 1,45 m; **Schräglage erreicht 146 Grad, nicht ganz 180**; Höhenverlust 3,2 m, Ausgang in 1,1 m Höhe mit 4 - 5 m/s in Gegenrichtung. Aussehen: Horizont dreht sich, Blick nach unten, Boden kommt entgegen, Ausleiten dicht über dem Sand.
+
+### 3.3 Bang/Snap-Elemente
+- **Gier-Snap 360 Grad [Modell]:** Gierstick 1,0 für ca. 0,56 s (Rate ca. 650 Grad/s), Roll/Nick 0, Gas wie Flug; Höhe bleibt, Bild dreht schnell ein Mal um, kurz danach Kurs wieder aufnehmen. Netto 369 Grad in 0,9 s im Modell. Alternative aus den Quellen: Rolle (Rate ca. 640 Grad/s, 0,55 s), die in der Vorwärtsfahrt aber ca. 1,5 m Höhe kostet [Modell] - deshalb nicht im Tiefflug.
+- **Kehre mit Gierkick [Modell]:** Rechtskurve von West nach Ost (ca. 4 m/s, Radius ca. 2,5 m) mit Gier-Impuls zu Beginn.
+- **Typische Merkmale [belegt/Deutung]:** kurze Gasstöße vor der Figur, Figuren nahtlos aneinander, Wiederholung nur mit Variation.
+
+## 4. Stil der Referenz (Abschnitt „Stil“)
+**Achtung: alles Folgende ist Schätzung des Nutzers/Koordinators aus Einzelbildern (Sekundenabstand), keine Messung** (`docs/film/WHOOP_STIL_REFERENZ.md`): Holz-Spielplatz, 0,3 - 1,5 m über Sand, 0,2 - 1 m zu Geräten, ein neues Element alle 1 - 2 s, 5 - 8 m/s (3 - 5 in Engstellen), ständiges Rollen/Gieren, Rücklagen, Snap-Richtungswechsel nach Geräten, Kamera sehr weit (>= 140 Grad diagonal geschätzt), Kippwinkel >= 30 Grad, starke Bewegungsunschärfe, matte Farben; durchgehende Aufnahme ohne Schnitt; Schluss tief, ruhiger, Aufstieg. Übernommen: nur Technik und Tempo, keine Linie, kein Bild, keine Musik. Unsere Linie hält Höhe, Elementtakt (alle 1 - 2,5 s) und Tempo (3 - 5,8 m/s, darunter an Engstellen) ungefähr, bleibt aber bei den Abständen 10 - 60 cm (15 cm Kamerahülle, 8 cm Props nie unterschritten).
+
+## 5. Geometrie P2 (Weltkoordinaten)
+Schaukel (OSM-Knoten, Ausrichtung geschätzt): Balkenmitte x -358.72, z -217.92, Balkenhöhe y 8.743 (2,4 m über Boden 6.343), Balken 2,58 m lang entlang Nord-Süd (z), Gestell-A-Böcke bei z -219.07 und -216.77, zwei Sitze 0,95 m auseinander (z -218.395, -217.445), Ketten bei z -218.595/-218.195 und -217.645/-217.245, Mittellücke z -218.195 ... -217.645, Sitzhöhe 0,52 m. Rutsche (-378.85,-217.48): Plattform 1,3 m, Pfosten bis 2,3 m, Leiter West, Rutschfläche Ost. Federwippe (-385.58,-214.44), Sandkasten (-389.83,-218.18). Zaun (Staketen, 1,1 m) im Norden bei z ca. -210,0 bis -212,4 (x -404 bis -317) und im Westen. Bänke/Mülleimer südlich bei z -222 bis -231. Bäume (LiDAR): u. a. (-374.17,-216.87,h 18.7), (-370.83,-215.86,h 16.3), (-360.61,-221.27,h 12.9), (-354.19,-221.66,h 15.7). **Geschätzt:** Ausrichtung aller Geräte, Quadermaße von Wippe/Sandkasten/Bänken, Stammdicke (Zufall im Import), Kronenform; Details und Prüfung: `tools/film/whoop_line/README.md`.
+
+## 6. Quellen
+- https://wrekd.com/pages/the-types-of-fpv-freestyle - beschreibt „Sbang“ als aggressiven, kraftvollen Freestyle-Stil.
+- https://wrekd.com/pages/a-master-list-of-fpv-tricks-and-manuevers-and-how-to-do-them - Figurenliste (Split-S-Varianten, Powerloop, Rewind, Sbang Tornado, Sbang Ultimate Combo).
+- https://rotorriot.com/blogs/tutorials-guides/fpv-freestyle-tricktionary - kurze Beschreibung von Power Loop (U-Turn über/unter Objekt) und Split-S (Rolle 180 Grad, Ausgang Gegenrichtung).
+- https://blog.uavmodel.com/fpv-freestyle-trick-guide-power-loop-split-s-matty-flip-mechanics-and-stick-movement-breakdown-2026/ - Stick- und Gas-Prozente für Powerloop/Split-S (für große Quads; teils widersprüchlich).
+- https://blog.uavmodel.com/fpv-freestyle-trick-tutorial-2026-power-loops-split-s-and-matty-flip-progression-guide/ - Übungsfolge, Gasstoß 0,5 - 0,8 s.
+- https://intofpv.com/printthread.php?tid=29656 - Forum: Sbang-Piloten fliegen viel auf dem Rücken mit Gierspins.
+- https://intofpv.com/printthread.php?tid=28916 - Forum: Hilfe bei invertierten Freestyle-Figuren (Gasführung auf dem Rücken).
+- https://intofpv.com/archive/index.php/thread-26738.html - Forum: Whoop-Freestyle-Erfahrungen (Flussregeln).
+- https://intofpv.com/t-how-to-fly-a-whoop-without-smashing-into-anything - Forum: Tempo und Linienwahl bei Whoops.
+- https://oscarliang.com/3d-inverted-flying-quadcopter - Erklärung des Rückenflugs und der Gasführung.
+- Repo: `unity/FPVSim/Assets/FPVSim/Runtime/Core` (Flugmodell, Presets.cs Meteor75Pro), `data/citydata/playgrounds.json`, `features.json`, `unity/FPVSim/Assets/FPVSim/Editor/PlaygroundGeo.cs`, `docs/film/WHOOP_STIL_REFERENZ.md`.

@@ -28,7 +28,7 @@ namespace WhoopLine
     public sealed class LineDef
     {
         public string Name; public List<Wp> Wps; public Dictionary<string, int> Idx; public List<(string wp, double off, double dur, Func<Manual> make)> Windows = new List<(string, double, double, Func<Manual>)>();
-        public double TSkip = 0.8;
+        public double TSkip = 1.0;
         public float LatMax = 16f, AccMax = 9f;
     }
 
@@ -46,8 +46,8 @@ namespace WhoopLine
             b.P("sl1", -380.2f, -214.2f, 0.6f, 4.8f).P("sl2", -379.2f, -214.9f, 0.55f, 4.6f).P("sl3", -378.85f, -216.0f, 0.55f, 4.5f)
              .P("tunnelN", -378.85f, -217.0f, 0.55f, 4.5f).P("tunnelS", -378.85f, -218.1f, 0.55f, 4.5f).P("sl4", -378.85f, -219.0f, 0.55f, 4.5f);
             // --- nach Osten, Baeume im Sueden umfahren, dann gerader Anflug auf die Schaukel (Rollsnap im Anflug)
-            b.P("pa1", -377.7f, -220.0f, 0.6f, 4.8f).P("pa2", -376.0f, -219.7f, 0.65f, 5.0f).P("pa3", -374.2f, -218.4f, 0.75f, 5.2f)
-             .P("pa4", -372.0f, -217.95f, 0.9f, 5.4f).P("snapA", -369.5f, -217.92f, 1.2f, 5.4f).P("snapB", -367.0f, -217.92f, 1.3f, 5.4f);
+            b.P("pa0", -378.5f, -220.5f, 0.6f, 4.6f).P("pa1", -377.3f, -221.5f, 0.65f, 4.8f).P("pa2", -375.5f, -221.5f, 0.7f, 5.0f).P("pa3", -373.9f, -220.0f, 0.8f, 5.2f)
+             .P("pa4", -372.0f, -217.95f, 0.9f, 5.4f).P("snapA", -369.5f, -217.92f, 1.4f, 5.2f).P("snapB", -367.0f, -217.92f, 1.5f, 5.0f);
             // --- Powerloop um den Querbalken: Kreis R=1,8 m in der Ebene z=Balken, Mittelpunkt 0,6 m ueber dem Balken
             float R = 1.8f, cy = 0.6f, vl = 5.0f;
             b.Abs("pl0", xb - 3.4f, bar + cy - R, zb, 5.4f).Abs("pl1", xb - 1.7f, bar + cy - R, zb, vl);
@@ -59,35 +59,40 @@ namespace WhoopLine
             b.Abs("pl2", xb + 1.7f, bar + cy - R, zb, 5.2f);
             // --- Hop und Split-S (Radius SRs, Start SH ueber Boden) bei xs
             float xs = SX, H = SH, Rs = SR; float gs = b.G(xs, zb);
-            b.P("hop1", xb + 4.0f, zb, 1.7f, 5.0f).P("hop2", xs - 3.0f, zb, SH - 0.5f, 4.6f).P("splitTop", xs, zb, H, SV);
-            for (int a = 15; a <= 180; a += 15)
+            b.P("hop1", xb + 4.0f, zb, 1.7f, 5.0f).P("hop2", xs - 4.0f, zb, SH - 0.6f, 4.6f).P("splitPre", xs - 1.2f, zb, SH, SV).P("splitTop", xs, zb, H, SV);
+            // Halbrolle im freien Fall (0,3 s ballistisch), danach Kreisbogen mit Radius Rs bis zur Gegenrichtung (Splitt-S)
+            float g9 = 9.81f; float tb = 0.3f;
+            for (float tt = 0.1f; tt <= tb + 1e-3f; tt += 0.1f) b.Abs(null, xs + SV * tt, gs + H - 0.5f * g9 * tt * tt, zb, SV);
+            float p0 = MathF.Atan2(g9 * tb, SV); float x1 = xs + SV * tb, y1 = gs + H - 0.5f * g9 * tb * tb;
+            for (int a = (int)MathF.Ceiling(p0 * 180f / MathF.PI / 15f) * 15; a <= 180; a += 15)
             {
                 float ph = a * MathF.PI / 180f;
-                b.Abs(a == 180 ? "splitBottom" : null, xs + Rs * MathF.Sin(ph), gs + H - Rs + Rs * MathF.Cos(ph), zb, SV);
+                float nx0 = -MathF.Sin(p0), ny0 = -MathF.Cos(p0), nx = -MathF.Sin(ph), ny = -MathF.Cos(ph);
+                b.Abs(a == 180 ? "splitBottom" : null, x1 + Rs * (nx0 - nx), y1 + Rs * (ny0 - ny), zb, SV);
             }
             // --- zurueck nach Westen durch die Mittelluecke der Schaukel, Rechtskurve nach Norden, Ausgang nach Osten
             b.P("w1", xs - 3.0f, zb, 0.65f, 5.2f).P("gapW0", xb + 2.0f, zb, 0.75f, 5.2f).P("gapW", xb, zb, 0.8f, 5.0f).P("gapW2", xb - 2.0f, zb, 0.8f, 4.8f)
              .P("u1", xb - 4.0f, zb + 0.5f, 0.9f, 4.4f).P("u2", xb - 5.3f, zb + 2.0f, 1.0f, 4.0f).P("u3", xb - 5.2f, zb + 4.0f, 1.0f, 4.0f)
              .P("u4", xb - 3.5f, zb + 5.0f, 0.9f, 4.4f).P("u5", xb - 1.0f, zb + 5.2f, 0.8f, 5.0f);
             // --- Ausgang: ueber den Boden nach Osten, steigend Richtung Rheinufer/Denkmal
-            b.P("ex1", xb + 2.5f, zb + 5.0f, 0.7f, 5.8f).P("ex2", xb + 7.0f, zb + 4.6f, 0.9f, 6.2f).P("ex3", xb + 12.0f, zb + 4.4f, 1.6f, 6.2f)
-             .P("ex4", xb + 17.0f, zb + 4.6f, 2.8f, 6.0f);
+            b.P("ex1", xb + 2.5f, zb + 5.0f, 0.7f, 5.8f).P("ex2", xb + 7.0f, zb + 4.6f, 0.9f, 6.2f).P("ex3", xb + 12.0f, zb + 4.4f, 2.2f, 6.0f);
             var def = new LineDef { Name = "p2_schaukel", Wps = b.W, Idx = b.Idx };
-            def.Windows.Add(("snapB", -0.50, 0.55, () => new Manual
+            def.Windows.Add(("snapB", -0.30, 0.90, () => new Manual
             {
-                Name = "Rollsnap",
-                Roll = new Chan(0).Set(0.0, 0.0, 0.01).Set(0.05, 0.95, 0.09).Set(0.44, 0.0, 0.09),
-                Thr = new Chan(0.55).Set(0.0, 0.55, 0.01),
+                Name = "Gierspin",
+                Yaw = new Chan(0).Set(0.0, 0.0, 0.01).Set(0.03, RollStick, 0.05).Set(RollEnd, 0.0, 0.05),
+                Roll = new Chan(0), Pitch = new Chan(0),
             }));
-            def.Windows.Add(("splitTop", -0.40, 0.40, () => new Manual
+            def.Windows.Add(("splitTop", 0.0, 0.34, () => new Manual
             {
                 Name = "Halbrolle",
-                Roll = new Chan(0).Set(0.0, 0.0, 0.01).Set(0.04, 0.9, 0.06).Set(0.24, 0.0, 0.07),
-                Thr = new Chan(0.30).Set(0.0, 0.30, 0.01),
+                Roll = new Chan(0).Set(0.0, 0.0, 0.01).Set(0.02, 1.0, 0.04).Set(SplitRollEnd, 0.0, 0.05),
+                Thr = new Chan(0.02).Set(0.0, 0.02, 0.01),
+                Pitch = new Chan(0), Yaw = new Chan(0),
             }));
             return def;
         }
-        public static float SX = -347.5f, SH = 3.5f, SR = 1.45f, SV = 4.2f;
+        public static float SplitRollEnd = 0.31f, RollEnd = 0.56f, RollStick = 1f, RollThr = 0.44f; public static float SX = -347.5f, SH = 4.4f, SR = 1.45f, SV = 4.4f;
     }
 
     public static class Runner

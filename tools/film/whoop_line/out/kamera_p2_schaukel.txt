@@ -1,0 +1,13 @@
+Kameravorschlaege, geprueft gegen Spielplatzgeometrie (Sicherheitsabstand 50 cm zu festen Objekten und zum Boden)
+
+Verfolger hinten (1,6 m hinter, 0,45 m ueber): knappste Stelle -7 cm (Rutsche-Plattform) bei t=3.2 s; Sekunden mit Unterschreitung: 1, 2, 3, 8, 10, 16
+Verfolger hinten-oben (2,4 m hinter, 1,2 m ueber): knappste Stelle -5 cm (Rutsche-Pfosten) bei t=3.1 s; Sekunden mit Unterschreitung: 3, 10, 12, 16
+Verfolger seitlich rechts (1,8 m, 0,3 m ueber): knappste Stelle -17 cm (Baumstamm) bei t=20.9 s; Sekunden mit Unterschreitung: 0, 20, 21
+Verfolger seitlich links (1,8 m, 0,3 m ueber): knappste Stelle -32 cm (Baumstamm) bei t=4.9 s; Sekunden mit Unterschreitung: 0, 1, 2, 4, 5, 7, 8, 9, 18, 19, 20, 21
+
+S1 Powerloop Seite Sued: Position (-358.72, 7.94, -223.92), Abstand zu festen Objekten 150 cm (Boden), kleinster Abstand zur Bahn 5.93 m bei t=7.7 s -> ok
+S2 Powerloop schraeg Suedost: Position (-353.22, 7.95, -222.92), Abstand zu festen Objekten 100 cm (Baumstamm), kleinster Abstand zur Bahn 5.08 m bei t=15.1 s -> ok
+S3 Split-S Seite Sued: Position (-347.50, 7.88, -223.42), Abstand zu festen Objekten 140 cm (Boden), kleinster Abstand zur Bahn 5.49 m bei t=13.8 s -> ok
+S4 Tunnel von Suedwest: Position (-381.50, 7.19, -222.50), Abstand zu festen Objekten 90 cm (Boden), kleinster Abstand zur Bahn 3.79 m bei t=3.4 s -> ok
+S5 Schaukel-Durchflug schraeg: Position (-355.22, 7.07, -221.22), Abstand zu festen Objekten 58 cm (Baumstamm), kleinster Abstand zur Bahn 3.30 m bei t=15.4 s -> ok
+S6 Totale hoch von Nordwesten: Position (-372.00, 9.57, -214.00), Abstand zu festen Objekten 148 cm (Baumkrone), kleinster Abstand zur Bahn 4.62 m bei t=5.2 s -> ok

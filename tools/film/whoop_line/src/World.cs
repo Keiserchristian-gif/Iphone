@@ -169,6 +169,7 @@ namespace WhoopLine
 
         public readonly List<(float x, float y, float z, float h)> TreeList = new List<(float, float, float, float)>();
 
+        public static bool IncludeCleared;
         void LoadTrees(List<(string type, float x, float z)> items, JsonElement p2)
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(DataDir, "features.json")));
@@ -183,7 +184,7 @@ namespace WhoopLine
                     float r = (it.type switch { "swing" => 2.6f, "slide" => 3.4575f, "springy" => 0.7f, "sandpit" => 1.65f, _ => 1f }) + 0.7f;
                     if ((x - it.x) * (x - it.x) + (z - it.z) * (z - it.z) < r * r) cleared = true;
                 }
-                if (cleared) continue;
+                if (cleared && !IncludeCleared) continue;
                 TreeList.Add((x, y, z, h));
                 float s = Math.Clamp(h / 10f, 0.35f, 3f);
                 float gy = Ground.Height(x, z);

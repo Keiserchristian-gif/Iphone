@@ -1,39 +1,41 @@
 Kollisionspruefung
-Hülle: 4 Prop-Kreise (Radius 20 mm, Motorabstand 26.5 mm), Kamerapunkt (Linse) 30.5 mm vor, 22 mm über dem Schwerpunkt.
+Hülle: 4 Ringwand-Kreise um die Props (Radius 25 mm, Motorabstand 26.5 mm), Kamerapunkt (Linse) 30.5 mm vor, 22 mm über dem Schwerpunkt.
 Vorgabe: Props >= 8 cm, Kamera >= 15 cm zu Festgeräten, Bäumen und Boden. Abstände = kürzeste Entfernung zur Oberfläche.
 Mindestabstand je Sekunde:
-  0 -   1 s | Props    58.5 cm (Federwippe          ) | Kamera    61.3 cm (Federwippe          ) | bei t=0.38 / 0.40 s | ok
-  1 -   2 s | Props    57.3 cm (Boden               ) | Kamera    61.5 cm (Boden               ) | bei t=2.00 / 2.00 s | ok
-  2 -   3 s | Props    28.2 cm (Rutsche-Pfosten     ) | Kamera    33.0 cm (Rutsche-Pfosten     ) | bei t=2.64 / 2.64 s | ok
-  3 -   4 s | Props    58.8 cm (Rutsche-Pfosten     ) | Kamera    65.8 cm (Boden               ) | bei t=3.00 / 3.00 s | ok
-  4 -   5 s | Props    67.5 cm (Boden               ) | Kamera    71.3 cm (Boden               ) | bei t=4.00 / 4.07 s | ok
-  5 -   6 s | Props    28.0 cm (Boden               ) | Kamera    31.0 cm (Boden               ) | bei t=6.00 / 6.00 s | ok
-  6 -   7 s | Props    13.3 cm (Boden               ) | Kamera    16.6 cm (Boden               ) | bei t=6.13 / 6.13 s | ok
-  7 -   8 s | Props    69.8 cm (Schaukel-Kette      ) | Kamera    71.1 cm (Schaukel-Kette      ) | bei t=8.00 / 8.00 s | ok
-  8 -   9 s | Props    14.1 cm (Schaukel-Kette      ) | Kamera    18.6 cm (Schaukel-Kette      ) | bei t=8.14 / 8.14 s | ok
-  9 -  10 s | Props    59.8 cm (Baumkrone           ) | Kamera    63.3 cm (Baumkrone           ) | bei t=9.33 / 9.33 s | ok
- 10 -  11 s | Props    21.6 cm (Schaukel-Kette      ) | Kamera    26.2 cm (Schaukel-Kette      ) | bei t=10.42 / 10.41 s | ok
- 11 -  12 s | Props   149.6 cm (Boden               ) | Kamera   152.4 cm (Boden               ) | bei t=11.00 / 11.00 s | ok
- 12 -  13 s | Props   184.0 cm (Baumkrone           ) | Kamera   188.6 cm (Baumkrone           ) | bei t=12.64 / 12.63 s | ok
- 13 -  14 s | Props    -2.0 cm (Boden               ) | Kamera     1.0 cm (Boden               ) | bei t=13.59 / 13.58 s | ZU NAH
- 14 -  15 s | Props    34.8 cm (Boden               ) | Kamera    38.0 cm (Boden               ) | bei t=14.00 / 14.00 s | ok
- 15 -  16 s | Props    62.5 cm (Boden               ) | Kamera    65.4 cm (Boden               ) | bei t=15.00 / 15.00 s | ok
- 16 -  17 s | Props    21.4 cm (Schaukel-Kette      ) | Kamera    26.1 cm (Schaukel-Kette      ) | bei t=16.19 / 16.18 s | ok
- 17 -  18 s | Props    87.1 cm (Boden               ) | Kamera    91.3 cm (Boden               ) | bei t=17.00 / 17.00 s | ok
- 18 -  19 s | Props    79.3 cm (Boden               ) | Kamera    82.3 cm (Boden               ) | bei t=19.00 / 19.00 s | ok
- 19 -  20 s | Props    67.6 cm (Boden               ) | Kamera    70.5 cm (Boden               ) | bei t=19.76 / 19.76 s | ok
- 20 -  21 s | Props    69.9 cm (Boden               ) | Kamera    72.8 cm (Boden               ) | bei t=20.00 / 20.00 s | ok
- 21 -  22 s | Props    87.8 cm (Baumstamm           ) | Kamera    92.7 cm (Baumstamm           ) | bei t=21.00 / 21.22 s | ok
- 22 -  23 s | Props   149.8 cm (Baumkrone           ) | Kamera   149.6 cm (Baumkrone           ) | bei t=22.23 / 22.23 s | ok
-Gesamt: Props min -2.0 cm (Boden, t=13.59 s), Kamera min 1.0 cm (Boden, t=13.58 s) -> NICHT BESTANDEN
+  0 -   1 s | Props    28.3 cm (Federwippe          ) | Kamera    34.5 cm (Federwippe          ) | bei t=0.62 / 0.60 s | ok
+  1 -   2 s | Props    59.4 cm (Boden               ) | Kamera    64.5 cm (Boden               ) | bei t=2.00 / 2.00 s | ok
+  2 -   3 s | Props    10.1 cm (Rutsche-Pfosten     ) | Kamera    15.3 cm (Rutsche-Pfosten     ) | bei t=2.59 / 2.58 s | ok
+  3 -   4 s | Props    60.4 cm (Boden               ) | Kamera    64.4 cm (Boden               ) | bei t=3.00 / 3.00 s | ok
+  4 -   5 s | Props    70.3 cm (Boden               ) | Kamera    75.2 cm (Boden               ) | bei t=4.00 / 4.00 s | ok
+  5 -   6 s | Props    96.1 cm (Boden               ) | Kamera   101.5 cm (Boden               ) | bei t=5.00 / 5.00 s | ok
+  6 -   7 s | Props   159.5 cm (Boden               ) | Kamera   163.5 cm (Boden               ) | bei t=7.00 / 7.00 s | ok
+  7 -   8 s | Props    14.1 cm (Schaukel-Kette      ) | Kamera    19.2 cm (Schaukel-Kette      ) | bei t=7.80 / 7.80 s | ok
+  8 -   9 s | Props    72.0 cm (Schaukel-Kette      ) | Kamera    75.8 cm (Baumkrone           ) | bei t=8.00 / 8.93 s | ok
+  9 -  10 s | Props    23.6 cm (Schaukel-Kette      ) | Kamera    27.8 cm (Schaukel-Kette      ) | bei t=10.00 / 10.00 s | ok
+ 10 -  11 s | Props    21.1 cm (Schaukel-Kette      ) | Kamera    26.2 cm (Schaukel-Kette      ) | bei t=10.02 / 10.02 s | ok
+ 11 -  12 s | Props   155.2 cm (Baumkrone           ) | Kamera   156.7 cm (Baumkrone           ) | bei t=12.00 / 12.00 s | ok
+ 12 -  13 s | Props   129.2 cm (Baumkrone           ) | Kamera   133.0 cm (Baumkrone           ) | bei t=12.41 / 12.41 s | ok
+ 13 -  14 s | Props   123.6 cm (Boden               ) | Kamera   126.7 cm (Boden               ) | bei t=14.00 / 14.00 s | ok
+ 14 -  15 s | Props    65.5 cm (Boden               ) | Kamera    68.4 cm (Boden               ) | bei t=14.86 / 14.86 s | ok
+ 15 -  16 s | Props    65.4 cm (Schaukel-Sitz       ) | Kamera    68.2 cm (Schaukel-Sitz       ) | bei t=16.00 / 16.00 s | ok
+ 16 -  17 s | Props    20.2 cm (Schaukel-Kette      ) | Kamera    25.5 cm (Schaukel-Kette      ) | bei t=16.15 / 16.14 s | ok
+ 17 -  18 s | Props    93.9 cm (Boden               ) | Kamera    97.8 cm (Boden               ) | bei t=17.00 / 17.00 s | ok
+ 18 -  19 s | Props    81.1 cm (Boden               ) | Kamera    84.4 cm (Boden               ) | bei t=19.00 / 19.00 s | ok
+ 19 -  20 s | Props    69.5 cm (Boden               ) | Kamera    72.6 cm (Boden               ) | bei t=19.87 / 19.87 s | ok
+ 20 -  21 s | Props    71.5 cm (Boden               ) | Kamera    74.7 cm (Boden               ) | bei t=20.00 / 20.00 s | ok
+ 21 -  22 s | Props    84.4 cm (Baumstamm           ) | Kamera    89.6 cm (Baumstamm           ) | bei t=21.19 / 21.18 s | ok
+Gesamt: Props min 10.1 cm (Rutsche-Pfosten, t=2.59 s), Kamera min 15.3 cm (Rutsche-Pfosten, t=2.58 s) -> BESTANDEN
+
+Sicherheitsvariante (zusaetzlich die beim Import entfernten Baeume als Staemme angenommen):
+Gesamt: Props min 10.1 cm (Rutsche-Pfosten, t=2.59 s), Kamera min 15.3 cm (Rutsche-Pfosten, t=2.58 s) -> BESTANDEN
 
 Ereignisse:
-   -0.08 -   1.54 s  Federwippe umfliegen
-    2.62 -   2.87 s  Rutschen-Tunnel (unter der Plattform)
-    5.23 -   5.78 s  Bang: Rollsnap 360 Grad
-    8.13 -  10.40 s  Powerloop um den Schaukelbalken
-   12.66 -  13.06 s  Split-S: Halbrolle
-   13.06 -  13.73 s  Split-S: Zug nach unten
-   15.75 -  16.56 s  Durchflug Schaukel (Mittelluecke)
-   17.02 -  19.03 s  Kehre nach Norden (Bang: Gierkehre)
-   19.69 -  22.23 s  Ausgang Richtung Osten
+    0.00 -   1.44 s  Federwippe umfliegen
+    2.52 -   2.77 s  Rutschen-Tunnel (unter der Plattform)
+    5.70 -   6.60 s  Bang: Gier-Snap 360 Grad
+    7.72 -   9.99 s  Powerloop um den Schaukelbalken
+   12.52 -  12.86 s  Split-S: Halbrolle
+   12.52 -  13.68 s  Split-S: Zug nach unten
+   15.64 -  16.45 s  Durchflug Schaukel (Mittelluecke)
+   16.91 -  18.92 s  Kehre nach Norden (Bang: Gierkehre)
+   19.57 -  21.26 s  Ausgang Richtung Osten
