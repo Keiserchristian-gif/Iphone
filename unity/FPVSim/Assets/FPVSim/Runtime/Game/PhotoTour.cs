@@ -215,6 +215,14 @@ namespace FPVSim.Game
             l.AddRange(DroneSet("era", "era5", 0.95f, 24, 0.04f));
             l.AddRange(DroneSet("air65", "air65ii", 0.52f, 14, 0.015f));
             l.AddRange(DroneExtra);
+            // camera sweep for the reference comparison (azimuth from the front towards the left, elevation), the bare frame
+            foreach (int az in new[] { 20, 35, 50, 65, 80 })
+                foreach (int el in new[] { 45, 55, 65 })
+                {
+                    float ra = az * Mathf.Deg2Rad, re = el * Mathf.Deg2Rad;
+                    l.Add(new View("drohne_air65_ref1_a" + az + "_e" + el, new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f,
+                        dir = new Vector3(-Mathf.Sin(ra) * Mathf.Cos(re), Mathf.Sin(re), Mathf.Cos(ra) * Mathf.Cos(re)), plain = true, nopack = true });
+                }
             return l.ToArray();
         }
 
