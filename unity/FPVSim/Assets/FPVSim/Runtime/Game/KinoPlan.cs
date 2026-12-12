@@ -94,7 +94,14 @@ namespace FPVSim.Game
                             float a = az * Mathf.Deg2Rad;
                             float cx = c.x + r * Mathf.Sin(a), cz = c.z + r * Mathf.Cos(a);
                             var pos = new Vector3(cx, ground(cx, cz) + h, cz);
-                            var cd = Evaluate(job, "fixed", "f" + (idx++), new[] { pos }, null, drone, tt, crowns, pxMin, pxMax, clearR, trackMin, occMax, vel, 0.07f, Drop, handle);
+                            // the aim follows the whoop with a delay (0.12 s, 0.05 s) and, when a tight lens would lose it, not at all
+                            Cand cd = null;
+                            foreach (float lag in new[] { 0.12f, 0.05f, 0f })
+                            {
+                                cd = Evaluate(job, "fixed", "f" + idx, new[] { pos }, null, drone, tt, crowns, pxMin, pxMax, clearR, trackMin, occMax, vel, lag, lag == 0f ? Drop : (Action<string>)(w => { if (!w.Contains("Bildausschnitt")) Drop(w); }), handle);
+                                if (cd != null) break;
+                            }
+                            idx++;
                             if (cd != null) res.Add(cd);
                         }
             }
@@ -106,7 +113,14 @@ namespace FPVSim.Game
                     for (float z = lo.z - 5f; z <= hi.z + 5f; z += 0.8f)
                     {
                         var pos = new Vector3(x, ground(x, z) + 0.25f, z);
-                        var cd = Evaluate(job, "ground", "g" + (idx++), new[] { pos }, null, drone, tt, crowns, pxMin, pxMax, clearR, trackMin, occMax, vel, 0.07f, Drop, handle);
+                        // the aim follows the whoop with a delay (0.12 s, 0.05 s) and, when a tight lens would lose it, not at all
+                            Cand cd = null;
+                            foreach (float lag in new[] { 0.12f, 0.05f, 0f })
+                            {
+                                cd = Evaluate(job, "ground", "g" + idx, new[] { pos }, null, drone, tt, crowns, pxMin, pxMax, clearR, trackMin, occMax, vel, lag, lag == 0f ? Drop : (Action<string>)(w => { if (!w.Contains("Bildausschnitt")) Drop(w); }), handle);
+                                if (cd != null) break;
+                            }
+                            idx++;
                         if (cd != null) res.Add(cd);
                     }
             }
