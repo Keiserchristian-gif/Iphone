@@ -32,14 +32,17 @@ HANDLE = 15
 # ----------------------------------------------------------------------------------------------------------------
 CLIPMAP = dict(
     eck_tag="A1_eck_luft_tag", altstadt_tag="A2_altstadt_luft_tag", gondel="G1_gondel_tag", festung="F1_festung_tag",
-    e1="E1_whoop_fpv_a", e2="E2_whoop_fpv_b", e3="E3_whoop_chase_a", e4="E4_whoop_track_b",
+    e1="E1_whoop_fpv", e2="E2_whoop_powerloop_fest", e3="E3_whoop_splits_fest", e4="E4_whoop_durchflug_fest",
+    e5="E5_powerloop_fpv_kurz", e6="E6_whoop_fpv_zeitlupe",
     nacht_a="N1_altstadt_nacht", nacht_b="N2_gasse_nacht", finale_tag="T1_eck_tag", finale_nacht="T1_eck_nacht",
 )
-# Whoop clips share ONE flight (zz_lead_p1, 14.4 s): E1 = FPV ft 0-5.5, E2 = FPV ft 5.5-11.5, E3 = chase ft 0-5.5,
-# E4 = fixed camera at the post ft 5.4-10.4. Cuts keep the flight time (ft) monotonic: clip time = ft - tofs.
+# Whoop line (one flight, 21.2 s, flight time ft): E1 FPV ft 0-21.2 (clip time = ft), E2 fixed camera ft 7.2-10.6, E3 fixed ft 11.9-14.7,
+# E4 fixed ft 15.0-17.5, E5 FPV ft 7.45-10.45, E6 FPV of the whole line at 0.5x (clip time = 2 ft, 1 s handles).
+# Events in E1 (ft): spring rider 0, slide tunnel 2.5, yaw snap 5.7, power loop 7.7-10.0, split-S 12.5-13.7, swing pass 15.6-16.5.
+# Cuts keep the flight time monotonic (clip time = ft - tofs) so the angle changes read as one multi-camera take.
 
-SLOWMO = [(0.0, 1.0), (0.15, 0.30), (0.70, 0.25), (0.92, 1.2), (1.0, 1.5)]   # speed ramp over the break (2 s)
-
+# speed ramp of the slow-motion item: native 0.5x clip (E6) played 1.0x -> 2.0x, i.e. flight speed 0.5x -> 1.0x
+SLOWMO = [(0.0, 1.0), (0.45, 1.0), (1.0, 2.0)]
 # Each item: id, src role, ss (s from nominal clip start, may be negative into the handle), beats, tr = transition at the
 # END of the item (kind, frames; even), optional ramp (speed keypoints), zoom, src2 (+xf = (frame offset, frames)).
 # kinds: hard | dissolve | whip | streak | wall | mast
@@ -48,17 +51,15 @@ EDL = [
     dict(id="A2", src="altstadt_tag", ss=0.0, beats=8, tr=("wall", 8), note="old town aerial"),
     dict(id="G1", src="gondel", ss=0.0, beats=8, tr=("mast", 6), note="gondola"),
     dict(id="F1", src="festung", ss=0.0, beats=8, tr=("whip", 8), note="fortress, riser"),
-    dict(id="W1", src="e1", ss=0.0, beats=6, tr=("hard", 0), prop=("fpv", [(0, 1.0), (1, 1.2)])),      # ft 0.0-3.0
-    dict(id="W2", src="e3", ss=3.0, beats=4, tr=("hard", 0), prop=("chase",)),                          # ft 3.0-5.0
-    dict(id="W3", src="e2", ss=0.0, beats=4, tr=("wall", 6), prop=("fpv", [(0, 1.2), (1, 1.35)])),      # ft 5.5-7.5
-    dict(id="W4", src="e4", ss=2.1, beats=4, tr=("hard", 0), prop=("chase",)),                          # ft 7.5-9.5
-    dict(id="W5", src="e2", ss=4.0, beats=2, tr=("hard", 0), prop=("fpv", [(0, 1.35), (1, 1.5)])),      # ft 9.5-10.5
-    dict(id="W6", src="e3", ss=0.5, beats=4, tr=("hard", 0), ramp=SLOWMO, prop=("slow",)),              # replay in slow motion
-    dict(id="W7", src="e1", ss=3.0, beats=4, tr=("hard", 0), prop=("fpv", [(0, 1.3), (1, 1.5)])),       # ft 3.0-5.0
-    dict(id="W8", src="e3", ss=4.5, beats=2, tr=("hard", 0), prop=("chase",)),                          # ft 4.5-5.5
-    dict(id="W9", src="e2", ss=2.0, beats=2, tr=("hard", 0), prop=("fpv", [(0, 1.4), (1, 1.5)])),       # ft 7.5-8.5
-    dict(id="W10", src="e4", ss=4.0, beats=2, tr=("hard", 0), prop=("chase",)),                         # ft 9.4-10.4
-    dict(id="W11", src="e2", ss=5.0, beats=2, tr=("streak", 10), prop=("fpv", [(0, 1.45), (1, 1.6)])),  # ft 10.5-11.5
+    dict(id="W1", src="e1", ss=0.0, beats=6, tr=("hard", 0), prop=("fpv", [(0, 1.0), (1, 1.2)])),       # ft 0.0-3.0 spring rider, tunnel
+    dict(id="W2", src="e1", ss=4.7, beats=4, tr=("hard", 0), prop=("fpv", [(0, 1.2), (1, 1.35)])),      # ft 4.7-6.7 yaw snap
+    dict(id="W3", src="e2", ss=0.2, beats=2, tr=("hard", 0), prop=("chase",)),                          # ft 7.4-8.4 power loop, fixed camera
+    dict(id="W4", src="e5", ss=0.95, beats=4, tr=("wall", 6), prop=("fpv", [(0, 1.35), (1, 1.5)])),     # ft 8.4-10.4 loop apex, FPV
+    dict(id="W5", src="e3", ss=0.4, beats=4, tr=("hard", 0), prop=("chase",)),                          # ft 12.3-14.3 split-S, fixed camera
+    dict(id="W6", src="e6", ss=30.6, beats=4, tr=("hard", 0), ramp=SLOWMO, prop=("slow",)),             # swing pass in slow motion, ramps to real speed
+    dict(id="W7", src="e4", ss=0.5, beats=3, tr=("hard", 0), prop=("chase",)),                          # ft 15.5-17.0 swing pass at real speed
+    dict(id="W8", src="e1", ss=17.0, beats=4, tr=("hard", 0), prop=("fpv", [(0, 1.3), (1, 1.5)])),      # ft 17.0-19.0
+    dict(id="W9", src="e1", ss=19.2, beats=5, tr=("streak", 10), prop=("fpv", [(0, 1.4), (1, 1.1)])),   # ft 19.2-21.7 glide out
     dict(id="N1", src="nacht_a", ss=0.0, beats=10, tr=("dissolve", 14), note="old town by night, calm"),
     dict(id="N2", src="nacht_b", ss=0.0, beats=10, tr=("dissolve", 20)),
     dict(id="T1", src="finale_tag", ss=0.0, beats=20, tr=("hard", 0), src2="finale_nacht", xf=(48, 30), note="finale day -> night, title"),
@@ -135,13 +136,13 @@ def render_ramp(it, W, H):
     pos = np.concatenate([[0.0], np.cumsum(sp)[:-1]])
     s0 = src_start(it)
     need = int(np.ceil(pos[-1])) + 3
-    fr = E.decode_frames(it["path"], s0, need, W, H).astype(np.float32)
+    fr = E.decode_frames(it["path"], s0, need, W, H)
     out = np.empty((n, H, W, 3), np.uint8)
     for k in range(n):
         i = int(np.floor(pos[k]))
         w = pos[k] - i
-        a = fr[min(i, need - 1)]
-        b = fr[min(i + 1, need - 1)]
+        a = fr[min(i, need - 1)].astype(np.float32)
+        b = fr[min(i + 1, need - 1)].astype(np.float32)
         out[k] = np.clip(a * (1 - w) + b * w, 0, 255).astype(np.uint8)
     return out, float(pos[-1])
 
@@ -269,16 +270,15 @@ def build_audio(items, total_s, args):
             x = sfx(name)
             place(sfxb, x, ts + dur / 2 - 0.5 * len(x) / SR, -15, 0.05, 0.15)
         elif kind == "slow":
-            x = cine_sfx.prop_dynamic(dur + 0.2, [(0, 1.0), (0.3 * dur, 0.55), (0.8 * dur, 0.5), (dur + 0.2, 1.3)], "whoop", seed=99)
+            x = cine_sfx.prop_dynamic(dur + 0.2, [(0, 0.55), (0.45 * dur, 0.6), (dur + 0.2, 1.25)], "whoop", seed=99)
             place(atmo, x, ts, -22, 0.1, 0.15)
     place(sfxb, sfx("slowmo_in"), b("W6") - 0.25, -12)
     place(sfxb, sfx("slowmo_out"), e("W6") - 0.85, -12)
     place(sfxb, sfx("impact_soft"), e("W6"), -11)                        # return at 30.0
-    for k in ("W3",):
-        peak_at("whoosh_pass", e(k), -15, 0.5)
-    for k in ("W2", "W4", "W8", "W10"):
+    peak_at("whoosh_pass", e("W4"), -15, 0.5)                            # wall cut W4 -> W5
+    for k in ("W3", "W5", "W7"):
         place(sfxb, sfx("tick_hit"), b(k), -17)
-    for k in ("W5", "W7", "W9", "W11"):
+    for k in ("W2", "W4", "W8", "W9"):
         place(sfxb, sfx("tick_hit"), b(k), -16)
     peak_at("whoosh_pass", b("N1"), -11, 0.5)                            # streak into the night
     place(sfxb, sfx("impact_soft"), b("N1") - 0.05, -10)
