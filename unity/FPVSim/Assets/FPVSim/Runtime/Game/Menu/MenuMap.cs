@@ -1006,8 +1006,8 @@ namespace FPVSim.Game
                     Data.entries.Add(new MapEntry
                     {
                         id = "tor" + (i + 1), cat = "tore", name = "Tor " + (i + 1), shortName = "Tor " + (i + 1), x = gp[i].x, z = gp[i].z,
-                        text = "Tor " + (i + 1) + " von " + gp.Count + " der Rennschleife, " + size.ToString("0.0") + " m weit" + (i == 2 ? " (das größte)" : "") + ". Die Tore bilden eine Schleife gegen den Uhrzeigersinn.",
-                        tip = "Für 5 Zoll: die Schleife in einem Zug fliegen, Tor für Tor. Für Whoop: dieselbe Schleife langsam und tief.",
+                        text = "Tor " + (i + 1) + " von " + gp.Count + " auf der Wiese, " + size.ToString("0.0") + " m weit" + (i == 2 ? " (das größte)" : "") + ". Die Tore liegen in dieser Nummerierung gegen den Uhrzeigersinn um die Wiese.",
+                        tip = "Für 5 Zoll: die Tore der Reihe nach in einem Zug fliegen. Für Whoop: dieselbe Reihenfolge langsam und tief.",
                         quality = q, qualityText = "Lage aus der Szene der Testwiese (Gates).",
                         start = new MapStart { x = gp[i].x, z = gp[i].z - 9f, yaw = 0f, height = 0.3f },
                     });
