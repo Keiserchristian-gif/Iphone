@@ -181,6 +181,8 @@ namespace FPVSim.Game
             c.spin = pr.transform;
             c.propFilter = pr.GetComponent<MeshFilter>();
             c.propRenderer = pr.GetComponent<MeshRenderer>();
+            // the walls of a duct would cast a coal-black shadow on a clear 3 cm prop sitting inside it
+            if (kind == Kind.Whoop) c.propRenderer.receiveShadows = false;
             TriangleCount += propTris[c.dirIdx];
             corners[i] = c;
             return c;
