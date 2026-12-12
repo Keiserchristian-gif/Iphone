@@ -1,0 +1,22 @@
+{
+  "name": "NEUES REEL",
+  "titel_kurz": "kurztitel rechts unten",
+  "engine": "generisch",
+  "preset": "fpv-koblenz-v3",
+  "maskottchen": "drohne",
+  "stimme": {"length": 1.08, "lead": 0.75, "gapscale": 0.85},
+  "aussprache": {"BeispielWort": "Beispiel-Wort"},
+  "kapitel": [["hook", "H1"], ["eins", "B1"], ["ende", "S1"]],
+  "beats": [
+    {"id": "H1", "text": "Ein Satz pro Bild, hier der Hook?", "pause": 0.6},
+    {"id": "B1", "text": "Erster Gedanke mit einem Beispiel.", "pause": 0.6},
+    {"id": "S1", "text": "Und zum Schluss der Aufruf.", "pause": 1.5}
+  ],
+  "szenen": [
+    {"id": "hook", "typ": "stichwort", "beat": "H1", "titel": ["ZEILE EINS", "ZEILE ZWEI"], "daten": {"wort": "HOOK", "unter": "kleine zeile"}, "anker": [{"beat": "H1", "wort": "Hook"}]},
+    {"id": "eins", "typ": "liste", "beat": "B1", "titel": ["SCHRITT 1", "DER GEDANKE"], "daten": {"kopf": "KOPF", "punkte": ["Punkt A", "Punkt B"]}, "anker": []},
+    {"id": "ende", "typ": "stichwort", "beat": "S1", "titel": ["ZUM SCHLUSS", "SPEICHERN"], "daten": {"wort": "ENDE", "unter": "speichern"}, "anker": [{"beat": "S1", "wort": "Aufruf"}]}
+  ],
+  "audio": {"riser_vor_szene": "ende"},
+  "quelle": ""
+}

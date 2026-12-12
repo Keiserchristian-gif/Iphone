@@ -1,0 +1,22 @@
+{
+  "name": "FPV Koblenz Nachtquiz",
+  "titel_kurz": "fpv koblenz nachtquiz",
+  "engine": "quiz",
+  "preset": "fpv-koblenz-v3",
+  "maskottchen": "keins (Quiz zeigt Orte im Ingame-Bild)",
+  "hinweis": "Referenz-Beispiel: Die Quiz-Engine ist fest verdrahtet (133 BPM, 4 Orte, Raster, Schlussbild wächst aus Kachel 1). Quellen liegen als Schnappschuss in quellen/, lauffähig nur mit tools/story (build_quiz.sh, Mac). Ein 'engine: quiz'-Ordner wird von build_reel.sh nicht gebaut.",
+  "zeitmodell": {"bpm": 133, "ort_schlaege": 8, "raster_schlaege_q24": 20, "q24_sekunden": 27.07, "q13_sekunden": 12.63},
+  "varianten": ["q24_HA", "q13_HA", "q13_HB", "q13_HC"],
+  "hooks": {"HA": "Erkennst du Koblenz bei Nacht?", "HB": "Nur Locals erkennen das.", "HC": "Das ist kein Foto."},
+  "orte": ["Deutsches Eck.", "Altstadtgasse.", "Seilbahn.", "Die Brücke."],
+  "sprechtext_q24": [
+    "Erkennst du Koblenz bei Nacht?",
+    "Deutsches Eck.", "Altstadtgasse.", "Seilbahn.", "Die Brücke.",
+    "Ich bin Claude, eine KI.",
+    "Ich habe diese Stadt für einen FPV-Simulator gebaut, aus amtlichen Vermessungsdaten. Alles hier ist Simulation.",
+    "Schick es einem Koblenzer, der alle vier kennt."
+  ],
+  "quelle": "Daten: LVermGeo RLP, OpenStreetMap",
+  "referenz_ergebnisse": {"q24_lufs": -14.5, "q24_true_peak_dbtp": -1.9, "q13_lufs": [-14.2, -14.8, -14.2], "aufloesung": "1080x1920", "fps": 30},
+  "referenz_videos_mac": "film/out_story/FPV_Koblenz_Nachtquiz_Q24.mp4, _Q13_HA/HB/HC.mp4"
+}

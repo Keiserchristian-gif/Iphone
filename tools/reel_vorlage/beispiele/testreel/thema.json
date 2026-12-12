@@ -1,0 +1,35 @@
+{
+  "name": "Warum ist der Himmel blau",
+  "titel_kurz": "warum ist der himmel blau",
+  "engine": "generisch",
+  "preset": "fpv-koblenz-v3",
+  "maskottchen": "drohne",
+  "format": "9x16",
+  "stimme": {"length": 1.08, "lead": 0.75, "gapscale": 0.85},
+  "aussprache": {},
+  "kapitel": [["hook", "H1"], ["farben", "B1"], ["streuung", "B2a"], ["abend", "B4"], ["merke", "S1"]],
+  "beats": [
+    {"id": "H1", "text": "Warum ist der Himmel blau?", "pause": 0.6},
+    {"id": "B1", "text": "Sonnenlicht enthält alle Farben.", "pause": 0.6},
+    {"id": "B2a", "text": "Blaues Licht wird von der Luft stark gestreut,", "pause": 0.15},
+    {"id": "B2b", "text": "rotes Licht kaum.", "pause": 0.6},
+    {"id": "B4", "text": "Abends ist der Lichtweg länger, das Blau geht verloren, Rot bleibt.", "pause": 0.6},
+    {"id": "S1", "text": "Merke: Die Luft streut Blau.", "pause": 2.2}
+  ],
+  "szenen": [
+    {"id": "hook", "typ": "stichwort", "beat": "H1", "titel": ["WARUM IST DER", "HIMMEL BLAU?"],
+     "daten": {"wort": "HIMMEL", "unter": "eine frage, die jeder kennt"}, "anker": [{"beat": "H1", "wort": "Himmel"}]},
+    {"id": "farben", "typ": "liste", "beat": "B1", "titel": ["SONNENLICHT", "HAT ALLE FARBEN"],
+     "daten": {"kopf": "SONNENLICHT", "punkte": ["Rot", "Gelb", "Grün", "Blau"]}, "anker": []},
+    {"id": "streuung", "typ": "karten_ab", "beat": "B2a", "titel": ["BLAU WIRD", "GESTREUT"],
+     "daten": {"a": "BLAU", "b": "ROT", "gewinner": "a"},
+     "anker": [{"beat": "B2a", "wort": "Blaues"}, {"beat": "B2b", "wort": "rotes"}, {"beat": "B2b", "wort": "kaum"}]},
+    {"id": "abend", "typ": "ebenen", "beat": "B4", "titel": ["ABENDS:", "LÄNGERER WEG"],
+     "daten": {"ebenen": ["sonne", "luftschichten", "du"]},
+     "anker": [{"beat": "B4", "wort": "Abends"}, {"beat": "B4", "wort": "Lichtweg"}, {"beat": "B4", "wort": "Rot"}]},
+    {"id": "merke", "typ": "stichwort", "beat": "S1", "titel": ["MERKE:", "DIE LUFT STREUT BLAU"],
+     "daten": {"wort": "STREUUNG", "unter": "macht den himmel blau"}, "anker": [{"beat": "S1", "wort": "streut"}]}
+  ],
+  "audio": {"riser_vor_szene": "merke"},
+  "quelle": ""
+}

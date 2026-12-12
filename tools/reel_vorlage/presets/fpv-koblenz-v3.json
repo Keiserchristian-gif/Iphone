@@ -1,0 +1,10 @@
+{
+  "name": "fpv-koblenz-v3",
+  "hinweis": "Dokumentation des eingefrorenen Looks. Die Werte stehen fest in engine/reel.html und engine/js/*; eine Änderung dort ändert den Look aller Reels. Maße in logischen Pixeln (540x960, Faktor 2 gibt 1080x1920).",
+  "format": {"breite": 540, "hoehe": 960, "faktor": 2, "ausgabe": "1080x1920", "fps": 30},
+  "farben": {"hintergrund": "#060607", "schimmer": "radial 85%x60% bei 50%/40%: #202228 > #101115 > #060607", "text": "#f2f3f5", "akzent": "#ff6a2b", "vignette": "0 bis .55 schwarz ab 55 %", "korn": "leicht, per Frame deterministisch"},
+  "schrift": {"titel": "Montserrat ExtraBold 42 px, Großbuchstaben, 2 Zeilen, Glühen 18 px", "untertitel": "Montserrat Bold 33 px, 3 bis 5 Wörter, aktives Wort in heller Box (#f2f3f5, Radius 11)", "zeitleiste": "JetBrains Mono Bold, Kleinbuchstaben"},
+  "layout_9x16": {"titel_oben": "ca. 30 bis 130 px, Linie darunter 3 px", "illustration": "Mitte, Zeichenfläche 540x~500", "untertitel": "unteres Drittel", "zeitleiste": "ganz unten, Spielkopf, Kapitelmarken, links Zeit, rechts Kurztitel", "abdunkelung_oben": 330, "abdunkelung_unten": 470},
+  "pacing": {"titelwechsel_s": "3 bis 6", "ueberblenden_s": 0.35, "feder": "Überschwingen ca. 8 bis 12 %", "aufzeichnen": "stroke-dashoffset, 0.6 bis 1.2 s", "nicht fokussiert": "30 % Helligkeit"},
+  "ton": {"loudnorm_lufs": -14, "true_peak_dbtp": "unter -1", "ducking_db": 9, "musik": "Pad + sparsamer Puls (Tempo und Akkorde siehe engine/py/reel_audio.py)"}
+}

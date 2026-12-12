@@ -2,3 +2,9 @@ __pycache__/
 
 # Erklaervideo (Zwischenbilder, Audio, fertige Videos)
 film/out_story/
+
+# Reel-Vorlage: Zwischenstaende und Modelle
+tools/reel_vorlage/modelle/
+tools/reel_vorlage/reels/
+tools/reel_vorlage/**/build/
+tools/reel_vorlage/**/out/

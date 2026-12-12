@@ -1,0 +1,195 @@
+{
+ "quelle": "v3-Lauf (FPV_Koblenz_Story_Ingame_v3, Mac film/out_story), Zeitdaten von timeline.json/scenes.json",
+ "dauer_s": 69.724,
+ "lautheit_lufs": -14.1,
+ "true_peak_dbtp": -1.6,
+ "beats": [
+  {
+   "id": "H1",
+   "start": 0.75
+  },
+  {
+   "id": "H2",
+   "start": 3.42
+  },
+  {
+   "id": "H3",
+   "start": 5.03
+  },
+  {
+   "id": "L1",
+   "start": 7.64
+  },
+  {
+   "id": "E1",
+   "start": 9.6
+  },
+  {
+   "id": "E2",
+   "start": 11.59
+  },
+  {
+   "id": "E3",
+   "start": 15.58
+  },
+  {
+   "id": "Q1",
+   "start": 18.95
+  },
+  {
+   "id": "Q2",
+   "start": 21.08
+  },
+  {
+   "id": "F1",
+   "start": 22.79
+  },
+  {
+   "id": "F2",
+   "start": 24.93
+  },
+  {
+   "id": "F3",
+   "start": 27.39
+  },
+  {
+   "id": "F4",
+   "start": 31.39
+  },
+  {
+   "id": "P1",
+   "start": 34.01
+  },
+  {
+   "id": "N1",
+   "start": 37.67
+  },
+  {
+   "id": "N1b",
+   "start": 40.48
+  },
+  {
+   "id": "N2",
+   "start": 44.59
+  },
+  {
+   "id": "N3",
+   "start": 48.44
+  },
+  {
+   "id": "N4",
+   "start": 50.89
+  },
+  {
+   "id": "N4b",
+   "start": 54.55
+  },
+  {
+   "id": "N5a",
+   "start": 57.1
+  },
+  {
+   "id": "N5b",
+   "start": 58.59
+  },
+  {
+   "id": "S1",
+   "start": 60.75
+  },
+  {
+   "id": "S2",
+   "start": 64.72
+  },
+  {
+   "id": "S3",
+   "start": 67.61
+  }
+ ],
+ "szenen": [
+  {
+   "id": "hook1",
+   "t0": 0
+  },
+  {
+   "id": "hook2",
+   "t0": 4.71
+  },
+  {
+   "id": "loop",
+   "t0": 7.32
+  },
+  {
+   "id": "einsatz1",
+   "t0": 9.28
+  },
+  {
+   "id": "auftrag",
+   "t0": 11.27
+  },
+  {
+   "id": "einsatz3",
+   "t0": 15.26
+  },
+  {
+   "id": "frage",
+   "t0": 18.63
+  },
+  {
+   "id": "finte1",
+   "t0": 22.47
+  },
+  {
+   "id": "finte2",
+   "t0": 24.61
+  },
+  {
+   "id": "ebenen",
+   "t0": 27.07
+  },
+  {
+   "id": "haus",
+   "t0": 31.07
+  },
+  {
+   "id": "orte",
+   "t0": 33.69
+  },
+  {
+   "id": "funke",
+   "t0": 37.35
+  },
+  {
+   "id": "flug",
+   "t0": 40.16
+  },
+  {
+   "id": "werte",
+   "t0": 44.27
+  },
+  {
+   "id": "import",
+   "t0": 48.12
+  },
+  {
+   "id": "nacht",
+   "t0": 50.57
+  },
+  {
+   "id": "nacht2",
+   "t0": 54.23
+  },
+  {
+   "id": "neu",
+   "t0": 56.78
+  },
+  {
+   "id": "ende1",
+   "t0": 60.43
+  },
+  {
+   "id": "ende2",
+   "t0": 67.29
+  }
+ ],
+ "toleranz": "Piper ist nicht bitgenau; ein frischer Lauf der Vorlage liegt bei 70,3 s (Beats bis 0,7 s später), gleiche 21 Szenen und IDs."
+}

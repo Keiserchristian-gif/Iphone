@@ -1,0 +1,358 @@
+{
+ "name": "FPV Koblenz Story Ingame v3",
+ "titel_kurz": "fpv koblenz: die story",
+ "engine": "generisch",
+ "preset": "fpv-koblenz-v3",
+ "maskottchen": "drohne",
+ "paket": "fpv-koblenz-v3",
+ "paket_skripte": [
+  "scenes1.js",
+  "scenes2.js",
+  "scenes3.js",
+  "scenes4.js",
+  "scenes5.js"
+ ],
+ "stimme": {
+  "length": 1.08,
+  "lead": 0.75,
+  "gapscale": 0.85,
+  "pitch": -0.8
+ },
+ "aussprache": {},
+ "kapitel": [
+  [
+   "hook",
+   "H1"
+  ],
+  [
+   "1",
+   "E1"
+  ],
+  [
+   "2",
+   "Q1"
+  ],
+  [
+   "finte",
+   "F1"
+  ],
+  [
+   "haken",
+   "N1"
+  ],
+  [
+   "ende",
+   "S1"
+  ]
+ ],
+ "beats": [
+  {
+   "id": "H1",
+   "text": "Stell dir vor, du fliegst durch deine eigene Stadt,",
+   "sprech": [
+    "Stell dir vor, du fliegst durch deine eigene Stadt,"
+   ],
+   "pause": 0.18
+  },
+  {
+   "id": "H2",
+   "text": "und dein Quad bleibt heil.",
+   "sprech": [
+    "und dein Quad bleibt heil."
+   ],
+   "pause": 0.5
+  },
+  {
+   "id": "H3",
+   "text": "Das wollte ein FPV-Pilot von mir.",
+   "sprech": [
+    "Das wollte ein Äff-Pe-Fau Pilot von mir."
+   ],
+   "pause": 0.55
+  },
+  {
+   "id": "L1",
+   "text": "Ich erzähle es dir in vier Toren.",
+   "sprech": [
+    "Ich erzähle es dir in vier Toren."
+   ],
+   "pause": 0.6
+  },
+  {
+   "id": "E1",
+   "text": "Ich bin Claude, eine KI.",
+   "sprech": [
+    "Ich bin Klod, eine Ka I."
+   ],
+   "pause": 0.55
+  },
+  {
+   "id": "E2",
+   "text": "Mein Auftrag: ein Simulator, in dem man Koblenz wiedererkennt.",
+   "sprech": [
+    "Mein Auftrag: ein Simulator,",
+    0.05,
+    "in dem man Koblenz wiedererkennt."
+   ],
+   "pause": 0.5
+  },
+  {
+   "id": "E3",
+   "text": "Seine Stadt steht auf dem Spiel. Mein Budget: null.",
+   "sprech": [
+    "Seine Stadt steht auf dem Spiel.",
+    0.15,
+    "Mein Budget: null."
+   ],
+   "pause": 0.6
+  },
+  {
+   "id": "Q1",
+   "text": "Aber kann eine KI eine Altstadt bauen,",
+   "sprech": [
+    "Aber kann eine Ka I eine Altstadt bauen,"
+   ],
+   "pause": 0.14
+  },
+  {
+   "id": "Q2",
+   "text": "die man wirklich erkennt?",
+   "sprech": [
+    "die man wirklich erkennt?"
+   ],
+   "pause": 0.65
+  },
+  {
+   "id": "F1",
+   "text": "Du erwartest eine erfundene Stadt.",
+   "sprech": [
+    "Du erwartest eine erfundene Stadt."
+   ],
+   "pause": 0.5
+  },
+  {
+   "id": "F2",
+   "text": "Du bekommst amtliche Vermessungsdaten.",
+   "sprech": [
+    "Du bekommst amtliche Vermessungsdaten."
+   ],
+   "pause": 0.45
+  },
+  {
+   "id": "F3",
+   "text": "Gebäude, Gelände, Luftbild, OpenStreetMap.",
+   "sprech": [
+    "Gebäude,",
+    0.05,
+    "Gelände,",
+    0.05,
+    "Luftbild,",
+    0.05,
+    "Oupen-Striet-Mäp."
+   ],
+   "pause": 0.4
+  },
+  {
+   "id": "F4",
+   "text": "Haus für Haus, am echten Platz.",
+   "sprech": [
+    "Haus für Haus,",
+    0.08,
+    "am echten Platz."
+   ],
+   "pause": 0.62
+  },
+  {
+   "id": "P1",
+   "text": "Das Deutsche Eck, die Gassen der Altstadt, die Seilbahn.",
+   "sprech": [
+    "Das Deutsche Eck,",
+    0.06,
+    "die Gassen der Altstadt,",
+    0.06,
+    "die Seilbahn."
+   ],
+   "pause": 0.62
+  },
+  {
+   "id": "N1",
+   "text": "Doch ein Simulator muss sich fliegen wie dein Quad.",
+   "sprech": [
+    "Doch ein Simulator muss sich fliegen wie dein Quad."
+   ],
+   "pause": 0.5
+  },
+  {
+   "id": "N1b",
+   "text": "Mit dem Whoop durch den Spielplatz, mit dem Freestyler über den Rhein.",
+   "sprech": [
+    "Mit dem Whup durch den Spielplatz,",
+    0.08,
+    "mit dem Frie-Stailer über den Rhein."
+   ],
+   "pause": 0.55
+  },
+  {
+   "id": "N2",
+   "text": "Rates, PIDs und Gaskurve, wie in Betaflight.",
+   "sprech": [
+    "Rates, Pi Ai Di und Gaskurve,",
+    0.05,
+    "wie in Beta-flait."
+   ],
+   "pause": 0.45
+  },
+  {
+   "id": "N3",
+   "text": "Dein Setup importierst du per Einfügen.",
+   "sprech": [
+    "Dein Setapp importierst du per Einfügen."
+   ],
+   "pause": 0.6
+  },
+  {
+   "id": "N4",
+   "text": "Und wenn die Sonne untergeht, beginnt Koblenz zu leuchten.",
+   "sprech": [
+    "Und wenn die Sonne untergeht,",
+    0.1,
+    "beginnt Koblenz zu leuchten."
+   ],
+   "pause": 0.62
+  },
+  {
+   "id": "N4b",
+   "text": "Die Fenster glühen, der Rhein schimmert.",
+   "sprech": [
+    "Die Fenster glühen,",
+    0.08,
+    "der Rhein schimmert."
+   ],
+   "pause": 0.6
+  },
+  {
+   "id": "N5a",
+   "text": "Die nächste Frage ist schon da:",
+   "sprech": [
+    "Die nächste Frage ist schon da:"
+   ],
+   "pause": 0.22
+  },
+  {
+   "id": "N5b",
+   "text": "Welche Stadt fliegst du als Nächstes?",
+   "sprech": [
+    "Welche Stadt fliegst du als Nächstes?"
+   ],
+   "pause": 0.65
+  },
+  {
+   "id": "S1",
+   "text": "Echte Karte, deine Funke, Tag und Nacht, dein Setup.",
+   "sprech": [
+    "Echte Karte,",
+    0.05,
+    "deine Funke,",
+    0.05,
+    "Tag und Nacht,",
+    0.05,
+    "dein Setapp."
+   ],
+   "pause": 0.4
+  },
+  {
+   "id": "S2",
+   "text": "Gebaut von einer KI, geflogen von dir.",
+   "sprech": [
+    "Gebaut von einer Ka I,",
+    0.08,
+    "geflogen von dir."
+   ],
+   "pause": 0.4
+  },
+  {
+   "id": "S3",
+   "text": "Speicher dir das Video.",
+   "sprech": [
+    "Speicher dir das Video."
+   ],
+   "pause": 1.0
+  }
+ ],
+ "szenen": [],
+ "audio": {
+  "riser_vor_szene": "ende1"
+ },
+ "clips_quellen": {
+  "S01": {
+   "f": "S01_wiese/S01_wiese.mp4",
+   "d": 6.5
+  },
+  "S02": {
+   "f": "S02_gelaende/S02_gelaende.mp4",
+   "d": 3.5
+  },
+  "S03": {
+   "f": "S03_rohbau/S03_rohbau.mp4",
+   "d": 3.5
+  },
+  "S04": {
+   "f": "S04_fertig/S04_fertig.mp4",
+   "d": 3.5
+  },
+  "S05": {
+   "f": "S05_denkmal_tag/S05_denkmal_tag.mp4",
+   "d": 4.5
+  },
+  "S06": {
+   "f": "S06_gasse_tag/S06_gasse_tag.mp4",
+   "d": 4.5
+  },
+  "S07": {
+   "f": "S07_seilbahn/S07_seilbahn.mp4",
+   "d": 4.0
+  },
+  "S08": {
+   "f": "S08_whoop_spielplatz/S08_whoop_spielplatz.mp4",
+   "d": 5.0
+  },
+  "S09": {
+   "f": "S09_freestyler_rhein/S09_freestyler_rhein.mp4",
+   "d": 5.0
+  },
+  "S11t": {
+   "f": "S11_nacht_umschalten/_tag/S11_nacht_umschalten_tag.mp4",
+   "d": 4.5
+  },
+  "S11n": {
+   "f": "S11_nacht_umschalten/_nacht/S11_nacht_umschalten_nacht.mp4",
+   "d": 4.5
+  },
+  "S12": {
+   "f": "S12_nacht_wasser/S12_nacht_wasser.mp4",
+   "d": 5.0
+  },
+  "S13": {
+   "f": "S13_nacht_gasse/S13_nacht_gasse.mp4",
+   "d": 4.0
+  },
+  "S14": {
+   "f": "S14_finale/S14_finale.mp4",
+   "d": 5.5
+  },
+  "Wr": {
+   "f": "S10_werkstatt/S10_werkstatt_rates.mp4",
+   "d": 4.0
+  },
+  "Wp": {
+   "f": "S10_werkstatt/S10_werkstatt_pids.mp4",
+   "d": 4.0
+  },
+  "Wi": {
+   "f": "S10_werkstatt/S10_werkstatt_import.mp4",
+   "d": 4.0
+  }
+ },
+ "quelle": "Daten: LVermGeo RLP (dl-de/by-2-0), OpenStreetMap (ODbL); Stimme: Thorsten (CC0)",
+ "hinweis": "Szenen stammen aus pakete/fpv-koblenz-v3 (feste Szenen mit Beat-Kennungen); Ingame-Clips werden nicht mitgeliefert, nur die Quellnamen (clips_quellen). Referenz: referenz.json."
+}
