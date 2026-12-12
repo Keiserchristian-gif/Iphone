@@ -33,18 +33,27 @@ from shapely.ops import unary_union
 from shapely import make_valid, get_parts
 import mapbox_earcut as ec
 
-from parking import load_osm, to_u, OX, OY, RX0, RY0, SIZE
+from parking import load_osm, to_u, Ground, OX, OY, RX0, RY0, SIZE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 X0, Z0 = RX0 - OX, RY0 - OY
 CELL = 1.5
+# kinds that get fall protection around them (fall_sand in the spec)
+FALL_KINDS = ('slide', 'swing', 'springy', 'seesaw', 'roundabout', 'tower', 'sandpit', 'combo', 'nestswing', 'climbframe',
+              'netpyramid', 'climbdome', 'springboard', 'cableway')
 
 # OpenStreetMap playground=* -> model type (see PlaygroundGeo.cs). None = no model (reported as unsupported).
 OSM_TYPES = {
-    'swing': 'swing', 'basketswing': 'swing', 'slide': 'slide', 'springy': 'springy', 'sandpit': 'sandpit',
-    'seesaw': 'seesaw', 'balance_beam': 'balance', 'roundabout': 'roundabout', 'structure': 'tower',
-    'climbingframe': 'tower', 'playhouse': 'tower',
+    'swing': 'swing', 'basketswing': 'nestswing', 'slide': 'slide', 'springy': 'springy', 'sandpit': 'sandpit',
+    'seesaw': 'seesaw', 'balance_beam': 'balance', 'roundabout': 'roundabout', 'structure': 'combo',
+    'climbingframe': 'climbframe', 'playhouse': 'playhouse', 'spring_board': 'springboard', 'balance_board': 'springboard',
+    'stepping_post': 'stump', 'balance': 'balance', 'speaking_tube': 'speakingtube', 'musical_instrument': 'musical', 'horizontal_bar': 'bars',
+    'climbing_net': 'netpyramid', 'zipwire': 'cableway', 'trampoline': 'trampoline', 'table_tennis': 'tabletennis',
 }
+# OpenStreetMap playground=* values that are part of another item (the ladder of a mapped slide): no model, not reported
+OSM_PART_OF = {'ladder'}
+# leisure=pitch points (sport=*) inside a playground -> model type
+PITCH_TYPES = {'table_tennis': 'tabletennis', 'basketball': 'hoop'}
 FENCE_TAGS = {'fence', 'wall', 'hedge'}
 
 
@@ -154,40 +163,105 @@ def detect_dots(ortho_path, region, exclude, scene=(-215, -160, -180, -120)):
     return sorted(out)
 
 
-def main(geo, cd, ortho=None):
-    spec = json.load(open(os.path.join(HERE, 'playgrounds_spec.json'), encoding='utf-8'))
-    nodes, ntags, ways = load_osm(os.path.join(geo, 'osm_full.json'))
-    wmap = {w['id']: w for w in ways}
-    region = box(X0, Z0, X0 + SIZE, Z0 + SIZE)
+def load_relations(path):
+    """Multipolygon relations of the OSM file: id -> (tags, [outer way ids])."""
+    out = {}
+    for e in json.load(open(path))['elements']:
+        if e['type'] == 'relation':
+            out[e['id']] = (e.get('tags', {}), [m['ref'] for m in e.get('members', []) if m['type'] == 'way' and m.get('role', 'outer') in ('outer', '')])
+    return out
+
+
+def sites(spec, nodes, ways, wmap, rels, region):
+    """The playgrounds to build: (id, outline polygon, OSM tags, OSM reference). From OSM ways (any leisure: playgrounds, pitches,
+    fitness stations) and multipolygon relations listed in the spec, or from an outline drawn by hand for a playground OSM only
+    has as a point. Outlines are clipped to the map (1 m inside its edge)."""
+    inner = region.buffer(-1.0)
+    out = []
     ids = spec.get('ids', {})
-    details = spec.get('playgrounds', {})
-    result, unsupported = [], []
-
-    # all playground=* equipment nodes
-    equip = [(nid, tg, to_u(*nodes[nid])) for nid, tg in ntags.items() if 'playground' in tg]
-
     for w in ways:
-        tg = w.get('tags', {})
-        if tg.get('leisure') != 'playground':
+        if str(w['id']) not in ids:
             continue
         poly = poly_of(nodes, w)
         if poly is None:
             continue
+        out.append((ids[str(w['id'])], poly, w.get('tags', {}), 'way/%d' % w['id']))
+    for rid, pid in spec.get('relations', {}).items():
+        tg, outers = rels[int(rid)]
+        parts = [poly_of(nodes, wmap[o]) for o in outers if o in wmap]
+        out.append((pid, unary_union([pg for pg in parts if pg is not None]), tg, 'relation/%s' % rid))
+    for pid, det in spec.get('playgrounds', {}).items():
+        if 'outline' in det:
+            pts = det['outline']
+            out.append((pid, Polygon([(pts[i], pts[i + 1]) for i in range(0, len(pts), 2)]), {}, det.get('osm', '')))
+    res = []
+    for pid, poly, tg, ref in out:
         poly = make_valid(poly) if not poly.is_valid else poly
-        if poly.geom_type != 'Polygon':
-            poly = max(pieces(poly), key=lambda p: p.area)
-        if not region.contains(poly.representative_point()):
+        if not inner.contains(poly):
+            poly = poly.intersection(inner)
+        if poly.is_empty:
             continue
-        if str(w['id']) not in ids:
-            continue          # only the playgrounds of the blocks that are built (ids in playgrounds_spec.json)
-        pid = ids[str(w['id'])]
+        res.append((pid, poly, tg, ref))
+    return res
+
+
+def rect_of(poly):
+    """Centre, long side, short side and heading of the long side (degrees) of a polygon's minimum rotated rectangle."""
+    r = poly.minimum_rotated_rectangle
+    c = list(r.exterior.coords)
+    e1 = (c[1][0] - c[0][0], c[1][1] - c[0][1]); e2 = (c[2][0] - c[1][0], c[2][1] - c[1][1])
+    l1, l2 = math.hypot(*e1), math.hypot(*e2)
+    e = e1 if l1 >= l2 else e2
+    return r.centroid, max(l1, l2), min(l1, l2), math.degrees(math.atan2(e[0], e[1])) % 180.0
+
+
+def floor_geom(f, nodes, wmap, poly):
+    if 'osm_way' in f:
+        return poly_of(nodes, wmap[f['osm_way']]).intersection(poly)
+    if 'circle' in f:
+        cx, cz, r = f['circle']
+        return Point(cx, cz).buffer(r, 24)
+    if 'ellipse' in f:
+        from shapely import affinity
+        cx, cz, rx, rz = f['ellipse'][:4]
+        rot = f['ellipse'][4] if len(f['ellipse']) > 4 else 0.0
+        e = affinity.scale(Point(0, 0).buffer(1.0, 24), rx, rz)
+        return affinity.translate(affinity.rotate(e, -rot, origin=(0, 0)), cx, cz)
+    pts = f['polygon']
+    return Polygon([(pts[i], pts[i + 1]) for i in range(0, len(pts), 2)] if not isinstance(pts[0], list) else pts)
+
+
+def main(geo, cd, ortho=None, cs=None):
+    spec = json.load(open(os.path.join(HERE, 'playgrounds_spec.json'), encoding='utf-8'))
+    osm_path = os.path.join(geo, 'osm_full.json')
+    nodes, ntags, ways = load_osm(osm_path)
+    rels = load_relations(osm_path)
+    wmap = {w['id']: w for w in ways}
+    region = box(X0, Z0, X0 + SIZE, Z0 + SIZE)
+    details = spec.get('playgrounds', {})
+    result, unsupported = [], []
+
+    # all playground=* equipment nodes, playground=* ways (a playhouse or sandpit drawn as an area) and pitch points
+    equip = [(nid, tg, to_u(*nodes[nid])) for nid, tg in ntags.items() if 'playground' in tg]
+    pitch_pts = [(nid, tg, to_u(*nodes[nid])) for nid, tg in ntags.items() if tg.get('leisure') == 'pitch']
+    equip_ways = [w for w in ways if 'playground' in w.get('tags', {}) and w['nodes'][0] == w['nodes'][-1]]
+
+    for pid, poly, tg, ref in sites(spec, nodes, ways, wmap, rels, region):
         det = details.get(pid, {})
+        if poly.geom_type != 'Polygon' and len(pieces(poly)) == 1:
+            poly = pieces(poly)[0]
         c = poly.centroid
-        rec = {'id': pid, 'name': tg.get('name', det.get('name', '')), 'osm': 'way/%d' % w['id'],
-               'surface': tg.get('surface', det.get('surface', '')), 'access': tg.get('access', ''),
+        parts = pieces(poly)
+        rec = {'id': pid, 'name': det.get('title') or tg.get('name', det.get('name', '')), 'osm': ref,
+               'kind': det.get('kind', 'spielplatz'),
+               'surface': tg.get('surface', det.get('surface', '')), 'access': tg.get('access', det.get('access', '')),
                'op': tg.get('operator', ''), 'cx': round(c.x, 2), 'cz': round(c.y, 2), 'area': round(poly.area, 0),
-               'outline': [round(v, 2) for p in list(poly.exterior.coords)[:-1] for v in p],
+               # a playground of several parts (P3) lists the further parts' rings in `parts`, the outline is the largest one
+               'outline': [round(v, 2) for p in list(max(parts, key=lambda q: q.area).exterior.coords)[:-1] for v in p],
+               'parts': [{'p': [round(v, 2) for p in list(q.exterior.coords)[:-1] for v in p]} for q in sorted(parts, key=lambda q: -q.area)[1:]],
                'floors': [], 'items': [], 'fences': [], 'furniture': []}
+        if det.get('clipped'):
+            rec['note'] = det['clipped']
 
         # ---- equipment mapped as points inside (or at the edge of) the outline
         zone = poly.buffer(2.5)
@@ -197,14 +271,34 @@ def main(geo, cd, ortho=None):
                 continue
             kind = OSM_TYPES.get(etg['playground'])
             if kind is None:
-                unsupported.append((pid, etg['playground'], x, z))
+                if etg['playground'] not in OSM_PART_OF:
+                    unsupported.append((pid, etg['playground'], x, z))
                 continue
             over = det.get('node_overrides', {}).get(str(nid), {})
             yaw = over.get('yaw', default_yaw(kind, x, z, poly))
-            item = {'type': kind, 'x': round(x, 2), 'z': round(z, 2), 'yaw': round(yaw, 1), 's': 1.0,
-                    'a': over.get('a', []), 'source': 'osm', 'yaw_source': 'osm' if 'yaw' in over else 'geschaetzt',
-                    'note': 'OSM playground=%s node %d' % (etg['playground'], nid)}
+            item = {'type': kind, 'x': round(over.get('x', x), 2), 'z': round(over.get('z', z), 2), 'yaw': round(yaw, 1), 's': 1.0,
+                    'a': over.get('a', []), 'source': 'osm', 'yaw_source': over.get('yaw_source', 'osm' if 'yaw' in over else 'geschaetzt'),
+                    'note': 'OSM playground=%s node %d' % (etg['playground'], nid) + ('; ' + over['note'] if 'note' in over else '')}
             rec['items'].append(item)
+        for nid, etg, (x, z) in pitch_pts:
+            kind = PITCH_TYPES.get(etg.get('sport', ''))
+            if kind is None or nid in skip or not zone.contains(Point(x, z)):
+                continue
+            over = det.get('node_overrides', {}).get(str(nid), {})
+            rec['items'].append({'type': kind, 'x': round(over.get('x', x), 2), 'z': round(over.get('z', z), 2),
+                                 'yaw': round(over.get('yaw', default_yaw(kind, x, z, poly)), 1), 's': 1.0, 'a': over.get('a', []),
+                                 'source': 'osm', 'yaw_source': over.get('yaw_source', 'geschaetzt'),
+                                 'note': 'OSM leisure=pitch sport=%s node %d' % (etg.get('sport'), nid)})
+        for w in equip_ways:
+            kind = OSM_TYPES.get(w['tags']['playground'])
+            wp = poly_of(nodes, w)
+            if kind not in ('playhouse', 'sandpit') or wp is None or w['id'] in skip or not zone.contains(wp.centroid):
+                continue
+            cc, L, S, head = rect_of(wp)
+            # the long side runs along the item's x axis (sandpit: a[0] width along x)
+            rec['items'].append({'type': kind, 'x': round(cc.x, 2), 'z': round(cc.y, 2), 'yaw': round((head - 90.0) % 180.0, 1), 's': 1.0,
+                                 'a': [round(L, 2), round(S, 2)] if kind == 'sandpit' else [], 'source': 'osm', 'yaw_source': 'osm',
+                                 'note': 'OSM playground=%s way %d (outline: position, size, direction)' % (w['tags']['playground'], w['id'])})
 
         # ---- details read by hand from the aerial image / photos (playgrounds_spec.json)
         for it in det.get('items', []):
@@ -224,20 +318,13 @@ def main(geo, cd, ortho=None):
         # ---- floors: sub-areas first, the base surface is the rest of the outline
         subs = []
         for f in det.get('floors', []):
-            if 'osm_way' in f:
-                g = poly_of(nodes, wmap[f['osm_way']]).intersection(poly)
-            elif 'circle' in f:
-                cx, cz, r = f['circle']
-                g = Point(cx, cz).buffer(r, 24)
-            else:
-                g = Polygon(f['polygon'])
-            subs.append((f['kind'], f.get('source', 'luftbild'), g))
+            subs.append((f['kind'], f.get('source', 'luftbild'), floor_geom(f, nodes, wmap, poly).intersection(poly)))
         if det.get('fall_sand'):
-            # fall protection of sand under slides, swings and riders (assumed; OpenStreetMap does not say)
+            # fall protection under slides, swings and riders (assumed; OpenStreetMap does not say), sand unless the spec names another
             pads = [Point(i['x'], i['z']).buffer(PlayRadius(i) + det['fall_sand'], 20) for i in rec['items']
-                    if i['type'] in ('slide', 'swing', 'springy', 'seesaw', 'roundabout', 'tower', 'sandpit')]
+                    if i['type'] in FALL_KINDS]
             if pads:
-                subs.append(('sand', 'geschaetzt', unary_union(pads).intersection(poly)))
+                subs.append((det.get('fall_kind', 'sand'), 'geschaetzt', unary_union(pads).intersection(poly)))
         taken = unary_union([g for _, _, g in subs]) if subs else None
         base = det.get('base')
         # a floor that lies on another one wins: later entries cut the earlier ones, so the list order is the stacking order
@@ -252,22 +339,27 @@ def main(geo, cd, ortho=None):
             if not rest.is_empty:
                 cut.insert(0, (base['kind'], base.get('source', 'osm'), rest))
         for kind, src, g in cut:
-            rec['floors'].append(floor_record(kind, src, g))
+            if g.area >= 0.5:
+                rec['floors'].append(floor_record(kind, src, g))
 
-        # ---- fences: OSM barrier ways along the outline (only the parts within 0.8 m of it)
-        edge = poly.exterior.buffer(0.8)
-        for fw in ways:
-            ft = fw.get('tags', {})
-            if ft.get('barrier') not in FENCE_TAGS:
-                continue
-            pts = [to_u(*nodes[n]) for n in fw['nodes'] if n in nodes]
-            if len(pts) < 2:
-                continue
-            for part in get_parts(LineString(pts).intersection(edge)):
-                if part.geom_type != 'LineString' or part.length < 1.5:
+        # ---- fences: OSM barrier ways along the outline (only the parts within 0.8 m of it), and fences drawn by hand
+        edge = poly.boundary.buffer(0.8)
+        if det.get('osm_fences', True):
+            for fw in ways:
+                ft = fw.get('tags', {})
+                if ft.get('barrier') not in FENCE_TAGS:
                     continue
-                rec['fences'].append({'p': [round(v, 2) for q in part.coords for v in q], 'h': det.get('fence_h', 1.0),
-                                      'kind': det.get('fence_kind', 'staketen'), 'source': 'osm'})
+                pts = [to_u(*nodes[n]) for n in fw['nodes'] if n in nodes]
+                if len(pts) < 2:
+                    continue
+                for part in get_parts(LineString(pts).intersection(edge)):
+                    if part.geom_type != 'LineString' or part.length < 1.5:
+                        continue
+                    rec['fences'].append({'p': [round(v, 2) for q in part.coords for v in q], 'h': det.get('fence_h', 1.0),
+                                          'kind': det.get('fence_kind', 'staketen'), 'source': 'osm'})
+        for f in det.get('fences', []):
+            rec['fences'].append({'p': f['p'], 'h': f.get('h', det.get('fence_h', 1.0)), 'kind': f.get('kind', det.get('fence_kind', 'staketen')),
+                                  'source': f.get('source', 'luftbild')})
 
         # ---- furniture mapped in OSM (drawn by the street furniture, listed for the record)
         near = poly.buffer(3.0)
@@ -275,8 +367,19 @@ def main(geo, cd, ortho=None):
             if etg.get('amenity') in ('bench', 'waste_basket', 'bicycle_parking', 'shelter') and near.contains(Point(*to_u(*nodes[nid]))):
                 x, z = to_u(*nodes[nid])
                 rec['furniture'].append('%s@%.1f,%.1f' % (etg['amenity'], x, z))
+        rec['_poly'] = poly
         result.append(rec)
 
+    starts_and_checks(result, spec, nodes, ways, cd)
+    gr = Ground(cd)
+    for r in result:
+        for v in r['views'].values():
+            # PhotoTour adds the ground under the camera to camera and target: give the target its own ground
+            v[5] = round(v[5] + gr(v[3], v[4]) - gr(v[0], v[1]), 2)
+    for r in result:
+        r.pop('_poly', None)
+    if cs:
+        write_starts_cs(result, cs)
     result.sort(key=lambda r: r['id'])
     props = []
     for pr in spec.get('props', []):
@@ -288,9 +391,161 @@ def main(geo, cd, ortho=None):
         for i in r['items']:
             kinds[i['type']] = kinds.get(i['type'], 0) + 1
         print(r['id'], r['name'] or '-', 'area', r['area'], 'items', kinds, 'floors', [(f['kind'], f['area']) for f in r['floors']],
-              'fences', len(r['fences']), 'furniture', len(r['furniture']))
+              'fences', len(r['fences']), 'furniture', len(r['furniture']), 'start', r['start'], 'check', r['check'])
     for u in unsupported:
         print('unsupported equipment', u)
+
+
+def starts_and_checks(result, spec, nodes, ways, cd):
+    """Per playground: a start point at its edge (on firm ground, 0.3 m above it, nose into the playground), two photo views
+    (whoop height and an oblique overview), and a check of the items (inside the outline, not on each other, not in a
+    building, which trees they clear). The start can be fixed in the spec (`start`: [x, z, yaw])."""
+    buildings = []
+    for w in ways:
+        if 'building' in w.get('tags', {}) and len(w['nodes']) >= 4 and w['nodes'][0] == w['nodes'][-1]:
+            pg = poly_of(nodes, w)
+            if pg is not None and pg.is_valid:
+                buildings.append(pg)
+    from shapely.strtree import STRtree
+    btree = STRtree(buildings) if buildings else None
+    trees = json.load(open(os.path.join(cd, 'features.json')))['trees']
+    details = spec.get('playgrounds', {})
+
+    def in_building(x, z, pad=0.0):
+        if btree is None:
+            return False
+        q = Point(x, z).buffer(pad) if pad > 0 else Point(x, z)
+        return any(buildings[i].intersects(q) for i in btree.query(q))
+
+    for r in result:
+        poly = r['_poly']
+        det = details.get(r['id'], {})
+        items = r['items']
+        near_trees = [t for t in trees if poly.buffer(12).contains(Point(t[0], t[2]))]
+        # building footprints (OSM) next to the playground, for the tests (Tests/EditMode/PlaygroundDataTests.cs)
+        zone = poly.buffer(15.0)
+        r['buildings'] = [{'p': [round(v, 2) for q in list(b.exterior.coords)[:-1] for v in q]}
+                          for b in (buildings[i] for i in (btree.query(zone) if btree is not None else [])) if b.intersects(zone)]
+        # ---- checks
+        warn = []
+        for i, it in enumerate(items):
+            rad = PlayRadius(it)
+            if not poly.buffer(0.5).contains(Point(it['x'], it['z'])):
+                warn.append('%s %d ausserhalb' % (it['type'], i))
+            if in_building(it['x'], it['z'], 0.3):
+                warn.append('%s %d im Gebaeude' % (it['type'], i))
+            for j in range(i + 1, len(items)):
+                jt = items[j]
+                d = math.hypot(it['x'] - jt['x'], it['z'] - jt['z'])
+                if it['type'] in ('stump', 'post', 'log') or jt['type'] in ('stump', 'post', 'log'):
+                    continue
+                if d < 0.55 * (rad + PlayRadius(jt)):
+                    warn.append('%s %d / %s %d zu nah (%.1f m)' % (it['type'], i, jt['type'], j, d))
+        cleared = [t for t in near_trees if any(clears_tree(it, t[0], t[2]) for it in items)]
+        r['check'] = {'warn': warn, 'trees_cleared': len(cleared), 'trees_cleared_tall': sum(1 for t in cleared if t[3] >= 8)}
+        # ---- start point
+        if 'start' in det:
+            sx, sz, yaw = det['start']
+        else:
+            if items:
+                tx = sum(i['x'] for i in items) / len(items); tz = sum(i['z'] for i in items) / len(items)
+            else:
+                tx, tz = poly.centroid.x, poly.centroid.y
+            best = None
+            for inset in (1.5, 1.0, 0.6):
+                ring = poly.buffer(-inset)
+                if ring.is_empty:
+                    continue
+                for pg in pieces(ring):
+                    ln = pg.exterior
+                    n = max(8, int(ln.length / 0.75))
+                    for k in range(n):
+                        q = ln.interpolate(k / n, normalized=True)
+                        x, z = q.x, q.y
+                        if in_building(x, z, 1.0):
+                            continue
+                        clear = min([math.hypot(x - t[0], z - t[2]) - 0.5 for t in near_trees] + [99.0])
+                        if clear < 1.0:
+                            continue
+                        iclear = min([math.hypot(x - it['x'], z - it['z']) - PlayRadius(it) for it in items] + [99.0])
+                        if iclear < 1.0:
+                            continue
+                        d = math.hypot(x - tx, z - tz)
+                        score = d - 0.4 * min(iclear, 3.0) - 0.3 * min(clear, 3.0)
+                        if best is None or score < best[0]:
+                            best = (score, x, z)
+                if best:
+                    break
+            if best is None:
+                sx, sz = poly.representative_point().x, poly.representative_point().y
+                warn.append('kein freier Startpunkt am Rand')
+            else:
+                sx, sz = best[1], best[2]
+            yaw = math.degrees(math.atan2(tx - sx, tz - sz)) % 360.0
+        r['start'] = [round(sx, 2), round(sz, 2), round(yaw, 1)]
+        # ---- photo views: [x, z, height above ground, look x, look z, look height above ground, horizontal fov]
+        if items:
+            tx = sum(i['x'] for i in items) / len(items); tz = sum(i['z'] for i in items) / len(items)
+        else:
+            tx, tz = poly.centroid.x, poly.centroid.y
+        if 'views' in det:
+            r['views'] = det['views']
+            continue
+        else:
+            minx, minz, maxx, maxz = poly.bounds
+            size = max(12.0, min(60.0, math.hypot(maxx - minx, maxz - minz)))
+            dx, dz = tx - sx, tz - sz
+            L = math.hypot(dx, dz) or 1.0
+            ux, uz = dx / L, dz / L
+            back = 0.55 * size + 4.0
+            r['views'] = {
+                'whoop': [round(sx, 2), round(sz, 2), 0.8, round(tx, 2), round(tz, 2), 0.7, 90],
+                'hoch': [round(tx - ux * back, 2), round(tz - uz * back, 2), round(0.45 * size + 6.0, 1), round(tx, 2), round(tz, 2), 0.5, 70],
+            }
+
+
+def write_starts_cs(result, path):
+    """Runtime/Core/PlaygroundStarts.cs: the start point and the two photo views of every playground (generated, do not edit)."""
+    L = ['// Generated by tools/citypipeline/playgrounds.py from data/citydata/playgrounds.json: do not edit by hand.',
+         '// Start point per playground (at its edge, nose into it) and two photo views (PhotoTour.cs): whoop height and an oblique overview.',
+         'namespace FPVSim.Core', '{', '    public static class PlaygroundStarts', '    {',
+         '        public sealed class Site',
+         '        {',
+         '            public string id, name;',
+         '            public float x, z, yaw;            // start: x/z in Unity metres, heading (0 = +z, clockwise)',
+         '            public float[] whoop, hoch;        // views: x, z, height above ground, look x, look z, look height, horizontal fov',
+         '        }', '',
+         '        /// <summary>Height above the ground the drone starts at (m).</summary>',
+         '        public const float Height = 0.3f;', '',
+         '        public static readonly Site[] All =', '        {']
+    def f(v): return ('%.2f' % v).rstrip('0').rstrip('.') + 'f'
+    def arr(a): return 'new[] { ' + ', '.join(f(v) for v in a) + ' }'
+    for r in sorted(result, key=lambda r: int(r['id'][1:])):
+        x, z, yaw = r['start']
+        L.append('            new Site { id = "%s", name = "%s", x = %s, z = %s, yaw = %s, whoop = %s, hoch = %s },'
+                 % (r['id'], start_name(r).replace('"', '\\"'), f(x), f(z), f(yaw), arr(r['views']['whoop']), arr(r['views']['hoch'])))
+    L += ['        };', '    }', '}', '']
+    open(path, 'w', encoding='utf-8').write('\n'.join(L))
+
+
+def start_name(r):
+    """Name of a playground's start point: "Spielplatz <Ort>" (other places by their own name)."""
+    n = r['name'] or r['id']
+    return n if n.startswith('Spielplatz') or r.get('kind', 'spielplatz') != 'spielplatz' else 'Spielplatz ' + n
+
+
+def clears_tree(it, x, z):
+    """Mirror of PlayItems.ClearsTree (PlaygroundGeo.cs): whether a tree at x/z gives way to the item."""
+    if it['type'] == 'sail':
+        a = it.get('a') or []
+        def P(i, d): return a[i] if len(a) > i else d
+        yaw = math.radians(it.get('yaw', 0.0)); c, s = math.cos(yaw), math.sin(yaw)
+        for lx, lz in [(P(0, -3), P(1, -1.7)), (P(2, 3), P(3, -1.7)), (P(4, 0), P(5, 3.4))]:
+            wx, wz = it['x'] + lx * c + lz * s, it['z'] - lx * s + lz * c
+            if math.hypot(wx - x, wz - z) < 1.2:
+                return True
+        return False
+    return math.hypot(x - it['x'], z - it['z']) < PlayRadius(it) + 0.7
 
 
 def PlayRadius(item):
@@ -312,6 +567,34 @@ def PlayRadius(item):
     if t == 'log': return 0.5 * math.hypot(P(0, 3), P(1, 0)) + 0.3
     if t == 'stump': return 0.35
     if t == 'post': return 0.3
+    # PlaygroundGeoKit.cs
+    if t == 'combo': return (0.5 * P(2, 2.4) + 1.45 + (2.0 if P(3, 1) > 0.5 else 2.6)) * s
+    if t == 'nestswing': return 2.4 * s
+    if t == 'climbframe': return 0.5 * math.hypot(P(0, 2.5), P(1, 1.6)) * s + 0.2
+    if t == 'netpyramid': return (P(0, 3) + 0.3) * s
+    if t == 'climbdome': return (P(0, 1.6) + 0.2) * s
+    if t == 'springboard': return 1.0 * s
+    if t == 'playhouse': return 1.3 * s
+    if t == 'tabletennis': return 1.65 * s
+    if t == 'hoop': return 1.4 * s
+    if t == 'goal': return (0.5 * P(0, 3) + 0.4) * s
+    if t == 'cableway': return (0.5 * P(0, 15) + 1.2) * s
+    if t == 'bars': return (0.5 * P(2, 2.4) + 0.3) * s
+    if t == 'calisthenics': return (0.5 * P(0, 3.6) + 0.9) * s
+    if t == 'speakingtube': return 0.45 * s
+    if t == 'musical': return 0.8 * s
+    if t == 'hill': return P(0, 2.5) * s
+    if t == 'quarterpipe': return 0.5 * math.hypot(P(0, 4), 3) * s
+    if t == 'funbox': return 0.5 * math.hypot(P(0, 4.4), P(1, 2.4)) * s
+    if t == 'grindrail': return (0.5 * P(0, 4) + 0.2) * s
+    if t == 'bench': return 1.0 * s
+    if t == 'bin': return 0.3 * s
+    if t == 'picnic': return 1.2 * s
+    if t == 'gate': return 0.5 * P(0, 1.2) + 0.1
+    if t == 'sail':
+        c = [(P(0, -3), P(1, -1.7)), (P(2, 3), P(3, -1.7)), (P(4, 0), P(5, 3.4))]
+        return max(0.5, max(math.hypot(x, z) + 0.3 for x, z in c)) * s
+    if t == 'trampoline': return (P(0, 0.9) + 0.25) * s
     return 1.0
 
 
@@ -321,4 +604,8 @@ if __name__ == '__main__':
     if '--ortho' in sys.argv:
         ortho = sys.argv[sys.argv.index('--ortho') + 1]
         args = [a for a in args if a != ortho]
-    main(args[0], args[1], ortho or os.path.join(args[1], 'ortho.jpg'))
+    cs = None
+    if '--cs' in sys.argv:
+        cs = sys.argv[sys.argv.index('--cs') + 1]
+        args = [a for a in args if a != cs]
+    main(args[0], args[1], ortho or os.path.join(args[1], 'ortho.jpg'), cs)

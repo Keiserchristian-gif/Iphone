@@ -40,25 +40,18 @@ namespace FPVSim.EditorTools
                 if (g.items == null) continue;
                 if (Mathf.Abs(x - g.cx) > 60f || Mathf.Abs(z - g.cz) > 60f) continue;
                 foreach (var it in g.items)
-                {
-                    float r = PlayItems.Radius(it) + 0.7f;
-                    float dx = x - it.x, dz = z - it.z;
-                    if (dx * dx + dz * dz < r * r) return true;
-                }
+                    if (PlayItems.ClearsTree(it, x, z)) return true;
             }
             if (cache.props != null)
                 foreach (var it in cache.props)
-                {
-                    float r = PlayItems.Radius(it) + 0.7f, dx = x - it.x, dz = z - it.z;
-                    if (dx * dx + dz * dz < r * r) return true;
-                }
+                    if (PlayItems.ClearsTree(it, x, z)) return true;
             return false;
         }
 
         // surface kind -> Strasse material (StreetImporter.Surfaces), and how much later it is drawn than the one below
-        static readonly string[] FloorKinds = { "rasen", "asphalt", "beton", "kunstrasen", "tartan", "mulch",
+        static readonly string[] FloorKinds = { "rasen", "asphalt", "beton", "kunstrasen", "tartan", "fallschutz", "mulch",
                                                      "pflaster", "sand", "erde", "epdm", "gummi", "kies" };
-        // the first six are base grounds of the newer playgrounds: drawn before the older six (whose order among themselves is kept), all after the streets (-499)
+        // the first seven are base grounds of the newer playgrounds: drawn before the older six (whose order among themselves is kept), all after the streets (-499)
 
         /// <summary>Beyond this distance (m) a playground's equipment is not drawn (LODGroup).</summary>
         public const float CullDistance = 400f;

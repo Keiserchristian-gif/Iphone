@@ -2,7 +2,25 @@
  "_doc": "Hand-read details per playground (see playgrounds.py). Keys of 'ids' are OSM way ids. Per playground: base floor, floors (stacked, later ones lie on earlier ones), items read from the aerial image or photos, fall_sand = margin of sand fall protection (m) around slides, swings and riders (assumed), dots = detect small posts in the aerial image, fence_kind/fence_h.",
  "ids": {
   "4745759": "P1",
-  "75535807": "P2"
+  "75535807": "P2",
+  "151702462": "P5",
+  "1275202719": "P6",
+  "1225121546": "P7",
+  "34967497": "P8",
+  "131684602": "P9",
+  "618196492": "P10",
+  "1325597663": "P12",
+  "1274251263": "P13",
+  "116002688": "P14",
+  "404288704": "P15",
+  "1533257895": "P16",
+  "1533270311": "P17",
+  "90245691": "P18",
+  "151702636": "P20",
+  "1135258285": "P21",
+  "286641158": "P22",
+  "1473525433": "P23",
+  "1055101236": "P24"
  },
  "playgrounds": {
   "P1": {
@@ -240,6 +258,1225 @@
    "fence_kind": "staketen",
    "fence_h": 1.1,
    "name": "Spielplatz Peter-Altmeier-Ufer"
+  },
+  "P3": {
+   "title": "Spielplatz Zentralplatz (Spielzone)",
+   "base": {
+    "kind": "kunstrasen",
+    "source": "osm"
+   },
+   "note": "two islands of artificial turf on the square; balance beams and spring boards are mapped in OSM"
+  },
+  "P5": {
+   "title": "Spielplatz Schloss / Neustadt",
+   "base": {
+    "kind": "gummi",
+    "source": "luftbild"
+   },
+   "items": [
+    {
+     "type": "sail",
+     "x": -456,
+     "z": -896.5,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "white triangle with its shadow in the aerial image (shade sail); heights estimated",
+     "a": [
+      -4.6,
+      -1.6,
+      0.2,
+      3.3,
+      4.2,
+      -3.1,
+      3.2
+     ]
+    },
+    {
+     "type": "sail",
+     "x": -446,
+     "z": -898.8,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "white triangle with its shadow in the aerial image (shade sail); heights estimated",
+     "a": [
+      -3.6,
+      2.6,
+      3.8,
+      2.2,
+      -0.2,
+      -3.8,
+      3.2
+     ]
+    },
+    {
+     "type": "trampoline",
+     "x": -453.4,
+     "z": -896.6,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "round disc with a ring in the aerial image; kind estimated (ground trampoline)",
+     "a": [
+      0.8
+     ]
+    },
+    {
+     "type": "climbdome",
+     "x": -463.0,
+     "z": -894.6,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "white round body (about 2.4 m) with a long shadow; modelled as a climbing dome (kind estimated)",
+     "a": [
+      1.2
+     ]
+    }
+   ],
+   "note": "red rubber ground with a light pattern (pattern not modelled)"
+  },
+  "P6": {
+   "title": "Spielplatz Neuendorfer Straße",
+   "base": {
+    "kind": "rasen",
+    "source": "luftbild"
+   },
+   "floors": [
+    {
+     "kind": "sand",
+     "ellipse": [
+      -664,
+      153.5,
+      4,
+      6.5,
+      25
+     ]
+    },
+    {
+     "kind": "sand",
+     "ellipse": [
+      -677.5,
+      141,
+      5,
+      7.5,
+      0
+     ]
+    },
+    {
+     "kind": "sand",
+     "ellipse": [
+      -652.5,
+      136,
+      8,
+      5.5,
+      -10
+     ]
+    },
+    {
+     "kind": "sand",
+     "ellipse": [
+      -662,
+      126,
+      6.5,
+      4,
+      0
+     ]
+    },
+    {
+     "kind": "sand",
+     "ellipse": [
+      -653,
+      156,
+      3,
+      8,
+      15
+     ]
+    }
+   ],
+   "items": [
+    {
+     "type": "slide",
+     "x": -659.2,
+     "z": 138.2,
+     "yaw": 90,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "light chute about 3 m long running east in the aerial image",
+     "a": [
+      1.2
+     ]
+    },
+    {
+     "type": "stump",
+     "x": -653.2,
+     "z": 137.6,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "",
+     "a": [
+      0.35,
+      0.18
+     ]
+    },
+    {
+     "type": "stump",
+     "x": -651.6,
+     "z": 137.9,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "",
+     "a": [
+      0.35,
+      0.18
+     ]
+    },
+    {
+     "type": "stump",
+     "x": -653.4,
+     "z": 135.4,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "",
+     "a": [
+      0.35,
+      0.18
+     ]
+    },
+    {
+     "type": "stump",
+     "x": -651.4,
+     "z": 135.2,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "",
+     "a": [
+      0.35,
+      0.18
+     ]
+    },
+    {
+     "type": "stump",
+     "x": -649.9,
+     "z": 136.6,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "",
+     "a": [
+      0.35,
+      0.18
+     ]
+    },
+    {
+     "type": "balance",
+     "x": -678.0,
+     "z": 141.0,
+     "yaw": 90,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "brown bar about 2 m long in the sand",
+     "a": [
+      2.0,
+      0.3
+     ]
+    },
+    {
+     "type": "springy",
+     "x": -674.5,
+     "z": 134.5,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "small object in the sand; kind estimated",
+     "a": [
+      1
+     ]
+    },
+    {
+     "type": "springy",
+     "x": -666.0,
+     "z": 155.5,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "small dark object in the sand; kind estimated",
+     "a": [
+      0
+     ]
+    }
+   ]
+  },
+  "P7": {
+   "title": "Spielplatz Brenderweg",
+   "base": {
+    "kind": "erde",
+    "source": "geschaetzt"
+   },
+   "floors": [
+    {
+     "kind": "sand",
+     "circle": [
+      -607.5,
+      355.5,
+      3.0
+     ]
+    },
+    {
+     "kind": "sand",
+     "polygon": [
+      -605.5,
+      353,
+      -603.5,
+      353,
+      -603.5,
+      346,
+      -604.5,
+      341,
+      -606,
+      341,
+      -605.5,
+      346
+     ]
+    }
+   ],
+   "items": [
+    {
+     "type": "swing",
+     "x": -599.5,
+     "z": 343.5,
+     "yaw": 60,
+     "source": "geschaetzt",
+     "yaw_source": "geschaetzt",
+     "note": "under the canopy: nothing visible from above, assumed",
+     "a": [
+      2,
+      2.4
+     ]
+    },
+    {
+     "type": "sandpit",
+     "x": -612,
+     "z": 348,
+     "yaw": 60,
+     "source": "geschaetzt",
+     "yaw_source": "geschaetzt",
+     "note": "under the canopy, assumed",
+     "a": [
+      3,
+      3
+     ]
+    }
+   ],
+   "fall_sand": 0.9,
+   "note": "the round sand bed in the north is a tree disc (a tree stands in it): no equipment there"
+  },
+  "P8": {
+   "title": "Spielplatz Douquéstraße",
+   "base": {
+    "kind": "erde",
+    "source": "geschaetzt"
+   },
+   "floors": [
+    {
+     "kind": "sand",
+     "ellipse": [
+      -990,
+      319,
+      4.5,
+      6.5,
+      0
+     ]
+    }
+   ],
+   "items": [
+    {
+     "type": "combo",
+     "x": -989.5,
+     "z": 321,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "light structures in the sand bed; a small combination of two towers (kind estimated)",
+     "a": [
+      1.2,
+      2,
+      1.6,
+      0
+     ]
+    },
+    {
+     "type": "springy",
+     "x": -989.2,
+     "z": 315.3,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "light object in the sand; kind estimated",
+     "a": [
+      2
+     ]
+    }
+   ]
+  },
+  "P9": {
+   "title": "Spielplatz Douquéstraße (klein)",
+   "base": {
+    "kind": "sand",
+    "source": "osm"
+   },
+   "items": [
+    {
+     "type": "sandpit",
+     "x": -900.6,
+     "z": 371.2,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "hexagonal edging about 2.2 m across (modelled square)",
+     "a": [
+      2.2,
+      2.2
+     ]
+    },
+    {
+     "type": "playhouse",
+     "x": -898.6,
+     "z": 377.4,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "small house with a roof, about 1.5 m"
+    }
+   ]
+  },
+  "P10": {
+   "title": "Spielplatz An der Ringmauer",
+   "base": {
+    "kind": "erde",
+    "source": "geschaetzt"
+   },
+   "clipped": "part west of the map edge (x < -1399) left out",
+   "floors": [
+    {
+     "kind": "sand",
+     "ellipse": [
+      -1364,
+      350,
+      3.2,
+      2.6,
+      0
+     ]
+    },
+    {
+     "kind": "sand",
+     "ellipse": [
+      -1391,
+      341,
+      4,
+      4.5,
+      0
+     ]
+    }
+   ],
+   "items": [
+    {
+     "type": "springy",
+     "x": -1390.5,
+     "z": 342.2,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "orange object in the sand; kind estimated",
+     "a": [
+      3
+     ]
+    },
+    {
+     "type": "swing",
+     "x": -1376,
+     "z": 345,
+     "yaw": 80,
+     "source": "geschaetzt",
+     "yaw_source": "geschaetzt",
+     "note": "under the canopy, assumed",
+     "a": [
+      2,
+      2.4
+     ]
+    }
+   ],
+   "note": "the round sand spot holds a tree: no equipment there"
+  },
+  "P11": {
+   "title": "Spielplatz Weinbergstraße (Schulhof)",
+   "osm": "node/5843392225",
+   "access": "private",
+   "kind": "spielplatz",
+   "outline": [
+    -1344,
+    282.5,
+    -1329,
+    282.0,
+    -1329,
+    297.5,
+    -1344,
+    297.5
+   ],
+   "base": {
+    "kind": "rasen",
+    "source": "luftbild"
+   },
+   "items": [
+    {
+     "type": "climbframe",
+     "x": -1337.5,
+     "z": 291.2,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "frame of bars on the lawn of the school yard (aerial image)",
+     "a": [
+      3.0,
+      1.6,
+      2.0
+     ]
+    }
+   ]
+  },
+  "P12": {
+   "title": "Spielplatz Felsenweg (Festung)",
+   "base": {
+    "kind": "pflaster",
+    "source": "luftbild"
+   },
+   "floors": [
+    {
+     "kind": "gummi",
+     "ellipse": [
+      488.5,
+      -116.5,
+      2.6,
+      1.5,
+      35
+     ]
+    },
+    {
+     "kind": "epdm",
+     "circle": [
+      495,
+      -108,
+      1.8
+     ]
+    },
+    {
+     "kind": "epdm",
+     "circle": [
+      490.0,
+      -129.6,
+      2.4
+     ]
+    }
+   ],
+   "node_overrides": {
+    "12265712321": {
+     "x": 490.1,
+     "z": -129.2,
+     "a": [
+      1.5,
+      2
+     ],
+     "yaw": 35,
+     "yaw_source": "geschaetzt",
+     "note": "the slide belongs to the playhouse (both mapped at one spot); set at its north-east side, direction assumed"
+    }
+   },
+   "items": [
+    {
+     "type": "springy",
+     "x": 495,
+     "z": -108,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "object on a blue rubber pad; kind estimated",
+     "a": [
+      1
+     ]
+    },
+    {
+     "type": "seesaw",
+     "x": 488.5,
+     "z": -116.5,
+     "yaw": 125,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "dark bar on a red rubber strip; kind estimated",
+     "a": [
+      2.6
+     ]
+    }
+   ]
+  },
+  "P13": {
+   "title": "Spielplatz Trottgasse",
+   "base": {
+    "kind": "fallschutz",
+    "source": "luftbild"
+   },
+   "items": [
+    {
+     "type": "slide",
+     "x": 305.8,
+     "z": -483.2,
+     "yaw": 150,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "light structure: a platform at the north-west end and a chute running south-east",
+     "a": [
+      1.3,
+      0
+     ]
+    }
+   ]
+  },
+  "P14": {
+   "title": "Spielplatz Rheinsteigufer",
+   "base": {
+    "kind": "erde",
+    "source": "geschaetzt"
+   },
+   "floors": [
+    {
+     "kind": "sand",
+     "polygon": [
+      209.5,
+      -671,
+      216,
+      -670,
+      219,
+      -676,
+      218.5,
+      -683,
+      211,
+      -683,
+      209.5,
+      -678
+     ]
+    }
+   ],
+   "items": [
+    {
+     "type": "roundabout",
+     "x": 215.5,
+     "z": -677.2,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "round white disc with a ring, about 2 m"
+    },
+    {
+     "type": "springy",
+     "x": 213.4,
+     "z": -672.6,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "small object in the sand; kind estimated",
+     "a": [
+      2
+     ]
+    },
+    {
+     "type": "springy",
+     "x": 216.8,
+     "z": -674.0,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "small object in the sand; kind estimated",
+     "a": [
+      0
+     ]
+    }
+   ]
+  },
+  "P15": {
+   "title": "Spielplatz Vor dem Sauerwassertor",
+   "base": {
+    "kind": "erde",
+    "source": "geschaetzt"
+   },
+   "note": "the whole playground lies under a closed canopy: nothing of its equipment is visible from above; all of it is assumed",
+   "fall_sand": 1.0,
+   "items": [
+    {
+     "type": "swing",
+     "x": 645,
+     "z": -374,
+     "yaw": 0,
+     "source": "geschaetzt",
+     "yaw_source": "geschaetzt",
+     "note": "assumed: the clearing in the north-east (no trunk within 9 m)",
+     "a": [
+      2,
+      2.4
+     ]
+    },
+    {
+     "type": "combo",
+     "x": 597.5,
+     "z": -387,
+     "yaw": 0,
+     "source": "geschaetzt",
+     "yaw_source": "geschaetzt",
+     "note": "assumed: the open spot at the west edge",
+     "a": [
+      1.5,
+      1,
+      2.4,
+      1
+     ]
+    },
+    {
+     "type": "sandpit",
+     "x": 615,
+     "z": -370.5,
+     "yaw": 0,
+     "source": "geschaetzt",
+     "yaw_source": "geschaetzt",
+     "note": "assumed",
+     "a": [
+      3,
+      3
+     ]
+    },
+    {
+     "type": "springy",
+     "x": 611.3,
+     "z": -392.3,
+     "yaw": 0,
+     "source": "geschaetzt",
+     "yaw_source": "geschaetzt",
+     "note": "assumed: by the waste baskets on the path",
+     "a": [
+      2
+     ]
+    },
+    {
+     "type": "springy",
+     "x": 613.6,
+     "z": -394.6,
+     "yaw": 0,
+     "source": "geschaetzt",
+     "yaw_source": "geschaetzt",
+     "note": "assumed",
+     "a": [
+      0
+     ]
+    }
+   ]
+  },
+  "P16": {
+   "title": "Spielplatz Am Luisenturm (West)",
+   "base": {
+    "kind": "rasen",
+    "source": "luftbild"
+   },
+   "floors": [
+    {
+     "kind": "sand",
+     "ellipse": [
+      744,
+      -882,
+      4.5,
+      2.6,
+      -10
+     ]
+    },
+    {
+     "kind": "sand",
+     "ellipse": [
+      755.5,
+      -882.5,
+      3.8,
+      2.5,
+      0
+     ]
+    },
+    {
+     "kind": "sand",
+     "ellipse": [
+      758.8,
+      -889.8,
+      2.6,
+      1.2,
+      0
+     ]
+    },
+    {
+     "kind": "sand",
+     "ellipse": [
+      749.5,
+      -893.3,
+      6,
+      3.6,
+      -10
+     ]
+    }
+   ],
+   "items": [
+    {
+     "type": "combo",
+     "x": 755.6,
+     "z": -883.2,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "brown wooden structure in the sand bed (kind and form estimated)",
+     "a": [
+      1.4,
+      3,
+      1.6,
+      0
+     ]
+    },
+    {
+     "type": "balance",
+     "x": 758.6,
+     "z": -889.8,
+     "yaw": 90,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "log lying across the small sand bed",
+     "a": [
+      3.0,
+      0.35
+     ]
+    },
+    {
+     "type": "swing",
+     "x": 750,
+     "z": -893.2,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "crossing dark lines and shadow of an A frame in the sand bed",
+     "a": [
+      2,
+      2.4
+     ]
+    },
+    {
+     "type": "springy",
+     "x": 744.8,
+     "z": -882.2,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "object in the sand; kind estimated",
+     "a": [
+      0
+     ]
+    }
+   ]
+  },
+  "P17": {
+   "title": "Spielplatz Am Luisenturm (Ost)",
+   "base": {
+    "kind": "rasen",
+    "source": "luftbild"
+   },
+   "clipped": "part east of the map edge (x > 903) left out",
+   "floors": [
+    {
+     "kind": "sand",
+     "polygon": [
+      838,
+      -873,
+      846,
+      -872,
+      852,
+      -878,
+      853,
+      -886,
+      848,
+      -890.5,
+      840,
+      -889,
+      837,
+      -882
+     ]
+    },
+    {
+     "kind": "erde",
+     "polygon": [
+      853,
+      -872,
+      866,
+      -873,
+      868,
+      -881,
+      854,
+      -882
+     ]
+    }
+   ],
+   "items": [
+    {
+     "type": "combo",
+     "x": 849.4,
+     "z": -884.4,
+     "yaw": 60,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "brown wooden structure with a long shadow in the sand (form estimated)",
+     "a": [
+      1.5,
+      5,
+      2.0,
+      1
+     ]
+    }
+   ]
+  },
+  "P18": {
+   "title": "Spielplatz Lindenallee",
+   "base": {
+    "kind": "erde",
+    "source": "luftbild"
+   },
+   "items": [
+    {
+     "type": "sandpit",
+     "x": 812.2,
+     "z": -1322.2,
+     "yaw": 0,
+     "source": "luftbild",
+     "yaw_source": "geschaetzt",
+     "note": "ring of posts about 4 m across (edging; modelled square)",
+     "a": [
+      3.6,
+      3.6
+     ]
+    },
+    {
+     "type": "slide",
+     "x": 812.2,
+     "z": -1334.0,
+     "yaw": 130,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "light platform with a chute towards the south-east",
+     "a": [
+      1.4,
+      0
+     ]
+    }
+   ],
+   "fall_sand": 1.0
+  },
+  "P19": {
+   "title": "Spielplatz Grillwiese Neuendorf",
+   "osm": "node/6433988080",
+   "outline": [
+    148,
+    722,
+    168,
+    722,
+    170,
+    738,
+    163,
+    746,
+    150,
+    745,
+    146,
+    734
+   ],
+   "base": {
+    "kind": "sand",
+    "source": "luftbild"
+   },
+   "items": [
+    {
+     "type": "seesaw",
+     "x": 157.5,
+     "z": 730.6,
+     "yaw": 60,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "dark bar about 3 m long with its shadow; kind estimated",
+     "a": [
+      3.0
+     ]
+    }
+   ]
+  },
+  "P20": {
+   "title": "Skaterpark",
+   "kind": "skatepark",
+   "base": {
+    "kind": "beton",
+    "source": "osm"
+   },
+   "note": "shapes of the obstacles are not readable in the aerial image (partly under trees); the set is assumed",
+   "items": [
+    {
+     "type": "quarterpipe",
+     "x": -508.8,
+     "z": -1007.3,
+     "yaw": 105,
+     "a": [
+      4,
+      1.2
+     ],
+     "source": "geschaetzt",
+     "yaw_source": "osm",
+     "note": "assumed; set across the strip, facing along it (direction from the OSM outline)"
+    },
+    {
+     "type": "funbox",
+     "x": -493.5,
+     "z": -1011.5,
+     "yaw": 105,
+     "a": [
+      4.4,
+      2.4,
+      0.6
+     ],
+     "source": "geschaetzt",
+     "yaw_source": "osm",
+     "note": "assumed"
+    },
+    {
+     "type": "grindrail",
+     "x": -483,
+     "z": -1014.4,
+     "yaw": 105,
+     "a": [
+      4,
+      0.35
+     ],
+     "source": "geschaetzt",
+     "yaw_source": "osm",
+     "note": "assumed"
+    },
+    {
+     "type": "quarterpipe",
+     "x": -468.6,
+     "z": -1018.3,
+     "yaw": 285,
+     "a": [
+      4,
+      1.0
+     ],
+     "source": "geschaetzt",
+     "yaw_source": "osm",
+     "note": "assumed"
+    }
+   ]
+  },
+  "P21": {
+   "title": "Bolzplatz Neuendorf",
+   "kind": "bolzplatz",
+   "base": {
+    "kind": "rasen",
+    "source": "osm"
+   },
+   "items": [
+    {
+     "type": "goal",
+     "x": -262.5,
+     "z": 471.5,
+     "yaw": 130,
+     "source": "geschaetzt",
+     "yaw_source": "geschaetzt",
+     "note": "goals of a small pitch at the ends of the long side (assumed)",
+     "a": [
+      3,
+      2
+     ]
+    },
+    {
+     "type": "goal",
+     "x": -226.5,
+     "z": 447.5,
+     "yaw": 310,
+     "source": "geschaetzt",
+     "yaw_source": "geschaetzt",
+     "note": "assumed",
+     "a": [
+      3,
+      2
+     ]
+    }
+   ]
+  },
+  "P22": {
+   "title": "Basketballplatz Lützel",
+   "kind": "bolzplatz",
+   "base": {
+    "kind": "asphalt",
+    "source": "osm"
+   },
+   "items": [
+    {
+     "type": "hoop",
+     "x": -1340.5,
+     "z": -842.2,
+     "yaw": 90,
+     "source": "osm",
+     "yaw_source": "luftbild",
+     "note": "OSM hoops=2; positions at the ends of the court markings"
+    },
+    {
+     "type": "hoop",
+     "x": -1316.8,
+     "z": -842.6,
+     "yaw": 270,
+     "source": "osm",
+     "yaw_source": "luftbild",
+     "note": "OSM hoops=2"
+    }
+   ]
+  },
+  "P23": {
+   "title": "Calisthenics-Anlage Asterstein",
+   "kind": "calisthenics",
+   "base": {
+    "kind": "gummi",
+    "source": "luftbild"
+   },
+   "items": [
+    {
+     "type": "calisthenics",
+     "x": 712.2,
+     "z": -1352.6,
+     "yaw": 35,
+     "source": "osm",
+     "yaw_source": "luftbild",
+     "note": "OSM leisure=fitness_station; bars visible in the aerial image",
+     "a": [
+      3.6
+     ]
+    }
+   ]
+  },
+  "P24": {
+   "title": "Bolzplatz Weinbergstraße",
+   "kind": "bolzplatz",
+   "base": {
+    "kind": "tartan",
+    "source": "osm"
+   },
+   "fence_kind": "stabmatte",
+   "fence_h": 3.0,
+   "items": [
+    {
+     "type": "goal",
+     "x": -1342.6,
+     "z": 256.0,
+     "yaw": 180,
+     "source": "geschaetzt",
+     "yaw_source": "geschaetzt",
+     "note": "futsal goals at the ends (assumed)",
+     "a": [
+      3,
+      2
+     ]
+    },
+    {
+     "type": "goal",
+     "x": -1342.6,
+     "z": 222.3,
+     "yaw": 0,
+     "source": "geschaetzt",
+     "yaw_source": "geschaetzt",
+     "note": "assumed",
+     "a": [
+      3,
+      2
+     ]
+    }
+   ]
+  },
+  "P25": {
+   "title": "Spielpunkte Löhrrondell",
+   "kind": "spielpunkte",
+   "osm": "node/13536209062",
+   "base": {
+    "kind": "erde",
+    "source": "geschaetzt"
+   },
+   "outline": [
+    -1042,
+    -780,
+    -1033,
+    -781,
+    -1015,
+    -791,
+    -1004,
+    -797,
+    -1005,
+    -803,
+    -1012,
+    -803,
+    -1023,
+    -797,
+    -1042,
+    -786
+   ],
+   "note": "speaking tube pair and a sound instrument mapped in OSM (2025); the stepping posts at the Löhrstraße are not built",
+   "node_overrides": {
+    "13536209062": {
+     "x": -1008.6,
+     "z": -798.8,
+     "note": "moved 0.3 m off the trunk of the big tree it is mapped on"
+    }
+   }
+  },
+  "P26": {
+   "title": "Basketballkorb Neuendorfer Straße",
+   "kind": "bolzplatz",
+   "osm": "node/11361168506",
+   "base": {
+    "kind": "asphalt",
+    "source": "geschaetzt"
+   },
+   "outline": [
+    -600,
+    391,
+    -592,
+    391,
+    -592,
+    399,
+    -600,
+    399
+   ]
+  },
+  "P27": {
+   "title": "Tischtennis Rheinanlagen",
+   "kind": "spielpunkte",
+   "osm": "node/12688346200",
+   "base": {
+    "kind": "pflaster",
+    "source": "geschaetzt"
+   },
+   "outline": [
+    -298,
+    -229.5,
+    -290.5,
+    -229.5,
+    -290.5,
+    -223,
+    -298,
+    -223
+   ]
   }
  },
  "props": [
@@ -259,5 +1496,8 @@
    "yaw_source": "foto",
    "note": "position from OSM (historic=memorial, Kastorbrunnen); form and heights from the free photo kastor_01 (heights estimated by comparison with people)"
   }
- ]
+ ],
+ "relations": {
+  "19789302": "P3"
+ }
 }

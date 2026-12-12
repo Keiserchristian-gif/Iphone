@@ -80,8 +80,38 @@ namespace FPVSim.Core
             var l = new StartPointList { map = map };
             if (sceneStart != null) { var s = sceneStart.Clone(); l.points.Add(s); }
             if (map == "Koblenz")
+            {
                 foreach (var d in KoblenzDefaults) l.points.Add(d.Clone());
+                foreach (var d in KoblenzPlaygrounds()) l.points.Add(d);
+            }
             return l;
+        }
+
+        /// <summary>One start per playground (PlaygroundStarts.cs, generated): at its edge, 0.3 m above the ground, nose into it.
+        /// P1 already has its own ("Spielplatz Wasserspielplatz").</summary>
+        public static IEnumerable<StartPoint> KoblenzPlaygrounds()
+        {
+            foreach (var s in PlaygroundStarts.All)
+                if (s.id != "P1")
+                    yield return new StartPoint { name = s.name, x = s.x, z = s.z, yaw = Norm(s.yaw), height = PlaygroundStarts.Height };
+        }
+
+        /// <summary>Version of the built-in points: a file written before it gets the built-ins it lacks (AddMissingDefaults).</summary>
+        public const int DefaultsVersion = 2;
+        public int fileVersion = DefaultsVersion;
+
+        /// <summary>Adds the built-in points whose name the list does not have (after an update brought new ones); returns how many.</summary>
+        public int AddMissingDefaults(StartPointList defaults)
+        {
+            int n = 0;
+            foreach (var d in defaults.points)
+            {
+                if (points.Exists(p => p.name == d.name)) continue;
+                points.Add(d.Clone());
+                n++;
+            }
+            fileVersion = DefaultsVersion;
+            return n;
         }
 
         // Positions from the photo views of PhotoTour.cs (ground level, nose towards the view's target); the height is found at runtime.
@@ -103,7 +133,7 @@ namespace FPVSim.Core
         public string ToJson()
         {
             var sb = new StringBuilder();
-            sb.Append("{\n  \"version\": 1,\n  \"map\": ").Append(MiniJson.Quote(map)).Append(",\n  \"active\": ").Append(active).Append(",\n  \"points\": [");
+            sb.Append("{\n  \"version\": ").Append(DefaultsVersion).Append(",\n  \"map\": ").Append(MiniJson.Quote(map)).Append(",\n  \"active\": ").Append(active).Append(",\n  \"points\": [");
             for (int i = 0; i < points.Count; i++)
             {
                 var p = points[i];
@@ -121,6 +151,7 @@ namespace FPVSim.Core
             if (!(MiniJson.TryParse(json) is Dictionary<string, object> d)) return null;
             if (!(d.TryGetValue("points", out var arr) && arr is List<object> list)) return null;
             var l = new StartPointList { map = map };
+            l.fileVersion = (int)MiniJson.GetNum(d, "version", 1);
             foreach (var o in list)
             {
                 if (!(o is Dictionary<string, object> p)) continue;

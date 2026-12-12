@@ -59,15 +59,19 @@ namespace FPVSim.Game
     public class PlayGround
     {
         public string id, name, osm, surface, access, op;
-        public string kind = "spielplatz";  // spielplatz, bolzplatz, basketball, skate, calisthenics, spielpunkt, tischtennis
+        public string kind = "spielplatz";  // spielplatz, bolzplatz, skatepark, calisthenics, spielpunkte
+        public string note;                 // what is special or left out (clipped at the map's edge ...)
         public float cx, cz, area;
         public float[] start;               // the start point at its edge: x, z, yaw (degrees), see PlaygroundStarts.cs
-        public float[] outline;             // x, z pairs
+        public float[] outline;             // x, z pairs (the largest part)
+        public PlayRing[] parts;            // further parts of a playground of several (P3), x, z pairs each
         public PlayFloor[] floors;
         public PlayItem[] items;
         public PlayFence[] fences;
         public string[] furniture;          // OSM benches, bins ... inside, drawn by the street furniture (listed here for the record)
     }
+
+    public sealed class PlayRing { public float[] p; }
 
     /// <summary>A collision primitive in world space (PlayMesh.Obs): box (c, half, axes ux uy uz), capsule (a, b, r) or upright cylinder (c, r, y0, y1).</summary>
     public sealed class PlayObs
@@ -619,12 +623,30 @@ namespace FPVSim.Game
 
         /// <summary>One kind of equipment: its German name, the model and its footprint radius. A new kind is one Add(...)
         /// line here or in PlayKit.Register (PlaygroundGeoKit.cs) and a model function; nothing else needs to change.</summary>
-        public sealed class PlayType { public string id, name; public Action<PlayMesh, PlayItem> build; public Func<PlayItem, float> radius; }
+        /// <summary>A kind of equipment: its builder, its footprint radius, and (optional) its own test whether a tree at x/z stands
+        /// in its way (a shade sail only needs room at its masts; default: within the radius + 0.7 m).</summary>
+        public sealed class PlayType { public string id, name; public Action<PlayMesh, PlayItem> build; public Func<PlayItem, float> radius; public Func<PlayItem, float, float, bool> clears; }
 
         public static readonly Dictionary<string, PlayType> Types = new Dictionary<string, PlayType>();
 
-        public static void Add(string id, string name, Action<PlayMesh, PlayItem> build, Func<PlayItem, float> radius) =>
-            Types[id] = new PlayType { id = id, name = name, build = build, radius = radius };
+        public static void Add(string id, string name, Action<PlayMesh, PlayItem> build, Func<PlayItem, float> radius,
+                               Func<PlayItem, float, float, bool> clears = null) =>
+            Types[id] = new PlayType { id = id, name = name, build = build, radius = radius, clears = clears };
+
+        /// <summary>Whether a tree standing at x/z (world) must give way to the item.</summary>
+        public static bool ClearsTree(PlayItem it, float x, float z)
+        {
+            if (it != null && it.type != null && Types.TryGetValue(it.type, out var d) && d.clears != null) return d.clears(it, x, z);
+            float r = Radius(it) + 0.7f, dx = x - it.x, dz = z - it.z;
+            return dx * dx + dz * dz < r * r;
+        }
+
+        /// <summary>A point of the item's own frame (x right, z forward) in world x/z (rotation by yaw about y, as the builder does).</summary>
+        public static Vector2 ToWorld(PlayItem it, float lx, float lz)
+        {
+            float a = it.yaw * Mathf.Deg2Rad, c = Mathf.Cos(a), s = Mathf.Sin(a);
+            return new Vector2(it.x + lx * c + lz * s, it.z - lx * s + lz * c);
+        }
 
         static float Sc(PlayItem it) => it.s <= 0f ? 1f : it.s;
 

@@ -325,8 +325,9 @@ namespace FPVSim.Tests
         public void Selection_WrapsAndSurvivesRemoval()
         {
             var l = StartPointList.CreateDefaults("Koblenz", new StartPoint { name = "Start" });
-            Assert.AreEqual(6, l.Count);
-            l.Prev(); Assert.AreEqual(5, l.active);
+            int playgrounds = new List<StartPoint>(StartPointList.KoblenzPlaygrounds()).Count;
+            Assert.AreEqual(6 + playgrounds, l.Count);
+            l.Prev(); Assert.AreEqual(5 + playgrounds, l.active);
             l.Next(); Assert.AreEqual(0, l.active);
             l.SetActive(3);
             l.Remove(1);
@@ -363,9 +364,10 @@ namespace FPVSim.Tests
             Assert.AreEqual(4.25f, l2.points[0].y, 1e-4f);
             Assert.IsTrue(l2.points[0].hasY);
             Assert.IsFalse(l2.points[1].hasY);
-            Assert.AreEqual(270f, l2.points[6].yaw, 1e-3f);
-            Assert.AreEqual(1.5f, l2.points[6].height, 1e-4f);
-            Assert.AreEqual("Eigener Punkt 1", l2.points[6].name);
+            int last = l2.Count - 1;      // the point added last (after the built-in ones)
+            Assert.AreEqual(270f, l2.points[last].yaw, 1e-3f);
+            Assert.AreEqual(1.5f, l2.points[last].height, 1e-4f);
+            Assert.AreEqual("Eigener Punkt 1", l2.points[last].name);
         }
 
         [Test]

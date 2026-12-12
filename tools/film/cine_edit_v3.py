@@ -41,13 +41,13 @@ CLIPMAP = dict(
     eck_tag="A1_eck_luft_tag", altstadt_tag="A2_altstadt_luft_tag", gondel="G1_gondel_tag", festung="F1_festung_tag",
     eck_nacht="A1_eck_luft_nacht", altstadt_nacht="A2_altstadt_luft_nacht", gondel_nacht="G1_gondel_nacht",
     n1="N1_altstadt_nacht", n2="N2_gasse_nacht", finale_tag="T1_eck_tag", finale_nacht="T1_eck_nacht",
-    p2fpv="W_p2_hell", p1fpv="W_p1_hell", slow="W_p2_powerloop_zeitlupe",
+    p2fpv="W_p2_hell", p1fpv="W_p1_hell_v3", slow="W_p2_powerloop_zeitlupe",
     fx_p2rolle="W_p2_rolle_boden_v3", fx_p2splits="W_p2_splitS_fest_v3", fx_p2ketteb="W_p2_kettenluecke_boden_v3",
     fx_p2dive="W_p2_dive_fest_v3", fx_p2frontb="W_p2_frontflip_boden_v3", fx_p2front="W_p2_frontflip_fest_v3",
-    fx_p1dive="W_p1_dive_fest_v3", fx_p1back="W_p1_backflip_fest",
+    fx_p1dive="W_p1_dive_fest2_v3", fx_p2power="W_p2_powerloop_fest_v3", fx_p1back="W_p1_backflip_fest",
 )
 TOFS = dict(p2fpv=0.0, p1fpv=0.0, slow=5.5, fx_p2rolle=9.38, fx_p2splits=13.72, fx_p2ketteb=19.80, fx_p2dive=18.22,
-            fx_p2frontb=16.30, fx_p2front=16.30, fx_p1dive=17.95, fx_p1back=14.11)
+            fx_p2frontb=16.30, fx_p2front=16.30, fx_p1dive=17.95, fx_p2power=5.88, fx_p1back=14.11)
 cfg = Path(os.environ.get("CINE_V3_CONFIG", str(Path(__file__).with_name("cine_v3_clips.json"))))
 if cfg.exists():                            # overrides written once the real clips are reported
     j = json.loads(cfg.read_text())
@@ -85,7 +85,7 @@ EDL = [
     W("W05", "fx_p2frontb", 16.40, 2, prop=("chase",), trick="Frontflip (Bodenkamera, Fassade)"),
     W("W06", "p2fpv", 4.40, 4, prop=FPVP(1.15, 1.4), zoom=ZOOM_FPV, trick="Anflug Schaukel (FPV)"),
     W("W07", "fx_p2dive", 18.35, 3, prop=("chase",), trick="Dive (feste Kamera)"),
-    W("W08", "fx_p1dive", 18.10, 3, prop=("chase",), trick="Dive Linie 1 (feste Kamera, Wiese/Weg)"),
+    W("W08", "fx_p2power", 6.20, 3, prop=("chase",), trick="Powerloop, Einstieg (feste Kamera von oben, Sand/Gras)"),
     W("W09", "slow", 8.0, 4, ramp=SLOWMO, prop=("slow",), zoom=ZOOM_FPV, trick="Powerloop, zweite Haelfte, Zeitlupe (FPV)"),
     W("W10", "p2fpv", 15.65, 2, prop=FPVP(1.3, 1.5), zoom=ZOOM_FPV, trick="Anflug Frontflip (FPV)"),
     W("W11", "fx_p2front", 16.40, 3, prop=("chase",), trick="Frontflip (feste Kamera)"),

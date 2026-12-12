@@ -106,6 +106,7 @@ namespace FPVSim.EditorTools
             { "spiel_asphalt", new Surface { tex = "Asphalt015", tile = 3.0f, smooth = 0.15f, mean = 0.2f, tint = new Color(0.95f, 0.95f, 0.95f), mix = true, macro = 0.8f, gloss = 0.3f } },
             { "spiel_beton", new Surface { tex = "Concrete034", tile = 3.0f, tileY = 1.5f, smooth = 0.2f, mean = 0.48f, tint = new Color(0.86f, 0.85f, 0.83f), mix = true, macro = 0.8f } },
             { "spiel_tartan", new Surface { tex = null, tile = 1f, smooth = 0.2f, mean = 1f, tint = new Color(0.42f, 0.11f, 0.08f), macro = 0.3f, gloss = 0f } },
+            { "spiel_fallschutz", new Surface { tex = null, tile = 1f, smooth = 0.2f, mean = 1f, tint = new Color(0.13f, 0.13f, 0.14f), macro = 0.3f, gloss = 0f } },
             { "spiel_kunstrasen", new Surface { tex = "Grass004", tile = 1.6f, smooth = 0.12f, mean = 0.136f, tint = new Color(0.78f, 1.02f, 0.70f), macro = 0.2f, gloss = 0.1f } },
         };
         /// <summary>The look of a street surface, for the terrain: its ground beside a street is the same ground.</summary>

@@ -56,11 +56,12 @@ static class Obstacles
         using (var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(args[2], "features.json"))))
             foreach (var t in doc.RootElement.GetProperty("trees").EnumerateArray())
                 trees.Add(new[] { (float)t[0].GetDouble(), (float)t[1].GetDouble(), (float)t[2].GetDouble(), (float)t[3].GetDouble() });
+        int totalTris = 0;
         var allItems = new List<PlayItem>();
         foreach (var g in file.playgrounds) if (g.items != null) allItems.AddRange(g.items);
         bool Cleared(float x, float z)
         {
-            foreach (var it in allItems) { float r = PlayItems.Radius(it) + 0.7f, dx = x - it.x, dz = z - it.z; if (dx * dx + dz * dz < r * r) return true; }
+            foreach (var it in allItems) if (PlayItems.ClearsTree(it, x, z)) return true;
             return false;
         }
         int files = 0;
@@ -110,10 +111,11 @@ static class Obstacles
             }
             sb.Append("\n]\n");
             File.WriteAllText(Path.Combine(args[3], "hindernisse_" + g.id + ".json"), sb.ToString());
-            Console.WriteLine($"{g.id}: {m.Obs.Count} Teile, {nt} Bäume, {(g.furniture ?? new string[0]).Length} Möbel");
+            Console.WriteLine($"{g.id}: {m.Obs.Count} Teile, {nt} Bäume, {(g.furniture ?? new string[0]).Length} Möbel, {m.Triangles} Dreiecke (Geräte und Zäune)");
+            totalTris += m.Triangles;
             files++;
         }
-        Console.WriteLine($"{files} Dateien");
+        Console.WriteLine($"{files} Dateien, {totalTris} Dreiecke zusammen");
         return 0;
     }
 

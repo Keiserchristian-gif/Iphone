@@ -43,6 +43,13 @@ namespace FPVSim.Game
             PlayItems.Add("bin", "Mülleimer", Bin, it => 0.3f * Sc(it));
             PlayItems.Add("picnic", "Picknicktisch", Picnic, it => 1.2f * Sc(it));
             PlayItems.Add("gate", "Tor im Zaun", Gate, it => 0.5f * P(it, 0, 1.2f) + 0.1f);
+            PlayItems.Add("sail", "Sonnensegel", Sail, it => SailRadius(it) * Sc(it), (it, x, z) =>
+            {
+                // a tree only gives way to a mast (its crown may reach over the cloth)
+                foreach (var c in SailCorners(it)) { var w = PlayItems.ToWorld(it, c.x, c.z); if ((w.x - x) * (w.x - x) + (w.y - z) * (w.y - z) < 1.2f * 1.2f) return true; }
+                return false;
+            });
+            PlayItems.Add("trampoline", "Bodentrampolin", Trampoline, it => (P(it, 0, 0.9f) + 0.25f) * Sc(it));
         }
 
         // ============================================================================================ helpers
@@ -658,6 +665,55 @@ namespace FPVSim.Game
             int n = Mathf.Max(2, Mathf.RoundToInt(W / 0.12f));
             for (int i = 1; i < n; i++) { float x = -W * 0.5f + W * i / n; m.Cyl(PlaySlot.Steel, new Vector3(x, 0.08f, 0), new Vector3(x, H, 0), 0.01f, 0.01f, 4, true, false); }
             m.ColBox(new Vector3(0, H * 0.5f + 0.05f, 0), new Vector3(W, H, 0.04f));
+        }
+
+        // ============================================================================================ shade and ground
+        // shade sail (Sonnensegel): a[0..5] the three corners (x, z) in the item's frame (default a triangle of 6 m), a[6] the height of the
+        // high corners (3.2; the second corner hangs 0.7 m lower, which twists the cloth). A steel mast at each corner, a white cloth
+        // between them with a collider: under it a whoop has 2.5 m and more.
+        static Vector3[] SailCorners(PlayItem it)
+        {
+            float h = P(it, 6, 3.2f);
+            return new[]
+            {
+                new Vector3(P(it, 0, -3f), h, P(it, 1, -1.7f)),
+                new Vector3(P(it, 2, 3f), h - 0.7f, P(it, 3, -1.7f)),
+                new Vector3(P(it, 4, 0f), h - 0.2f, P(it, 5, 3.4f)),
+            };
+        }
+
+        static float SailRadius(PlayItem it)
+        {
+            float r = 0.5f;
+            foreach (var c in SailCorners(it)) r = Mathf.Max(r, Mathf.Sqrt(c.x * c.x + c.z * c.z) + 0.3f);
+            return r;
+        }
+
+        public static void Sail(PlayMesh m, PlayItem it)
+        {
+            var c = SailCorners(it);
+            var mid = (c[0] + c[1] + c[2]) / 3f;
+            var cloth = new Vector3[3];
+            for (int i = 0; i < 3; i++)
+            {
+                // the mast leans a little outwards; the cloth is pulled in by 0.35 m from its corner (the tension rope)
+                var foot = new Vector3(c[i].x, -0.2f, c[i].z);
+                m.Cyl(PlaySlot.Steel, foot, c[i] + new Vector3(0, 0.25f, 0), 0.07f, 0.06f, 8);
+                var dir = mid - c[i]; dir.y = 0f; dir = dir.normalized;
+                cloth[i] = c[i] + dir * 0.35f - new Vector3(0, 0.05f, 0);
+                m.Cyl(PlaySlot.Rope, c[i] + new Vector3(0, -0.02f, 0), cloth[i], 0.008f, 0.008f, 4, false, false);
+            }
+            m.Slab(PlaySlot.White, cloth, 0.02f, true);
+        }
+
+        // ground trampoline: a[0] radius of the mat (0.9). Flush with the ground: a black mat, a rubber rim and a steel ring
+        public static void Trampoline(PlayMesh m, PlayItem it)
+        {
+            float r = P(it, 0, 0.9f);
+            m.Cyl(PlaySlot.Rubber, new Vector3(0, -0.05f, 0), new Vector3(0, 0.03f, 0), r, r, 24, true, false);
+            m.Ring(PlaySlot.Steel, new Vector3(0, 0.0f, 0), r, r + 0.06f, 0.05f, 24, false);
+            m.Ring(PlaySlot.Epdm, new Vector3(0, 0.0f, 0), r + 0.06f, r + 0.25f, 0.04f, 24, false);
+            m.ColBox(new Vector3(0, 0.0f, 0), new Vector3(2f * r + 0.5f, 0.08f, 2f * r + 0.5f));
         }
 
         // ============================================================================================ fences

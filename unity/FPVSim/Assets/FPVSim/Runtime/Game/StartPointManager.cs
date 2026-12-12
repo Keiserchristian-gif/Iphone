@@ -28,6 +28,12 @@ namespace FPVSim.Game
             {
                 string f = FileFor(Map);
                 if (File.Exists(f)) List = StartPointList.FromJson(File.ReadAllText(f), Map);
+                // a file from before an update: it gets the built-in points it lacks (the playgrounds), the pilot's own stay as they are
+                if (List != null && List.fileVersion < StartPointList.DefaultsVersion)
+                {
+                    int added = List.AddMissingDefaults(StartPointList.CreateDefaults(Map, null));
+                    if (added > 0) Debug.Log($"FPV Sim: {added} neue Startpunkte ergänzt");
+                }
             }
             catch (Exception e) { Debug.LogWarning("FPV Sim: Startpunkte nicht lesbar: " + e.Message); }
             if (List == null) List = StartPointList.CreateDefaults(Map, SceneStart(fallback));
