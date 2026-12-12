@@ -215,9 +215,16 @@ namespace FPVSim.Game
             l.AddRange(DroneSet("era", "era5", 0.95f, 24, 0.04f));
             l.AddRange(DroneSet("air65", "air65ii", 0.52f, 14, 0.015f));
             l.AddRange(DroneExtra);
+            foreach (int ba in new[] { -20, -5, 10, 25 })
+                foreach (int be in new[] { 35, 45, 55 })
+                {
+                    float ra = ba * Mathf.Deg2Rad, re = be * Mathf.Deg2Rad;
+                    l.Add(new View("drohne_air65_ref3_b" + ba + "_e" + be, new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f,
+                        dir = new Vector3(Mathf.Sin(ra) * Mathf.Cos(re), Mathf.Sin(re), -Mathf.Cos(ra) * Mathf.Cos(re)), plain = true });
+                }
             // camera sweep for the reference comparison (azimuth from the front towards the left, elevation), the bare frame
-            foreach (int az in new[] { 20, 35, 50, 65, 80 })
-                foreach (int el in new[] { 45, 55, 65 })
+            foreach (int az in new[] { 44, 50, 56 })
+                foreach (int el in new[] { 35, 40, 45 })
                 {
                     float ra = az * Mathf.Deg2Rad, re = el * Mathf.Deg2Rad;
                     l.Add(new View("drohne_air65_ref1_a" + az + "_e" + el, new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f,
@@ -231,7 +238,7 @@ namespace FPVSim.Game
             new View("drohne_era_rosa", new Vector3(6f, 0f, 9f), Vector3.zero, 24, false) { drone = "era5", yaw = 200f, dist = 0.95f, lift = 0.04f, dir = new Vector3(0.55f, 0.5f, 0.65f), pink = true },
             new View("drohne_era_nah", new Vector3(6f, 0f, 9f), Vector3.zero, 20, false) { drone = "era5", yaw = 200f, dist = 0.55f, lift = 0.035f, dir = new Vector3(0.9f, 0.35f, 0.55f) },
             // reference comparisons (docs/drohnen/AIR65_MESSUNG.md): perspective of the three product pictures, plain white behind
-            new View("drohne_air65_ref1", new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(-0.406f, 0.819f, 0.406f), plain = true, nopack = true },
+            new View("drohne_air65_ref1", new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(-0.587f, 0.643f, 0.492f), plain = true, nopack = true },
             new View("drohne_air65_ref2", new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(0.54f, 0.64f, 0.54f), plain = true },
             new View("drohne_air65_ref3", new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(-0.07f, 0.85f, -0.5f), plain = true },
             new View("drohne_air65_nah", new Vector3(6f, 0f, 9f), Vector3.zero, 14, false) { drone = "air65ii", yaw = 200f, dist = 0.3f, lift = 0.015f, dir = new Vector3(0.7f, 0.45f, 0.55f) },

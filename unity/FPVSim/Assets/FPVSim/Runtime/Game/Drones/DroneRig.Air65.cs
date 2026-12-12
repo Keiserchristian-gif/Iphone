@@ -89,8 +89,8 @@ namespace FPVSim.Game
             float yBr = ringY0 + ringH * 0.5f;
             for (int sx = -1; sx <= 1; sx += 2)
             {
-                B.Box(V(sx * X, Y(yBr), 0f), V(0.0050f, ringH, 0.0170f));
-                B.Box(V(0f, Y(yBr), sx * Z), V(0.0170f, ringH, 0.0050f));
+                B.Box(V(sx * X, Y(yBr), 0f), V(0.0036f, ringH * 0.8f, 0.0150f));
+                B.Box(V(0f, Y(yBr), sx * Z), V(0.0150f, ringH * 0.8f, 0.0036f));
                 B.Cyl(V(sx * X, Y(ringY0 + ringH + 0.0003f), 0f), 0.0028f, 0.0028f, 0.0006f, 10, true, false);     // eyes on the bridges
                 B.Cyl(V(0f, Y(ringY0 + ringH + 0.0003f), sx * Z), 0.0028f, 0.0028f, 0.0006f, 10, true, false);
             }
@@ -119,8 +119,8 @@ namespace FPVSim.Game
                 var old = B.X;
                 B.X = old * Matrix4x4.TRS(V(0f, f.cameraUp, f.cameraForward), Quaternion.Euler(-f.cameraTiltDeg, 0f, 0f), Vector3.one)
                           * Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(90f, 0f, 0f), Vector3.one);
-                B.Ring(V(0f, -0.0030f, 0f), 0.0050f, 0.0039f, 0.0066f, 16);
-                B.Ring(V(0f, 0.0001f, 0f), 0.0053f, 0.0037f, 0.0010f, 16);          // lip round the lens
+                B.Ring(V(0f, -0.0022f, 0f), 0.0048f, 0.0038f, 0.0048f, 16);
+                B.Ring(V(0f, 0.0001f, 0f), 0.0051f, 0.0036f, 0.0010f, 16);          // lip round the lens
                 B.X = old;
             }
             float wy = boardY1 + 0.0011f;
@@ -158,7 +158,7 @@ namespace FPVSim.Game
             if (!PhotoNoPack)
             {
                 float packL = Mathf.Clamp(spec.battery.mass / 0.0082f * 0.062f, 0.048f, 0.075f);
-                float cz = 0.0285f - packL * 0.5f, py = 0.0228f, pt = 0.0056f, pw = 0.0100f;
+                float cz = 0.0285f - packL * 0.5f, py = 0.0228f, pt = 0.0058f, pw = 0.0112f;
                 B.Mat(Rubber);
                 B.Box(V(0f, Y((boardY1 + py) * 0.5f), -0.0070f), V(0.0066f, py - boardY1, 0.0340f));                  // foam block between board and pack
                 B.Mat(Black);
@@ -202,7 +202,7 @@ namespace FPVSim.Game
                 Vector3 e = V(m.x - dirOut.x * 0.0058f, Y(0.0058f), m.z - dirOut.z * 0.0058f);
                 var path = Curve(new[]
                 {
-                    a, a + dirOut * 0.0035f + Vector3.up * (Y(0.0200f) - a.y), Vector3.Lerp(a, e, 0.55f) + Vector3.up * (Y(0.0190f) - Vector3.Lerp(a, e, 0.55f).y), e + (a - e).normalized * 0.0030f + Vector3.up * 0.0014f, e,
+                    a, a + dirOut * 0.0030f + Vector3.up * (Y(0.0136f) - a.y), Vector3.Lerp(a, e, 0.55f) + Vector3.up * (Y(0.0102f) - Vector3.Lerp(a, e, 0.55f).y), e + (a - e).normalized * 0.0030f + Vector3.up * 0.0014f, e,
                 }, 4);
                 for (int w = -1; w <= 1; w++)
                     for (int k = 0; k + 1 < path.Count; k++)
