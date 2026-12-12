@@ -92,10 +92,11 @@ scene({id: 'finte2', b0: 'F2', b1: 'F2', title: ['A ERWARTET', 'B BEKOMMEN'], in
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
   const tFl = Math.max(s.t0 + 0.4, W('F2', 'bekommst') - 0.1), tG = Math.max(tFl + 0.7, W('F2', 'Vermessungsdaten') - 0.1);
   const dx0 = ax + cw / 2 + 20, dx1 = bx + cw / 2 - 10, dy = cy0 + 280;
+  const pIn = u => { const p = ptAt(per, u); return [clamp(p[0], 58, 482), clamp(p[1], 250, 650)]; };   // Drohne bleibt voll im Bild
   const pl = cues('finte2', [{t: W('F2', 'bekommst'), at: [bx + cw / 2, cy0 + ch + 34], box: [bx, cy0, cw, ch], w: ['F2', 'bekommst'], dep: s.t0},
                  {t: W('F2', 'amtliche'), at: [bx + cw / 2, cy0 + ch + 34], box: [bx, cy0, cw, ch], w: ['F2', 'amtliche']},
-                 {t: W('F2', 'Vermessungsdaten'), at: ptAt(per, 0.45), box: [R.x, R.y, R.w, R.h], w: ['F2', 'Vermessungsdaten']}], {start: s.t0});
-  fly(pl[2].arr, s.t1 - 0.1, u => ptAt(per, 0.45 + u * 0.5), E.io);
+                 {t: W('F2', 'Vermessungsdaten'), at: pIn(0.45), box: [R.x, R.y, R.w, R.h], w: ['F2', 'Vermessungsdaten']}], {start: s.t0});
+  fly(pl[2].arr, s.t1 - 0.1, u => pIn(0.45 + u * 0.5), E.io);
   dfx(tFl + 0.7, 'pop'); ev(tFl + 0.3, 'chime'); ev(s.t0 + 0.1, 'tick', 0.5); ev(tG + 0.1, 'pop');
   return (t, lt) => {
     const f = prog(t, tFl, 0.55); const k = E.io(f);
