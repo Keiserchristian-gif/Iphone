@@ -16,6 +16,12 @@ import json, os, subprocess, sys, glob, shutil
 
 import imageio_ffmpeg
 
+try:                      # image checks need numpy + PIL (both are in the film venv); without them the checks are skipped
+    import numpy as np
+    from PIL import Image
+except Exception:         # pragma: no cover
+    np = None
+
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 
 
@@ -66,6 +72,68 @@ def target(shots_dir, cid):
     return os.path.join(shots_dir, cid), cid
 
 
+def thin_share(path):
+    """Ghost figure of ONE picture: share of pixels whose 1-px grey step (8 bit) lies between 1.5 and 14 levels.
+    Stepped sub-frame accumulation (ghost stripes) fills such steps everywhere; a smooth blur has few of them.
+    Measured on the same 19 frames: old 8 fixed sub-frames 0.47, 32 fixed 0.18, adaptive (3 px step) 0.13."""
+    g = np.asarray(Image.open(path).convert("L"), dtype=np.int16)
+    d = np.maximum(np.abs(np.diff(g, axis=1))[:-1, :], np.abs(np.diff(g, axis=0))[:, :-1])
+    return float(((d > 1.5) & (d < 14)).mean())
+
+
+def whoop_pixels(path, cx, cy, px):
+    """Whoop-blue pixels (the body colour, mask from the planner) in a window around the projected position."""
+    im = Image.open(path).convert("RGB")
+    w, h = im.size
+    half = int(max(48, 0.9 * px))
+    x0, y0 = int(cx - half), int(cy - half)
+    a = np.asarray(im.crop((max(0, x0), max(0, y0), min(w, x0 + 2 * half), min(h, y0 + 2 * half))), dtype=np.int16)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return int(((b > 150) & (b - r > 90) & (g - r > 30) & (r < 110)).sum())
+
+
+def image_checks(d, q, fps, handle):
+    """Picture-based checks of the clip frames (in-clip frames only) -> dict for the json, plus warnings."""
+    out, warn = {}, []
+    if np is None or not q:
+        return out, warn
+    fs = frames(d)
+    n0 = int(round(handle * fps))
+    jf = q.get("je_frame", {})
+    blur, wx, wy, wp = jf.get("unschaerfe_px", []), jf.get("whoop_x", []), jf.get("whoop_y", []), jf.get("whoop_px", [])
+    n = len(blur)
+    idx = list(range(0, n, 2))
+    # ghost figure on blurred frames only
+    gs = [thin_share(fs[n0 + i]) for i in idx if blur[i] > 80 and n0 + i < len(fs)]
+    if gs:
+        out["geister_kennzahl"] = {"mittel": round(float(np.mean(gs)), 3), "max": round(float(np.max(gs)), 3), "bilder": len(gs),
+                                   "hinweis": "Anteil Pixel mit 1-px-Stufe 1,5-14 Stufen, nur Bilder mit Unschaerfe > 80 px; alt (8 feste Teilbilder) 0,47, adaptiv 0,13"}
+        if np.mean(gs) > 0.30:
+            warn.append("Geisterstreifen moeglich: Kennzahl %.2f (ueber 0,30)" % np.mean(gs))
+    # whoop seen in the pictures (blue pixels), not only by the model
+    if wx and wy and wp:
+        W, H = 1920, 1080
+        try:
+            with open(fs[0], "rb") as fh:
+                hd = fh.read(24)
+            W, H = int.from_bytes(hd[16:20], "big"), int.from_bytes(hd[20:24], "big")
+        except Exception:
+            pass
+        cnt = []
+        for i in idx:
+            if n0 + i >= len(fs) or i >= len(wx):
+                continue
+            cx, cy = (0.5 + wx[i]) * W, (0.5 - wy[i]) * H
+            cnt.append(whoop_pixels(fs[n0 + i], cx, cy, wp[i]))
+        if cnt:
+            vis = 100.0 * sum(1 for c in cnt if c >= 25) / len(cnt)
+            out["whoop_im_bild_pixel"] = {"sichtbar_prozent": round(vis, 1), "blaue_pixel_mittel": int(np.mean(cnt)),
+                                          "geprueft": len(cnt), "hinweis": "Karosseriefarbe im Fenster um die projizierte Lage, >= 25 Pixel = sichtbar"}
+            if vis < 90:
+                warn.append("Whoop nur in %.0f %% der Bilder sichtbar (Bildpixel)" % vis)
+    return out, warn
+
+
 def encode(d, shots_dir):
     cid = os.path.basename(os.path.normpath(d))
     meta_path = os.path.join(d, cid + ".render.json")
@@ -91,6 +159,17 @@ def encode(d, shots_dir):
     chk_path = os.path.join(d, cid + ".check.json")
     if os.path.exists(chk_path):
         info["pfadcheck"] = json.load(open(chk_path))      # the path check (Kino.cs / KinoCheck.cs): envelope, smallest distance, hits
+    q_path = os.path.join(d, cid + ".quality.json")
+    if os.path.exists(q_path):                             # Kino.cs quality figures + the picture checks above
+        q = json.load(open(q_path))
+        je = q.pop("je_frame", None)
+        qq = dict(q)
+        chk, warn = image_checks(d, dict(q, je_frame=je) if je else q, fps, info["handle_s"] or 0.5)
+        qq.update(chk)
+        qq["warnungen"] = list(q.get("warnungen", [])) + warn
+        info["qualitaet"] = qq
+        if je:   # the per-frame arrays are kept in a side file, the clip json stays readable
+            json.dump(je, open(os.path.join(out_dir, name + ".je_frame.json"), "w"))
     json.dump(info, open(os.path.join(out_dir, name + ".json"), "w"), indent=1, ensure_ascii=False)
     open(os.path.join(out_dir, "READY"), "w").write("ok\n")
     print("encoded", mp4)
