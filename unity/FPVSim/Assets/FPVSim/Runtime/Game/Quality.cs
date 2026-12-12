@@ -23,11 +23,14 @@ namespace FPVSim.Game
             public bool ssao, smaa, haze;
         }
 
+        // Hoch: 2x MSAA and three shadow cascades (were 4x and four). Measured on the M4 Air at 15 places, A/B in one run:
+        // 4x -> without MSAA +15 % fps, four -> three cascades +5 %, soft shadow quality no difference
+        // (docs/performance/MESSUNG.md)
         static readonly Preset[] Presets =
         {
             new Preset { renderScale = 0.67f, shadowDistance = 70f,  cascades = 1, shadowRes = 1024, msaa = 1, ssao = false, smaa = false, haze = false, treeShadow = 70f,  treeDistance = 250f, treeNear = 70f, lodBias = 0.7f, pixelError = 6f },
             new Preset { renderScale = 0.85f, shadowDistance = 160f, cascades = 2, shadowRes = 2048, msaa = 2, ssao = true,  smaa = true,  haze = true,  treeShadow = 110f, treeDistance = 600f, treeNear = 120f, lodBias = 1.2f, pixelError = 3f },
-            new Preset { renderScale = 1.0f,  shadowDistance = 260f, cascades = 4, shadowRes = 4096, msaa = 4, ssao = true,  smaa = false, haze = true,  treeShadow = 150f, treeDistance = 900f, treeNear = 200f, lodBias = 2.0f, pixelError = 1.5f },
+            new Preset { renderScale = 1.0f,  shadowDistance = 260f, cascades = 3, shadowRes = 4096, msaa = 2, ssao = true,  smaa = false, haze = true,  treeShadow = 150f, treeDistance = 900f, treeNear = 200f, lodBias = 2.0f, pixelError = 1.5f },
         };
 
         public static int Level { get; private set; } = 2;
@@ -92,16 +95,7 @@ namespace FPVSim.Game
                 cloned = true;
             }
             var a = Asset;
-            var p = Presets[Level];
-            // test switches for measuring what each effect costs: -dbgMsaa n, -dbgSsao 0|1, -dbgAoHalf 0|1, -dbgHaze 0|1
-            if (DebugArg("-dbgMsaa") > 0) p.msaa = DebugArg("-dbgMsaa");
-            if (DebugArg("-dbgSsao") >= 0) p.ssao = DebugArg("-dbgSsao") > 0;
-            if (DebugArg("-dbgHaze") >= 0) p.haze = DebugArg("-dbgHaze") > 0;
-            // -dbgScale f, -dbgShadowRes n, -dbgCascades n, -dbgShadowDist m: render scale and sun shadows
-            if (DebugFloat("-dbgScale") > 0f) p.renderScale = DebugFloat("-dbgScale");
-            if (DebugArg("-dbgShadowRes") > 0) p.shadowRes = DebugArg("-dbgShadowRes");
-            if (DebugArg("-dbgCascades") > 0) p.cascades = DebugArg("-dbgCascades");
-            if (DebugFloat("-dbgShadowDist") >= 0f) p.shadowDistance = DebugFloat("-dbgShadowDist");
+            var p = Current();
             // The screen can have far more pixels than the Air draws smoothly (2560 x 1664 in native full screen): above
             // about two million pixels the picture is rendered smaller and scaled up. 1440 x 900 is not affected.
             float scale = p.renderScale;
@@ -113,7 +107,7 @@ namespace FPVSim.Game
             a.shadowDistance = p.shadowDistance;
             a.shadowCascadeCount = p.cascades;
             if (p.cascades == 2) a.cascade2Split = 0.3f;
-            if (p.cascades == 3) a.cascade3Split = new Vector2(0.12f, 0.4f);
+            if (p.cascades == 3) a.cascade3Split = new Vector2(0.07f, 0.3f);   // the first cascade nearly as near as with four: crisp shadows close by
             if (p.cascades == 4) a.cascade4Split = new Vector3(0.06f, 0.18f, 0.45f);
             a.mainLightShadowmapResolution = p.shadowRes;
             foreach (var rd in a.rendererDataList)
@@ -132,6 +126,23 @@ namespace FPVSim.Game
             a.supportsCameraOpaqueTexture = true;      // only cameras that ask for it copy the colour (Look: at night, for the river)
             a.msaaSampleCount = p.msaa;
             RenderSettings.fog = !HazePassActive;
+        }
+
+        /// <summary>The preset of the current level with the test switches of the command line (or the benchmark's A/B mode).</summary>
+        static Preset Current()
+        {
+            var p = Presets[Level];
+            // test switches for measuring what each effect costs: -dbgMsaa n, -dbgSmaa 0|1, -dbgSsao 0|1, -dbgAoHalf 0|1, -dbgHaze 0|1
+            if (DebugArg("-dbgMsaa") > 0) p.msaa = DebugArg("-dbgMsaa");
+            if (DebugArg("-dbgSmaa") >= 0) p.smaa = DebugArg("-dbgSmaa") > 0;
+            if (DebugArg("-dbgSsao") >= 0) p.ssao = DebugArg("-dbgSsao") > 0;
+            if (DebugArg("-dbgHaze") >= 0) p.haze = DebugArg("-dbgHaze") > 0;
+            // -dbgScale f, -dbgShadowRes n, -dbgCascades n, -dbgShadowDist m: render scale and sun shadows
+            if (DebugFloat("-dbgScale") > 0f) p.renderScale = DebugFloat("-dbgScale");
+            if (DebugArg("-dbgShadowRes") > 0) p.shadowRes = DebugArg("-dbgShadowRes");
+            if (DebugArg("-dbgCascades") > 0) p.cascades = DebugArg("-dbgCascades");
+            if (DebugFloat("-dbgShadowDist") >= 0f) p.shadowDistance = DebugFloat("-dbgShadowDist");
+            return p;
         }
 
         /// <summary>Test switch -dbgAoHalf 0|1: the ambient occlusion on the half-size or on the full image (the
@@ -216,7 +227,7 @@ namespace FPVSim.Game
 
         static void ApplyScene()
         {
-            var p = Presets[Level];
+            var p = Current();
             QualitySettings.lodBias = p.lodBias;
             foreach (var t in Terrain.activeTerrains)
             {
@@ -240,9 +251,9 @@ namespace FPVSim.Game
             {
                 var data = cam.GetUniversalAdditionalCameraData();
                 if (data == null) continue;
-                // "Hoch" smooths edges with 4x MSAA (which also softens the cut-out leaves), the others in post
+                // "Hoch" smooths edges with MSAA (which also softens the cut-out leaves), the others in post
                 data.antialiasing = p.smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing
-                                  : p.msaa >= 4 ? AntialiasingMode.None : AntialiasingMode.FastApproximateAntialiasing;
+                                  : p.msaa >= 2 ? AntialiasingMode.None : AntialiasingMode.FastApproximateAntialiasing;
             }
         }
     }
