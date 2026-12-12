@@ -14,15 +14,22 @@ namespace FPVSim.Tests
         const float MapX0 = -1400f, MapX1 = 904f, MapZ0 = -1404f, MapZ1 = 900f;
         static readonly string[] Sources = { "osm", "luftbild", "foto", "geschaetzt" };
 
+        /// <summary>
+        /// The data of this checkout: FPVSIM_CITYDATA if set (the Mac ci project, which has no checkout around it),
+        /// else the first data/citydata above the working directory that belongs to a checkout (tools/citypipeline
+        /// beside it), so that a stale copy of the data elsewhere on the disk is not tested.
+        /// </summary>
         static string FindData(string name)
         {
+            string env = Environment.GetEnvironmentVariable("FPVSIM_CITYDATA");
+            if (!string.IsNullOrEmpty(env) && File.Exists(Path.Combine(env, name))) return Path.Combine(env, name);
             foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
             {
                 var d = new DirectoryInfo(start);
                 for (int i = 0; i < 10 && d != null; i++, d = d.Parent)
                 {
                     string p = Path.Combine(d.FullName, "data", "citydata", name);
-                    if (File.Exists(p)) return p;
+                    if (File.Exists(p) && Directory.Exists(Path.Combine(d.FullName, "tools", "citypipeline"))) return p;
                 }
             }
             return null;

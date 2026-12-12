@@ -1,6 +1,6 @@
 # Stand (kurz halten, höchstens 90 Zeilen; wer etwas ändert, schreibt diese Datei neu statt anzuhängen)
 
-Zuletzt geändert: Agent Block 1, 11.12.2026
+Zuletzt geändert: Agent Spielplätze, 12.12.2026
 
 
 ## MAC-SPERRE (12.12.2026, Hauptagent; gilt für alle Agenten)
@@ -9,6 +9,14 @@ Zuletzt geändert: Agent Block 1, 11.12.2026
   Sperre pro Job halten, nicht beim Warten oder Sichten. Verwaist nach 150 Minuten ohne Lebenszeichen. `maclock.sh who` zeigt den Halter.
 - Eigene Testversionen der App: Build/perf (Performance), Build/work (Drohnen), Build/spielplaetze (Spielplätze). Die Haupt-App Build/ baut nur der Hauptagent.
 - Vor einem Job das Mac-Projekt `repo` per `git fetch` und `git merge --ff-only` auf den Branch-Stand ziehen (nicht vom Mac pushen).
+
+## Spielplätze (Agent Spielplätze, 12.12.2026; Liste `docs/spielplaetze/LISTE.md`, Karte `docs/spielplaetze/karte.png`)
+- 26 Plätze: P1, P2, P3, P5 bis P27 (P4 Forum ist innen, nicht gebaut), 115 Geräte (osm 25, luftbild 74, geschaetzt 16, foto 0).
+  Daten `data/citydata/playgrounds.json` aus `tools/citypipeline/playgrounds.py` + `playgrounds_spec.json` (OSM-Stand 12.12.2026, DOP20 2025).
+- Gerätetypen in `Runtime/Game/PlaygroundGeo.cs` (Registry `PlayItems.Types`) und `PlaygroundGeoKit.cs` (42 Typen); je Platz ein Mesh, LODGroup 400 m.
+- Startpunkte „Spielplatz <Ort>“ aus `Runtime/Core/PlaygroundStarts.cs` (generiert), StartPoints DefaultsVersion 2 ergänzt alte Dateien.
+- Fotoansichten `sp_<Id>_whoop` / `sp_<Id>_hoch` (PhotoTour), Hindernisse `tools/film/whoop_line/out/hindernisse_<Id>.json`.
+- Testversion `Build/spielplaetze/FPV Sim Koblenz.app`; Mac-Zyklus `tmp/sp/cycle_sp.sh <tag>` und `tmp/sp/job_sp2.sh`.
 
 ## Reiterstandbild und Sockel, Runde 2 (Agent Denkmal, 11.12.2026; Details `docs/agenten/DENKMAL.md`, Fotos `docs/agenten/REFERENZ.md` dk_00 bis dk_22)
 - Figur: Generator `Editor/DenkmalFigur*.cs` (Vorschau `tools/denkmalpreview`), zwei Detailstufen per LODGroup (Bronzegruppe 102 988 und 29 844 Dreiecke), raues Fell
