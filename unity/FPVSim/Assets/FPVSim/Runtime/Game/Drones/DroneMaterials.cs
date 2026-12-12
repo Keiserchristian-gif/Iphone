@@ -107,8 +107,8 @@ namespace FPVSim.Game
                     p[Trim] = p[Canopy];
                     p[Pcb] = M("Drone pcb", new Color(0.025f, 0.025f, 0.03f), 0.45f, 0f);
                     p[Label] = M("Drone label", new Color(0.12f, 0.12f, 0.14f), 0.35f, 0f);
-                    p[PropCw] = M("Drone prop cw", new Color(0.93f, 0.95f, 0.97f), 0.7f, 0f);
-                    p[PropCcw] = M("Drone prop ccw", new Color(0.93f, 0.95f, 0.97f), 0.7f, 0f);
+                    p[PropCw] = ClearProp("Drone prop cw");
+                    p[PropCcw] = ClearProp("Drone prop ccw");
                     break;
                 case "era":
                     // carbon, black nylon and TPU, olive motor bells, black props with a grey tip tint on one pair
@@ -140,6 +140,17 @@ namespace FPVSim.Game
             }
             cache[cls] = p;
             return p;
+        }
+
+        // A clear prop of a ducted 6 cm drone: the lit shader (shadow and screen-space occlusion of the 1.4 m class) renders it coal black,
+        // so it is a flat, slightly see-through pale tint from the always-present sprite shader (falls back to the lit one).
+        static Material ClearProp(string name)
+        {
+            var sh = Shader.Find("Sprites/Default");
+            var c = new Color(0.92f, 0.95f, 1f, 0.82f);
+            if (sh == null) return M(name, c, 0.7f, 0f);
+            var m = new Material(sh) { name = name, color = c };
+            return m;
         }
 
         static Material M(string name, Color c, float smooth, float metal)
