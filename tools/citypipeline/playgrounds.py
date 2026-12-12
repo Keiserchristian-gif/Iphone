@@ -529,10 +529,7 @@ def starts_and_checks(result, spec, nodes, ways, cd):
             tx = sum(i['x'] for i in items) / len(items); tz = sum(i['z'] for i in items) / len(items)
         else:
             tx, tz = poly.centroid.x, poly.centroid.y
-        if 'views' in det:
-            r['views'] = det['views']
-            continue
-        else:
+        if True:
             minx, minz, maxx, maxz = poly.bounds
             size = max(12.0, min(60.0, math.hypot(maxx - minx, maxz - minz)))
             dx, dz = tx - sx, tz - sz
@@ -550,6 +547,10 @@ def starts_and_checks(result, spec, nodes, ways, cd):
                 'whoop': [round(sx, 2), round(sz, 2), 0.8, round(wx, 2), round(wz, 2), 0.7, 90],
                 'hoch': [round(hx, 2), round(hz, 2), round(hh, 1), round(tx, 2), round(tz, 2), 0.5, 70],
             }
+            # hand-set views in the spec win (P3: the Forum building is an OSM relation the occlusion test does not see)
+            for k, v in det.get('views', {}).items():
+                if v:
+                    r['views'][k] = v
 
 
 def write_starts_cs(result, path):

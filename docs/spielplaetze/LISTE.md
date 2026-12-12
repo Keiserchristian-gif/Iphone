@@ -29,7 +29,7 @@ Modell (`Runtime/Game/PlaygroundGeo.cs`, `PlaygroundGeoKit.cs`), Maße nach übl
 | P18 | Spielplatz Lindenallee | way/90245691 | 697 | 1 Sandkasten (l1); 1 Rutsche (l1); 1 Bank (l1) | Erde 603, Sand 94 | 808.6, -1324.8, 147° | Boden geschätzt: Sand; Richtung geschätzt bei 1; Zaun 3 Stück (staketen) |
 | P19 | Spielplatz Grillwiese Neuendorf | node/6433988080 | 488 | 1 Wippe (l1) | Sand 488 | 157.5, 723.5, 360° | – |
 | P20 | Skaterpark | way/151702636 | 654 | 2 Quarterpipe (g2); 1 Funbox (g1); 1 Rail (g1) | Beton 654 | -487.3, -1007.9, 193° | Geräte geschätzt: Funbox, Quarterpipe, Rail |
-| P21 | Bolzplatz Neuendorf | way/1135258285 | 1272 | 2 Tor (g2) | Rasen 1272 | -247.6, 456.1, 42° | Geräte geschätzt: Tor; Richtung geschätzt bei 2 |
+| P21 | Bolzplatz Neuendorf | way/1135258285 | 1272 | 2 Tor (l1 g1) | Rasen 1272 | -237.6, 470.9, 219° | Geräte geschätzt: Tor; Richtung geschätzt bei 2 |
 | P22 | Basketballplatz Lützel | way/286641158 | 422 | 2 Basketballkorb (o2) | Asphalt 422 | -1327.6, -848.5, 350° | – |
 | P23 | Calisthenics-Anlage Asterstein | way/1473525433 | 85 | 1 Calisthenics (o1) | Gummi rot 85 | 714.5, -1349.7, 219° | – |
 | P24 | Bolzplatz Weinbergstraße | way/1055101236 | 586 | 2 Tor (g2) | Tartan 586 | -1349.6, 239.8, 95° | Geräte geschätzt: Tor; Richtung geschätzt bei 2; Zaun 1 Stück (stabmatte) |
@@ -38,7 +38,7 @@ Modell (`Runtime/Game/PlaygroundGeo.cs`, `PlaygroundGeoKit.cs`), Maße nach übl
 | P27 | Tischtennis Rheinanlagen | node/12688346200 | 49 | 1 Tischtennis (o1) | Pflaster 49 | -292.0, -227.9, 309° | Boden geschätzt: Pflaster; Richtung geschätzt bei 1 |
 
 **Summe:** 26 Plätze, 115 Geräte: 30 Stumpf, 12 Federwippe, 8 Balancierbalken, 6 Rutsche, 6 Sandkasten, 5 Schaukel, 4 Sandbeet, 4 Holzstamm, 4 Tor, 3 Tischtennis, 3 Bank, 3 Basketballkorb, 2 Pfosten, 2 Federbrett, 2 Sonnensegel, 2 Spielkombination, 2 Spielhaus, 2 Quarterpipe, 2 Sprechrohr, 1 Becken, 1 Ringsitz, 1 Bodentrampolin, 1 Kletterkuppel, 1 Klettergerüst, 1 Karussell, 1 Spielturm, 1 Nestschaukel, 1 Wippe, 1 Funbox, 1 Rail, 1 Calisthenics, 1 Klangspiel.
-Quellen der Geräte: osm 25, luftbild 74, foto 0, geschaetzt 16.
+Quellen der Geräte: osm 25, luftbild 75, foto 0, geschaetzt 15.
 
 Nicht gebaut: P4 Forum Mittelrhein (Spielecke im Untergeschoss des Einkaufszentrums, `level=-1`, innen);
 die Trittpfosten an der Löhrstraße (zwei OSM-Punkte, zu klein), der Fitnessparcours am Kartenrand (nichts zu sehen),

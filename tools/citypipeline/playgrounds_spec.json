@@ -265,7 +265,19 @@
     "kind": "kunstrasen",
     "source": "osm"
    },
-   "note": "two islands of artificial turf on the square; balance beams and spring boards are mapped in OSM"
+   "note": "two islands of artificial turf on the square; balance beams and spring boards are mapped in OSM",
+   "views": {
+    "whoop": null,
+    "hoch": [
+     -692.0,
+     -670.0,
+     48.0,
+     -686.94,
+     -662.78,
+     0.5,
+     70
+    ]
+   }
   },
   "P5": {
    "title": "Spielplatz Schloss / Neustadt",
@@ -1341,12 +1353,12 @@
     },
     {
      "type": "goal",
-     "x": -226.5,
-     "z": 447.5,
+     "x": -222.5,
+     "z": 458.0,
      "yaw": 310,
-     "source": "geschaetzt",
+     "source": "luftbild",
      "yaw_source": "geschaetzt",
-     "note": "assumed",
+     "note": "SE end of the open lawn (luftbild); the southern part of the OSM outline is wooded",
      "a": [
       3,
       2
