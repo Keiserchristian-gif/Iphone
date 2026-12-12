@@ -107,9 +107,9 @@ def image_checks(d, q, fps, handle):
     gs = [thin_share(fs[n0 + i]) for i in idx if blur[i] > 80 and n0 + i < len(fs)]
     if gs:
         out["geister_kennzahl"] = {"mittel": round(float(np.mean(gs)), 3), "max": round(float(np.max(gs)), 3), "bilder": len(gs),
-                                   "hinweis": "Anteil Pixel mit 1-px-Stufe 1,5-14 Stufen, nur Bilder mit Unschaerfe > 80 px; alt (8 feste Teilbilder) 0,47, adaptiv 0,13"}
-        if np.mean(gs) > 0.30:
-            warn.append("Geisterstreifen moeglich: Kennzahl %.2f (ueber 0,30)" % np.mean(gs))
+                                   "hinweis": "Anteil Pixel mit 1-px-Stufe 1,5-14 Stufen, nur Bilder mit Unschaerfe > 80 px; nur im Vergleich gleicher Szene aussagekraeftig (steigt auch mit feiner Textur, z. B. Asphalt); gleiche Szene: alt (8 feste Teilbilder) 0,47, adaptiv 0,13"}
+        # No warning on this figure alone: it also rises with fine texture (blurred asphalt: 0.55 without any ghosting, seen in the
+        # picture). The guarantee against ghost stripes is the sub-frame step (teilbildschritt_px max <= adapt px), warned in Kino.cs.
     # whoop seen in the pictures (blue pixels), not only by the model
     if wx and wy and wp:
         W, H = 1920, 1080
