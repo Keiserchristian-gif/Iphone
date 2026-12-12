@@ -400,7 +400,7 @@ namespace FPVSim.Game
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, s.id + ".check.json"), res.Json());
             Debug.Log(res.Line());
-            foreach (var h in res.hits.GetRange(0, Mathf.Min(3, res.hits.Count))) Debug.Log("KINO: CHECK-Treffer " + s.id + ": " + h);
+            foreach (var g in res.groups) Debug.Log($"KINO: CHECK-Bereich {s.id}: {g.who} {g.why} t={g.t0:F2} bis {g.t1:F2} s, {g.n} Proben, am tiefsten {g.deepest:F2} m unter der Huelle bei ({g.pos.x:F1}, {g.pos.y:F1}, {g.pos.z:F1})");
         }
 
         static float F(string s) => float.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);

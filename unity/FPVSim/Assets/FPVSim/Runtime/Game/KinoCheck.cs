@@ -26,6 +26,22 @@ namespace FPVSim.Game
             public int camHits, droneHits, samples;
             public readonly List<string> hits = new List<string>();
             public bool droneChecked;
+            /// <summary>The hits grouped by who and what: from when to when, how many samples, the deepest overlap (m below the envelope).</summary>
+            public sealed class Group { public string who, why; public float t0, t1, deepest; public int n; public Vector3 pos; }
+            public readonly List<Group> groups = new List<Group>();
+            public void Note(string who, string why, float t, Vector3 pos, float depth)
+            {
+                foreach (var g in groups)
+                    if (g.who == who && g.why == why) { g.t1 = t; g.n++; if (depth > g.deepest) { g.deepest = depth; g.pos = pos; } return; }
+                groups.Add(new Group { who = who, why = why, t0 = t, t1 = t, n = 1, deepest = depth, pos = pos });
+            }
+            public string GroupLines()
+            {
+                var sb = new StringBuilder();
+                foreach (var g in groups)
+                    sb.Append($"{g.who} {g.why}: t={g.t0.ToString("F2", CultureInfo.InvariantCulture)} bis {g.t1.ToString("F2", CultureInfo.InvariantCulture)} s, {g.n} Proben, am tiefsten {g.deepest.ToString("F2", CultureInfo.InvariantCulture)} m unter der Huelle bei ({g.pos.x:F1}, {g.pos.y:F1}, {g.pos.z:F1})\n");
+                return sb.ToString();
+            }
 
             public string Json()
             {
@@ -37,6 +53,7 @@ namespace FPVSim.Game
                 sb.Append($"  \"proben\": {samples}, \"kleinster_abstand_kamera_m\": {F(minDist)}, \"bei_t\": {minT.ToString("F2", CultureInfo.InvariantCulture)}, \"bei_pos\": \"{minPos.x:F1} {minPos.y:F1} {minPos.z:F1}\",\n");
                 sb.Append($"  \"treffer_kamera\": {camHits}, \"kleinster_abstand_laub_m\": {F(leafMin)}, \"kleinster_abstand_wasser_m\": {F(waterMin)},\n");
                 sb.Append($"  \"kleinster_abstand_drohne_m\": {(droneChecked ? F(droneMinDist) : "null")}, \"treffer_drohne\": {(droneChecked ? droneHits.ToString() : "null")},\n");
+                sb.Append("  \"trefferbereiche\": [" + (groups.Count > 0 ? "\"" + GroupLines().TrimEnd('\n').Replace("\n", "\", \"") + "\"" : "") + "],\n");
                 sb.Append("  \"treffer\": [" + (hits.Count > 0 ? "\"" + string.Join("\", \"", hits.GetRange(0, Math.Min(hits.Count, 20))) + "\"" : "") + "]\n}\n");
                 return sb.ToString();
             }
@@ -110,7 +127,8 @@ namespace FPVSim.Game
         public void Point(Result r, Vector3 pos, float R, float t, bool drone, bool havePrev, Vector3 prev)
         {
             bool hit = false; string why = "";
-            if (Physics.CheckSphere(pos, R, Mask, QueryTriggerInteraction.Ignore)) { hit = true; why = "Huelle ueberlappt"; }
+            bool overlap = Physics.CheckSphere(pos, R, Mask, QueryTriggerInteraction.Ignore);
+            if (overlap) { hit = true; why = "Huelle ueberlappt"; }
             else if (havePrev)
             {
                 var d = pos - prev; float len = d.magnitude;
@@ -123,8 +141,10 @@ namespace FPVSim.Game
                 r.waterMin = Mathf.Min(r.waterMin, wh.distance);
             float leaf = LeafDistance(pos);
             if (!drone) r.leafMin = Mathf.Min(r.leafMin, leaf);
-            if (leaf < R) { hit = true; why = why.Length > 0 ? why : "Laub (Baumkrone)"; }
-            if (clear < R) { hit = true; why = why.Length > 0 ? why : "Abstand " + clear.ToString("F2") + " m zu " + near; }
+            string who = drone ? "Drohne" : "Kamera";
+            if (leaf < R) { hit = true; r.Note(who, "Laub (Baumkrone, Ellipsoid)", t, pos, R - leaf); if (why.Length == 0) why = "Laub (Baumkrone)"; }
+            if (clear < R || overlap) { hit = true; if (why.Length == 0) why = "Abstand " + clear.ToString("F2") + " m zu " + near; r.Note(who, (why.StartsWith("Sweep") ? why : "feste Flaeche " + near), t, pos, R - Mathf.Min(clear, R)); }
+            else if (why.StartsWith("Sweep")) r.Note(who, why, t, pos, 0f);
             if (drone)
             {
                 r.droneChecked = true;
