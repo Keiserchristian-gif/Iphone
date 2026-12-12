@@ -27,6 +27,8 @@ namespace FPVSim.Core
     {
         public KVec pos, fwd;
         public float roll, fov, focus;
+        public KVec up;            // the camera's up direction when hasUp (a camera on a drone that rolls and loops); else the world's up rolled by `roll`
+        public bool hasUp;
     }
 
     /// <summary>One way point of a camera path.</summary>
@@ -74,6 +76,10 @@ namespace FPVSim.Core
         /// in its heading frame: x right, y up, z ahead) follow it; `opt tofs s` shifts the leader's time (a clip of a longer line).</summary>
         public KinoShot leader;
         public float tofs;
+        /// <summary>A recorded flight (`opt csv`, set by the renderer) instead of keys: the flight model's rows, placed at csvOrigin
+        /// (x y z, y = height above the terrain when the shot is "agl") and turned about the vertical by csvYaw degrees.</summary>
+        public KinoCsv recorded;
+        public KVec csvOrigin; public float csvYaw;
 
         float[] knotT;
         KVec[] posM, lookM;
@@ -177,6 +183,13 @@ namespace FPVSim.Core
         /// (positive = right wing down: the horizontal turn rate gives the lateral acceleration) plus the keys' own roll.</summary>
         public void Flight(float tw, out KVec pos, out KVec fwd, out float roll)
         {
+            if (recorded != null)
+            {
+                Body(tw, out pos, out fwd, out var up, out _, null);
+                var right = KVec.Cross(new KVec(0, 1, 0), fwd).Normalized;
+                roll = MathF.Atan2(-KVec.Dot(up, right), KVec.Dot(up, KVec.Cross(fwd, right))) * 180f / MathF.PI;
+                return;
+            }
             PathAt(tw, out var p, out _, out _, out float r);
             pos = World(p);
             const float dt = 0.12f;
@@ -198,6 +211,26 @@ namespace FPVSim.Core
             float speed = MathF.Sqrt(vel.x * vel.x + vel.z * vel.z);
             float bankDeg = MathF.Atan(speed * yawRate / 9.81f) * 180f / MathF.PI * bank;
             roll = r + Math.Clamp(bankDeg, -maxBank, maxBank);
+        }
+
+        /// <summary>The drone's body at (path) time tw: position, its forward and up axes, velocity, and the motors' speeds (rpmOut, 4 values,
+        /// only for a recorded flight). For a flight on keys the forward axis is the flight direction and up is leaned by the bank.</summary>
+        public void Body(float tw, out KVec pos, out KVec fwd, out KVec up, out KVec vel, float[] rpmOut)
+        {
+            if (recorded != null)
+            {
+                recorded.At(tw, out var p, out var q, out var v, rpmOut);
+                var f = KinoCsv.Rotate(q, new KVec(0, 0, 1)); var u = KinoCsv.Rotate(q, new KVec(0, 1, 0));
+                pos = World(csvOrigin + Yaw(p, csvYaw));
+                fwd = Yaw(f, csvYaw); up = Yaw(u, csvYaw); vel = Yaw(v, csvYaw);
+                return;
+            }
+            Flight(tw, out pos, out fwd, out float roll);
+            var right0 = KVec.Cross(new KVec(0, 1, 0), fwd).Normalized;
+            var up0 = KVec.Cross(fwd, right0).Normalized;
+            float rr = roll * MathF.PI / 180f;
+            up = (up0 * MathF.Cos(rr) - right0 * MathF.Sin(rr)).Normalized;
+            vel = fwd;
         }
 
         /// <summary>The heading (horizontal unit vector) of a drone's flight, averaged over the last `back` seconds before tw.</summary>
@@ -247,11 +280,13 @@ namespace FPVSim.Core
             }
             else if (leader != null && opts.ContainsKey("ride"))
             {
-                // the camera on the drone: its position and bank, the nose tilted up by `tilt` (the camera's uptilt)
-                leader.Flight(tw + tofs, out var lp, out var lf, out float lroll);
+                // the camera on the drone: its position and attitude (it rolls and loops with the body), tilted up by `tilt` degrees about the body's side axis
+                leader.Body(tw + tofs, out var lp, out var bf, out var bu, out _, null);
+                float ta = tilt * MathF.PI / 180f;
                 pose.pos = lp;
-                pose.roll = roll + lroll * bank;
-                pose.fwd = Pitch(lf, tilt);
+                pose.fwd = (bf * MathF.Cos(ta) + bu * MathF.Sin(ta)).Normalized;
+                pose.up = (bu * MathF.Cos(ta) - bf * MathF.Sin(ta)).Normalized;
+                pose.hasUp = true;
                 pose.focus = 30f;
             }
             else if (fpv)

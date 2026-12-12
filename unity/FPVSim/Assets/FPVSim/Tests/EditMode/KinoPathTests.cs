@@ -244,9 +244,9 @@ end";
             lead.Flight(2f, out var lp, out var lf, out _);
             var c = cam.Sample(2f);
             Assert.AreEqual(lp.x, c.pos.x, 1e-4f); Assert.AreEqual(lp.z, c.pos.z, 1e-4f);
-            // the camera looks 25 degrees above the flight direction
-            float up = (float)(Math.Asin(c.fwd.y) - Math.Asin(lf.y)) * 180f / (float)Math.PI;
-            Assert.AreEqual(25f, up, 1.5f);
+            // the camera is tilted 25 degrees from the drone's flight direction (about its side axis, so it banks with the body)
+            float ang = (float)(Math.Acos(Math.Clamp(KVec.Dot(c.fwd, lf), -1f, 1f)) * 180f / Math.PI);
+            Assert.AreEqual(25f, ang, 0.5f);
         }
 
         [Test]
@@ -280,6 +280,46 @@ end";
             l[0].Flight(1f, out var lp, out _, out _);
             var want = (lp - c.pos).Normalized;
             Assert.AreEqual(want.x, c.fwd.x, 1e-4f); Assert.AreEqual(want.y, c.fwd.y, 1e-4f); Assert.AreEqual(want.z, c.fwd.z, 1e-4f);
+        }
+
+        [Test]
+        public void Csv_ParsesAndInterpolates()
+        {
+            // a drone flying along +z at 10 m/s, level; the quaternion turns it 90 degrees to the right (about y) in the last row
+            const string csv = "t,x,y,z,qx,qy,qz,qw,vx,vy,vz,rpm1,rpm2,rpm3,rpm4\n0,0,1,0,0,0,0,1,0,0,10,1000,1000,1000,1000\n1,0,1,10,0,0,0,1,0,0,10,2000,2000,2000,2000\n2,0,1,20,0,0.7071068,0,0.7071068,0,0,10,3000,3000,3000,3000\n";
+            var c = KinoCsv.Parse(csv);
+            Assert.AreEqual(3, c.Count);
+            var rpm = new float[4];
+            c.At(0.5f, out var p, out var q, out var v, rpm);
+            Assert.AreEqual(5f, p.z, 1e-3f); Assert.AreEqual(1500f, rpm[0], 1e-2f);
+            var f = KinoCsv.Rotate(q, new KVec(0, 0, 1));
+            Assert.AreEqual(1f, f.z, 1e-4f);
+            c.At(2f, out _, out var q2, out _, rpm);
+            var f2 = KinoCsv.Rotate(q2, new KVec(0, 0, 1));
+            Assert.AreEqual(1f, f2.x, 1e-4f);                 // a quarter turn about y: forward is +x (Unity)
+            c.At(2.5f, out var p3, out _, out _, null);       // after the end: straight on
+            Assert.AreEqual(25f, p3.z, 1e-3f);
+        }
+
+        [Test]
+        public void Csv_RideFollowsTheBodyAttitude()
+        {
+            const string csv = "frame,x,y,z,qx,qy,qz,qw\n0,0,1,0,0,0,0,1\n1,0,1,1,0,0,0,1\n2,0,1,2,0,0,0,1\n";
+            var lead = new KinoShot { id = "L", duration = 2f };
+            lead.keys.Add(new KinoKey { t = 0, pos = new KVec(0, 0, 0) }); lead.keys.Add(new KinoKey { t = 2, pos = new KVec(0, 0, 1) });
+            lead.Prepare();
+            lead.recorded = KinoCsv.Parse(csv, 1f);
+            lead.csvOrigin = new KVec(10, 0, 0); lead.csvYaw = 90f;      // turned a quarter: +z becomes +x
+            var cam = new KinoShot { id = "C", duration = 2f, tilt = 30f, leader = lead };
+            cam.opts["ride"] = new string[0];
+            cam.keys.Add(new KinoKey { t = 0 }); cam.keys.Add(new KinoKey { t = 2 });
+            cam.Prepare();
+            var c = cam.Sample(1f);
+            Assert.AreEqual(11f, c.pos.x, 1e-3f);           // 10 + 1 m along the turned axis
+            Assert.IsTrue(c.hasUp);
+            Assert.AreEqual(Math.Cos(30 * Math.PI / 180), c.fwd.x, 1e-4);      // looks along +x, 30 degrees up
+            Assert.AreEqual(Math.Sin(30 * Math.PI / 180), c.fwd.y, 1e-4);
+            Assert.AreEqual(0f, KVec.Dot(c.fwd, c.up), 1e-4f);
         }
     }
 }

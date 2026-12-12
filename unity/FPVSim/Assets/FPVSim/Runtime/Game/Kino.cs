@@ -87,6 +87,21 @@ namespace FPVSim.Game
                         if (at >= 0) all[at] = s; else all.Add(s);
                     }
                 KinoText.Link(all);       // shots that fly after a drone (`opt leader`) find it among all shots
+                // `opt csv file ox oy oz yaw`: a recorded flight (the flight model's CSV) instead of keys; relative to the shots file, to -kinocsvdir or the repo's tools/film/whoop_line
+                foreach (var s in all)
+                    if (s.opts.TryGetValue("csv", out var cv) && cv.Length >= 1)
+                    {
+                        string name = cv[0];
+                        string[] dirs = { extra != null ? Path.GetDirectoryName(extra) : "", ArgValue("-kinocsvdir") ?? "", "." };
+                        string found = null;
+                        if (Path.IsPathRooted(name) && File.Exists(name)) found = name;
+                        else foreach (var d in dirs) { var c = Path.Combine(d, name); if (d.Length > 0 && File.Exists(c)) { found = c; break; } }
+                        if (found == null) { Debug.LogError("KINO: CSV nicht gefunden: " + name); continue; }
+                        s.recorded = KinoCsv.Parse(File.ReadAllText(found), ArgFloat("-kinocsvfps", 30f));
+                        s.csvOrigin = new KVec(cv.Length > 1 ? F(cv[1]) : 0f, cv.Length > 2 ? F(cv[2]) : 0f, cv.Length > 3 ? F(cv[3]) : 0f);
+                        s.csvYaw = cv.Length > 4 ? F(cv[4]) : 0f;
+                        Debug.Log($"KINO: Flug aus {found}: {s.recorded.Count} Zeilen, {s.recorded.Duration:F2} s");
+                    }
                 foreach (string raw in ArgValue("-kino").Split(','))
                 {
                     string tok = raw.Trim();
@@ -404,7 +419,8 @@ namespace FPVSim.Game
             var fwd = new Vector3(p.fwd.x, p.fwd.y, p.fwd.z);
             if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
             cam.transform.SetPositionAndRotation(new Vector3(p.pos.x, p.pos.y, p.pos.z),
-                Quaternion.LookRotation(fwd.normalized, Vector3.up) * Quaternion.Euler(0f, 0f, -p.roll));
+                p.hasUp ? Quaternion.LookRotation(fwd.normalized, new Vector3(p.up.x, p.up.y, p.up.z))
+                        : Quaternion.LookRotation(fwd.normalized, Vector3.up) * Quaternion.Euler(0f, 0f, -p.roll));
             if (dof != null && s.dof > 0f)
             {
                 dof.focusDistance.Override(Mathf.Max(0.1f, p.focus));
@@ -489,6 +505,18 @@ namespace FPVSim.Game
 
             public void Apply(float t)
             {
+                if (flight != null && flight.leader.recorded != null)
+                {
+                    // the recorded flight: position, attitude and the motors' speeds frame by frame
+                    float tr = flight.Warp(t) + flight.tofs;
+                    var rp = new float[4];
+                    flight.leader.Body(tr, out var bp, out var bf, out var bu, out _, rp);
+                    quad.transform.SetPositionAndRotation(new Vector3(bp.x, bp.y, bp.z),
+                        Quaternion.LookRotation(new Vector3(bf.x, bf.y, bf.z), new Vector3(bu.x, bu.y, bu.z)));
+                    for (int i = 0; i < 4; i++)
+                        quad.Dyn.Omega[i] = flight.leader.recorded.hasRpm ? (flight.leader.recorded.rpmIsRad ? rp[i] : rp[i] * 2f * Mathf.PI / 60f) : rpm * 2f * Mathf.PI / 60f;
+                    return;
+                }
                 if (flight != null)
                 {
                     float tw = flight.Warp(t) + flight.tofs;
