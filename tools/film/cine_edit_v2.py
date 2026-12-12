@@ -276,7 +276,8 @@ def main():
     master, js = C.mix_and_master(total_s)
     vid = C.build_video(items, total, avail, args, Wd, Hd, info)
     run([ffmpeg_exe(), "-y", "-v", "error", "-i", vid, "-i", master, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
-         "-b:a", "256k", "-ar", "48000", "-ac", "2", "-shortest", "-movflags", "+faststart", final])
+         "-af", "apad=whole_dur=%.3f" % total_s, "-b:a", "256k", "-ar", "48000", "-ac", "2", "-t", "%.3f" % total_s,
+         "-movflags", "+faststart", final])
     edl = dict(total_s=total_s, audio=dict(t_title=T_TITLE, t_endline=T_ENDLINE, loudnorm_pass1=js),
                items=[dict(id=it["id"], src=it["src"], clip=CLIPMAP.get(it["src"]), start_s=it["start"] / FPS, dur_s=it["frames"] / FPS,
                            tr_after=list(it["tr"]), ss=it["ss"], ft=it.get("ft"), trick=it.get("trick")) for it in items])
