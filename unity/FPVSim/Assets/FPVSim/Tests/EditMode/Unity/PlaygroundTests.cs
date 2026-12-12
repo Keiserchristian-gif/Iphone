@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using FPVSim.Core;
 using FPVSim.EditorTools;
 using FPVSim.Game;
 using NUnit.Framework;
@@ -62,7 +63,7 @@ namespace FPVSim.Tests
         }
 
         [Test]
-        public void Scene_HasBothPlaygroundsWithColliders()
+        public void Scene_HasEveryPlaygroundWithColliderCullingAndBudget()
         {
             const string scene = "Assets/FPVSim/Scenes/Koblenz.unity";
             if (!File.Exists(scene)) Assert.Ignore("Koblenz ist nicht importiert");
@@ -70,15 +71,43 @@ namespace FPVSim.Tests
             var root = GameObject.Find("Spielplätze");
             Assert.IsNotNull(root, "keine Spielplätze in der Szene");
             var tags = root.GetComponentsInChildren<Playground>();
-            Assert.GreaterOrEqual(tags.Length, 2);
+            Assert.GreaterOrEqual(tags.Length, PlaygroundStarts.All.Length, "jeder Platz aus playgrounds.json");
+            int tris = 0;
             foreach (var t in tags)
             {
                 var geraete = t.transform.Find("Geräte");
                 Assert.IsNotNull(geraete, t.id);
-                Assert.IsNotNull(geraete.GetComponent<MeshCollider>(), t.id + " Collider");
-                Assert.IsNotNull(geraete.GetComponent<MeshCollider>().sharedMesh, t.id);
-                // the equipment stands on the ground within a few cm
+                var mc = geraete.GetComponent<MeshCollider>();
+                Assert.IsNotNull(mc, t.id + " Collider");
+                Assert.IsNotNull(mc.sharedMesh, t.id);
+                Assert.Greater(mc.sharedMesh.triangles.Length, 0, t.id);
+                Assert.IsNotNull(geraete.GetComponent<LODGroup>(), t.id + " ohne Ausblenden in der Ferne");
+                tris += geraete.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3;
+                var floor = t.transform.Find("Boden");
+                if (floor != null) tris += floor.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3;
                 foreach (var l in t.itemList) Assert.IsNotEmpty(l);
+            }
+            Assert.LessOrEqual(tris, 200000, "Dreiecke aller Spielplätze zusammen");
+        }
+
+        [Test]
+        public void Scene_StartPointsOfThePlaygroundsAreFree()
+        {
+            const string scene = "Assets/FPVSim/Scenes/Koblenz.unity";
+            if (!File.Exists(scene)) Assert.Ignore("Koblenz ist nicht importiert");
+            EditorSceneManager.OpenScene(scene, OpenSceneMode.Single);
+            Physics.SyncTransforms();
+            foreach (var p in StartPointList.KoblenzPlaygrounds())
+            {
+                // the ground under the point: from 3 m above the terrain down (floors, kerbs; not the tree crowns above)
+                var terrain = Terrain.activeTerrain;
+                Assert.IsNotNull(terrain);
+                float ty = terrain.SampleHeight(new Vector3(p.x, 0f, p.z)) + terrain.transform.position.y;
+                Assert.IsTrue(Physics.Raycast(new Vector3(p.x, ty + 3f, p.z), Vector3.down, out var hit, 6f), p.name + ": kein Boden");
+                Assert.AreNotEqual("Geräte", hit.collider.name, p.name + ": Start auf einem Gerät");
+                Assert.Less(hit.point.y - ty, 0.6f, p.name + ": Start auf etwas Hohem (" + hit.collider.name + ")");
+                var c = hit.point + Vector3.up * (p.height + 0.15f);
+                Assert.IsFalse(Physics.CheckBox(c, new Vector3(0.15f, 0.1f, 0.15f)), p.name + ": Start in einem Hindernis");
             }
         }
     }
