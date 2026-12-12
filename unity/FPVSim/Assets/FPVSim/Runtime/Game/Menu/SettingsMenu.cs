@@ -27,10 +27,10 @@ namespace FPVSim.Game
         /// <summary>A text field of the menu has the keyboard: hotkeys rest (read by SimManager).</summary>
         public bool TextEditing { get; private set; }
 
-        static readonly string[] Sections = { "Fliegen", "Startpunkte", "Schaden", "Grafik", "Kamera", "Funke", "Belegung", "Aufnahme", "Anzeige", "Hilfe" };
+        static readonly string[] Sections = { "Karte", "Fliegen", "Startpunkte", "Schaden", "Grafik", "Kamera", "Funke", "Belegung", "Aufnahme", "Anzeige", "Hilfe" };
         public static int IndexOf(string name) => Array.IndexOf(Sections, name);
         const float W = 1000f, H = 640f, SideW = 214f, BodyH = 452f;
-        public int section;        // the sidebar's chosen section (the photo mode opens the menu on one)
+        public int section = 1;    // the sidebar's chosen section (the photo mode opens the menu on one); the menu opens on "Fliegen"
         readonly Vector2[] scroll = new Vector2[Sections.Length];
 
         /// <summary>Photo mode only: scroll the current page by this many pixels and open the range detail of an action.</summary>
@@ -59,22 +59,31 @@ namespace FPVSim.Game
             GUILayout.BeginArea(new Rect(cx, r.y + 24, cw, H - 48));
             string focused = GUI.GetNameOfFocusedControl();
             TextEditing = focused == "rename" || focused == "recpath";
-            Header(section);
-            scroll[section] = GUILayout.BeginScrollView(scroll[section], false, false, GUIStyle.none, GUIStyle.none, GUILayout.Height(BodyH));
-            switch (Sections[section])
+            if (Sections[section] == "Karte")
             {
-                case "Fliegen": SecFly(); break;
-                case "Startpunkte": SecStartPoints(); break;
-                case "Schaden": SecDamage(); break;
-                case "Grafik": SecGraphics(); break;
-                case "Kamera": SecCamera(); break;
-                case "Funke": SecRadio(); break;
-                case "Belegung": SecBindings(); break;
-                case "Aufnahme": SecRecord(); break;
-                case "Anzeige": SecDisplay(); break;
-                case "Hilfe": SecHelp(); break;
+                // the map page lays itself out with rectangles, over the whole body
+                var mapRect = GUILayoutUtility.GetRect(cw, 524f, GUILayout.Width(cw), GUILayout.Height(524f));
+                SecMapPage(mapRect);
             }
-            GUILayout.EndScrollView();
+            else
+            {
+                Header(section);
+                scroll[section] = GUILayout.BeginScrollView(scroll[section], false, false, GUIStyle.none, GUIStyle.none, GUILayout.Height(BodyH));
+                switch (Sections[section])
+                {
+                    case "Fliegen": SecFly(); break;
+                    case "Startpunkte": SecStartPoints(); break;
+                    case "Schaden": SecDamage(); break;
+                    case "Grafik": SecGraphics(); break;
+                    case "Kamera": SecCamera(); break;
+                    case "Funke": SecRadio(); break;
+                    case "Belegung": SecBindings(); break;
+                    case "Aufnahme": SecRecord(); break;
+                    case "Anzeige": SecDisplay(); break;
+                    case "Hilfe": SecHelp(); break;
+                }
+                GUILayout.EndScrollView();
+            }
             GUILayout.FlexibleSpace();
             GUILayout.BeginHorizontal();
             if (!string.IsNullOrEmpty(attribution)) GUILayout.Label(attribution, S.Footer, GUILayout.Width(cw - 200));
@@ -114,7 +123,8 @@ namespace FPVSim.Game
 
         static readonly string[] Blurb =
         {
-            "Karte, Drohne und Startposition.",
+            "Der ganze Kartenausschnitt mit Legende: was es wo zu entdecken gibt.",
+            "Spielort, Drohne und Startposition.",
             "Wo die Drohne startet: Orte der Karte, eigene Punkte, Neustart.",
             "Ob Aufprälle Folgen haben: Props brechen, der Rahmen reißt.",
             "Bildqualität, Bildrate und Anzeige der Frames pro Sekunde.",
@@ -138,10 +148,10 @@ namespace FPVSim.Game
 
         void SecFly()
         {
-            Group("Karte");
+            Group("Spielort");
             Card(() =>
             {
-                Row("Karte laden", () =>
+                Row("Spielort laden", () =>
                 {
                     foreach (var map in new[] { "Wiese", "Koblenz" })
                     {
@@ -479,7 +489,8 @@ namespace FPVSim.Game
             {
                 case Actions.Restart: return "Neustart hier, 2x: Startpunkt";
                 case Actions.Camera: return "Kamera wechseln";
-                case Actions.Map: return "Karte wechseln";
+                case Actions.Map: return "Spielort wechseln";
+                case Actions.Overview: return "Karte öffnen";
                 case Actions.Drone: return "Nächste Drohne";
                 default: return a.label;
             }

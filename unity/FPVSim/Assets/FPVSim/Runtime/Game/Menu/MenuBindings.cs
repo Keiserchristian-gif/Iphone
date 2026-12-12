@@ -16,7 +16,7 @@ namespace FPVSim.Game
             new[] { "Neustart und Startpunkte", Actions.Restart, Actions.RestartHere, Actions.RestartStart, Actions.SpawnNext, Actions.SpawnPrev, Actions.SpawnSet },
             new[] { "Kamera", Actions.Camera, Actions.TiltUp, Actions.TiltDown, Actions.Video },
             new[] { "Aufnahme und Anzeige", Actions.Record, Actions.Night, Actions.Osd, Actions.Fps },
-            new[] { "Menü und mehr", Actions.Menu, Actions.Drone, Actions.Map, Actions.Workshop, Actions.Help },
+            new[] { "Menü und mehr", Actions.Menu, Actions.Overview, Actions.Drone, Actions.Map, Actions.Workshop, Actions.Help },
         };
 
         void SaveBindings()

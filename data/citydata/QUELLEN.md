@@ -34,4 +34,13 @@ Erzeugt mit `tools/citypipeline/export_unity.py` aus:
 - Umland (Gelände und Luftbild 8 × 8 km um die Stadt, umland.raw / umland.jpg): DGM1 und DOP20,
   ©GeoBasis-DE / LVermGeoRP (2026), dl-de/by-2-0, auf 16 m bzw. etwa 1 m pro Pixel verkleinert
 
+- Karte im Menü (unity/FPVSim/Assets/FPVSim/Textures/Karte/Resources: karte_stil.png, karte_luftbild.jpg, karte_daten.json;
+  tools/citypipeline/minimap.py und karte_data.py, Einträge von Hand in karte_eintraege.json): Straßen, Gebäude, Wasser, Grün,
+  Brücken, Beschriftungen (Straßen-, Orts- und Platznamen) aus © OpenStreetMap-Mitwirkende (ODbL) und den Flächen dieses
+  Verzeichnisses; Geländeschattierung und Luftbild-Variante aus DGM1 und DOP20, ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0
+  (Luftbild abgedunkelt und entsättigt). Die Beschriftungen stammen aus dem OSM-Abzug vom 12.12.2026 (osm_full.json, liegt nicht
+  im Repo, nur die abgeleitete Liste in karte_daten.json). Die Karte nennt beide Quellen in einer Zeile unten auf der Seite.
+  Neu erzeugen: `minimap.py <geo> data/citydata <out> --aerial` und `karte_data.py <geo> data/citydata <out>`. Keine neue Schrift,
+  keine Fotos aus dem Netz.
+
 Die Daten wurden verändert (Ausschnitt 2,3 × 2,3 km, Umrechnung in lokale Koordinaten, Kachelung, Baumerkennung).
