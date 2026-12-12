@@ -178,11 +178,8 @@ namespace FPVSim.Game
                 EnsureData();
                 if (data == null) return;
                 SyncStartEntries();
-                if (cats != null)
-                {
-                    var set = new HashSet<string>(cats.Split(','));
-                    for (int i = 0; i < catOn.Length; i++) catOn[i] = set.Contains(data.categories[i].id);
-                }
+                var set = cats != null ? new HashSet<string>(cats.Split(',')) : null;
+                for (int i = 0; i < catOn.Length; i++) catOn[i] = set == null || set.Contains(data.categories[i].id);
                 aerial = aer; names = nam;
                 selected = -1;
                 if (!string.IsNullOrEmpty(select)) { int k = all.FindIndex(e => e.id == select); if (k >= 0) Select(k, true); }
@@ -213,7 +210,7 @@ namespace FPVSim.Game
                 stLabel = Style(12, FontStyle.Normal, MenuStyle.Text, TextAnchor.MiddleLeft, false);
                 stSmall = Style(11, FontStyle.Normal, dim, TextAnchor.UpperLeft, true);
                 stName = Style(15, FontStyle.Bold, MenuStyle.Text, TextAnchor.UpperLeft, true);
-                stText = Style(13, FontStyle.Normal, MenuStyle.Text, TextAnchor.UpperLeft, true);
+                stText = Style(12, FontStyle.Normal, MenuStyle.Text, TextAnchor.UpperLeft, true);
                 stHint = Style(11, FontStyle.Normal, dim, TextAnchor.UpperLeft, true);
                 stCount = Style(11, FontStyle.Normal, dim, TextAnchor.MiddleRight, false);
                 stRow = Style(12, FontStyle.Normal, MenuStyle.Text, TextAnchor.MiddleLeft, false);
@@ -339,8 +336,8 @@ namespace FPVSim.Game
                 var viewRect = new Rect(0, 122, LW, h - 122 - 18);
                 DrawMapView(viewRect, pose);
                 float rx = LW + Gap, rw = w - rx;
-                DrawList(new Rect(rx, 38, rw, 188));
-                DrawDetail(new Rect(rx, 234, rw, h - 234 - 18));
+                DrawList(new Rect(rx, 38, rw, 142));
+                DrawDetail(new Rect(rx, 188, rw, h - 188 - 18));
                 GUI.Label(new Rect(0, h - 15, w, 15), data.sources, stHint);
                 HandleKeys(e, viewRect);
                 GUI.EndGroup();
@@ -692,6 +689,7 @@ namespace FPVSim.Game
                     float a = l.angle * Mathf.Deg2Rad;
                     float bw = Mathf.Abs(tw * Mathf.Cos(a)) + Mathf.Abs(th * Mathf.Sin(a)), bh = Mathf.Abs(tw * Mathf.Sin(a)) + Mathf.Abs(th * Mathf.Cos(a));
                     var bb = new Rect(sx - bw * 0.5f - 1f, sy - bh * 0.5f - 1f, bw + 2f, bh + 2f);
+                    if (bb.xMin < 1f || bb.yMin < 1f || bb.xMax > local.width - 1f || bb.yMax > local.height - 1f) continue;
                     if (Overlaps(bb)) continue;
                     taken.Add(bb);
                     var r = new Rect(sx - tw * 0.5f, sy - th * 0.5f, tw, th);
@@ -820,7 +818,8 @@ namespace FPVSim.Game
                         {
                             DrawGlyph(new Vector2(rr.x + 13f, rr.center.y), 12f, cat, en.cat == "start" ? RotateOf(en) : 0f);
                             string label = en.devices >= 0 ? en.id + "  " + Short(en.name) : en.name;
-                            GUI.Label(new Rect(rr.x + 26f, rr.y, rr.width - 26f - (en.devices >= 0 ? 24f : 0f), rr.height), label, on ? stRowOn : stRow);
+                            float lw = rr.width - 26f - (en.devices >= 0 ? 28f : 4f);
+                            GUI.Label(new Rect(rr.x + 26f, rr.y, lw, rr.height), Ellipsis(label, lw, on ? stRowOn : stRow), on ? stRowOn : stRow);
                             if (en.devices >= 0) GUI.Label(new Rect(rr.xMax - 26f, rr.y, 24f, rr.height), en.devices.ToString(), stCount);
                         }
                     }
@@ -837,6 +836,14 @@ namespace FPVSim.Game
                 }
                 if (order.Count > 0 && ch <= 0.5f)
                     GUI.Label(new Rect(r.x + 10f, r.y + 10f, r.width - 20f, 60f), "Alle Kategorien sind ausgeblendet. Schalte oben eine an.", stSmall);
+            }
+
+            static string Ellipsis(string s, float width, GUIStyle st)
+            {
+                if (st.CalcSize(new GUIContent(s)).x <= width) return s;
+                int n = s.Length;
+                while (n > 1 && st.CalcSize(new GUIContent(s.Substring(0, n) + "…")).x > width) n--;
+                return s.Substring(0, n).TrimEnd() + "…";
             }
 
             static string Short(string name)

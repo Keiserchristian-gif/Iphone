@@ -58,8 +58,7 @@ KATEGORIEN = [
     {'id': 'orient', 'name': 'Wasser, Brücken, Plätze', 'form': 'quadrat', 'farbe': '009E73'},
     {'id': 'flug', 'name': 'Gute Flugstrecken', 'form': 'raute', 'farbe': 'E69F00'},
 ]
-QUELLEN = ('Kartendaten: © OpenStreetMap-Mitwirkende (ODbL). Gelände, Gebäude, Luftbild: © GeoBasis-DE / LVermGeoRP (dl-de/by-2-0). '
-           'Beschriftungen aus OpenStreetMap.')
+QUELLEN = 'Karte und Namen: © OpenStreetMap-Mitwirkende (ODbL). Gelände, Gebäude, Luftbild: © GeoBasis-DE / LVermGeoRP (dl-de/by-2-0).'
 
 
 def load_osm(path, cd):

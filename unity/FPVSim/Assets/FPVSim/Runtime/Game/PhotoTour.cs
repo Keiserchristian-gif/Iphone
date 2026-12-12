@@ -247,16 +247,16 @@ namespace FPVSim.Game
             l.AddRange(DroneSet("era", "era5", 0.95f, 24, 0.04f));
             l.AddRange(DroneSet("air65", "air65ii", 0.52f, 14, 0.015f));
             l.AddRange(DroneExtra);
-            foreach (int ba in new[] { -20, -5, 10, 25 })
-                foreach (int be in new[] { 35, 45, 55 })
+            foreach (int ba in new[] { 0, 8, 16 })
+                foreach (int be in new[] { 50, 58, 66 })
                 {
                     float ra = ba * Mathf.Deg2Rad, re = be * Mathf.Deg2Rad;
                     l.Add(new View("drohne_air65_ref3_b" + ba + "_e" + be, new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f,
                         dir = new Vector3(Mathf.Sin(ra) * Mathf.Cos(re), Mathf.Sin(re), -Mathf.Cos(ra) * Mathf.Cos(re)), plain = true });
                 }
             // camera sweep for the reference comparison (azimuth from the front towards the left, elevation), the bare frame
-            foreach (int az in new[] { 44, 50, 56 })
-                foreach (int el in new[] { 35, 40, 45 })
+            foreach (int az in new[] { 38, 44 })
+                foreach (int el in new[] { 42, 48, 54 })
                 {
                     float ra = az * Mathf.Deg2Rad, re = el * Mathf.Deg2Rad;
                     l.Add(new View("drohne_air65_ref1_a" + az + "_e" + el, new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f,
@@ -329,7 +329,7 @@ namespace FPVSim.Game
             new View("menu_belegung_unten", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Belegung", demo = true, scroll = 1500f },
             new View("startpunkt_marker", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { marker = "Eigener Punkt 1", markerAt = new Vector3(4f, 0f, 14f) },
             new View("karte_wiese", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Karte", mapWhole = true },
-            new View("karte_wiese_zoom", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Karte", mapZoom = 4f, mapX = 0f, mapZ = 20f, mapSel = "tor1" },
+            new View("karte_wiese_zoom", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Karte", mapZoom = 0f, mapSel = "tor1" },
             new View("rec_anzeige", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { badge = true },
             new View("neustart_toast", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { toast = "NEUSTART: Startpunkt 2  Rheinufer" },
         };
@@ -436,7 +436,9 @@ namespace FPVSim.Game
                     quad.transform.position = new Vector3(0f, -500f, 0f);
                     quad.Body.isKinematic = true;
                 }
-                if (v.mapDrone != null && quad != null && mapData?.Find(v.mapDrone) is MapEntry me
+                if (Meadow && v.menu == "Karte" && quad != null) { quad.transform.SetPositionAndRotation(new Vector3(2f, 1.5f, 4f), Quaternion.Euler(0f, 30f, 0f)); quad.Body.isKinematic = true; }
+                string mapDroneId = v.mapDrone ?? (v.menu == "Karte" && mapData != null ? "P2" : null);
+                if (mapDroneId != null && quad != null && mapData?.Find(mapDroneId) is MapEntry me
                     && sim0.PhotoResolve(MapData.ToStartPoint(me), out Vector3 mp, out Quaternion mr, out string mn))
                 {
                     quad.transform.SetPositionAndRotation(mp + Vector3.up * 12f, mr);

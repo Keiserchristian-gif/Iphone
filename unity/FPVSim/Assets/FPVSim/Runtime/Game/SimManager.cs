@@ -209,9 +209,9 @@ namespace FPVSim.Game
             if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.ProjectOnPlane(t.up, Vector3.up);
             if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
             r.valid = true; r.x = p.x; r.y = p.y; r.z = p.z;
-            r.yaw = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
+            r.yaw = (Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg + 360f) % 360f;
             r.agl = Physics.Raycast(p + Vector3.up * 0.5f, Vector3.down, out var hit, 3000f, ~(1 << 2), QueryTriggerInteraction.Ignore)
-                ? Mathf.Max(0f, p.y - hit.point.y - q.Spec.frame.height * 0.5f) : p.y;
+                ? Mathf.Max(0f, p.y - hit.point.y - q.Spec.frame.height * 0.5f) : Mathf.Max(0f, p.y);
             return r;
         }
 
