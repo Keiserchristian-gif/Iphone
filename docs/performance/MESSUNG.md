@@ -60,6 +60,46 @@ Hintereinander gefahrene Einzelläufe taugen nicht: Die Air wird warm, und derse
 Gewählt für Hoch: 2x MSAA statt 4x, 3 Kaskaden (erste Kaskade 18 m statt 16 m), Bäume werfen Schatten bis 150 m statt 260 m.
 SSAO, Nachbearbeitung, Dunst und Schattenauflösung bleiben (sie prägen den Look, oder der Gewinn ist klein).
 
-## Offen (Mac ging um 13:46 während der A/B-Serie in den Ruhezustand)
-A/B für Schattenkaskaden, Soft-Shadows, Schattenauflösung, SSAO, MSAA, Dunst, Nachbearbeitung, Lichtpfützen; Adaptive Auflösung an;
-V-Sync-Lauf; 10-min-Dauertest. Die Serie `tmp/perf/series1.sh` läuft nach dem Aufwachen vermutlich weiter (`logs/perf_series1.out`).
+## Nachher (v5 = Stand ad7314d; ruhiger Mac unter der Sperre, vor dem Start 84 bis 91 % CPU frei)
+Hoch, 1440x900, adaptive Auflösung an, V-Sync im Benchmark aus. Vorher-Spalte: v2 von 13:35 (ruhiger Mac; die Air war dort schon warm).
+| Ort | Tag vorher | Tag nachher | Nacht vorher | Nacht nachher |
+|---|---|---|---|---|
+| Deutsches Eck FPV | 73,1 / 62,5 | 94,6 / 79,2 | 79,4 / 66,5 | 86,3 / 63,1 |
+| Eck-Denkmalplatz | 72,2 / 60,5 | 94,0 / 70,4 | 79,1 / 66,7 | 87,3 / 74,1 |
+| Eck-Spitze 30 m | 65,2 / 50,3 | 88,5 / 69,5 | 62,5 / 50,5 | 76,4 / 60,6 |
+| Gasse Kornpfortstraße | 68,7 / 48,5 | 91,0 / 73,0 | 79,8 / 58,5 | 81,2 / 63,3 |
+| Gasse Firmung | 88,4 / 72,0 | 105,1 / 85,4 | 101,2 / 78,1 | 109,9 / 91,0 |
+| Altstadt 35 m | 72,1 / 59,4 | 94,2 / 76,0 | 78,3 / 65,3 | 88,1 / 68,5 |
+| Kreuzung mit Autos | 96,9 / 79,4 | 124,6 / 99,1 | 107,7 / 88,4 | 115,9 / 90,0 |
+| Rheinufer FPV | 65,3 / 51,4 | 84,9 / 68,3 | 60,9 / 45,6 | 71,9 / 57,9 |
+| Rheinanlagen tief | 77,0 / 62,8 | 101,8 / 87,1 | 75,8 / 59,2 | 88,5 / 70,4 |
+| Spielplatz P1 | 62,4 / 47,6 | 83,3 / 66,1 | 61,8 / 47,6 | 71,9 / 55,6 |
+| Spielplatz P2 | 65,3 / 50,7 | 83,5 / 66,9 | 72,0 / 57,0 | 85,4 / 68,9 |
+| Europabrücke | 133,8 / 107,6 | 172,6 / 138,4 | 100,2 / 84,3 | 143,2 / 118,7 |
+| Pfaffendorfer Brücke | 137,1 / 111,4 | 171,7 / 140,0 | 102,8 / 83,8 | 139,4 / 116,0 |
+| Karte nach Westen | 70,1 / 54,6 | 90,6 / 70,7 | 61,0 / 46,8 | 83,0 / 65,8 |
+| Festung-Blick | 73,1 / 57,1 | 90,9 / 72,6 | 65,7 / 53,8 | 83,9 / 68,1 |
+| **Gesamt** | 81,4 / 48,8 | **104,7 / 68,4** | 79,2 / 47,4 | **94,2 / 57,9** |
+
+Derselbe Vergleich ohne Erwärmungsfehler (A/B im selben Lauf, neu gegen alt): Tag +11,6 % (105,9 gegen 94,9 fps), Nacht +17,5 % (97,3 gegen 82,8).
+
+Route 70 s (v5, adaptive aus): Tag **130,0 / 81,6** (Haupt-App vorher 110,6 / 65,4), Nacht **101,9 / 69,2** (vorher 67,7 / 39,6, damals mit Fremdlast).
+Mittel, Orte am Tag: Gesamt 119,9 / 80,2, schlechtester Ort 90,6 / 74,6. Niedrig: 154,3 / 96,3, schlechtester Ort 113,2 / 90,2.
+
+**Dauerlauf 10 Minuten** (Nacht, Hoch, adaptive Auflösung an, Route in Schleife): 96,1 / 63,1. Minute 1: 105,4 / 70,8; Minuten 2 bis 10 stabil
+zwischen 92,5 und 98,1 fps (1%-Low 61,5 bis 65,4). Die Air drosselt also nach rund einer Minute um etwa 10 % und bleibt dann stabil
+(`pmset -g therm` meldete keine Warnstufe). Die adaptive Auflösung hat in den 10 Minuten 6-mal kurz eine Stufe genommen (Skala im Mittel 1,00).
+
+**Mit V-Sync wie im Spiel** (Nacht, Route 70 s): adaptive aus 60,0 / 59,8 fps, adaptive an 60,0 / 57,0 fps, kein einziger Frame über 20 ms
+(vorher fiel an den schweren Orten jeder vierte bis dritte Frame auf 30 fps).
+
+**Messbedingungen:** Mac-Sperre gehalten, kein Unity-Batch, kein ffmpeg; Steam-Hintergrund nicht mehr auffällig. Am Netzteil.
+
+**Fotos** vorher/nachher (Hoch live, 1440x900): `photos_perf_alt`, `photos_perf_neu`, Nacht `photos_perf_altN`, `photos_perf_neuN`,
+Vergleichsbilder `tmp/perf/cmp/tag1.jpg`, `nacht1.jpg`, `crop1.jpg` (Ausschnitt 1,5-fach). Selbst angesehen: kein sichtbarer Unterschied,
+auch nicht an Laternenkante und Laub im Ausschnitt. Fototour und Film rechnen auf Hoch weiter mit 4x MSAA und 4 Kaskaden (offline).
+
+## Bleibt offen
+- GC: etwa 30 Läufe pro Minute (Mono-Heap 18 MB). Kein langsamer Frame fiel damit zusammen, die Quelle ist nicht gefunden.
+- Erster Frame nach dem Laden 33 bis 39 ms (Shader-Warmup nicht gebaut).
+- Render-Thread in der Stadt 6 bis 8 ms bei rund 3000 Batches. Ein Zusammenlegen der Baumzellen wäre der nächste Hebel.
