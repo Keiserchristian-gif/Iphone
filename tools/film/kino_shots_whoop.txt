@@ -108,3 +108,12 @@ opt seed E1
 key 0 0 0 0 fov 128
 key 21.2 0 0 0 fov 128
 end
+
+# ======================================================================================================================
+# Pfadcheck gegen die echten Collider im Spiel (KinoCheck.cs), Stand 12.12.2026, Flugzeit-Angaben in Sekunden der Linie:
+#   E1/E6 FPV: kleinster Abstand 0,16 m bei t=2,59 s (Rutschenpfosten unter der Plattform; Technik-Agent rechnete 0,153 m, passt), Huelle 0,15 m:
+#              0 Treffer gegen feste Flaechen. E5 (Powerloop): 0,20 m bei t=7,8 s (Kette/Balken am Einflug).
+#   E2 fest nahe S1: Kamera >= 1,5 m, Whoop >= 0,26 m (Ketten). E3 nahe S3: Kamera >= 1,65 m, Whoop >= 0,72 m.
+#   E4 fest bei (-355.5, 8.0, -222.5): Kamera >= 1,23 m, Whoop >= 0,35 m. S5 (58 cm zum Stamm) wurde nicht benutzt.
+# Baumkronen: keine Collider im Spiel, der Check nimmt Ellipsoide (grob, am Boden zu streng); Treffer dort sind Naeherung und wurden an den Bildern geprueft.
+# ======================================================================================================================
