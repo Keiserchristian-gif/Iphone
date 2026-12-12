@@ -346,6 +346,8 @@ def fc_flag():
 # ----------------------------------------------------------------------------------------------------------------
 # video
 # ----------------------------------------------------------------------------------------------------------------
+# exposure lift for the whoop section (the FPV renders are matte and dark under the foliage): (t_a, t_b, gamma, brightness)
+LIFTS = [(18.0, 36.0, 1.22, 0.02)]
 GRADE_KEYS = [(0.0, 0.0), (35.95, 0.0), (36.4, 1.0), (45.8, 1.0), (46.4, 0.0), (47.5, 0.0), (48.7, 1.0), (999.0, 1.0)]
 
 
@@ -442,6 +444,8 @@ def build_video(items, total, avail, args, W, H, info):
     T_end = total / FPS
     gchain = ",".join(E.grade_filter(g, "between(t,%.3f,%.3f)" % (a, b)) for a, b, g in grade_windows(T_end))
     t_title = info["t_title"]
+    lift = "".join(",eq=gamma=%.3f:brightness=%.3f:enable='between(t,%.2f,%.2f)'" % (g, br, a, b) for a, b, g, br in LIFTS)
+    gchain += lift
     fchain = ("%sconcat=n=%d:v=1:a=0[vc];[vc]%s,curves=all='0/0.012 0.25/0.23 0.5/0.5 0.75/0.785 1/0.99',"
               "noise=alls=5:allf=t,vignette=angle=PI/4.4:mode=forward[vg];"
               "[%d:v]format=rgba,fade=t=in:st=%.3f:d=0.9:alpha=1,fade=t=out:st=%.3f:d=0.8:alpha=1[tt];"
