@@ -212,6 +212,34 @@ def make_title(W, H, path):
     img.save(path)
 
 
+def make_endline(W, H, path, text):
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    fp = str(FILM / "assets" / "fonts" / "Montserrat-VF.ttf")
+    if not Path(fp).exists():
+        for cand in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"):
+            if Path(cand).exists():
+                fp = cand
+                break
+    f = ImageFont.truetype(fp, int(H * 0.052))
+    try:
+        f.set_variation_by_axes([500])
+    except Exception:
+        pass
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    tw = f.getlength(text) + len(text) * H * 0.004
+    x0, y0 = (W - tw) / 2, H * 0.46
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).rounded_rectangle([x0 - H * 0.06, y0 - H * 0.04, x0 + tw + H * 0.06, y0 + H * 0.12],
+                                           radius=int(H * 0.05), fill=(0, 0, 0, 95))
+    img = Image.alpha_composite(img, glow.filter(ImageFilter.GaussianBlur(H * 0.03)))
+    d = ImageDraw.Draw(img)
+    x = x0
+    for c in text:
+        d.text((x, y0), c, font=f, fill=(255, 255, 255, 240))
+        x += f.getlength(c) + H * 0.004
+    img.save(path)
+
+
 # ----------------------------------------------------------------------------------------------------------------
 # audio
 # ----------------------------------------------------------------------------------------------------------------
@@ -347,7 +375,10 @@ def fc_flag():
 # video
 # ----------------------------------------------------------------------------------------------------------------
 # exposure lift for the whoop section (the FPV renders are matte and dark under the foliage): (t_a, t_b, gamma, brightness)
-LIFTS = [(18.0, 36.0, 1.22, 0.02)]
+LIFTS = [(18.0, 36.0, 1.22, 0.02)]         # (t_a, t_b, gamma, brightness[, saturation])
+VIG = "PI/3.4"                             # vignette angle (larger = lighter)
+TITLE_OUT = None                           # None: title stays to the end; else (fade-out start s) for the title (0.5 s fade)
+ENDLINE = None                             # None or (text, t_start s): second text overlay (fade in 0.6 s) until the final fade
 GRADE_KEYS = [(0.0, 0.0), (35.95, 0.0), (36.4, 1.0), (45.8, 1.0), (46.4, 0.0), (47.5, 0.0), (48.7, 1.0), (999.0, 1.0)]
 
 
@@ -444,14 +475,26 @@ def build_video(items, total, avail, args, W, H, info):
     T_end = total / FPS
     gchain = ",".join(E.grade_filter(g, "between(t,%.3f,%.3f)" % (a, b)) for a, b, g in grade_windows(T_end))
     t_title = info["t_title"]
-    lift = "".join(",eq=gamma=%.3f:brightness=%.3f:enable='between(t,%.2f,%.2f)'" % (g, br, a, b) for a, b, g, br in LIFTS)
+    lift = "".join(",eq=gamma=%.3f:brightness=%.3f:saturation=%.3f:enable='between(t,%.2f,%.2f)'" % (l[2], l[3], (l[4] if len(l) > 4 else 1.0), l[0], l[1])
+                   for l in LIFTS)
     gchain += lift
+    t_out = TITLE_OUT if TITLE_OUT is not None else T_end - 1.0
+    t_out_d = 0.5 if TITLE_OUT is not None else 0.8
+    t_show_end = (t_out + t_out_d) if TITLE_OUT is not None else T_end
     fchain = ("%sconcat=n=%d:v=1:a=0[vc];[vc]%s,curves=all='0/0.012 0.25/0.23 0.5/0.5 0.75/0.785 1/0.99',"
-              "noise=alls=5:allf=t,vignette=angle=PI/3.4:mode=forward[vg];"
-              "[%d:v]format=rgba,fade=t=in:st=%.3f:d=0.9:alpha=1,fade=t=out:st=%.3f:d=0.8:alpha=1[tt];"
-              "[vg][tt]overlay=x=0:y=0:enable='between(t,%.3f,%.3f)':shortest=1[vo];"
-              "[vo]fade=t=out:st=%.3f:d=0.9:color=black,format=yuv420p[vout]"
-              % ("".join(labels), ncount, gchain, ti, t_title, T_end - 1.0, t_title, T_end, T_end - 0.9))
+              "noise=alls=5:allf=t,vignette=angle=%s:mode=forward[vg];"
+              "[%d:v]format=rgba,fade=t=in:st=%.3f:d=0.9:alpha=1,fade=t=out:st=%.3f:d=%.2f:alpha=1[tt];"
+              "[vg][tt]overlay=x=0:y=0:enable='between(t,%.3f,%.3f)':shortest=1[vo]"
+              % ("".join(labels), ncount, gchain, VIG, ti, t_title, t_out, t_out_d, t_title, t_show_end))
+    if ENDLINE:
+        end_png = WORK / ("cine_endline_%d.png" % W)
+        make_endline(W, H, end_png, ENDLINE[0])
+        cmd += ["-loop", "1", "-framerate", str(FPS), "-i", str(end_png)]
+        fchain += (";[%d:v]format=rgba,fade=t=in:st=%.3f:d=0.6:alpha=1[ee];[vo][ee]overlay=x=0:y=0:enable='between(t,%.3f,%.3f)':shortest=1[vo2]"
+                   % (ti + 1, ENDLINE[1], ENDLINE[1], T_end))
+        fchain += ";[vo2]fade=t=out:st=%.3f:d=0.9:color=black,format=yuv420p[vout]" % (T_end - 0.9)
+    else:
+        fchain += ";[vo]fade=t=out:st=%.3f:d=0.9:color=black,format=yuv420p[vout]" % (T_end - 0.9)
     gs = WORK / "cine_graph.txt"
     gs.write_text(";".join(chains) + ";" + fchain)
     vid = WORK / ("cine_silent_%d.mp4" % W)
@@ -534,8 +577,12 @@ def qa(video, items):
             cuts += [(tb - half - 0.07, "%s %s -" % (kind, it["id"])), (tb, "%s %s 0" % (kind, it["id"])), (tb + half + 0.07, "%s %s +" % (kind, it["id"]))]
         else:
             cuts += [(tb - 0.07, "hard %s -" % it["id"]), (tb + 0.07, "hard %s +" % it["id"])]
-    Q.sheet(video, [c[0] for c in cuts[:24]], ["%.2fs %s" % c for c in cuts[:24]], OUT / (video.stem + "_sheet_cuts.jpg"))
-    res["sheets"] = [str(OUT / (video.stem + "_sheet_shots.jpg")), str(OUT / (video.stem + "_sheet_cuts.jpg"))]
+    res["sheets"] = [str(OUT / (video.stem + "_sheet_shots.jpg"))]
+    for i in range(0, len(cuts), 24):
+        ch = cuts[i:i + 24]
+        nm = OUT / (video.stem + "_sheet_cuts%s.jpg" % ("" if i == 0 else str(i // 24 + 1)))
+        Q.sheet(video, [c[0] for c in ch], ["%.2fs %s" % c for c in ch], nm)
+        res["sheets"].append(str(nm))
     (OUT / (video.stem + "_qa.json")).write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
 
