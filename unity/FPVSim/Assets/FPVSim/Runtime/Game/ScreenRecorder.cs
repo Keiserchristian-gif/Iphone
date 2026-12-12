@@ -152,7 +152,8 @@ namespace FPVSim.Game
         IEnumerator BenchRec()
         {
             yield return new WaitForSecondsRealtime(1.0f);
-            Begin(Path.Combine(Application.temporaryCachePath, "bench_rec.mp4"));
+            bool ok = Begin(Path.Combine(Application.temporaryCachePath, "bench_rec.mp4"));
+            Debug.Log("FPV Sim: Benchmark mit Aufnahme gestartet: " + ok);
         }
 
         // ---- start / stop ----
@@ -393,6 +394,7 @@ namespace FPVSim.Game
         {
             if (!Recording) return;
             Recording = false;
+            Debug.Log("FPV Sim: Aufnahme beim Beenden: Bilder " + frames + ", verworfen " + Dropped);
             try
             {
                 Native.FPVRec_Stop(lastPts + 1.0 / fps);
