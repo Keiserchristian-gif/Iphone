@@ -426,9 +426,9 @@ def starts_and_checks(result, spec, nodes, ways, cd):
         if btree is not None and any(buildings[i].contains(q) and py < bheight[i] + 1.0 for i in btree.query(q)):
             return 1
         for t in trees:
-            if abs(t[0] - px) > 7 or abs(t[2] - pz) > 7:
+            if abs(t[0] - px) > 9 or abs(t[2] - pz) > 9:
                 continue
-            crown = max(2.0, min(6.0, 0.3 * t[3]))
+            crown = max(3.0, min(8.0, 0.45 * t[3])) + 1.0
             if math.hypot(t[0] - px, t[2] - pz) < crown and 2.0 < py < t[3] + 1.0:
                 return 1
         return 0
