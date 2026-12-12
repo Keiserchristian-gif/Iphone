@@ -107,8 +107,8 @@ namespace FPVSim.Game
                     p[Trim] = p[Canopy];
                     p[Pcb] = M("Drone pcb", new Color(0.025f, 0.025f, 0.03f), 0.45f, 0f);
                     p[Label] = M("Drone label", new Color(0.12f, 0.12f, 0.14f), 0.35f, 0f);
-                    p[PropCw] = M("Drone prop cw", new Color(0.93f, 0.95f, 0.97f), 0.7f, 0f);
-                    p[PropCcw] = M("Drone prop ccw", new Color(0.93f, 0.95f, 0.97f), 0.7f, 0f);
+                    p[PropCw] = Glow(M("Drone prop cw", new Color(0.93f, 0.95f, 0.97f), 0.7f, 0f), 0.42f);
+                    p[PropCcw] = Glow(M("Drone prop ccw", new Color(0.93f, 0.95f, 0.97f), 0.7f, 0f), 0.42f);
                     break;
                 case "era":
                     // carbon, black nylon and TPU, olive motor bells, black props with a grey tip tint on one pair
@@ -140,6 +140,18 @@ namespace FPVSim.Game
             }
             cache[cls] = p;
             return p;
+        }
+
+        // The shadow of the duct walls and the screen-space occlusion leave the clear props of a 6 cm drone coal black: a little own light keeps them pale.
+        static Material Glow(Material m, float k)
+        {
+            if (m.HasProperty("_EmissionColor"))
+            {
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", m.color * k);
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            }
+            return m;
         }
 
         static Material M(string name, Color c, float smooth, float metal)
