@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the planner job file for the Whoop clips v3 (Kino.cs -kinoplan 1, Runtime/Game/KinoPlan.cs).
+"""Writes the planner job file for the Whoop clips v3 (usage: gen_plan_whoop3.py [v2|v3], v2 = windows of the lines *_v2, v3 = lines *_v3) (Kino.cs -kinoplan 1, Runtime/Game/KinoPlan.cs).
 
   python3 gen_plan_whoop3.py > kplan.txt
   ci_kino/plan.sh plan_P2_splits,plan_P2_splits_r,...        (Mac; output film/tmp/plan/<job>/plan.txt, plan_top.txt, test jpgs)
@@ -21,6 +21,23 @@ JOBS = [  # id, leader, tofs, dur, relaxations
 ]
 RELAX = {"": [], "r": ["planocc 0.2", "planleaf -1.0", "planchord 2.0"], "rr": ["planocc 0.4", "planleaf -2.5", "planchord 4.0"]}
 
+JOBS_V3 = [  # lines *_v3 of the technique agent (events from out/*_v3_ereignisse.csv, window = event -0.3 s .. +0.5 s)
+    ("P2_powerloop", "zz_lead_p2", 4.40, 3.0, ("", "r", "rr")),
+    ("P2_rolle", "zz_lead_p2", 7.85, 1.6, ("", "r")),
+    ("P2_giersnap", "zz_lead_p2", 9.45, 1.7, ("", "r")),
+    ("P2_splits", "zz_lead_p2", 12.20, 1.7, ("", "r", "rr")),
+    ("P2_frontflip", "zz_lead_p2", 14.80, 1.5, ("", "r")),
+    ("P2_dive", "zz_lead_p2", 16.10, 2.2, ("", "r", "rr")),
+    ("P2_kettenluecke", "zz_lead_p2", 18.75, 1.2, ("", "r")),
+    ("P1_slalom", "zz_lead_p1", 0.60, 2.2, ("", "r")),
+    ("P1_rolle", "zz_lead_p1", 2.85, 1.6, ("", "r")),
+    ("P1_giersnap", "zz_lead_p1", 4.40, 1.8, ("", "r")),
+    ("P1_ringsitz", "zz_lead_p1", 7.35, 2.7, ("", "r")),
+    ("P1_splits", "zz_lead_p1", 11.05, 1.7, ("", "r")),
+    ("P1_backflip", "zz_lead_p1", 13.75, 1.5, ("", "r")),
+    ("P1_dive", "zz_lead_p1", 17.05, 2.6, ("", "r")),
+]
+
 HEAD = """shot zz_lead_p2
 note Flugbahn p2_schaukel_v2.csv (CSV), wird nicht selbst gerendert
 dur 23.1 ; ease 0 ; sub 1
@@ -38,10 +55,18 @@ key 22.0 0 0 0 fov 90
 end
 """
 
+import sys
+V3 = len(sys.argv) > 1 and sys.argv[1] == "v3"
+if V3:
+    HEAD = HEAD.replace("p2_schaukel_v2", "p2_schaukel_v3").replace("p1_wasser_v2", "p1_wasser_v3").replace("dur 23.1", "dur 20.5").replace("key 23.1", "key 20.5").replace("dur 22.0", "dur 20.0").replace("key 22.0", "key 20.0")
+    JOBS = JOBS_V3
+    NAMEPFX = "plan3_"
+else:
+    NAMEPFX = "plan_"
 print(HEAD)
 for name, leader, tofs, dur, rel in JOBS:
     for r in rel:
-        print(f"shot plan_{name}{'_' + r if r else ''}")
+        print(f"shot {NAMEPFX}{name}{'_' + r if r else ''}")
         print("note Kameraplan")
         print(f"dur {dur} ; ease 0 ; sub 8 ; shutter 0.3")
         print(f"opt leader {leader}")
