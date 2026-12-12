@@ -147,9 +147,12 @@ def render_ramp(it, W, H):
     return out, float(pos[-1])
 
 
+MAST_HW = 0.10
+
+
 def tr_mast(A, B, direction=-1):
     """Narrow dark pylon-like vertical band sweeping across; hard edges, little blur."""
-    return E.tr_band(A, B, hw=0.10, se=0.03, color=(7, 7, 9), direction=direction, blur_frac=0.02)
+    return E.tr_band(A, B, hw=MAST_HW, se=0.03, color=(7, 7, 9), direction=direction, blur_frac=0.02)
 
 
 def render_tr(kind, A, B):
@@ -212,6 +215,10 @@ def make_title(W, H, path):
     img.save(path)
 
 
+ENDLINE_Y = 0.46      # vertical position of the end line (fraction of height)
+ENDLINE_BAND = 0      # >0: peak alpha (0..255) of a dark gradient band behind the end line
+
+
 def make_endline(W, H, path, text):
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
     fp = str(FILM / "assets" / "fonts" / "Montserrat-VF.ttf")
@@ -227,7 +234,14 @@ def make_endline(W, H, path, text):
         pass
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     tw = f.getlength(text) + len(text) * H * 0.004
-    x0, y0 = (W - tw) / 2, H * 0.46
+    x0, y0 = (W - tw) / 2, H * ENDLINE_Y
+    if ENDLINE_BAND:                      # v3: soft dark gradient band at the lower edge instead of a glow box
+        import numpy as _np
+        yy = _np.arange(H)[:, None] / H
+        a = _np.clip((yy - (ENDLINE_Y - 0.12)) / 0.16, 0, 1) ** 1.3 * ENDLINE_BAND
+        band = _np.zeros((H, W, 4), _np.uint8)
+        band[..., 3] = _np.broadcast_to(a, (H, W)).astype(_np.uint8)
+        img = Image.alpha_composite(img, Image.fromarray(band, "RGBA"))
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(glow).rounded_rectangle([x0 - H * 0.06, y0 - H * 0.04, x0 + tw + H * 0.06, y0 + H * 0.12],
                                            radius=int(H * 0.05), fill=(0, 0, 0, 95))
