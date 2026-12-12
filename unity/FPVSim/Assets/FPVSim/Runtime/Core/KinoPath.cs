@@ -70,7 +70,7 @@ namespace FPVSim.Core
         /// <summary>Maps a point of the authored path to the world (adds the terrain for agl shots). Null = as given.</summary>
         public Func<KVec, KVec> toWorld;
         /// <summary>The flight of a drone (another shot's path, linked by <see cref="KinoText.Link"/> from `opt leader id`). The shots
-        /// with `opt ride` (the camera sits on the drone, like <see cref="fpv"/>) and `opt chase` (the keys are offsets from the drone
+        /// with `opt ride` (the camera sits on the drone, like <see cref="fpv"/>), `opt track` (own path, looks at the drone) and `opt chase` (the keys are offsets from the drone
         /// in its heading frame: x right, y up, z ahead) follow it; `opt tofs s` shifts the leader's time (a clip of a longer line).</summary>
         public KinoShot leader;
         public float tofs;
@@ -232,6 +232,15 @@ namespace FPVSim.Core
                 var up = new KVec(0f, 1f, 0f);
                 pose.pos = lp + right * p.x + up * p.y + hd * p.z;
                 look3 = lp + right * look.x + up * look.y + hd * look.z;
+                var d2 = look3 - pose.pos;
+                pose.focus = d2.Length;
+                pose.fwd = d2.Normalized;
+            }
+            else if (leader != null && opts.ContainsKey("track"))
+            {
+                // the camera has its own path (world positions, "agl" as in any shot) and looks at the drone; the keys' look is an offset from the drone
+                leader.Flight(tw + tofs, out var lp, out _, out _);
+                look3 = lp + look;
                 var d2 = look3 - pose.pos;
                 pose.focus = d2.Length;
                 pose.fwd = d2.Normalized;

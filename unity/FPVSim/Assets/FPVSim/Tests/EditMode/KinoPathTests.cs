@@ -270,5 +270,16 @@ end";
             var l = KinoText.Parse("shot A\nopt leader NOPE\nkey 0 0 0 0\nkey 1 0 0 1\nend\n");
             Assert.Throws<InvalidOperationException>(() => KinoText.Link(l));
         }
+
+        [Test]
+        public void Track_LooksAtTheDrone()
+        {
+            var l = KinoText.Parse(Flyer + "shot TR\ndur 3\nopt leader LEAD\nopt track\nkey 0 8 5 0 look 0 0 0 fov 60\nkey 3 8 5 20 look 0 0 0 fov 60\nend\n");
+            KinoText.Link(l);
+            var c = l[1].Sample(1f);
+            l[0].Flight(1f, out var lp, out _, out _);
+            var want = (lp - c.pos).Normalized;
+            Assert.AreEqual(want.x, c.fwd.x, 1e-4f); Assert.AreEqual(want.y, c.fwd.y, 1e-4f); Assert.AreEqual(want.z, c.fwd.z, 1e-4f);
+        }
     }
 }
