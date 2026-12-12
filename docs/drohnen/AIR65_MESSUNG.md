@@ -80,3 +80,16 @@ Das Ziel IoU 0,8 wird nicht erreicht. Gruende (gemessen bzw. am Overlay gesehen)
   einem Streifen zusammen (kantiger, Aufbau stimmt, Feinform nicht).
 * Farben: Ring Mittel im Render (173, 199, 219) gegen Bild (161, 185, 205) (Bild 3) bzw. (164, 192, 212) (Bild 1); Kanzel (210, 214, 219)
   gegen (220, 222, 224). Akku-Gruen (122, 181, 45) gegen (195, 211, 115) im Bild (dort heller, ueberbelichtet).
+
+## Runde 2 (Kanzel als Korb mit Rueckwand, Paddel-Props, ovale Verbindungen, gebogene Kabel, Akku kuerzer/schmaler)
+
+| Ansicht | Kamera | Silhouette (IoU) | Ring (IoU) | Akku (IoU) |
+|---|---|---|---|---|
+| Bild 1, Stand Runde 2 | Azimut 44, Elevation 48 | 0,693 | 0,397 | n. a. (Bild ohne Akku) |
+| Bild 1, Stand Runde 2 | Azimut 44, Elevation 42 | 0,689 | 0,360 | n. a. |
+| Bild 3, Stand Runde 2 | von hinten 16 Grad, Elevation 66 | 0,565 | 0,170 | 0,35 |
+| Bild 3, Stand Runde 2 | von hinten 8 Grad, Elevation 58 | 0,552 | 0,123 | 0,26 |
+
+Versuch Ringwand 0,9 mm statt 1,2 mm: schlechter (0,686 / 0,388), deshalb zurueck auf 1,2 mm. Die Ziele (Silhouette 0,75, Ring 0,5)
+sind nicht erreicht. Ursachen wie oben: Primitiv-Geometrie (Kanzel nicht als ein geschwungenes Spritzteil), Ringwand nur 2 bis 3 px breit,
+Bildlage von Bild 3 unbekannt (Seitenverhaeltnis 15 bis 20 Prozent daneben), Propellertransparenz.
