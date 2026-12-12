@@ -120,6 +120,8 @@ namespace FPVSim.Game
         /// <summary>-rectest 5 -recout file.mp4 [-recfps 60] [-recosd 0]: records that many seconds and quits.</summary>
         IEnumerator SelfTest(float secs)
         {
+            // the test's own settings must not change the pilot's saved ones: remember and restore them
+            int oldFps = RecPrefs.Fps; bool oldOsd = RecPrefs.WithOsd;
             string fp = Arg("-recfps");
             if (fp == "60" || fp == "30") RecPrefs.Fps = int.Parse(fp);
             if (Arg("-recosd") == "0") RecPrefs.WithOsd = false;
@@ -143,6 +145,7 @@ namespace FPVSim.Game
             while (Recording || Finishing) yield return null;
             long size = File.Exists(LastFile) ? new FileInfo(LastFile).Length : -1;
             Debug.Log("FPV Sim: Aufnahmetest fertig: " + LastFile + " (" + size + " Bytes), Bilder " + frames + ", verworfen " + Dropped + ", " + LastMessage);
+            RecPrefs.Fps = oldFps; RecPrefs.WithOsd = oldOsd; PlayerPrefs.Save();
             Application.Quit(size > 0 ? 0 : 2);
         }
 
