@@ -87,7 +87,6 @@ namespace FPVSim.Game
         static IEnumerable<View> MapViews()
         {
             var at = new Vector3(0f, 1.6f, -8f); var to = new Vector3(0f, 2f, 30f);
-            View M(string n, float zoom, float x, float z) => new View(n, at, to, 100, false) { menu = "Karte", mapZoom = zoom, mapX = x, mapZ = z };
             yield return new View("karte_ganz", at, to, 100, false) { menu = "Karte", mapWhole = true, mapDrone = "P2" };
             yield return new View("karte_altstadt", at, to, 100, false) { menu = "Karte", mapZoom = 5f, mapX = -650f, mapZ = -420f, mapDrone = "flug_gasse" };
             yield return new View("karte_spielplaetze", at, to, 100, false) { menu = "Karte", mapWhole = true, mapCats = "spiel" };
