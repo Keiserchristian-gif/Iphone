@@ -70,7 +70,8 @@ function renderPlaces(t) {
   const rbA = E.io(prog(t, T_R - 0.25, 0.4));
   if (rbA > 0.002 && t < T_F + 3.0 * K) { RB.d.style.display = 'block'; RB.d.style.opacity = rbA.toFixed(3); rb_upd(t); } else RB.d.style.display = 'none';
   // Schlussbild (= erstes Bild des Videos)
-  const fa = E.io(prog(t, T_F + 2.1 * K, 0.55 * K));
+  const ex = expand(t), fa = prog(t, EX0, 0.25 * K), P0 = PL[0];
+  FN.d.style.clipPath = `inset(${(P0.ty * (1 - ex)).toFixed(1)}px ${((540 - P0.tx - TW) * (1 - ex)).toFixed(1)}px ${((960 - P0.ty - TH) * (1 - ex)).toFixed(1)}px ${(P0.tx * (1 - ex)).toFixed(1)}px round ${(14 * (1 - ex)).toFixed(1)}px)`;
   if (fa > 0.002) { FN.d.style.display = 'block'; FN.d.style.opacity = fa.toFixed(3); fn_upd(t); } else FN.d.style.display = 'none';
 }
 
@@ -145,27 +146,25 @@ PL.forEach((p, i) => {
   p.tPop = T_R + 0.3 + i * 0.22;
   p.tLift = T_R + 1.2 + i * (Q24 ? 1.9 : 2.2);       // jede ca. 2 s hebt sich eine Kachel
 });
-const ZOOM_T0 = T_F + 0.2 * K, ZOOM_T1 = T_F + 2.5 * K;
+const EX0 = T_F + 0.5 * K, EX1 = T_F + 2.1 * K;   // Kachel 1 wird zum Vollbild (Schlussbild = erstes Bild)
+const expand = t => E.io(prog(t, EX0, EX1 - EX0));
 function renderTiles(t) {
-  const z = E.io(prog(t, ZOOM_T0, ZOOM_T1 - ZOOM_T0));
+  const z = expand(t);
   PL.forEach((p, i) => {
     const k = spring(t, p.tPop, 14, 0.55), alive = t >= p.tPop - 0.01 && t < T_F + 3.0 * K;
     if (!alive) { p.tile.style.display = 'none'; p.tname.style.display = 'none'; return; }
     p.tile.style.display = ''; p.tname.style.display = '';
     const lift = Math.exp(-Math.pow((t - (p.tLift + 0.5)) / 0.55, 2));
     let sc = (0.55 + 0.45 * clamp(k, 0, 1.2)) * (1 + 0.07 * lift);
-    let tx = 0, ty = 0, op = clamp(k * 1.6) * (1 - prog(t, T_F + 1.7 * K, 0.5 * K) * (i === 0 ? 0 : 1) - (i === 0 ? prog(t, T_F + 2.2 * K, 0.4 * K) : 0));
-    // Schluss: Zoom auf Kachel 1
-    const zs = 1 + (Q24 ? 2.9 : 1.9) * z;
-    const wx = PL[0].cx + (p.cx - PL[0].cx) * zs, wy = PL[0].cy + (p.cy - PL[0].cy) * zs;
-    tx = wx - p.cx; ty = wy - p.cy; sc *= zs;
+    let tx = 0, ty = 0, op = clamp(k * 1.6) * (i === 0 ? 1 - prog(t, EX0, 0.3 * K) : 1 - prog(t, T_F + 0.1 * K, 0.4 * K));
+    const wx = p.cx, wy = p.cy;
     p.tile.style.transform = `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${sc.toFixed(4)})`;
     p.tile.style.opacity = Math.max(0, op).toFixed(3);
-    const oz = 1 - clamp(z * 2.2);   // Umrandung blendet beim Zoom aus (kein Strich durch den Titel)
+    const oz = 1 - clamp(z * 3);   // Umrandung blendet beim Zoom aus (kein Strich durch den Titel)
     p.tile.style.boxShadow = `0 0 0 ${((1.6 + 1.6 * lift) * oz).toFixed(1)}px rgba(255,255,255,${((0.7 + 0.3 * lift) * oz).toFixed(2)}),0 0 ${((12 + 22 * lift) * oz).toFixed(0)}px rgba(255,255,255,${((0.3 + 0.3 * lift) * oz).toFixed(2)})`;
     p.tUpd(t);
     p.tname.style.transform = `translate(${(wx - p.cx).toFixed(2)}px,${(wy - p.cy).toFixed(2)}px)`;
-    p.tname.style.opacity = Math.max(0, clamp(k * 1.6) * (1 - prog(t, ZOOM_T0 - 0.35, 0.25))).toFixed(3);
+    p.tname.style.opacity = Math.max(0, clamp(k * 1.6) * (1 - prog(t, T_F + 0.1 * K, 0.3 * K))).toFixed(3);
   });
 }
 
