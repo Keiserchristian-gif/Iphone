@@ -3,6 +3,13 @@
 Zuletzt geändert: Agent Block 1, 11.12.2026
 
 
+## MAC-SPERRE (12.12.2026, Hauptagent; gilt für alle Agenten)
+- Schwere Mac-Jobs (Unity-Batch, Build, Tests in Unity, Fototour, Benchmark, Render, große ffmpeg-Läufe) nur unter der Sperre:
+  `zsh "/Volumes/Externe SSD/FPV-Sim/maclock.sh" take <name> 240` vorher, `... free <name>` nachher, bei langen Jobs `... beat <name>` alle 10 Minuten.
+  Sperre pro Job halten, nicht beim Warten oder Sichten. Verwaist nach 150 Minuten ohne Lebenszeichen. `maclock.sh who` zeigt den Halter.
+- Eigene Testversionen der App: Build/perf (Performance), Build/work (Drohnen), Build/spielplaetze (Spielplätze). Die Haupt-App Build/ baut nur der Hauptagent.
+- Vor einem Job das Mac-Projekt `repo` per `git fetch` und `git merge --ff-only` auf den Branch-Stand ziehen (nicht vom Mac pushen).
+
 ## Reiterstandbild und Sockel, Runde 2 (Agent Denkmal, 11.12.2026; Details `docs/agenten/DENKMAL.md`, Fotos `docs/agenten/REFERENZ.md` dk_00 bis dk_22)
 - Figur: Generator `Editor/DenkmalFigur*.cs` (Vorschau `tools/denkmalpreview`), zwei Detailstufen per LODGroup (Bronzegruppe 102 988 und 29 844 Dreiecke), raues Fell
   im Mantel, Schweifstränge, Gesichtsdetails; Sockel dunkel in rauen Quaderschichten, flaches Adlerrelief mit Schlangen, Schriftband, Wappenschilde.
