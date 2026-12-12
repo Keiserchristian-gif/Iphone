@@ -103,12 +103,13 @@ namespace FPVSim.Game
             {
                 case "air65":
                     // pale-blue soft duct frame, pale canopy, black board, clear props with a faint white tint (all four the same)
+                    p[DuctBlue] = Flat("Drone duct blue", new Color(0.62f, 0.82f, 0.98f), 0.58f);
                     p[Plastic] = p[DuctBlue];
                     p[Trim] = p[Canopy];
                     p[Pcb] = M("Drone pcb", new Color(0.025f, 0.025f, 0.03f), 0.45f, 0f);
                     p[Label] = M("Drone label", new Color(0.12f, 0.12f, 0.14f), 0.35f, 0f);
-                    p[PropCw] = ClearProp("Drone prop cw");
-                    p[PropCcw] = ClearProp("Drone prop ccw");
+                    p[PropCw] = Flat("Drone prop cw", new Color(0.95f, 0.97f, 1f), 0.9f);
+                    p[PropCcw] = Flat("Drone prop ccw", new Color(0.95f, 0.97f, 1f), 0.9f);
                     break;
                 case "era":
                     // carbon, black nylon and TPU, olive motor bells, black props with a grey tip tint on one pair
@@ -124,10 +125,12 @@ namespace FPVSim.Game
                     p[Trim] = M("Drone canopy", new Color(0.10f, 0.68f, 0.93f), 0.45f, 0f);
                     p[Pcb] = M("Drone pcb", new Color(0.025f, 0.025f, 0.03f), 0.45f, 0f);
                     p[Label] = M("Drone label", new Color(0.90f, 0.62f, 0.12f), 0.35f, 0f);
-                    p[PropCw] = M("Drone prop cw", new Color(0.88f, 0.92f, 0.96f), 0.6f, 0f);
-                    p[PropCcw] = M("Drone prop ccw", new Color(0.88f, 0.92f, 0.96f), 0.6f, 0f);
+                    p[PropCw] = Flat("Drone prop cw", new Color(0.92f, 0.95f, 0.98f), 0.92f);
+                    p[PropCcw] = Flat("Drone prop ccw", new Color(0.92f, 0.95f, 0.98f), 0.92f);
                     break;
                 case "cine":
+                    p[PropCw] = Flat("Drone prop cw", new Color(0.80f, 0.84f, 0.88f), 1f);
+                    p[PropCcw] = Flat("Drone prop ccw", new Color(0.95f, 0.45f, 0.10f), 1f);
                     p[Plastic] = M("Drone duct", new Color(0.10f, 0.10f, 0.115f), 0.4f, 0f);
                     p[Trim] = M("Drone trim", new Color(0.50f, 0.53f, 0.57f), 0.45f, 0f);
                     p[Label] = M("Drone label", new Color(0.14f, 0.50f, 0.68f), 0.35f, 0f);
@@ -142,15 +145,15 @@ namespace FPVSim.Game
             return p;
         }
 
-        // A clear prop of a ducted 6 cm drone: the lit shader (shadow and screen-space occlusion of the 1.4 m class) renders it coal black,
-        // so it is a flat, slightly see-through pale tint from the always-present sprite shader (falls back to the lit one).
-        static Material ClearProp(string name)
+        // The lit shader (sun shadow and the screen-space occlusion, radius 1.4 m) renders thin parts of a 3 to 6 cm drone coal black: clear
+        // props and soft ducts are therefore flat tints of the always-present sprite shader, shaded by the vertex colours the mesh builder bakes
+        // (MeshBuilder.BakeShade). Without that shader the lit material is the fallback.
+        static Material Flat(string name, Color c, float alpha)
         {
             var sh = Shader.Find("Sprites/Default");
-            var c = new Color(0.92f, 0.95f, 1f, 0.82f);
-            if (sh == null) return M(name, c, 0.7f, 0f);
-            var m = new Material(sh) { name = name, color = c };
-            return m;
+            c.a = alpha;
+            if (sh == null) return M(name, c, 0.6f, 0f);
+            return new Material(sh) { name = name, color = c };
         }
 
         static Material M(string name, Color c, float smooth, float metal)

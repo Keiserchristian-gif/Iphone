@@ -16,9 +16,9 @@ namespace FPVSim.Game
         {
             var b = spec.battery;
             int cells = Mathf.Max(1, b.cells);
-            H = Mathf.Clamp(cells * 0.0056f, 0.012f, 0.040f);            // the stack of cells
+            H = Mathf.Clamp(cells * 0.0048f, 0.012f, 0.036f);            // the stack of cells
             W = b.capacityAh >= 1.2f ? 0.036f : 0.034f;
-            float volume = b.mass / 2300f;                                // LiPo packs are about 2.3 g/cm3
+            float volume = b.mass / 2600f;                                // LiPo packs are about 2.3 to 2.6 g/cm3
             L = Mathf.Clamp(volume / (W * H), 0.060f, 0.100f);
         }
 
@@ -93,7 +93,9 @@ namespace FPVSim.Game
             B.Mat(Rubber);
             B.Box(V(0f, Y(plateTopRel + 0.0008f), zc), V(W * 0.72f, 0.0016f, L * 0.86f));
             B.Mat(Cell);
-            B.Box(V(0f, Y(y0 + H * 0.5f), zc), V(W, H, L));
+            const float ch = 0.0020f;                                       // chamfer: the top is a little smaller than the body
+            B.Box(V(0f, Y(y0 + (H - ch) * 0.5f), zc), V(W, H - ch, L));
+            B.Box(V(0f, Y(y0 + H - ch * 0.5f), zc), V(W - 2f * ch, ch, L - 2f * ch));
             int cells = Mathf.Max(1, spec.battery.cells);
             B.Mat(Trim);
             for (int k = 1; k < cells; k++)                                // silver edges of the cell pouches on both long sides
@@ -196,8 +198,8 @@ namespace FPVSim.Game
                 var f = spec.frame;
                 B.X = old * Matrix4x4.TRS(V(0f, f.cameraUp, f.cameraForward), Quaternion.Euler(-f.cameraTiltDeg, 0f, 0f), Vector3.one);
                 B.Mat(Carbon);
-                B.Box(V(0.0102f, 0f, -0.011f), V(0.0022f, 0.022f, 0.020f));
-                B.Box(V(-0.0102f, 0f, -0.011f), V(0.0022f, 0.022f, 0.020f));
+                B.Box(V(0.0102f, 0f, -0.009f), V(0.0022f, 0.017f, 0.016f));
+                B.Box(V(-0.0102f, 0f, -0.009f), V(0.0022f, 0.017f, 0.016f));
                 B.X = old;
             }
 

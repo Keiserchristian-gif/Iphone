@@ -198,6 +198,7 @@ namespace FPVSim.Core
                 displayName = "Nazgul 5\" (eigener Quad)",
             };
             q.frame = new FrameSpec(); // defaults are a 5" freestyle frame
+            q.frame.cameraUp = 0.030f;  // lens between the plates (was 0.02, which let the tilted camera body hang under the frame)
             q.motor = new MotorSpec();
             q.prop = new PropSpec();
             q.battery = new BatterySpec();

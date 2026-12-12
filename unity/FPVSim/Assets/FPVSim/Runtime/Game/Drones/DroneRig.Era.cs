@@ -25,11 +25,19 @@ namespace FPVSim.Game
                 new Vector2(-0.0200f, -0.064f), new Vector2(0.0200f, -0.064f), new Vector2(0.0235f, -0.045f), new Vector2(0.0235f, 0.020f),
                 new Vector2(0.0200f, 0.036f), new Vector2(-0.0200f, 0.036f), new Vector2(-0.0235f, 0.020f), new Vector2(-0.0235f, -0.045f),
             }, Y(0.0105f), Y(armTop + 0.0002f));
+            // top plate: the front part is one piece, the rear part is a ladder with three real holes (the bottom shows through)
             B.Slab(new[]
             {
-                new Vector2(-0.0185f, -0.066f), new Vector2(0.0185f, -0.066f), new Vector2(0.0185f, 0.030f),
+                new Vector2(-0.0185f, -0.0495f), new Vector2(0.0185f, -0.0495f), new Vector2(0.0185f, 0.030f),
                 new Vector2(0.0130f, 0.041f), new Vector2(-0.0130f, 0.041f), new Vector2(-0.0185f, 0.030f),
             }, Y(plateBot), Y(plateTop));
+            foreach (var r in new[]   // x0, x1, z0, z1 of the solid pieces of the rear part
+            {
+                new[] { -0.0185f, 0.0185f, -0.0550f, -0.0495f }, new[] { -0.0185f, 0.0185f, -0.0660f, -0.0615f },
+                new[] { -0.0185f, -0.0145f, -0.0615f, -0.0550f }, new[] { -0.0075f, -0.0040f, -0.0615f, -0.0550f },
+                new[] { 0.0040f, 0.0075f, -0.0615f, -0.0550f }, new[] { 0.0145f, 0.0185f, -0.0615f, -0.0550f },
+            })
+                B.Slab(new[] { new Vector2(r[0], r[2]), new Vector2(r[1], r[2]), new Vector2(r[1], r[3]), new Vector2(r[0], r[3]) }, Y(plateBot), Y(plateTop));
             const float kinkDist = 0.066f;
             for (int i = 0; i < 4; i++)
             {
@@ -53,16 +61,12 @@ namespace FPVSim.Game
                     B.Cyl(V(sx * 0.0150f, Y(plateTop + 0.0006f), sz), 0.0034f, 0.0034f, 0.0012f, 6, true, false);
                     B.Cyl(V(sx * 0.0150f, Y(0.0102f), sz), 0.0034f, 0.0034f, 0.0010f, 6, true, false);   // and the screw under the bottom plate
                 }
-            B.Mat(Black);                                                                         // pockets in the rear of the top plate
-            B.Cyl(V(0f, Y(plateTop + 0.00015f), -0.0555f), 0.0050f, 0.0050f, 0.0003f, 6, true, false);
-            B.Cyl(V(-0.0092f, Y(plateTop + 0.00015f), -0.0600f), 0.0036f, 0.0036f, 0.0003f, 3, true, false);
-            B.Cyl(V(0.0092f, Y(plateTop + 0.00015f), -0.0600f), 0.0036f, 0.0036f, 0.0003f, 3, true, false);
             B.Mat(GripDot);                                                                       // dotted grip surface, where no pack lies on it
             for (int c = -4; c <= 4; c++)
                 for (int r = 0; r < 3; r++)
                     B.Flat(V(c * 0.0036f, Y(plateTop + 0.0002f), 0.0300f + 0.0034f * r), 0.0017f, 0.0017f);
             for (int c = -3; c <= 3; c++)
-                B.Flat(V(c * 0.0036f, Y(plateTop + 0.0002f), -0.0505f), 0.0017f, 0.0017f);
+                B.Flat(V(c * 0.0036f, Y(plateTop + 0.0002f), -0.0522f), 0.0017f, 0.0017f);
 
             // ---- stack: ESC and flight controller between the plates, an air unit (black box) at the back, capacitor
             B.Mat(Pcb);
@@ -91,36 +95,28 @@ namespace FPVSim.Game
                 new[] { frontZ + 0.0130f, -0.0120f, 0.0120f, plateTop + 0.0004f, plateTop + 0.0070f },
             });
 
-            // ---- nylon camera cage at the front: flat on the ground, walls round a big lens opening, soft foot and soft side inserts
+            // ---- nylon camera cage at the front: a round, slightly flattened ring round the big lens opening (axis horizontal, the camera
+            // tilts inside it), a rear disc, a lip on the front edge, soft foot and soft side inserts with screws
             {
-                float cz = 0.0470f, cw = 0.0345f, ch = 0.0350f, cdp = 0.0340f, wall = 0.0030f;
-                float zFront = cz + cdp * 0.5f;
+                var f = spec.frame;
+                float zc = f.cameraForward - 0.0130f, yc = 0.0200f;       // centre of the ring (length 30 mm, front 2 mm past the lens)
+                float rOut = 0.0190f, rIn = 0.0163f;
+                var old = B.X;
+                B.X = old * Matrix4x4.TRS(V(0f, Y(yc), zc), Quaternion.Euler(90f, 0f, 0f), new Vector3(1f, 1f, 0.74f));   // local y = along the view, local z = down
                 B.Mat(Plastic);
-                B.Box(V(0f, Y(0.0070f + (ch - 0.0070f) * 0.5f), cz - cdp * 0.5f + wall * 0.5f), V(cw, ch - 0.0070f, wall));                 // rear wall
-                for (int sx = -1; sx <= 1; sx += 2)
-                    B.Box(V(sx * (cw * 0.5f - wall * 0.5f), Y(0.0070f + (ch - 0.0070f) * 0.5f), cz), V(wall, ch - 0.0070f, cdp));         // side walls
-                B.Box(V(0f, Y(ch - wall * 0.5f), cz), V(cw, wall, cdp));                                                                // roof
-                // front bezel round the opening (opening 23.6 x 22.2 mm)
-                for (int sx = -1; sx <= 1; sx += 2)
-                    B.Box(V(sx * 0.0145f, Y(0.0070f + (ch - 0.0070f) * 0.5f), zFront - 0.0017f), V(0.0055f, ch - 0.0070f, 0.0035f));
-                B.Box(V(0f, Y(ch - 0.0029f), zFront - 0.0017f), V(cw, 0.0058f, 0.0035f));
-                B.Box(V(0f, Y(0.0070f + 0.0020f), zFront - 0.0017f), V(cw, 0.0040f, 0.0035f));
-                // soft parts: the foot (a skid under the cage), the inserts with screws on both sides
+                B.Ring(Vector3.zero, rOut, rIn, 0.0300f, 26);
+                B.Ring(V(0f, 0.0135f, 0f), rOut + 0.0004f, rIn - 0.0012f, 0.0030f, 26);   // thicker lip round the opening
+                B.Cyl(V(0f, -0.0135f, 0f), rIn + 0.0002f, rIn + 0.0002f, 0.0030f, 26, true, false);   // rear disc
+                B.X = old;
                 B.Mat(Tpu);
-                B.Box(V(0f, Y(0.0035f), cz + 0.0010f), V(cw + 0.0010f, 0.0070f, cdp + 0.0040f));
+                B.Box(V(0f, Y(0.0035f), zc + 0.0010f), V(0.0300f, 0.0070f, 0.0340f));       // the foot under the cage
                 for (int sx = -1; sx <= 1; sx += 2)
-                {
-                    B.Box(V(sx * (cw * 0.5f + 0.0018f), Y(0.0250f), cz + 0.0050f), V(0.0040f, 0.0070f, 0.0100f));
-                    B.Box(V(sx * (cw * 0.5f + 0.0018f), Y(0.0140f), cz + 0.0050f), V(0.0040f, 0.0070f, 0.0100f));
-                }
+                    B.Box(V(sx * (rOut + 0.0004f), Y(yc), zc - 0.0020f), V(0.0040f, 0.0075f, 0.0110f));   // inserts on both sides
                 B.Mat(Black);
                 for (int sx = -1; sx <= 1; sx += 2)
-                {
-                    ScrewX(B, sx * (cw * 0.5f + 0.0038f), Y(0.0250f), cz + 0.0050f, sx, 0.0013f);
-                    ScrewX(B, sx * (cw * 0.5f + 0.0038f), Y(0.0140f), cz + 0.0050f, sx, 0.0013f);
-                }
+                    ScrewX(B, sx * (rOut + 0.0024f), Y(yc), zc - 0.0020f, sx, 0.0014f);
             }
-            CameraPod(B, 0.0225f, 0.0225f, 0.0160f, 0.0095f);       // the lens on the spot the FPV view uses (Presets: cameraForward / cameraUp)
+            CameraPod(B, 0.0225f, 0.0200f, 0.0160f, 0.0108f);       // the lens on the spot the FPV view uses (Presets: cameraForward / cameraUp)
 
             // ---- two antennas in a V behind the plate: rods leaning back and out, a cap on each end
             B.Mat(Plastic);

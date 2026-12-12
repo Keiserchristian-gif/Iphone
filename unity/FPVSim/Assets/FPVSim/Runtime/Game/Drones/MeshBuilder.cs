@@ -13,7 +13,19 @@ namespace FPVSim.Game
         readonly List<Vector3> verts = new List<Vector3>();
         readonly List<Vector3> norms = new List<Vector3>();
         readonly Dictionary<int, List<int>> subs = new Dictionary<int, List<int>>();
+        readonly List<Color32> cols = new List<Color32>();
         List<int> cur;
+
+        /// <summary>When set, the faces that follow get a baked light-and-shadow vertex colour from their normal (for unlit tinted materials that ignore the lights).</summary>
+        public bool BakeShade;
+        bool anyBake;
+
+        static Color32 Shade(Vector3 n)
+        {
+            float t = n.y * 0.60f + n.x * 0.25f + n.z * 0.20f;
+            byte v = (byte)(Mathf.Clamp(0.78f + 0.28f * t, 0.55f, 1f) * 255f);
+            return new Color32(v, v, v, 255);
+        }
 
         /// <summary>Transform applied to everything added afterwards (no mirroring, please).</summary>
         public Matrix4x4 X = Matrix4x4.identity;
@@ -37,6 +49,7 @@ namespace FPVSim.Game
             var m = new Mesh { name = name };
             m.SetVertices(verts);
             m.SetNormals(norms);
+            if (anyBake) m.SetColors(cols);
             m.subMeshCount = ids.Count;
             mats = new Material[ids.Count];
             for (int i = 0; i < ids.Count; i++)
@@ -69,6 +82,9 @@ namespace FPVSim.Game
             int i = verts.Count;
             verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
             norms.Add(n); norms.Add(n); norms.Add(n); norms.Add(n);
+            Color32 sh = BakeShade ? Shade(n) : new Color32(255, 255, 255, 255);
+            anyBake |= BakeShade;
+            cols.Add(sh); cols.Add(sh); cols.Add(sh); cols.Add(sh);
             if (!flip) { cur.Add(i); cur.Add(i + 1); cur.Add(i + 2); cur.Add(i); cur.Add(i + 2); cur.Add(i + 3); }
             else { cur.Add(i); cur.Add(i + 3); cur.Add(i + 2); cur.Add(i); cur.Add(i + 2); cur.Add(i + 1); }
         }

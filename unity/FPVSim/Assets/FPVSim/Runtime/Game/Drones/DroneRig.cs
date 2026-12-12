@@ -156,6 +156,7 @@ namespace FPVSim.Game
                 for (int br = 0; br < 2; br++)
                 {
                     var b = new MeshBuilder();
+                    b.BakeShade = kind == Kind.Whoop || kind == Kind.Cine;   // their props use the flat tint (see DroneMaterials.Flat)
                     b.Mat(slot);
                     b.Prop(blades, D, dir, br == 0 ? null : broken, kind == Kind.Whoop ? 2.3f : 1f);   // the clear whoop props are broad
                     Material[] mats;

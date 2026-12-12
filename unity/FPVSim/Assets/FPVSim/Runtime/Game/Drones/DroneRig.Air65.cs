@@ -13,9 +13,9 @@ namespace FPVSim.Game
         void BuildAir65()
         {
             float X = Mathf.Abs(MotorXZ(1).x), Z = Mathf.Abs(MotorXZ(1).z);
-            float ringOut = X * 0.87f, ringIn = ringOut - 0.0013f, ringH = 0.0105f;
+            float ringOut = X * 0.87f, ringIn = ringOut - 0.0009f, ringH = 0.0070f, ringY0 = 0.0028f;   // thin soft wall, a few mm higher than the prop
             Material[] mats;
-            var B = new MeshBuilder();
+            var B = new MeshBuilder { BakeShade = true };
 
             // ---- frame: two diagonal beams under the board join the four motor mounts, small bridges join the rings side by side
             B.Mat(Plastic);
@@ -23,9 +23,9 @@ namespace FPVSim.Game
             B.Beam(V(-X, Y(0.0036f), Z), V(X, Y(0.0036f), -Z), 0.0046f, 0.0028f);
             float gapHalf = Z - ringOut;                       // half of the gap between neighbouring rings, the bridges fill it
             for (int sx = -1; sx <= 1; sx += 2)
-                B.Box(V(sx * X, Y(0.0050f), 0f), V(0.0013f, 0.0085f, Mathf.Max(0.004f, gapHalf * 2f + 0.0016f)));
-            B.Box(V(0f, Y(0.0050f), Z), V(Mathf.Max(0.004f, (X - ringOut) * 2f + 0.0016f), 0.0085f, 0.0013f));
-            B.Box(V(0f, Y(0.0050f), -Z), V(Mathf.Max(0.004f, (X - ringOut) * 2f + 0.0016f), 0.0085f, 0.0013f));
+                B.Box(V(sx * X, Y(ringY0 + ringH * 0.5f), 0f), V(0.0011f, ringH, Mathf.Max(0.004f, gapHalf * 2f + 0.0016f)));
+            B.Box(V(0f, Y(ringY0 + ringH * 0.5f), Z), V(Mathf.Max(0.004f, (X - ringOut) * 2f + 0.0016f), ringH, 0.0011f));
+            B.Box(V(0f, Y(ringY0 + ringH * 0.5f), -Z), V(Mathf.Max(0.004f, (X - ringOut) * 2f + 0.0016f), ringH, 0.0011f));
             // centre plate under the board
             B.Slab(new[]
             {
@@ -51,14 +51,14 @@ namespace FPVSim.Game
 
             // ---- pale camera cradle at the front: two walls, a floor, a thin rear bridge; the lens on the spot the FPV view uses
             B.Mat(Trim);
-            float[][] wallR = { new[] { 0.0262f, 0.0064f, 0.0079f, 0.0155f, 0.0305f }, new[] { 0.0225f, 0.0064f, 0.0079f, 0.0155f, 0.0338f },
-                                new[] { 0.0150f, 0.0064f, 0.0079f, 0.0155f, 0.0345f }, new[] { 0.0090f, 0.0064f, 0.0079f, 0.0155f, 0.0345f } };
-            float[][] wallL = { new[] { 0.0262f, -0.0079f, -0.0064f, 0.0155f, 0.0305f }, new[] { 0.0225f, -0.0079f, -0.0064f, 0.0155f, 0.0338f },
-                                new[] { 0.0150f, -0.0079f, -0.0064f, 0.0155f, 0.0345f }, new[] { 0.0090f, -0.0079f, -0.0064f, 0.0155f, 0.0345f } };
+            float[][] wallR = { new[] { 0.0245f, 0.0062f, 0.0073f, 0.0185f, 0.0268f }, new[] { 0.0200f, 0.0062f, 0.0073f, 0.0185f, 0.0292f },
+                                new[] { 0.0140f, 0.0062f, 0.0073f, 0.0185f, 0.0304f }, new[] { 0.0090f, 0.0062f, 0.0073f, 0.0185f, 0.0304f } };
+            float[][] wallL = { new[] { 0.0245f, -0.0073f, -0.0062f, 0.0185f, 0.0268f }, new[] { 0.0200f, -0.0073f, -0.0062f, 0.0185f, 0.0292f },
+                                new[] { 0.0140f, -0.0073f, -0.0062f, 0.0185f, 0.0304f }, new[] { 0.0090f, -0.0073f, -0.0062f, 0.0185f, 0.0304f } };
             Loft(B, yb, wallR);
             Loft(B, yb, wallL);
-            Loft(B, yb, new[] { new[] { 0.0262f, -0.0079f, 0.0079f, 0.0155f, 0.0180f }, new[] { 0.0090f, -0.0079f, 0.0079f, 0.0155f, 0.0180f } });
-            Loft(B, yb, new[] { new[] { 0.0100f, -0.0079f, 0.0079f, 0.0155f, 0.0345f }, new[] { 0.0070f, -0.0079f, 0.0079f, 0.0155f, 0.0345f } });   // rear bridge behind the camera
+            Loft(B, yb, new[] { new[] { 0.0230f, -0.0073f, 0.0073f, 0.0160f, 0.0185f }, new[] { 0.0090f, -0.0073f, 0.0073f, 0.0160f, 0.0185f } });
+            Loft(B, yb, new[] { new[] { 0.0100f, -0.0073f, 0.0073f, 0.0185f, 0.0304f }, new[] { 0.0078f, -0.0073f, 0.0073f, 0.0185f, 0.0304f } });   // thin rear bridge behind the camera
             // two arms of the canopy reach back along the board (a ring shape seen from above)
             B.Slab(new[]
             {
@@ -71,12 +71,12 @@ namespace FPVSim.Game
                 new Vector2(-0.0128f, -0.0050f), new Vector2(-0.0128f, 0.0040f),
             }, Y(0.0172f), Y(0.0194f));
             B.Mat(Black);
-            for (int sx = -1; sx <= 1; sx += 2) ScrewX(B, sx * 0.0081f, Y(0.0320f), 0.0200f, sx, 0.0012f);
-            CameraPod(B, 0.0120f, 0.0112f, 0.0140f, 0.0044f);
+            for (int sx = -1; sx <= 1; sx += 2) ScrewX(B, sx * 0.0075f, Y(0.0275f), 0.0190f, sx, 0.0010f);
+            CameraPod(B, 0.0112f, 0.0104f, 0.0120f, 0.0044f);
 
             // ---- antenna: a short thick black rod leaning back and to the right from the cradle's rear bridge
             {
-                Vector3 a0 = V(0.0085f, Y(0.0340f), 0.0075f);
+                Vector3 a0 = V(0.0050f, Y(0.0308f), 0.0084f);
                 Vector3 dir = V(0.25f, 0.78f, -0.58f).normalized;
                 B.Mat(Black);
                 B.Rod(a0, a0 + dir * 0.0300f, 0.0010f, 6);
@@ -86,9 +86,9 @@ namespace FPVSim.Game
             // ---- the 1S pack lying lengthwise on the board (64 x 10 x 6 mm for 320 mAh), a blue soft loop, the plug behind it
             {
                 float packL = Mathf.Clamp(spec.battery.mass / 0.0082f * 0.064f, 0.050f, 0.075f);
-                float cz = 0.0100f - packL * 0.5f, py = 0.0200f, pt = 0.0062f, pw = 0.0116f;
+                float cz = 0.0100f - packL * 0.5f, py = 0.0172f, pt = 0.0056f, pw = 0.0108f;
                 B.Mat(Rubber);
-                B.Box(V(0f, Y((0.0158f + py) * 0.5f), cz), V(0.0090f, py - 0.0158f, packL * 0.55f));                    // foam under the pack
+                B.Box(V(0f, Y((0.0158f + py) * 0.5f), cz), V(0.0080f, py - 0.0158f, packL * 0.55f));                    // foam under the pack
                 B.Mat(Cell);
                 B.Box(V(0f, Y(py + pt * 0.5f), cz), V(pw, pt, packL));
                 B.Mat(Label);
@@ -96,7 +96,7 @@ namespace FPVSim.Game
                 B.Mat(Black);
                 B.Box(V(0f, Y(py + pt * 0.5f), cz - packL * 0.5f - 0.0036f), V(pw + 0.0006f, pt + 0.0006f, 0.0072f));   // the pack's end block
                 B.Mat(White);
-                B.Box(V(0f, Y(py - 0.0030f), cz - packL * 0.5f - 0.0050f), V(0.0075f, 0.0056f, 0.0070f));              // plug below it
+                B.Box(V(0f, Y(py - 0.0010f), cz - packL * 0.5f - 0.0050f), V(0.0070f, 0.0044f, 0.0070f));              // plug below it
                 B.Mat(Plastic);                                                                                          // soft loop over the pack, down to the board
                 float lz = cz + packL * 0.12f;
                 float yTopS = py + pt + 0.0012f, yBotS = 0.0150f;
@@ -122,9 +122,9 @@ namespace FPVSim.Game
             Part("Body", root, Vector3.zero, Quaternion.identity, body, mats);
 
             // ---- the four corners: motor on its mount, the duct ring with three spokes (one mesh per corner)
-            var sb = new MeshBuilder();
+            var sb = new MeshBuilder { BakeShade = true };
             sb.Mat(Plastic);
-            sb.Ring(V(0f, ringH * 0.5f, 0f), ringOut, ringIn, ringH, 6, -50f, 50f, true);
+            sb.Ring(V(0f, ringY0 + ringH * 0.5f, 0f), ringOut, ringIn, ringH, 6, -50f, 50f, true);
             Material[] sm;
             var stub = Finish(sb, "air65 guard stub", out sm);
 
@@ -133,7 +133,7 @@ namespace FPVSim.Game
                 Vector3 m = MotorXZ(i);
                 float sx = Mathf.Sign(m.x), sz = Mathf.Sign(m.z);
                 Vector3 pivot = V(m.x, yb, m.z);
-                var cb = new MeshBuilder();
+                var cb = new MeshBuilder { BakeShade = true };
                 cb.X = Matrix4x4.Translate(-pivot);
                 cb.Mat(Plastic);
                 cb.Cyl(V(m.x, Y(0.0030f), m.z), 0.0058f, 0.0058f, 0.0012f, 12, true, false);
@@ -150,14 +150,14 @@ namespace FPVSim.Game
                 cb.Mat(Black);
                 cb.Cyl(V(m.x, Y(0.0108f), m.z), 0.0010f, 0.0010f, 0.0014f, 6, true, false);
                 var cm = Finish(cb, "air65 motor " + i, out mats);
-                var c = MakeCorner(i, pivot, cm, mats, Y(0.0097f));
+                var c = MakeCorner(i, pivot, cm, mats, Y(0.0092f));
 
-                var gb = new MeshBuilder();
+                var gb = new MeshBuilder { BakeShade = true };
                 gb.Mat(Plastic);
                 // the duct: a smooth wall with a slightly thicker rim at the top and at the bottom
-                gb.Ring(V(0f, ringH * 0.5f, 0f), ringOut, ringIn, ringH, 28, 0f, 360f, true);
-                gb.Ring(V(0f, ringH - 0.0014f, 0f), ringOut + 0.0003f, ringIn - 0.0004f, 0.0028f, 28, 0f, 360f, true);
-                gb.Ring(V(0f, 0.0013f, 0f), ringOut + 0.0003f, ringIn - 0.0004f, 0.0026f, 28, 0f, 360f, true);
+                gb.Ring(V(0f, ringY0 + ringH * 0.5f, 0f), ringOut, ringIn, ringH, 28, 0f, 360f, true);
+                gb.Ring(V(0f, ringY0 + ringH - 0.0008f, 0f), ringOut + 0.0002f, ringIn - 0.0002f, 0.0016f, 28, 0f, 360f, true);
+                gb.Ring(V(0f, ringY0 + 0.0008f, 0f), ringOut + 0.0002f, ringIn - 0.0002f, 0.0016f, 28, 0f, 360f, true);
                 var dirs = new[]
                 {
                     new Vector3(sx, 0f, 0.15f * sz).normalized,         // outwards along X
@@ -165,7 +165,7 @@ namespace FPVSim.Game
                     new Vector3(-sx, 0f, -sz).normalized,               // diagonally in towards the centre
                 };
                 foreach (var d in dirs)
-                    gb.Beam(V(d.x * 0.0056f, 0.0036f, d.z * 0.0056f), V(d.x * (ringIn - 0.0002f), 0.0074f, d.z * (ringIn - 0.0002f)), 0.0012f, 0.0010f);
+                    gb.Beam(V(d.x * 0.0056f, 0.0036f, d.z * 0.0056f), V(d.x * (ringIn - 0.0002f), ringY0 + ringH * 0.55f, d.z * (ringIn - 0.0002f)), 0.0010f, 0.0008f);
                 Material[] gm;
                 var guard = Finish(gb, "air65 guard " + i, out gm);
                 c.guardFull = Part("Guard", c.kink, Vector3.zero, Quaternion.identity, guard, gm);
