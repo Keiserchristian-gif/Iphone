@@ -49,3 +49,11 @@ rechnet mit 17,8 g + 8,2 g = 26,0 g Abfluggewicht.
 Schub/Gewicht 3,7), Akku-Innenwiderstand 75 mOhm, Trägheit und Luftwiderstand (aus der Meteor75 skaliert), PIDs und Raten (wie
 die Meteor75 derselben Klasse; die Firmware des Herstellers wurde nicht gelesen), Schwebegas 33 % aus dem Schubmodell.
 Die Rahmenmaße (Ringdurchmesser, Höhe) sind nach den Produktfotos des Nutzers geschätzt; ein Maßblatt gibt es nicht.
+
+## Darstellung (Stand Nachbesserung)
+
+- Props und Ringe der Kanal-Drohnen (Meteor75, Pavo20, Air65 II) sind flache, eingefärbte Sprite-Materialien mit eingebackener
+  Schattierung (`MeshBuilder.BakeShade`, `DroneMaterials.Flat`): Das Lit-Material färbte solche Teile im Fotomodus schwarz
+  (Sonnenschatten und Umgebungsverdeckung). Air65-Ringe: Alpha 0,58, Wand 0,9 mm, Höhe 7 mm (geschätzt nach den Nutzerfotos).
+- Akku des Air65 II: 64 x 10,8 x 5,6 mm (Maße 64 x 10 x 6 mm laut Herstellerliste, siehe oben).
+- Nazgul: `cameraUp` 0,02 auf 0,03 m (nur die Lage des Kamerapunkts, damit der geneigte Kamerakörper nicht unter dem Rahmen hängt).
