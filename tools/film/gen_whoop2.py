@@ -16,7 +16,7 @@ W = 1920
 WHOOP_M = 0.11           # Breite des Whoop mit Ringschuetzen
 PX = 165.0               # Ziel: mindestens 150 px, mit Reserve
 HANDLE = 0.35            # s vor und nach dem Trick
-FOV_MIN, FOV_MAX = 17.0, 44.0
+FOV_MIN, FOV_MAX = 11.0, 44.0
 
 LINES = {
     "p2": {"csv": "p2_schaukel_v2.csv", "dur": 23.1, "ground": 6.38,
@@ -49,14 +49,14 @@ def cands(rows, t0, t1):
     win = window(rows, t0 - HANDLE, t1 + HANDLE)
     cx = sum(r[1] for r in win) / len(win); cy = sum(r[2] for r in win) / len(win); cz = sum(r[3] for r in win) / len(win)
     out = []
-    for r_ in (2.6, 3.4):
-        for k in range(12):
-            a = math.radians(30 * k)
-            for dy in (-0.3, 0.9):
+    for r_ in (3.0, 4.2, 5.6):
+        for k in range(18):
+            a = math.radians(20 * k)
+            for dy in (0.0, 1.2, 2.4):
                 p = (cx + r_ * math.sin(a), cy + dy, cz + r_ * math.cos(a))
                 d = [math.dist(p, (r[1], r[2], r[3])) for r in win]
                 dmax = max(d); dmin = min(d)
-                if dmin < 0.9 or dmax > 5.2:
+                if dmin < 1.0 or dmax > 7.5:
                     continue
                 out.append((p, dmax, dmin))
     return out, (cx, cy, cz)
@@ -113,7 +113,7 @@ def main():
     chk = sys.argv[3]
     out = ("# ======================================================================================================================\n"
            "# Whoop-Linien v2 (gen_whoop2.py): FPV je Linie in zwei Faerbungen (matt, hell) und feste Kameras je Trick (Whoop >= 150 px breit).\n"
-           "# Feste Kameras: aus 48 Kandidaten je Trick gewaehlt (Huelle 0,5 m ohne Treffer, Sicht nicht verdeckt, dann groesstes Sichtfeld).\n"
+           "# Feste Kameras: aus bis zu 162 Kandidaten je Trick gewaehlt (Huelle 0,5 m ohne Treffer, Sicht nicht verdeckt, dann groesstes Sichtfeld).\n"
            "# ======================================================================================================================\n")
     out += "".join(leader(k) for k in LINES)
     # FPV: hell = weniger Entsaettigung, mehr Belichtung, kaum Vignette, schwaecheres Fischauge mit Zoom gegen schwarze Ecken
