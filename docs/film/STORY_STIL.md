@@ -82,3 +82,17 @@ Quelle/Importmoment, Funkeln beim Nachtmodus, sanfter Riser vor dem Schluss. Zie
 - Untertitel: je Wort eine eigene Box, weich ueberblendet (kein Gleiten), jedes Wort mindestens 2 Bilder aktiv.
 - Hochformat-Quellen in Vorrang: `film/shots916v2` vor `film/shots916` vor 16:9-Zuschnitt (`prep_clips.js`). Mac-Build: `film/story/build_v2.sh quick|full all`
   (2-Pass x264, Hauptdatei unter 40 MB, zusaetzlich Instagram-Fassung mit ca. 2,5 Mbit/s und AAC 128k).
+
+## v3: Aussprache und Drohnen-Markierung
+
+**Aussprache.** Untertitel behalten die richtige Schreibweise, nur der Synthese-Text (`speak` in `tools/story/story_text.py`) bekommt Umschriften.
+Gewaehlt per Spracherkennung (`tools/story/pron_test.py`, faster-whisper small, deutsch; Treffer = Zielwort im Transkript, Wahrscheinlichkeit = Wortsicherheit):
+FPV "Aeff-Pe-Fau" (100 %, 0,97), Rates "Rates," (100 %, 0,81), PIDs "Pi Ai Di" (100 %, 0,95), Quad "Quad", Whoop "Whup", Freestyler "Frie-Stailer",
+Betaflight "Beta-flait" (100 %, 0,83), Claude "Klod" (100 %, 0,83), KI "Ka I" (100 %, 0,94), OpenStreetMap "Oupen-Striet-Mäp" (83 %, 0,65), Setup "Setapp" (100 %, 0,75).
+Die v2-Umschrift "Reits" wurde als "Reiz" erkannt (0 %), "Kwod" als "Karboot" (0 %). Stimme: Tempo 1,08, noise 0,45/0,6, Hochpass 80 Hz, Praesenz +2,5 dB (3,2 kHz) und +1,5 dB (4,2 kHz), leichter De-Esser, weniger Raum.
+Messwerte stehen in `tools/story/assets/hoerproben/pron_runde*.json`; Hoerprobe: `tools/story/hoerprobe.py`.
+
+**Drohnen-Cues.** `cues(sceneId, [{t: Wortzeit, at: [x,y], el|box: Ziel}])` in `lib.js`: Abflug 0,2 s vor dem Schluesselwort, Ankunft innerhalb 0,3-0,5 s, danach Schweben bis zum naechsten Abflug.
+`tools/story/drone_check.js` misst bei jedem Cue den Abstand Drohnenmitte zur Zielbox (Toleranz 45 css-px = 90 px bei 1080x1920) und die Ankunftszeit.
+v3: 47 Pruefpunkte, 0 Verstoesse; die v2-Bahn gegen dieselben Ziele (`drone_check_old.js`): 27 von 47 ausserhalb der Toleranz.
+Zwei Schluesselwoerter, die weniger als ca. 0,55 s auseinander liegen, koennen nicht beide angeflogen werden (Szenenstart-Anker bei "Seine Stadt", "Aber kann KI"); Wortvergleich mit `=wort` ist exakt.
