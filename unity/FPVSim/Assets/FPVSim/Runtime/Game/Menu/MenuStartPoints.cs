@@ -62,12 +62,12 @@ namespace FPVSim.Game
                     else
                     {
                         GUILayout.BeginVertical(); GUILayout.FlexibleSpace();
-                        if (GUILayout.Button((i + 1) + "   " + p.name, i == l.active ? S.SegOn : S.SegOff, GUILayout.Height(32), GUILayout.ExpandWidth(true)))
+                        if (GUILayout.Button((i + 1) + "   " + p.name, i == l.active ? S.SegOn : S.SegOff, GUILayout.Height(32), GUILayout.Width(250)))
                         { selectStart(i); }
                         GUILayout.FlexibleSpace(); GUILayout.EndVertical();
                         GUILayout.Space(8);
                         GUILayout.BeginVertical(GUILayout.Width(120)); GUILayout.FlexibleSpace();
-                        GUILayout.Label(Compass(p.yaw) + "  ·  " + (p.trusted && p.name.StartsWith(StartPointList.CustomPrefix) ? "eigener" : "Karte"), S.HintInline, GUILayout.Height(20));
+                        GUILayout.Label(Compass(p.yaw) + "  ·  " + (p.trusted && p.name.StartsWith(StartPointList.CustomPrefix) ? "eigener" : "Karte"), S.HintInline, GUILayout.Width(120), GUILayout.Height(20));
                         GUILayout.FlexibleSpace(); GUILayout.EndVertical();
                         GUILayout.BeginVertical(); GUILayout.FlexibleSpace();
                         if (GUILayout.Button("Umbenennen", S.SmallButton, GUILayout.Width(100), GUILayout.Height(32))) { renaming = i; renameText = p.name; renamingFresh = true; }
