@@ -37,7 +37,9 @@ namespace FPVSim.Game
         public const int GripDot = 24;    // dotted grip surface of the top plate
         public const int DuctBlue = 25;   // soft duct frame of the 65 mm whoop
         public const int Canopy = 26;     // pale canopy of the 65 mm whoop
-        public const int Count = 27;
+        public const int PackGreen = 27;  // neon pattern of the 1S pack of the 65 mm whoop (no print)
+        public const int PackYellow = 28;
+        public const int Count = 29;
 
         static bool? tpuOverride;   // photo mode only: shows a colour without touching the player's saved choice
 
@@ -98,18 +100,21 @@ namespace FPVSim.Game
             p[Yellow] = M("Drone connector", new Color(0.88f, 0.70f, 0.08f), 0.35f, 0f);
             p[GripDot] = M("Drone grip", new Color(0.17f, 0.17f, 0.19f), 0.18f, 0.1f);
             p[DuctBlue] = M("Drone duct blue", new Color(0.50f, 0.72f, 0.92f), 0.65f, 0f);
+            p[PackGreen] = M("Drone pack green", new Color(0.48f, 0.80f, 0.10f), 0.35f, 0f);
+            p[PackYellow] = M("Drone pack yellow", new Color(0.96f, 0.88f, 0.06f), 0.35f, 0f);
             p[Canopy] = M("Drone canopy pale", new Color(0.80f, 0.83f, 0.87f), 0.6f, 0f);
             switch (cls)
             {
                 case "air65":
                     // pale-blue soft duct frame, pale canopy, black board, clear props with a faint white tint (all four the same)
                     p[DuctBlue] = Flat("Drone duct blue", new Color(0.62f, 0.82f, 0.98f), 0.58f);
+                    p[Canopy] = Flat("Drone canopy milky", new Color(0.88f, 0.89f, 0.90f), 0.86f);
                     p[Plastic] = p[DuctBlue];
                     p[Trim] = p[Canopy];
                     p[Pcb] = M("Drone pcb", new Color(0.025f, 0.025f, 0.03f), 0.45f, 0f);
                     p[Label] = M("Drone label", new Color(0.12f, 0.12f, 0.14f), 0.35f, 0f);
-                    p[PropCw] = Flat("Drone prop cw", new Color(0.95f, 0.97f, 1f), 0.9f);
-                    p[PropCcw] = Flat("Drone prop ccw", new Color(0.95f, 0.97f, 1f), 0.9f);
+                    p[PropCw] = Flat("Drone prop cw", new Color(0.95f, 0.97f, 1f), 0.72f);
+                    p[PropCcw] = Flat("Drone prop ccw", new Color(0.95f, 0.97f, 1f), 0.72f);
                     break;
                 case "era":
                     // carbon, black nylon and TPU, olive motor bells, black props with a grey tip tint on one pair

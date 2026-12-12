@@ -54,6 +54,7 @@ namespace FPVSim.Game
             // drone views (meadow only): preset id; pos.x/z is where it stands, yaw its heading, dist the camera's distance
             // along dir (from the front, a little above), lift the height of the aim point above the frame
             public string drone; public float yaw, dist, lift; public Vector3 dir; public bool damaged, pink;
+            public bool plain;   // drone lifted off the grass in front of a plain white backdrop (reference comparison pictures)
             public string menu;   // null = no menu; else the menu is open on the section with this name
             public string toast, marker; public Vector3 markerAt; public bool badge, demo; public float scroll; public string select;   // a message, a start point marker, the REC badge, demo bindings in the radio
             public View(string n, Vector3 p, Vector3 l, float f, bool aboveGround) : this() { name = n; pos = p; look = l; hfov = f; agl = aboveGround; }
@@ -220,8 +221,31 @@ namespace FPVSim.Game
         {
             new View("drohne_era_rosa", new Vector3(6f, 0f, 9f), Vector3.zero, 24, false) { drone = "era5", yaw = 200f, dist = 0.95f, lift = 0.04f, dir = new Vector3(0.55f, 0.5f, 0.65f), pink = true },
             new View("drohne_era_nah", new Vector3(6f, 0f, 9f), Vector3.zero, 20, false) { drone = "era5", yaw = 200f, dist = 0.55f, lift = 0.035f, dir = new Vector3(0.9f, 0.35f, 0.55f) },
+            // reference comparisons (docs/drohnen/AIR65_MESSUNG.md): perspective of the three product pictures, plain white behind
+            new View("drohne_air65_ref1", new Vector3(6f, 0f, 9f), Vector3.zero, 36, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(-0.406f, 0.819f, 0.406f), plain = true },
+            new View("drohne_air65_ref2", new Vector3(6f, 0f, 9f), Vector3.zero, 36, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(0.54f, 0.64f, 0.54f), plain = true },
+            new View("drohne_air65_ref3", new Vector3(6f, 0f, 9f), Vector3.zero, 36, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(-0.07f, 0.85f, -0.5f), plain = true },
             new View("drohne_air65_nah", new Vector3(6f, 0f, 9f), Vector3.zero, 14, false) { drone = "air65ii", yaw = 200f, dist = 0.3f, lift = 0.015f, dir = new Vector3(0.7f, 0.45f, 0.55f) },
         };
+
+        static GameObject plainBackdrop;
+        /// <summary>A white unlit sheet 0.2 m behind the aim point as seen from the camera; off for every other picture.</summary>
+        static void PlainBackdrop(bool on, Vector3 at, Vector3 towardsCamera)
+        {
+            if (!on) { if (plainBackdrop != null) plainBackdrop.SetActive(false); return; }
+            if (plainBackdrop == null)
+            {
+                plainBackdrop = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                plainBackdrop.name = "Photo backdrop";
+                Object.Destroy(plainBackdrop.GetComponent<Collider>());
+                var sh = Shader.Find("Sprites/Default");
+                if (sh != null) plainBackdrop.GetComponent<Renderer>().sharedMaterial = new Material(sh) { color = Color.white };
+                plainBackdrop.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                plainBackdrop.transform.localScale = new Vector3(3f, 3f, 1f);
+            }
+            plainBackdrop.SetActive(true);
+            plainBackdrop.transform.SetPositionAndRotation(at - towardsCamera.normalized * 0.2f, Quaternion.LookRotation(-towardsCamera.normalized, Vector3.up));
+        }
 
         static View[] meadowViews;
         static View[] MeadowViews => meadowViews ??= BuildMeadowViews();   // built on first use: the fields it reads are declared below
@@ -337,12 +361,16 @@ namespace FPVSim.Game
                     for (int k = 0; k < 4; k++) yield return null;   // the rig is built and has seen the quad standing
                     if (v.damaged) d.PhotoDamage(0, d.Spec.frame.crashSpeed * 1.3f);
                     for (int k = 0; k < 2; k++) yield return null;
+                    if (v.plain) d.transform.position += Vector3.up * 3f;   // clear of the grass: the backdrop must not cut the ground
                     Vector3 at = d.transform.position + Vector3.up * v.lift;
                     Vector3 front = Quaternion.Euler(0f, v.yaw, 0f) * v.dir.normalized;
                     pos = at + front * v.dist; look = at;
+                    if (v.plain) PlainBackdrop(true, at, front);
+                    else PlainBackdrop(false, at, front);
                 }
                 else if (quad != null)
                 {
+                    PlainBackdrop(false, Vector3.zero, Vector3.forward);
                     quad.transform.position = new Vector3(0f, -500f, 0f);
                     quad.Body.isKinematic = true;
                 }

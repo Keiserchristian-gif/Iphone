@@ -333,7 +333,7 @@ namespace FPVSim.Core
                 cameraTiltDeg = 20f,
                 cameraFovDeg = 110f,
                 cameraForward = 0.0235f,
-                cameraUp = 0.0185f,
+                cameraUp = 0.0140f,
                 propGuards = true,
                 crashSpeed = 99f,
                 bounciness = 0.45f,

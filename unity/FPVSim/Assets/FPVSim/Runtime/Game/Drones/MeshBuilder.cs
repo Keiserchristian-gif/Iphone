@@ -262,9 +262,10 @@ namespace FPVSim.Game
         {
             float R = D * 0.5f;
             bool small = D < 0.06f;                                  // whoop props have a proportionally big hub
-            float hubR = D * (small ? 0.075f : 0.042f);
-            float hubH = Mathf.Max(0.0016f, D * (small ? 0.05f : 0.022f));
+            float hubR = D * (small ? 0.090f : 0.042f);
+            float hubH = Mathf.Max(0.0016f, D * (small ? 0.10f : 0.022f));
             Cyl(Vector3.zero, hubR, hubR * 0.86f, hubH, small ? 8 : 10);
+            if (small) Cyl(new Vector3(0f, hubH * 0.5f + 0.0010f, 0f), hubR * 0.62f, hubR * 0.50f, 0.0022f, 8);   // the bulb on top of a clear whoop hub
             float chordK = blades <= 2 ? 0.098f : blades == 3 ? 0.086f : blades == 4 ? 0.072f : 0.062f;
             float maxC = D * chordK * chordScale;
             float thick0 = Mathf.Max(0.0004f, 0.0016f * D / 0.13f);

@@ -1,127 +1,216 @@
+using System.Collections.Generic;
 using UnityEngine;
 using static FPVSim.Game.DroneMaterials;
 
 namespace FPVSim.Game
 {
-    // "Air65 II": 65 mm 1S brushless whoop, built after product photos (looking only; no names, logos, prints or photo textures).
-    // Four pale-blue soft duct rings in a 2x2 layout, each with a small motor mount on three spokes and a clear 3-blade prop;
-    // silver 0702 motors with a blue foot; thick black motor leads from the board to the motors; a black flight controller board in
-    // the middle, a pale camera cradle at the front with a big round lens, a short black rod antenna leaning back, and the slim
-    // 1S pack lying lengthwise on the board, held by a blue soft loop, the plug at the back. Heights relative to the frame's underside.
+    // "Air65 II": 65 mm 1S brushless whoop, built after product photos (looking and measuring only; no names, logos, prints or photo
+    // textures; docs/drohnen/AIR65_MESSUNG.md has the measured proportions). Four thin pale-blue, slightly see-through soft duct rings in a
+    // 2x2 layout joined by small bridges; each ring holds a motor mount on three spokes; silver 0702 motors with a blue foot and clear
+    // 3-blade props with a bulb-shaped hub. The square black flight controller board sits turned by 45 degrees (corners to the front,
+    // back, left and right) on four posts in the middle, a ribbon of three thick black wires leads from the middle of each board edge to
+    // a motor. One milky see-through soft holder: a round cradle round the camera at the front corner, two curved wings along the front
+    // edges and a thin strip round the back of the board, an eye for the thick black antenna. The 1S pack lies lengthwise over it in a
+    // light-blue soft frame, plug at the back. Heights are relative to the frame's underside.
     public sealed partial class DroneRig
     {
+        /// <summary>A flat ribbon (width w, thickness t) following the points p; the cross-section stays horizontal.</summary>
+        static void Ribbon(MeshBuilder b, IList<Vector3> p, float w, float t)
+        {
+            int n = p.Count;
+            var c = new Vector3[n, 4];
+            var side = new Vector3[n];
+            var dirs = new Vector3[n];
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 d = p[Mathf.Min(i + 1, n - 1)] - p[Mathf.Max(i - 1, 0)];
+                d.y = 0f;
+                d = d.sqrMagnitude < 1e-12f ? Vector3.forward : d.normalized;
+                dirs[i] = d;
+                Vector3 s = new Vector3(d.z, 0f, -d.x);
+                side[i] = s;
+                Vector3 up = Vector3.up * (t * 0.5f);
+                c[i, 0] = p[i] - s * (w * 0.5f) + up; c[i, 1] = p[i] + s * (w * 0.5f) + up;
+                c[i, 2] = p[i] + s * (w * 0.5f) - up; c[i, 3] = p[i] - s * (w * 0.5f) - up;
+            }
+            for (int i = 0; i + 1 < n; i++)
+            {
+                b.Quad(c[i, 0], c[i, 1], c[i + 1, 1], c[i + 1, 0], Vector3.up);
+                b.Quad(c[i, 3], c[i, 2], c[i + 1, 2], c[i + 1, 3], Vector3.down);
+                b.Quad(c[i, 0], c[i + 1, 0], c[i + 1, 3], c[i, 3], -side[i]);
+                b.Quad(c[i, 1], c[i + 1, 1], c[i + 1, 2], c[i, 2], side[i]);
+            }
+            b.Quad(c[0, 0], c[0, 1], c[0, 2], c[0, 3], -dirs[0]);
+            b.Quad(c[n - 1, 0], c[n - 1, 1], c[n - 1, 2], c[n - 1, 3], dirs[n - 1]);
+        }
+
+        /// <summary>Catmull-Rom smoothing of a polyline (sub points per segment).</summary>
+        static List<Vector3> Curve(Vector3[] k, int sub)
+        {
+            var r = new List<Vector3>();
+            for (int i = 0; i + 1 < k.Length; i++)
+            {
+                Vector3 p0 = k[Mathf.Max(i - 1, 0)], p1 = k[i], p2 = k[i + 1], p3 = k[Mathf.Min(i + 2, k.Length - 1)];
+                for (int s = 0; s < sub; s++)
+                {
+                    float u = s / (float)sub, u2 = u * u, u3 = u2 * u;
+                    r.Add(0.5f * (2f * p1 + (-p0 + p2) * u + (2f * p0 - 5f * p1 + 4f * p2 - p3) * u2 + (-p0 + 3f * p1 - 3f * p2 + p3) * u3));
+                }
+            }
+            r.Add(k[k.Length - 1]);
+            return r;
+        }
+
         void BuildAir65()
         {
             float X = Mathf.Abs(MotorXZ(1).x), Z = Mathf.Abs(MotorXZ(1).z);
-            float ringOut = X * 0.87f, ringIn = ringOut - 0.0009f, ringH = 0.0070f, ringY0 = 0.0028f;   // thin soft wall, a few mm higher than the prop
+            // ring: 36 mm outside, 0.9 mm wall, 4.8 mm high, its top 0.8 mm above the prop plane
+            float ringOut = 0.0180f, ringIn = ringOut - 0.0009f, ringH = 0.0048f, ringY0 = 0.0036f;
+            float boardY0 = 0.0125f, boardY1 = 0.0140f, hd = 0.0184f;         // the board: 26 mm square, corners to the front, back, left, right
+            float propY = 0.0076f;
             Material[] mats;
             var B = new MeshBuilder { BakeShade = true };
 
-            // ---- frame: two diagonal beams under the board join the four motor mounts, small bridges join the rings side by side
+            // ---- frame: posts and a small cross under the board, thin beams to the motor mounts, bridges between neighbouring rings
             B.Mat(Plastic);
-            B.Beam(V(-X, Y(0.0036f), -Z), V(X, Y(0.0036f), Z), 0.0046f, 0.0028f);
-            B.Beam(V(-X, Y(0.0036f), Z), V(X, Y(0.0036f), -Z), 0.0046f, 0.0028f);
-            float gapHalf = Z - ringOut;                       // half of the gap between neighbouring rings, the bridges fill it
-            for (int sx = -1; sx <= 1; sx += 2)
-                B.Box(V(sx * X, Y(ringY0 + ringH * 0.5f), 0f), V(0.0011f, ringH, Mathf.Max(0.004f, gapHalf * 2f + 0.0016f)));
-            B.Box(V(0f, Y(ringY0 + ringH * 0.5f), Z), V(Mathf.Max(0.004f, (X - ringOut) * 2f + 0.0016f), ringH, 0.0011f));
-            B.Box(V(0f, Y(ringY0 + ringH * 0.5f), -Z), V(Mathf.Max(0.004f, (X - ringOut) * 2f + 0.0016f), ringH, 0.0011f));
-            // centre plate under the board
-            B.Slab(new[]
+            B.Slab(new[] { new Vector2(-0.0190f, -0.0026f), new Vector2(0.0190f, -0.0026f), new Vector2(0.0190f, 0.0026f), new Vector2(-0.0190f, 0.0026f) }, Y(0.0058f), Y(0.0072f));
+            B.Slab(new[] { new Vector2(-0.0026f, -0.0190f), new Vector2(0.0026f, -0.0190f), new Vector2(0.0026f, 0.0190f), new Vector2(-0.0026f, 0.0190f) }, Y(0.0058f), Y(0.0072f));
+            for (int i = 0; i < 4; i++)
             {
-                new Vector2(0.0070f, 0.0200f), new Vector2(0.0070f, 0.0035f), new Vector2(0.0200f, 0.0035f), new Vector2(0.0200f, -0.0035f),
-                new Vector2(0.0070f, -0.0035f), new Vector2(0.0070f, -0.0200f), new Vector2(-0.0070f, -0.0200f), new Vector2(-0.0070f, -0.0035f),
-                new Vector2(-0.0200f, -0.0035f), new Vector2(-0.0200f, 0.0035f), new Vector2(-0.0070f, 0.0035f), new Vector2(-0.0070f, 0.0200f),
-            }, Y(0.0098f), Y(0.0114f));
-
-            // ---- the board on four rubber posts, chips and pads on it
-            B.Mat(Black);
+                Vector3 m = MotorXZ(i);
+                B.Beam(V(0f, Y(0.0040f), 0f), V(m.x, Y(0.0040f), m.z), 0.0030f, 0.0016f);
+            }
+            var corners = new[] { new Vector2(0f, hd - 0.0029f), new Vector2(hd - 0.0029f, 0f), new Vector2(0f, -hd + 0.0029f), new Vector2(-hd + 0.0029f, 0f) };
+            foreach (var cn in corners)
+                B.Cyl(V(cn.x, Y((0.0064f + boardY0) * 0.5f), cn.y), 0.0017f, 0.0017f, boardY0 - 0.0064f, 8, false, false);
+            float yBr = ringY0 + ringH * 0.5f;
             for (int sx = -1; sx <= 1; sx += 2)
-                for (int sz = -1; sz <= 1; sz += 2)
-                    B.Cyl(V(sx * 0.0108f, Y(0.0131f), sz * 0.0108f), 0.0017f, 0.0017f, 0.0034f, 8, false, false);
+            {
+                B.Box(V(sx * X, Y(yBr), 0f), V(0.0050f, ringH, 0.0170f));
+                B.Box(V(0f, Y(yBr), sx * Z), V(0.0170f, ringH, 0.0050f));
+                B.Cyl(V(sx * X, Y(ringY0 + ringH + 0.0003f), 0f), 0.0028f, 0.0028f, 0.0006f, 10, true, false);     // eyes on the bridges
+                B.Cyl(V(0f, Y(ringY0 + ringH + 0.0003f), sx * Z), 0.0028f, 0.0028f, 0.0006f, 10, true, false);
+            }
+
+            // ---- the board (black, turned by 45 degrees) with chips, pads, two white connectors and the red antenna wire
             B.Mat(Pcb);
-            B.Box(V(0f, Y(0.0150f), 0f), V(0.0262f, 0.0016f, 0.0262f));
+            B.Slab(new[] { new Vector2(0f, hd), new Vector2(hd, 0f), new Vector2(0f, -hd), new Vector2(-hd, 0f) }, Y(boardY0), Y(boardY1));
+            B.Mat(Black);
+            B.Box(V(0.0035f, Y(boardY1 + 0.0005f), 0.0020f), V(0.0070f, 0.0010f, 0.0060f));
+            B.Box(V(-0.0060f, Y(boardY1 + 0.0004f), -0.0050f), V(0.0044f, 0.0008f, 0.0044f));
+            B.Box(V(0.0070f, Y(boardY1 + 0.0004f), -0.0070f), V(0.0036f, 0.0008f, 0.0036f));
             B.Mat(Copper);
-            for (int sx = -1; sx <= 1; sx += 2)
-                for (int k = 0; k < 3; k++)
-                    B.Flat(V(sx * 0.0102f, Y(0.0159f) + 0.0001f, -0.0070f + 0.0050f * k), 0.0016f, 0.0016f);
-            B.Mat(Black);
-            B.Box(V(0.0040f, Y(0.0164f), 0.0030f), V(0.0060f, 0.0010f, 0.0060f));
-            B.Box(V(-0.0050f, Y(0.0164f), -0.0060f), V(0.0044f, 0.0010f, 0.0044f));
+            for (int k = 0; k < 5; k++)
+                B.Flat(V(-0.0070f + 0.0034f * k, Y(boardY1) + 0.0001f, 0.0090f - 0.0034f * k), 0.0014f, 0.0014f);
+            B.Mat(White);
+            B.Box(V(-0.0100f, Y(boardY1 + 0.0015f), -0.0095f), V(0.0042f, 0.0030f, 0.0050f));
+            B.Box(V(0.0100f, Y(boardY1 + 0.0015f), -0.0095f), V(0.0042f, 0.0030f, 0.0050f));
+            B.Mat(Red);
+            B.Rod(V(-0.0090f, Y(boardY1 + 0.0010f), -0.0030f), V(0.0105f, Y(boardY1 + 0.0010f), 0.0050f), 0.0003f, 4);
 
-            // ---- pale camera cradle at the front: two walls, a floor, a thin rear bridge; the lens on the spot the FPV view uses
+            // ---- the milky soft holder: round cradle round the camera, two wings along the front edges, a strip round the back, an eye
+            // for the antenna, a screw in every corner
             B.Mat(Trim);
-            float[][] wallR = { new[] { 0.0245f, 0.0062f, 0.0073f, 0.0185f, 0.0268f }, new[] { 0.0200f, 0.0062f, 0.0073f, 0.0185f, 0.0292f },
-                                new[] { 0.0140f, 0.0062f, 0.0073f, 0.0185f, 0.0304f }, new[] { 0.0090f, 0.0062f, 0.0073f, 0.0185f, 0.0304f } };
-            float[][] wallL = { new[] { 0.0245f, -0.0073f, -0.0062f, 0.0185f, 0.0268f }, new[] { 0.0200f, -0.0073f, -0.0062f, 0.0185f, 0.0292f },
-                                new[] { 0.0140f, -0.0073f, -0.0062f, 0.0185f, 0.0304f }, new[] { 0.0090f, -0.0073f, -0.0062f, 0.0185f, 0.0304f } };
-            Loft(B, yb, wallR);
-            Loft(B, yb, wallL);
-            Loft(B, yb, new[] { new[] { 0.0230f, -0.0073f, 0.0073f, 0.0160f, 0.0185f }, new[] { 0.0090f, -0.0073f, 0.0073f, 0.0160f, 0.0185f } });
-            Loft(B, yb, new[] { new[] { 0.0100f, -0.0073f, 0.0073f, 0.0185f, 0.0304f }, new[] { 0.0078f, -0.0073f, 0.0073f, 0.0185f, 0.0304f } });   // thin rear bridge behind the camera
-            // two arms of the canopy reach back along the board (a ring shape seen from above)
-            B.Slab(new[]
+            var f = spec.frame;
             {
-                new Vector2(0.0079f, 0.0100f), new Vector2(0.0128f, 0.0040f), new Vector2(0.0128f, -0.0050f), new Vector2(0.0110f, -0.0105f),
-                new Vector2(0.0075f, -0.0105f), new Vector2(0.0079f, -0.0020f),
-            }, Y(0.0172f), Y(0.0194f));
-            B.Slab(new[]
+                var old = B.X;
+                B.X = old * Matrix4x4.TRS(V(0f, f.cameraUp, f.cameraForward), Quaternion.Euler(-f.cameraTiltDeg, 0f, 0f), Vector3.one)
+                          * Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(90f, 0f, 0f), Vector3.one);
+                B.Ring(V(0f, -0.0042f, 0f), 0.0070f, 0.0057f, 0.0090f, 16);
+                B.Ring(V(0f, 0.0001f, 0f), 0.0072f, 0.0050f, 0.0012f, 16);          // lip round the lens
+                B.X = old;
+            }
+            float wy = boardY1 + 0.0011f;
+            foreach (int s in new[] { -1, 1 })
             {
-                new Vector2(-0.0079f, 0.0100f), new Vector2(-0.0079f, -0.0020f), new Vector2(-0.0075f, -0.0105f), new Vector2(-0.0110f, -0.0105f),
-                new Vector2(-0.0128f, -0.0050f), new Vector2(-0.0128f, 0.0040f),
-            }, Y(0.0172f), Y(0.0194f));
+                var wing = Curve(new[]
+                {
+                    V(s * 0.0048f, Y(wy + 0.0016f), 0.0160f), V(s * 0.0085f, Y(wy + 0.0006f), 0.0128f),
+                    V(s * 0.0125f, Y(wy), 0.0070f), V(s * 0.0158f, Y(wy), 0.0012f),
+                }, 4);
+                Ribbon(B, wing, 0.0034f, 0.0020f);
+                B.Cyl(V(s * (hd - 0.0029f), Y(wy), 0f), 0.0033f, 0.0033f, 0.0020f, 10, true, true);        // ears round the side screws
+            }
+            B.Cyl(V(0f, Y(wy), -(hd - 0.0029f)), 0.0033f, 0.0033f, 0.0020f, 10, true, true);
+            Ribbon(B, Curve(new[]
+            {
+                V(-0.0158f, Y(wy), -0.0012f), V(-0.0105f, Y(wy), -0.0085f), V(0f, Y(wy), -0.0152f), V(0.0105f, Y(wy), -0.0085f), V(0.0158f, Y(wy), -0.0012f),
+            }, 4), 0.0030f, 0.0018f);
+            B.Cyl(V(0.0082f, Y(0.0172f), 0.0105f), 0.0031f, 0.0031f, 0.0058f, 10, true, true);              // the eye round the antenna's foot
+            B.Slab(new[] { new Vector2(0.0042f, 0.0100f), new Vector2(0.0082f, 0.0140f), new Vector2(0.0070f, 0.0060f) }, Y(wy), Y(wy + 0.0016f));   // web between wing and eye
             B.Mat(Black);
-            for (int sx = -1; sx <= 1; sx += 2) ScrewX(B, sx * 0.0075f, Y(0.0275f), 0.0190f, sx, 0.0010f);
-            CameraPod(B, 0.0112f, 0.0104f, 0.0120f, 0.0044f);
+            foreach (var cn in corners)
+                B.Cyl(V(cn.x, Y(wy + 0.0016f), cn.y), 0.0016f, 0.0016f, 0.0012f, 8);
+            CameraPod(B, 0.0088f, 0.0088f, 0.0090f, 0.0034f);
 
-            // ---- antenna: a short thick black rod leaning back and to the right from the cradle's rear bridge
+            // ---- antenna: a thick black sleeve rising from the eye, leaning back and to the right, with a wider boot at the foot
             {
-                Vector3 a0 = V(0.0050f, Y(0.0308f), 0.0084f);
-                Vector3 dir = V(0.25f, 0.78f, -0.58f).normalized;
+                Vector3 a0 = V(0.0082f, Y(0.0196f), 0.0105f);
+                Vector3 dir = V(0.50f, 0.78f, -0.38f).normalized;
                 B.Mat(Black);
-                B.Rod(a0, a0 + dir * 0.0300f, 0.0010f, 6);
-                B.Cyl(a0, 0.0019f, 0.0019f, 0.0018f, 8);
+                B.Rod(a0, a0 + dir * 0.0300f, 0.0015f, 8);
+                B.Cyl(a0 + dir * 0.0025f, 0.0022f, 0.0017f, 0.0050f, 8, true, true);
             }
 
-            // ---- the 1S pack lying lengthwise on the board (64 x 10 x 6 mm for 320 mAh), a blue soft loop, the plug behind it
+            // ---- the 1S pack (64 x 10 x 5.6 mm for 320 mAh) lengthwise over the holder, a light-blue soft frame, the plug behind it
             {
-                float packL = Mathf.Clamp(spec.battery.mass / 0.0082f * 0.064f, 0.050f, 0.075f);
-                float cz = 0.0100f - packL * 0.5f, py = 0.0172f, pt = 0.0056f, pw = 0.0108f;
+                float packL = Mathf.Clamp(spec.battery.mass / 0.0082f * 0.062f, 0.048f, 0.075f);
+                float cz = 0.0100f - packL * 0.5f, py = 0.0195f, pt = 0.0056f, pw = 0.0100f;
                 B.Mat(Rubber);
-                B.Box(V(0f, Y((0.0158f + py) * 0.5f), cz), V(0.0080f, py - 0.0158f, packL * 0.55f));                    // foam under the pack
-                B.Mat(Cell);
-                B.Box(V(0f, Y(py + pt * 0.5f), cz), V(pw, pt, packL));
-                B.Mat(Label);
-                B.Box(V(0f, Y(py + pt + 0.0002f), cz), V(pw * 0.86f, 0.0004f, packL * 0.70f));
+                B.Box(V(0f, Y((boardY1 + py) * 0.5f), -0.0070f), V(0.0066f, py - boardY1, 0.0340f));                  // foam block between board and pack
                 B.Mat(Black);
-                B.Box(V(0f, Y(py + pt * 0.5f), cz - packL * 0.5f - 0.0036f), V(pw + 0.0006f, pt + 0.0006f, 0.0072f));   // the pack's end block
+                B.Box(V(0f, Y(py + pt * 0.5f), cz), V(pw, pt, packL));
+                float top = py + pt;
+                B.Mat(PackGreen);                                                                                     // neon pattern on the top face (no print)
+                float zs = cz - packL * 0.5f + 0.0020f, ze = cz + packL * 0.5f - 0.0020f;
+                B.Box(V(0f, Y(top + 0.0001f), (zs + ze) * 0.5f), V(pw - 0.0012f, 0.0004f, ze - zs));
+                float xl = -pw * 0.5f + 0.0006f, xr = pw * 0.5f - 0.0006f, sh = 0.0075f;
+                for (float z0 = zs + 0.0012f; z0 + sh + 0.0030f < ze; z0 += 0.0105f)
+                {
+                    B.Mat(Black);
+                    B.Quad(V(xl, Y(top + 0.0004f), z0), V(xr, Y(top + 0.0004f), z0 + sh), V(xr, Y(top + 0.0004f), z0 + sh + 0.0030f), V(xl, Y(top + 0.0004f), z0 + 0.0030f), Vector3.up);
+                    B.Mat(PackYellow);
+                    B.Quad(V(xl, Y(top + 0.0004f), z0 + 0.0052f), V(xr, Y(top + 0.0004f), z0 + 0.0052f + sh), V(xr, Y(top + 0.0004f), z0 + sh + 0.0064f), V(xl, Y(top + 0.0004f), z0 + 0.0064f), Vector3.up);
+                }
+                B.Mat(Black);
+                B.Box(V(0f, Y(py + pt * 0.5f), cz - packL * 0.5f - 0.0034f), V(pw + 0.0004f, pt + 0.0004f, 0.0068f));      // the pack's end block
                 B.Mat(White);
-                B.Box(V(0f, Y(py - 0.0010f), cz - packL * 0.5f - 0.0050f), V(0.0070f, 0.0044f, 0.0070f));              // plug below it
-                B.Mat(Plastic);                                                                                          // soft loop over the pack, down to the board
-                float lz = cz + packL * 0.12f;
-                float yTopS = py + pt + 0.0012f, yBotS = 0.0150f;
-                B.Box(V(0f, Y(py + pt + 0.0006f), lz), V(pw + 0.0026f, 0.0012f, 0.0040f));
+                B.Box(V(0f, Y(py - 0.0016f), cz - packL * 0.5f - 0.0046f), V(0.0068f, 0.0044f, 0.0072f));               // plug below it
+                B.Mat(Plastic);                                                                                          // the soft frame round pack and foam, a cross on top
+                float lz = cz + packL * 0.10f, lw = 0.0044f, th = 0.0011f;
+                float yLo = boardY1 + 0.0010f, yHi = top + th;
+                B.Box(V(0f, Y(yHi - th * 0.5f), lz), V(pw + 2f * th + 0.0006f, th, lw));
                 for (int sx = -1; sx <= 1; sx += 2)
-                    B.Box(V(sx * (pw * 0.5f + 0.0007f), Y((yTopS + yBotS) * 0.5f), lz), V(0.0012f, yTopS - yBotS, 0.0040f));
-                B.Box(V(0f, Y(yBotS - 0.0006f), lz), V(pw + 0.0026f, 0.0012f, 0.0040f));
+                    B.Box(V(sx * (pw * 0.5f + th * 0.5f + 0.0003f), Y((yHi + yLo) * 0.5f), lz), V(th, yHi - yLo, lw));
+                B.Box(V(0f, Y(yLo + th * 0.5f), lz), V(pw + 2f * th + 0.0006f, th, lw));
+                B.Beam(V(-pw * 0.5f, Y(yHi + 0.0001f), lz - lw * 0.4f), V(pw * 0.5f, Y(yHi + 0.0001f), lz + lw * 0.4f), 0.0008f, 0.0004f);
+                B.Beam(V(-pw * 0.5f, Y(yHi + 0.0001f), lz + lw * 0.4f), V(pw * 0.5f, Y(yHi + 0.0001f), lz - lw * 0.4f), 0.0008f, 0.0004f);
             }
 
-            // ---- motor leads: four thick black cables from the board's corners to the motors
+            // ---- motor leads: a ribbon of three black wires from the middle of every board edge, arching to a short thick sleeve at the mount
             B.Mat(Black);
             for (int i = 0; i < 4; i++)
             {
                 Vector3 m = MotorXZ(i);
                 float sx = Mathf.Sign(m.x), sz = Mathf.Sign(m.z);
-                Vector3 a = V(sx * 0.0112f, Y(0.0152f), sz * 0.0112f);
-                Vector3 e = V(m.x - sx * 0.0036f, Y(0.0078f), m.z - sz * 0.0036f);
-                B.Rod(a, V(a.x + (e.x - a.x) * 0.45f, Y(0.0130f), a.z + (e.z - a.z) * 0.45f), 0.0013f, 5);
-                B.Rod(V(a.x + (e.x - a.x) * 0.45f, Y(0.0130f), a.z + (e.z - a.z) * 0.45f), e, 0.0013f, 5);
+                Vector3 dirOut = new Vector3(sx, 0f, sz).normalized;
+                Vector3 side = new Vector3(-dirOut.z, 0f, dirOut.x);
+                Vector3 a = V(sx * hd * 0.5f, Y(boardY0 + 0.0007f), sz * hd * 0.5f);
+                Vector3 e = V(m.x - dirOut.x * 0.0058f, Y(0.0058f), m.z - dirOut.z * 0.0058f);
+                var path = Curve(new[]
+                {
+                    a, a + dirOut * 0.0035f + Vector3.up * (Y(0.0165f) - a.y), Vector3.Lerp(a, e, 0.55f) + Vector3.up * (Y(0.0155f) - Vector3.Lerp(a, e, 0.55f).y), e + (a - e).normalized * 0.0030f + Vector3.up * 0.0014f, e,
+                }, 4);
+                for (int w = -1; w <= 1; w++)
+                    for (int k = 0; k + 1 < path.Count; k++)
+                        B.Rod(path[k] + side * (w * 0.0012f), path[k + 1] + side * (w * 0.0012f), 0.0006f, 4);
+                B.Rod(e + (a - e).normalized * 0.0040f, e, 0.0021f, 6);                                       // the sleeve
             }
 
             var body = Finish(B, "air65 body", out mats);
             Part("Body", root, Vector3.zero, Quaternion.identity, body, mats);
 
-            // ---- the four corners: motor on its mount, the duct ring with three spokes (one mesh per corner)
+            // ---- the four corners: motor on its mount, the duct ring with three spokes and two feet (one mesh per corner)
             var sb = new MeshBuilder { BakeShade = true };
             sb.Mat(Plastic);
             sb.Ring(V(0f, ringY0 + ringH * 0.5f, 0f), ringOut, ringIn, ringH, 6, -50f, 50f, true);
@@ -135,37 +224,41 @@ namespace FPVSim.Game
                 Vector3 pivot = V(m.x, yb, m.z);
                 var cb = new MeshBuilder { BakeShade = true };
                 cb.X = Matrix4x4.Translate(-pivot);
-                cb.Mat(Plastic);
-                cb.Cyl(V(m.x, Y(0.0030f), m.z), 0.0058f, 0.0058f, 0.0012f, 12, true, false);
+                cb.Mat(Plastic);                                                                    // the blue mount with three screws
+                cb.Cyl(V(m.x, Y(0.0027f), m.z), 0.0046f, 0.0046f, 0.0010f, 14, true, false);
                 cb.Mat(Black);
                 for (int k = 0; k < 3; k++)
                 {
                     float u = (k * 120f + 90f) * Mathf.Deg2Rad;
-                    cb.Cyl(V(m.x + Mathf.Cos(u) * 0.0046f, Y(0.0037f), m.z + Mathf.Sin(u) * 0.0046f), 0.0008f, 0.0008f, 0.0010f, 6, true, false);
+                    cb.Cyl(V(m.x + Mathf.Cos(u) * 0.0036f, Y(0.0033f), m.z + Mathf.Sin(u) * 0.0036f), 0.0007f, 0.0007f, 0.0006f, 6, true, false);
                 }
                 cb.Mat(BellBlue);
-                cb.Cyl(V(m.x, Y(0.0044f), m.z), 0.0038f, 0.0038f, 0.0012f, 10, false, false);
+                cb.Cyl(V(m.x, Y(0.0036f), m.z), 0.0038f, 0.0038f, 0.0008f, 12, false, false);
                 cb.Mat(Metal);
-                cb.Cyl(V(m.x, Y(0.0070f), m.z), 0.0036f, 0.0036f, 0.0042f, 12, true, false);
+                cb.Cyl(V(m.x, Y(0.0054f), m.z), 0.0036f, 0.0036f, 0.0028f, 14, true, false);
                 cb.Mat(Black);
-                cb.Cyl(V(m.x, Y(0.0108f), m.z), 0.0010f, 0.0010f, 0.0014f, 6, true, false);
+                cb.Cyl(V(m.x, Y(0.0071f), m.z), 0.0011f, 0.0011f, 0.0007f, 6, true, false);
                 var cm = Finish(cb, "air65 motor " + i, out mats);
-                var c = MakeCorner(i, pivot, cm, mats, Y(0.0092f));
+                var c = MakeCorner(i, pivot, cm, mats, Y(propY));
 
                 var gb = new MeshBuilder { BakeShade = true };
                 gb.Mat(Plastic);
-                // the duct: a smooth wall with a slightly thicker rim at the top and at the bottom
-                gb.Ring(V(0f, ringY0 + ringH * 0.5f, 0f), ringOut, ringIn, ringH, 28, 0f, 360f, true);
-                gb.Ring(V(0f, ringY0 + ringH - 0.0008f, 0f), ringOut + 0.0002f, ringIn - 0.0002f, 0.0016f, 28, 0f, 360f, true);
-                gb.Ring(V(0f, ringY0 + 0.0008f, 0f), ringOut + 0.0002f, ringIn - 0.0002f, 0.0016f, 28, 0f, 360f, true);
-                var dirs = new[]
+                gb.Ring(V(0f, ringY0 + ringH * 0.5f, 0f), ringOut, ringIn, ringH, 32, 0f, 360f, true);
+                gb.Ring(V(0f, ringY0 + ringH - 0.0005f, 0f), ringOut + 0.0002f, ringIn - 0.0004f, 0.0010f, 32, 0f, 360f, true);     // the rim on top
+                var spokes = new[]
                 {
-                    new Vector3(sx, 0f, 0.15f * sz).normalized,         // outwards along X
-                    new Vector3(0.15f * sx, 0f, sz).normalized,         // outwards along Z
-                    new Vector3(-sx, 0f, -sz).normalized,               // diagonally in towards the centre
+                    new Vector3(-sx, 0f, -sz).normalized,                                                     // diagonally in towards the centre
+                    Quaternion.Euler(0f, 120f, 0f) * new Vector3(-sx, 0f, -sz).normalized,
+                    Quaternion.Euler(0f, -120f, 0f) * new Vector3(-sx, 0f, -sz).normalized,
                 };
-                foreach (var d in dirs)
-                    gb.Beam(V(d.x * 0.0056f, 0.0036f, d.z * 0.0056f), V(d.x * (ringIn - 0.0002f), ringY0 + ringH * 0.55f, d.z * (ringIn - 0.0002f)), 0.0010f, 0.0008f);
+                foreach (var d in spokes)
+                    gb.Beam(V(d.x * 0.0040f, 0.0033f, d.z * 0.0040f), V(d.x * (ringIn - 0.0002f), ringY0 + ringH * 0.40f, d.z * (ringIn - 0.0002f)), 0.0010f, 0.0008f);
+                Vector3 outDir = new Vector3(sx, 0f, sz).normalized;
+                foreach (float ang in new[] { 38f, -38f })
+                {
+                    Vector3 d = Quaternion.Euler(0f, ang, 0f) * outDir;
+                    gb.Box(V(d.x * (ringOut - 0.0007f), ringY0 * 0.5f, d.z * (ringOut - 0.0007f)), V(0.0030f, ringY0, 0.0030f));   // small feet under the ring
+                }
                 Material[] gm;
                 var guard = Finish(gb, "air65 guard " + i, out gm);
                 c.guardFull = Part("Guard", c.kink, Vector3.zero, Quaternion.identity, guard, gm);
@@ -174,9 +267,9 @@ namespace FPVSim.Game
                 c.guardStub.SetActive(false);
             }
 
-            // cracks: across the cradle's floor and the board (shown after a hard hit)
+            // cracks: across the board (shown after a hard hit)
             var kb = new MeshBuilder();
-            ZigZag(kb, Y(0.0180f) + 0.0003f, 0.0005f, -0.0070f, 0.0150f, -0.0030f, 0.0200f, 0.0020f, 0.0165f, 0.0070f, 0.0215f);
+            ZigZag(kb, Y(boardY1) + 0.0004f, 0.0005f, -0.0060f, 0.0080f, -0.0020f, 0.0020f, 0.0020f, 0.0050f, 0.0070f, -0.0040f);
             MakeCrack(kb);
         }
     }
