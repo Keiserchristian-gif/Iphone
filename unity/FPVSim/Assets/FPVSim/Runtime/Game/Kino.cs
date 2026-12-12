@@ -155,6 +155,7 @@ namespace FPVSim.Game
                 : new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "KinoBig", antiAliasing = 4 };
             big.Create();
 
+            Time.captureFramerate = fps;             // game time runs in fixed steps from here: the traffic and the cabins are the same in every run
             yield return new WaitForSeconds(3f);     // the traffic spreads out, trees and probes are ready
             world = new World(terrain);
             Debug.Log($"KINO: {selected.Count} Clips, {W}x{H} (x{ss}), {fps} fps, nach {outDir}");

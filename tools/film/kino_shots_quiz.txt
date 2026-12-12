@@ -1,0 +1,90 @@
+# Quiz clips (portrait 1080x1920): pairs day/night on one path, `opt seed` = the same hand-held shake for both. Use with -kinoshots; one process per clip.
+
+shot Q2t
+note Altstadtgasse (Kornpfortstrasse-Bahn von S06, nicht bestaetigt), ruhig, 2 m, endet an offener Kreuzung
+dur 4.1 ; agl 1 ; night 0 ; ease 0.15 ; fpv 1 ; tilt 4 ; bank 0.12 ; shake 0.3 0.02 ; sub 4
+opt seed Q2
+opt pfov 0.9
+key 0.0 -630.0 2.1 -397.0 fov 90
+key 2.46 -619.9 2.1 -376.7
+key 4.10 -611.2 2.1 -361.4
+key 4.60 -609.7 2.1 -359.0
+end
+
+shot Q2n
+note Altstadtgasse (Kornpfortstrasse-Bahn von S06, nicht bestaetigt), ruhig, 2 m, endet an offener Kreuzung
+dur 4.1 ; agl 1 ; night 1 ; ease 0.15 ; fpv 1 ; tilt 4 ; bank 0.12 ; shake 0.3 0.02 ; sub 4
+opt seed Q2
+opt pfov 0.9
+key 0.0 -630.0 2.1 -397.0 fov 90
+key 2.46 -619.9 2.1 -376.7
+key 4.10 -611.2 2.1 -361.4
+key 4.60 -609.7 2.1 -359.0
+end
+
+shot Q3t
+note seitlich neben der Gondel, Festung dahinter
+dur 4.1 ; night 0 ; ease 0.3 ; shake 0.15 0.01 ; sub 2
+opt seed Q3
+opt pfov 1.2
+opt follow 520 176
+key 0.0  -30 -2 20   look 0 0 0    fov 42
+key 4.1  -9 0 28     look 3 0 -2   fov 38
+end
+
+shot Q3n
+note seitlich neben der Gondel, Festung dahinter
+dur 4.1 ; night 1 ; ease 0.3 ; shake 0.15 0.01 ; sub 2
+opt seed Q3
+opt pfov 1.2
+opt follow 520 176
+key 0.0  -30 -2 20   look 0 0 0    fov 42
+key 4.1  -9 0 28     look 3 0 -2   fov 38
+end
+
+shot Q4t
+note ruhiger Gleitflug 12 bis 20 m ueber dem Rhein auf die Pfaffendorfer Bruecke zu
+dur 4.1 ; night 0 ; agl 0 ; ease 0.2 ; shake 0.1 0.01 ; sub 2
+opt seed Q4
+opt pfov 1
+key 0.0 -142 18 -1000   look -165 10 -1270   fov 62
+key 2.05 -164 16.5 -1080   look -165 10 -1270   fov 62
+key 4.1 -186 15 -1160   look -165 10 -1270   fov 62
+key 4.6 -192 14.7 -1182   look -165 10 -1270   fov 62
+end
+
+shot Q4n
+note ruhiger Gleitflug 12 bis 20 m ueber dem Rhein auf die Pfaffendorfer Bruecke zu
+dur 4.1 ; night 1 ; agl 0 ; ease 0.2 ; shake 0.1 0.01 ; sub 2
+opt seed Q4
+opt pfov 1
+key 0.0 -142 18 -1000   look -165 10 -1270   fov 62
+key 2.05 -164 16.5 -1080   look -165 10 -1270   fov 62
+key 4.1 -186 15 -1160   look -165 10 -1270   fov 62
+key 4.6 -192 14.7 -1182   look -165 10 -1270   fov 62
+end
+
+shot Q1t
+note Denkmal Tag, Gegenlicht (S11-Bahn)
+dur 3.7 ; agl 1 ; night 0 ; ease 0.25 ; shake 0.1 0.01 ; sub 2
+opt seed Q1
+opt pfov 0.68
+opt sun 18 60 1.7 1.0 0.88 0.7
+key 0.00 -24.0 6 -61.6   look -55.5 26 -56   fov 76
+key 0.95 -25.6 8 -44.6   look -55.5 26 -56   fov 78
+key 1.85 -34.9 10 -31.5   look -55.5 26 -56   fov 79
+key 2.75 -49.5 12 -24.6   look -55.5 26 -56   fov 80
+key 3.70 -66.4 13 -25.9   look -55.5 26 -56   fov 82
+end
+
+shot Q1n
+note Denkmal Nacht (S11-Bahn)
+dur 3.7 ; agl 1 ; night 1 ; ease 0.25 ; shake 0.1 0.01 ; sub 2
+opt seed Q1
+opt pfov 0.68
+key 0.00 -24.0 6 -61.6   look -55.5 26 -56   fov 76
+key 0.95 -25.6 8 -44.6   look -55.5 26 -56   fov 78
+key 1.85 -34.9 10 -31.5   look -55.5 26 -56   fov 79
+key 2.75 -49.5 12 -24.6   look -55.5 26 -56   fov 80
+key 3.70 -66.4 13 -25.9   look -55.5 26 -56   fov 82
+end

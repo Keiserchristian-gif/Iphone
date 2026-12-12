@@ -221,5 +221,15 @@ end";
             one.keys.Add(new KinoKey());
             Assert.Throws<InvalidOperationException>(() => one.Prepare());
         }
+
+        [Test]
+        public void Shake_SameSeedGivesTheSamePoseForDifferentIds()
+        {
+            const string body = "dur 3 ; shake 0.3 0.02\nopt seed X\nkey 0 0 2 0 look 0 2 10 fov 70\nkey 3 0 2 5 look 0 2 10 fov 70\nend\n";
+            var l = KinoText.Parse("shot P\n" + body + "shot Q\n" + body + "shot R\n" + body.Replace("opt seed X\n", ""));
+            var a = l[0].Sample(1.3f); var b = l[1].Sample(1.3f); var c = l[2].Sample(1.3f);
+            Assert.AreEqual(a.fwd.x, b.fwd.x, 1e-6f); Assert.AreEqual(a.pos.y, b.pos.y, 1e-6f); Assert.AreEqual(a.roll, b.roll, 1e-6f);
+            Assert.AreNotEqual(a.fwd.x, c.fwd.x);
+        }
     }
 }

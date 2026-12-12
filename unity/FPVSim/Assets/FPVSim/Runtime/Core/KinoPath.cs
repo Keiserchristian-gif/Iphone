@@ -208,12 +208,13 @@ namespace FPVSim.Core
             return pose;
         }
 
-        // ---- hand-held shake: a few sines per axis with fixed, unrelated frequencies, seeded by the shot's id ----
+        // ---- hand-held shake: a few sines per axis with fixed, unrelated frequencies, seeded by the shot's id (or `opt seed`) ----
 
         float Noise(int axis, float t)
         {
             uint h = 2166136261u;
-            foreach (char c in id) { h ^= c; h *= 16777619u; }
+            // `opt seed name`: shots that must match (day / night of one path) share the shake of that name
+            foreach (char c in (opts.TryGetValue("seed", out var sd) && sd.Length > 0 ? sd[0] : id)) { h ^= c; h *= 16777619u; }
             float ph = (h % 1000) * 0.0062832f + axis * 2.1f;
             float f = 0.35f + (axis % 3) * 0.11f;
             return 0.55f * MathF.Sin(6.2832f * (0.9f * f) * t + ph) + 0.30f * MathF.Sin(6.2832f * (2.3f * f) * t + ph * 1.7f)
