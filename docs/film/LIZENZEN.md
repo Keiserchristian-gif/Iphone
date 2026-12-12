@@ -10,6 +10,9 @@ Stock-Musik und keine Sound-Bibliotheken benutzt.
 | Schrift im Titel | Montserrat (Variable Font, `google/fonts`, `ofl/montserrat`), Datei `film/assets/fonts/Montserrat-VF.ttf`, Lizenztext `Montserrat-OFL.txt` daneben | SIL Open Font License 1.1 |
 | Musik | selbst synthetisiert mit `tools/film/music.py` (numpy: Pads, FM-Glocken, Sinus-Puls, erzeugter Nachhall) | eigenes Werk, keine Samples |
 | Soundeffekte | selbst synthetisiert mit `tools/film/sfx.py` (Rauschen, Filter, Sinus, FM) | eigenes Werk, keine Samples |
+| Cinematic-Film: Musik | selbst synthetisiert mit `tools/film/cine_music.py` (D-Moll, 120 bpm, Sägezahn-Pads, FM-Glocken, synthetisches Schlagzeug, erzeugter Nachhall) | eigenes Werk, keine Samples |
+| Cinematic-Film: Effekte | selbst synthetisiert mit `tools/film/cine_sfx.py` (Doppler-Propeller, Mast, Kabine, Riser, Impacts, Atmo) | eigenes Werk, keine Samples |
+| Cinematic-Film: Schnitt, Titel | `tools/film/cine_edit.py` (ffmpeg, numpy), Titel in Montserrat (OFL, siehe oben), Bildmaterial aus der eigenen Unity-Simulation mit Karten LVermGeo RLP und OpenStreetMap | eigenes Werk, Quellenzeile im Titel |
 | Bilder | Renderings des Spiels (Unity) aus Karten- und Geländedaten | Kartenquellen: LVermGeo RLP (Landesamt für Vermessung und Geobasisinformation Rheinland-Pfalz, Datenlizenz Deutschland, Namensnennung), OpenStreetMap-Mitwirkende (ODbL); Nennung im Abspann: „Karten: LVermGeo RLP, OpenStreetMap“ |
 | Werkzeuge | ffmpeg (aus `imageio-ffmpeg`, BSD-2 für das Python-Paket, das Programm ist GPL), numpy, scipy (BSD), Pillow (HPND) | nur zum Erzeugen benutzt, nichts davon steckt im Film |
 
