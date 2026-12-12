@@ -436,36 +436,27 @@ namespace FPVSim.Game
 
         void SecHelp()
         {
+            var keys = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, string>>();
+            foreach (var a in Actions.All)
+            {
+                string k = RadioInput.KeyLabel(RadioInput.Keys.Get(a.id));
+                if (k.Length == 0 || a.kind == ActionKind.State) continue;
+                keys.Add(new System.Collections.Generic.KeyValuePair<string, string>(k, ShortLabel(a)));
+            }
+            keys.Add(new System.Collections.Generic.KeyValuePair<string, string>("1 2 3", "Drohne direkt wählen"));
+            int half = (keys.Count + 1) / 2;
             GUILayout.BeginHorizontal();
-            GUILayout.BeginVertical(GUILayout.Width(412));
-            Group("Tastatur");
-            Card(() =>
+            for (int col = 0; col < 2; col++)
             {
-                foreach (var a in Actions.All)
-                {
-                    string k = RadioInput.KeyLabel(RadioInput.Keys.Get(a.id));
-                    if (k.Length == 0 || a.kind == ActionKind.State) continue;
-                    Key(k, ShortLabel(a));
-                }
-                Key("1 2 3", "Drohne direkt wählen");
-            });
-            GUILayout.Label("Tasten und Funke ändern: Belegung.", S.Hint);
-            GUILayout.EndVertical();
-            GUILayout.Space(14);
-            GUILayout.BeginVertical();
-            Group("Ohne Funke");
-            Card(() =>
-            {
-                Key("W S", "Gas hoch und runter");
-                Key("A D", "Gieren");
-                Key("Pfeile", "Rollen und Nicken");
-                Key(RadioInput.KeyLabel(RadioInput.Keys.Get(Actions.Arm)), "Scharf und unscharf");
-                Key(RadioInput.KeyLabel(RadioInput.Keys.Get(Actions.Angle)), "Angle und Acro");
-                Key(RadioInput.KeyLabel(RadioInput.Keys.Get(Actions.Turtle)), "Turtle (umdrehen)");
-            });
-            GUILayout.Label("Mit Funke legst du Scharf, Angle, Turtle, Neustart, Aufnahme und mehr unter Belegung auf Schalter und Taster.", S.Hint);
-            GUILayout.EndVertical();
+                GUILayout.BeginVertical(GUILayout.Width(350));
+                Group(col == 0 ? "Tastatur" : "Weitere Tasten");
+                int from = col == 0 ? 0 : half, to = col == 0 ? half : keys.Count;
+                Card(() => { for (int i = from; i < to; i++) Key(keys[i].Key, keys[i].Value); });
+                GUILayout.EndVertical();
+                if (col == 0) GUILayout.Space(14);
+            }
             GUILayout.EndHorizontal();
+            GUILayout.Label("Tasten und Funke ändern: Belegung. Ohne Funke: W S Gas, A D Gieren, Pfeiltasten Rollen und Nicken, " + RadioInput.KeyLabel(RadioInput.Keys.Get(Actions.Arm)) + " scharf, " + RadioInput.KeyLabel(RadioInput.Keys.Get(Actions.Angle)) + " Angle und Acro, " + RadioInput.KeyLabel(RadioInput.Keys.Get(Actions.Turtle)) + " Turtle.", S.Hint);
         }
 
         static string ShortLabel(ActionInfo a)
@@ -473,7 +464,7 @@ namespace FPVSim.Game
             switch (a.id)
             {
                 case Actions.Restart: return "Neustart hier, 2x: Startpunkt";
-                case Actions.Camera: return "Kamera FPV / Verfolger / Sicht";
+                case Actions.Camera: return "Kamera wechseln";
                 case Actions.Map: return "Karte wechseln";
                 case Actions.Drone: return "Nächste Drohne";
                 default: return a.label;

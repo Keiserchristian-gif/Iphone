@@ -82,7 +82,7 @@ namespace FPVSim.Game
                     if (nw != w) RecPrefs.BadgeInVideo = nw;
                 });
             });
-            GUILayout.Label("Format: H.264 in einer MP4-Datei, 1920 × 1080, ohne Ton (der Motorsound fehlt noch). Das Fenster wird auf 16:9 zugeschnitten. Das Menü ist nie im Video.", S.Hint);
+            GUILayout.Label("Format: H.264 in einer MP4-Datei, bis 1920 × 1080, ohne Ton (der Motorsound fehlt noch). Das Fenster wird unverzerrt eingepasst. Das Menü ist nie im Video.", S.Hint);
 
             Group("Speicherort");
             Card(() =>
@@ -94,9 +94,9 @@ namespace FPVSim.Game
                 GUILayout.Space(6);
                 GUILayout.BeginHorizontal(GUILayout.Height(34));
                 GUI.SetNextControlName("recpath");
-                pathText = GUILayout.TextField(pathText, 400, S.Input, GUILayout.Height(32), GUILayout.Width(520));
+                pathText = GUILayout.TextField(pathText, 400, S.Input, GUILayout.Height(32), GUILayout.Width(470));
                 GUILayout.Space(8);
-                if (GUILayout.Button("Übernehmen", S.Button, GUILayout.Width(110), GUILayout.Height(32)))
+                if (GUILayout.Button("Übernehmen", S.Button, GUILayout.Width(120), GUILayout.Height(32)))
                 {
                     string def = RecPaths.DefaultTarget(ScreenRecorder.Home());
                     RecPrefs.Dir = pathText.Trim() == def ? "" : pathText.Trim();

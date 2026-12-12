@@ -138,10 +138,10 @@ namespace FPVSim.Game
             GUILayout.BeginHorizontal(GUILayout.Height(58));
             GUILayout.BeginVertical(GUILayout.Width(206), GUILayout.Height(58));
             GUILayout.FlexibleSpace();
-            GUILayout.Label(a.label, conflict ? S.ActionLabelWarn : S.ActionLabel, GUILayout.Height(20));
+            GUILayout.Label(a.label, conflict ? S.ActionLabelWarn : S.ActionLabel, GUILayout.Width(206), GUILayout.Height(20));
             string sub = hasB ? Mode(b) : "";
             if (hasB && a.id == Actions.Record && radio.Eval.Waiting(a.id)) sub = "Schalter steht auf an: erst aus, dann an";
-            GUILayout.Label(sub, S.ActionSub, GUILayout.Height(20));
+            GUILayout.Label(sub, S.ActionSub, GUILayout.Width(206), GUILayout.Height(20));
             GUILayout.FlexibleSpace();
             GUILayout.EndVertical();
 

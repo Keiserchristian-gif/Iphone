@@ -34,7 +34,7 @@ namespace FPVSim.Core
             new ActionInfo(Arm, "Scharf (Arm)", ActionKind.State, "Space", BindKind.Switch2, "Schalter: an = scharf. Nur mit Funke; ohne Funke gilt die Taste."),
             new ActionInfo(Angle, "Angle / Acro", ActionKind.State, "M", BindKind.Switch3, "Schalter: an = Angle, aus = Acro."),
             new ActionInfo(Turtle, "Turtle (Flip after crash)", ActionKind.State, "T", BindKind.Switch3, "Schalter: an = Drohne nach dem Crash umdrehen."),
-            new ActionInfo(Restart, "Neustart (1x Absturzstelle, 2x Startpunkt)", ActionKind.Pulse, "R", BindKind.Button, "Einmal: aufrecht an der Absturzstelle. Zweimal schnell: zum Startpunkt."),
+            new ActionInfo(Restart, "Neustart (1x oder 2x tippen)", ActionKind.Pulse, "R", BindKind.Button, "Einmal: aufrecht an der Absturzstelle. Zweimal schnell: zum Startpunkt."),
             new ActionInfo(RestartHere, "Neustart an der Absturzstelle", ActionKind.Pulse, "", BindKind.Button, "Immer an der Stelle, wo die Drohne liegt."),
             new ActionInfo(RestartStart, "Neustart am Startpunkt", ActionKind.Pulse, "", BindKind.Button, "Immer zum aktiven Startpunkt."),
             new ActionInfo(SpawnNext, "Nächster Startpunkt", ActionKind.Pulse, "Period", BindKind.Button, "Wählt den nächsten Startpunkt der Karte."),
