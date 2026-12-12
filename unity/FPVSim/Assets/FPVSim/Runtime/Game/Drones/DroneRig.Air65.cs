@@ -139,7 +139,7 @@ namespace FPVSim.Game
             {
                 V(-0.0158f, Y(wy), -0.0012f), V(-0.0105f, Y(wy), -0.0085f), V(0f, Y(wy), -0.0152f), V(0.0105f, Y(wy), -0.0085f), V(0.0158f, Y(wy), -0.0012f),
             }, 4), 0.0030f, 0.0018f);
-            B.Cyl(V(0.0080f, Y(0.0172f), 0.0040f), 0.0031f, 0.0031f, 0.0058f, 10, true, true);              // the eye round the antenna's foot
+            B.Cyl(V(0.0112f, Y(0.0172f), 0.0040f), 0.0031f, 0.0031f, 0.0058f, 10, true, true);              // the eye round the antenna's foot
             B.Mat(Black);
             foreach (var cn in corners)
                 B.Cyl(V(cn.x, Y(wy + 0.0016f), cn.y), 0.0016f, 0.0016f, 0.0012f, 8);
@@ -147,8 +147,8 @@ namespace FPVSim.Game
 
             // ---- antenna: a thick black sleeve rising from the eye, leaning back and to the right, with a wider boot at the foot
             {
-                Vector3 a0 = V(0.0080f, Y(0.0196f), 0.0040f);
-                Vector3 dir = V(0.06f, 0.57f, -0.82f).normalized;
+                Vector3 a0 = V(0.0112f, Y(0.0196f), 0.0040f);
+                Vector3 dir = V(0.22f, 0.56f, -0.80f).normalized;
                 B.Mat(Black);
                 B.Rod(a0, a0 + dir * 0.0300f, 0.0015f, 8);
                 B.Cyl(a0 + dir * 0.0025f, 0.0022f, 0.0017f, 0.0050f, 8, true, true);

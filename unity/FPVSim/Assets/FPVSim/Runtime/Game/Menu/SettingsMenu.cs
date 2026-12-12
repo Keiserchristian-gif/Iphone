@@ -157,10 +157,14 @@ namespace FPVSim.Game
             Group("Drohne");
             Card(() =>
             {
-                GUILayout.BeginHorizontal(GUILayout.Height(44));
-                for (int i = 0; i < presets.Length; i++)
-                    if (GUILayout.Button(presets[i].displayName, i == current ? S.SegOn : S.SegOff, GUILayout.Height(36), GUILayout.ExpandWidth(true))) selectDrone(i);
-                GUILayout.EndHorizontal();
+                const int perRow = 3;   // five models do not fit in one row of this panel: three per row
+                for (int row = 0; row * perRow < presets.Length; row++)
+                {
+                    GUILayout.BeginHorizontal(GUILayout.Height(40));
+                    for (int i = row * perRow; i < Mathf.Min(presets.Length, (row + 1) * perRow); i++)
+                        if (GUILayout.Button(presets[i].displayName, i == current ? S.SegOn : S.SegOff, GUILayout.Height(34), GUILayout.ExpandWidth(true))) selectDrone(i);
+                    GUILayout.EndHorizontal();
+                }
                 Divider();
                 DroneStats();
                 Divider();
