@@ -50,7 +50,7 @@ function renderPlaces(t) {
     const inT = p.t0 - 0.15, outT = p.t0 + SEG + 0.15;
     const vis = t >= inT && t <= outT;
     if (!vis) { p.L.d.style.display = 'none'; return; }
-    p.L.d.style.display = '';
+    p.L.d.style.display = 'block';
     let x = 0, bl = 0;
     if (i > 0) { const e = E.out(prog(t, inT, 0.3)); x += (1 - e) * 55; bl += (1 - e) * 22; }
     const nextIn = (i + 1) * SEG - 0.15; const o = E.io(prog(t, nextIn, 0.3));
@@ -68,10 +68,10 @@ function renderPlaces(t) {
   wedge.style.opacity = w.toFixed(3); wedge.style.left = (wx - 1.5).toFixed(1) + 'px';
   // Raster-Hintergrund
   const rbA = E.io(prog(t, T_R - 0.25, 0.4));
-  if (rbA > 0.002 && t < T_F + 3.0 * K) { RB.d.style.display = ''; RB.d.style.opacity = rbA.toFixed(3); rb_upd(t); } else RB.d.style.display = 'none';
+  if (rbA > 0.002 && t < T_F + 3.0 * K) { RB.d.style.display = 'block'; RB.d.style.opacity = rbA.toFixed(3); rb_upd(t); } else RB.d.style.display = 'none';
   // Schlussbild (= erstes Bild des Videos)
   const fa = E.io(prog(t, T_F + 2.1 * K, 0.55 * K));
-  if (fa > 0.002) { FN.d.style.display = ''; FN.d.style.opacity = fa.toFixed(3); fn_upd(t); } else FN.d.style.display = 'none';
+  if (fa > 0.002) { FN.d.style.display = 'block'; FN.d.style.opacity = fa.toFixed(3); fn_upd(t); } else FN.d.style.display = 'none';
 }
 
 // ---- Verlaeufe oben/unten ----
