@@ -13,7 +13,7 @@ namespace FPVSim.Game
         /// <summary>The setup of the drone being flown; its craft name and the OSD layout of a real drone come from here.</summary>
         public SetupData setup;
         public bool visible = true;
-        GUIStyle style, big;
+        GUIStyle style, big, right, middle;   // made once per font size: a new style every frame fed the garbage collector
 
         void Text(Rect r, string s, GUIStyle st)
         {
@@ -35,12 +35,15 @@ namespace FPVSim.Game
         void OnGUI()
         {
             if (!visible || quad == null || quad.Dyn == null) return;
+            if (Event.current.type != EventType.Repaint) return;     // only labels, nothing to lay out
             int fs = Mathf.Max(14, Screen.height / 40);
             if (style == null || style.fontSize != fs)
             {
                 style = new GUIStyle(GUI.skin.label) { fontSize = fs, fontStyle = FontStyle.Bold, richText = true };
                 style.normal.textColor = Color.white;
                 big = new GUIStyle(style) { fontSize = fs * 2, alignment = TextAnchor.MiddleCenter };
+                right = new GUIStyle(style) { alignment = TextAnchor.UpperRight };
+                middle = new GUIStyle(style) { alignment = TextAnchor.MiddleCenter };
             }
             float W = Screen.width, H = Screen.height, m = fs * 1.2f, lh = fs * 1.5f;
             var b = quad.Dyn.Battery;
@@ -58,19 +61,18 @@ namespace FPVSim.Game
                     Text(new Rect(m, m + 2 * lh, 900, lh), "<color=#ffc040>TASTATUR (Funke: Esc > Funke einrichten)</color>", style);
 
                 int sec = Mathf.FloorToInt(quad.FlightTime);
-                Text(new Rect(W - m - 200, m, 200, lh), $"{sec / 60:00}:{sec % 60:00}", new GUIStyle(style) { alignment = TextAnchor.UpperRight });
+                Text(new Rect(W - m - 200, m, 200, lh), $"{sec / 60:00}:{sec % 60:00}", right);
                 if (feed != null)
                 {
                     int lq = Mathf.RoundToInt(feed.Quality * 100f);
                     string lcol = lq < 30 ? "#ff4040" : lq < 60 ? "#ffc040" : "#ffffff";
                     string kind = feed.mode == VideoMode.HD ? "HD" : "ANA";
-                    Text(new Rect(W - m - 300, m + lh, 300, lh), $"<color={lcol}>{kind} LQ {lq}%</color>", new GUIStyle(style) { alignment = TextAnchor.UpperRight });
+                    Text(new Rect(W - m - 300, m + lh, 300, lh), $"<color={lcol}>{kind} LQ {lq}%</color>", right);
                 }
 
                 Text(new Rect(m, H - m - 2 * lh, 600, lh), $"<color={vcol}>{cell:F2}V</color>  {b.Voltage:F1}V  {b.Current:F1}A", style);
                 Text(new Rect(m, H - m - lh, 600, lh), $"{b.UsedMah:F0} mAh", style);
 
-                var right = new GUIStyle(style) { alignment = TextAnchor.UpperRight };
                 Text(new Rect(W - m - 400, H - m - 2 * lh, 400, lh), $"{quad.SpeedKmh:F0} km/h", right);
                 Text(new Rect(W - m - 400, H - m - lh, 400, lh), $"ALT {quad.Altitude:F1} m   THR {quad.Fc.ThrottleStick * 100f:F0}%", right);
 
@@ -89,7 +91,7 @@ namespace FPVSim.Game
             if (center != "") Text(new Rect(0, H * 0.62f, W, fs * 3), center, big);
 
             // crosshair (a real OSD draws it where its layout puts it)
-            if (!real) Text(new Rect(W / 2 - 50, H / 2 - lh / 2, 100, lh), "-+-", new GUIStyle(style) { alignment = TextAnchor.MiddleCenter });
+            if (!real) Text(new Rect(W / 2 - 50, H / 2 - lh / 2, 100, lh), "-+-", middle);
         }
 
         void DrawReal(OsdLayout lay, string craft, float W, float H, float lh, float cell, string vcol, Battery b)
@@ -116,7 +118,7 @@ namespace FPVSim.Game
             if (ch != null && ch.visible)
             {
                 float cw = W / lay.cols;
-                Text(new Rect(ch.x * cw - 50 + 2.5f * cw, ch.y / (float)lay.rows * H, 100, lh), "-+-", new GUIStyle(style) { alignment = TextAnchor.MiddleCenter });
+                Text(new Rect(ch.x * cw - 50 + 2.5f * cw, ch.y / (float)lay.rows * H, 100, lh), "-+-", middle);
             }
         }
     }

@@ -93,35 +93,78 @@ Shader "FPVSim/Wasser"
             // Night: the lit city mirrored in the river. The reflected ray is marched through the scene's depth and
             // the colour at the hit is taken from the opaque texture, a few taps stretched downwards so lamps
             // become the long wobbling streaks of real water. a = how much of a reflection was found.
+            half4 MirrorTaps(float2 uv, half2 slope)
+            {
+                // streaks: the reflection of a light is a vertical smear on the water
+                float2 shimmer = float2(slope.x * 0.02, 0.0);
+                half3 c = 0;
+                c += SampleSceneColor(uv + shimmer) * 0.30;
+                c += SampleSceneColor(uv + shimmer + float2(0.0, 0.006)) * 0.24;
+                c += SampleSceneColor(uv + shimmer + float2(0.0, 0.014)) * 0.18;
+                c += SampleSceneColor(uv + shimmer + float2(0.0, 0.026)) * 0.14;
+                c += SampleSceneColor(uv + shimmer + float2(0.0, -0.005)) * 0.14;
+                float2 e = min(uv, 1.0 - uv);
+                half edge = saturate(min(e.x, e.y) * 14.0);
+                return half4(c, edge);
+            }
+
+            // How far the point pos lies behind what the screen shows there (> 0: behind), and its screen position.
+            float Behind(float3 pos, out float2 uv, out bool off)
+            {
+                float4 clip = TransformWorldToHClip(pos);
+                off = clip.w <= 0.1;
+                float4 sp = ComputeScreenPos(clip);
+                uv = sp.xy / max(sp.w, 1e-4);
+                off = off || uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0;
+                if (off) return 0;
+                return clip.w - LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams);
+            }
+
+            float _WaterMirrorOld;   // global test switch (-dbgMirrorOld 1): the earlier march with 30 even steps
+
+            // Night: the lit city mirrored in the river. The reflected ray is marched through the scene's depth and
+            // the colour at the hit is taken from the opaque texture, a few taps stretched downwards so lamps
+            // become the long wobbling streaks of real water. a = how much of a reflection was found.
+            // 14 steps growing by half each (out to about 2 km), and where the ray first passes behind something
+            // the crossing is found by halving the last step four times: as exact as the former 30 steps, half the cost.
             half4 NightMirror(float3 P, half3 R, half3 N, half2 slope)
             {
-                float stepLen = 1.5;
-                float3 pos = P + half3(0, 0.05, 0);
-                [loop] for (int i = 0; i < 30; i++)
+                float2 uv; bool off;
+                if (_WaterMirrorOld > 0.5)
                 {
-                    pos += R * stepLen;
-                    stepLen *= 1.2;
-                    float4 clip = TransformWorldToHClip(pos);
-                    if (clip.w <= 0.1) break;
-                    float4 sp = ComputeScreenPos(clip);
-                    float2 uv = sp.xy / sp.w;
-                    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break;
-                    float sceneEye = LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams);
-                    float behind = clip.w - sceneEye;
+                    float stepLen0 = 1.5;
+                    float3 p0 = P + half3(0, 0.05, 0);
+                    [loop] for (int i = 0; i < 30; i++)
+                    {
+                        p0 += R * stepLen0;
+                        stepLen0 *= 1.2;
+                        float b0 = Behind(p0, uv, off);
+                        if (off) break;
+                        if (b0 > 0.0 && b0 < max(stepLen0 * 1.6, 2.0)) return MirrorTaps(uv, slope);
+                    }
+                    return 0;
+                }
+                float stepLen = 2.0;
+                float3 prev = P + half3(0, 0.05, 0);
+                [loop] for (int i = 0; i < 14; i++)
+                {
+                    float3 pos = prev + R * stepLen;
+                    float behind = Behind(pos, uv, off);
+                    if (off) break;
                     if (behind > 0.0 && behind < max(stepLen * 1.6, 2.0))
                     {
-                        // streaks: the reflection of a light is a vertical smear on the water
-                        float2 shimmer = float2(slope.x * 0.02, 0.0);
-                        half3 c = 0;
-                        c += SampleSceneColor(uv + shimmer) * 0.30;
-                        c += SampleSceneColor(uv + shimmer + float2(0.0, 0.006)) * 0.24;
-                        c += SampleSceneColor(uv + shimmer + float2(0.0, 0.014)) * 0.18;
-                        c += SampleSceneColor(uv + shimmer + float2(0.0, 0.026)) * 0.14;
-                        c += SampleSceneColor(uv + shimmer + float2(0.0, -0.005)) * 0.14;
-                        float2 e = min(uv, 1.0 - uv);
-                        half edge = saturate(min(e.x, e.y) * 14.0);
-                        return half4(c, edge);
+                        float3 a = prev, b = pos;
+                        [unroll] for (int k = 0; k < 4; k++)
+                        {
+                            float3 m = 0.5 * (a + b);
+                            float2 uvm; bool offm;
+                            float bm = Behind(m, uvm, offm);
+                            if (!offm && bm > 0.0) { b = m; uv = uvm; } else a = m;
+                        }
+                        return MirrorTaps(uv, slope);
                     }
+                    prev = pos;
+                    stepLen *= 1.5;
                 }
                 return 0;
             }

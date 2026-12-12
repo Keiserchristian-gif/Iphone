@@ -10,6 +10,8 @@ namespace FPVSim.Game
     {
         public static void Setup()
         {
+            // test switch -dbgMirrorOld 1: the night reflection's former march (30 steps), to compare cost and look
+            Shader.SetGlobalFloat("_WaterMirrorOld", Quality.DebugArg("-dbgMirrorOld") > 0 ? 1f : 0f);
             var go = GameObject.Find("Rhein und Mosel");
             if (go == null || go.GetComponent<Water>() != null) return;
             go.AddComponent<Water>();
