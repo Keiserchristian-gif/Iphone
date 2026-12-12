@@ -47,10 +47,10 @@ note ruhiger Gleitflug 12 bis 20 m ueber dem Rhein auf die Pfaffendorfer Bruecke
 dur 4.1 ; night 0 ; agl 0 ; ease 0.2 ; shake 0.1 0.01 ; sub 2
 opt seed Q4
 opt pfov 1
-key 0.0 -163 16 -1075   look -190 5 -1255   fov 66
-key 2.05 -179 14.5 -1135   look -190 5 -1255   fov 66
-key 4.1 -195 13 -1195   look -190 5 -1255   fov 66
-key 4.6 -202 12.5 -1221   look -190 5 -1255   fov 66
+key 0.0 -215 16 -1060   look -200 5 -1255   fov 66
+key 2.05 -228 14.5 -1105   look -200 5 -1255   fov 66
+key 4.1 -240 13 -1150   look -200 5 -1255   fov 66
+key 4.6 -246 12.5 -1172   look -200 5 -1255   fov 66
 end
 
 shot Q4n
@@ -58,10 +58,10 @@ note ruhiger Gleitflug 12 bis 20 m ueber dem Rhein auf die Pfaffendorfer Bruecke
 dur 4.1 ; night 1 ; agl 0 ; ease 0.2 ; shake 0.1 0.01 ; sub 2
 opt seed Q4
 opt pfov 1
-key 0.0 -163 16 -1075   look -190 5 -1255   fov 66
-key 2.05 -179 14.5 -1135   look -190 5 -1255   fov 66
-key 4.1 -195 13 -1195   look -190 5 -1255   fov 66
-key 4.6 -202 12.5 -1221   look -190 5 -1255   fov 66
+key 0.0 -215 16 -1060   look -200 5 -1255   fov 66
+key 2.05 -228 14.5 -1105   look -200 5 -1255   fov 66
+key 4.1 -240 13 -1150   look -200 5 -1255   fov 66
+key 4.6 -246 12.5 -1172   look -200 5 -1255   fov 66
 end
 
 shot Q1t
