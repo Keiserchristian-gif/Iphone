@@ -6,14 +6,14 @@ Shots der Whoop-Linien v2 (p2_schaukel_v2.csv, p1_wasser_v2.csv) fuer den Kino-R
   python3 gen_whoop2.py final <csvdir> <chkdir> <out.txt>    waehlt je Trick die beste Kamera aus den Pfadcheck-Ergebnissen
                                                              (chkdir/<id>/<id>.check.json) und schreibt die endgueltigen Shots
 
-Feste Kamera = `opt track`: Standpunkt in Weltkoordinaten, schwenkt der Whoop nach. Der Whoop (Meteor75, ca. 11 cm breit) soll
+Feste Kamera = `opt track`: Standpunkt in Weltkoordinaten, schwenkt der Whoop nach. Der Whoop (Meteor75, im Bild ca. 8,5 cm breit) soll
 im ganzen Trickfenster mindestens PX Pixel breit sein: aus der weitesten Entfernung im Fenster folgt das Sichtfeld.
 Auswahl: Kamera-Huelle 0,5 m ohne Treffer, Sicht auf den Whoop nicht durch Collider oder Kronen verdeckt, dann das groesste Sichtfeld.
 """
 import csv, json, math, os, sys
 
 W = 1920
-WHOOP_M = 0.11           # Breite des Whoop mit Ringschuetzen
+WHOOP_M = 0.085          # mittlere Breite des Whoop-Modells im Bild (gemessen: 6 bis 12 cm je nach Lage)
 PX = 165.0               # Ziel: mindestens 150 px, mit Reserve
 HANDLE = 0.35            # s vor und nach dem Trick
 FOV_MIN, FOV_MAX = 11.0, 44.0
@@ -50,14 +50,14 @@ def cands(rows, t0, t1):
     win = window(rows, t0 - HANDLE, t1 + HANDLE)
     cx = sum(r[1] for r in win) / len(win); cy = sum(r[2] for r in win) / len(win); cz = sum(r[3] for r in win) / len(win)
     out = []
-    for r_ in (3.0, 4.2, 5.6):
+    for r_ in (2.2, 3.0, 4.2):
         for k in range(18):
             a = math.radians(20 * k)
             for dy in (0.0, 1.2, 2.4):
                 p = (cx + r_ * math.sin(a), cy + dy, cz + r_ * math.cos(a))
                 d = [math.dist(p, (r[1], r[2], r[3])) for r in win]
                 dmax = max(d); dmin = min(d)
-                if dmin < 1.0 or dmax > 7.5:
+                if dmin < 1.0 or dmax > 5.6:
                     continue
                 out.append((p, dmax, dmin))
     return out, (cx, cy, cz)
