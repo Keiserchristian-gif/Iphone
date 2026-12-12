@@ -12,12 +12,13 @@ document.getElementById('grain').style.width = '580px'; document.getElementById(
 // ---- Orte und Clips ----
 const PLACES = [{k: 'de', n: 1, name: ['DEUTSCHES ECK']}, {k: 'ag', n: 2, name: ['ALTSTADTGASSE']}, {k: 'sb', n: 3, name: ['SEILBAHN']}, {k: 'br', n: 4, name: ['PFAFFENDORFER', 'BRÜCKE']}];
 const PL = Q24 ? PLACES : [PLACES[0], PLACES[2]];
-// Quellen: Denkmal aus dem Bestand (S11), Orte 2 bis 4 als Tag/Nacht-Paare vom Kamera-Agenten
-CLIPSRC.Q2t = {f: 'Q2t/Q2t.mp4', d: 4.6}; CLIPSRC.Q2n = {f: 'Q2n/Q2n.mp4', d: 4.6};
-CLIPSRC.Q3t = {f: 'Q3t/Q3t.mp4', d: 4.6}; CLIPSRC.Q3n = {f: 'Q3n/Q3n.mp4', d: 4.6};
-CLIPSRC.Q4t = {f: 'Q4t/Q4t.mp4', d: 4.6}; CLIPSRC.Q4n = {f: 'Q4n/Q4n.mp4', d: 4.6};
+// Quellen: alle vier Orte als Tag/Nacht-Paare vom Kamera-Agenten (shots916v2/<Id>/<Id>.mp4, je 1080x1920, 30 fps; Dauer inkl. 0,5 s Handle)
+CLIPSRC.Q1t = {f: 'Q1t/Q1t.mp4', d: 4.7}; CLIPSRC.Q1n = {f: 'Q1n/Q1n.mp4', d: 4.7};
+CLIPSRC.Q2t = {f: 'Q2t/Q2t.mp4', d: 5.1}; CLIPSRC.Q2n = {f: 'Q2n/Q2n.mp4', d: 5.1};
+CLIPSRC.Q3t = {f: 'Q3t/Q3t.mp4', d: 5.1}; CLIPSRC.Q3n = {f: 'Q3n/Q3n.mp4', d: 5.1};
+CLIPSRC.Q4t = {f: 'Q4t/Q4t.mp4', d: 5.1}; CLIPSRC.Q4n = {f: 'Q4n/Q4n.mp4', d: 5.1};
 if (window.QCLIPSRC) Object.assign(CLIPSRC, window.QCLIPSRC);
-const SRCN = {1: 'S11n', 2: 'Q2n', 3: 'Q3n', 4: 'Q4n'}, SRCT = {1: 'S11t', 2: 'Q2t', 3: 'Q3t', 4: 'Q4t'};
+const SRCN = {1: 'Q1n', 2: 'Q2n', 3: 'Q3n', 4: 'Q4n'}, SRCT = {1: 'Q1t', 2: 'Q2t', 3: 'Q3t', 4: 'Q4t'};
 PL.forEach(p => {
   p.un = useClip('q' + p.n + 'n', SRCN[p.n], 1080, 1920, {p916: true, grade: 'night'});
   p.ut = useClip('q' + p.n + 't', SRCT[p.n], 1080, 1920, {p916: true, grade: 'day'});
@@ -37,7 +38,7 @@ PL.forEach((p, i) => {
 });
 // Hintergrund im Raster (Denkmal, Nacht, unscharf, abgedunkelt)
 const RB = mkLayer(); RB.d.style.filter = 'blur(10px)'; RB.i.style.transform = 'scale(1.08)';
-const rb_upd = clipStack(RB.i, [{use: PL[0].un, t0: T_R, ss: 2.0, speed: 0.25, cam: camPath([[T_R, 0.5, 0.5, 1], [TEND, 0.5, 0.5, 1.12]])}]);
+const rb_upd = clipStack(RB.i, [{use: PL[0].un, t0: T_R, ss: 1.0, speed: 0.25, cam: camPath([[T_R, 0.5, 0.5, 1], [TEND, 0.5, 0.5, 1.12]])}]);
 const rbDim = document.createElement('div'); rbDim.style.cssText = 'position:absolute;inset:0;background:#02030a;opacity:.62'; RB.d.appendChild(rbDim);
 // Schluss: erstes Nachtbild (Schleife), eingefroren bei Clipzeit HS
 const FN = mkLayer();
@@ -140,7 +141,7 @@ PL.forEach((p, i) => {
   const d = document.createElement('div'); d.className = 'tile'; d.style.width = TW + 'px'; d.style.height = TH + 'px'; d.style.left = p.tx + 'px'; d.style.top = p.ty + 'px'; d.style.display = 'none';
   const inner = document.createElement('div'); inner.style.cssText = `position:absolute;left:0;top:0;width:${TW}px;height:${TH}px`; d.appendChild(inner); tilesEl.appendChild(d);
   const nm = document.createElement('div'); nm.className = 'tname'; nm.style.left = p.tx + 'px'; nm.style.top = (p.ty + TH + 5) + 'px'; nm.textContent = p.name.join(' '); nm.style.display = 'none'; tilesEl.appendChild(nm);
-  p.tile = d; p.tname = nm; p.tUpd = clipStack(inner, [{use: p.un, t0: T_R, ss: 1.0 + 0.3 * i, speed: 0.38, cam: camPath([[T_R, 0.5, 0.5, 1], [T_R + 3, 0.5, 0.56, 1], [T_R + 6, 0.5, 0.5, 1.12], [TEND, 0.5, 0.46, 1.0]])}]);
+  p.tile = d; p.tname = nm; p.tUpd = clipStack(inner, [{use: p.un, t0: T_R, ss: 0.6 + 0.3 * i, speed: 0.25, cam: camPath([[T_R, 0.5, 0.5, 1], [T_R + 3, 0.5, 0.56, 1], [T_R + 6, 0.5, 0.5, 1.12], [TEND, 0.5, 0.46, 1.0]])}]);
   p.tPop = T_R + 0.3 + i * 0.22;
   p.tLift = T_R + 1.2 + i * (Q24 ? 1.9 : 2.2);       // jede ca. 2 s hebt sich eine Kachel
 });
