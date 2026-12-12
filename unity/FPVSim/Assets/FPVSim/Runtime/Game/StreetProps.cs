@@ -39,6 +39,8 @@ namespace FPVSim.Game
         Material poolMast, poolLantern;
         readonly List<Matrix4x4> poolsMast = new List<Matrix4x4>(256), poolsLantern = new List<Matrix4x4>(256);
         const float PoolDistance = 170f;
+        /// <summary>Test switch -dbgPools 0: no pools of light at night (to measure what they cost).</summary>
+        static readonly bool DebugNoPools = Quality.DebugArg("-dbgPools") == 0;
 
         Mesh[] meshes;
         int[][] slots;                 // per kind: material slot of each sub-mesh
@@ -105,7 +107,7 @@ namespace FPVSim.Game
             var cp = cam.transform.position;
             for (int k = 0; k < KindCount; k++) { near[k].Clear(); far[k].Clear(); }
             poolsMast.Clear(); poolsLantern.Clear();
-            bool night = Look.Night && Application.isPlaying;
+            bool night = Look.Night && Application.isPlaying && !DebugNoPools;
             float s2 = ShadowDistance * ShadowDistance;
             var size = new Vector3(3f, 9f, 3f);
             for (int i = 0; i < mats.Length; i++)

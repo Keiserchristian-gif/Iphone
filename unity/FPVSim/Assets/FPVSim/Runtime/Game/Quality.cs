@@ -55,6 +55,16 @@ namespace FPVSim.Game
             ApplyScene();
         }
 
+        /// <summary>A decimal test switch from the command line ("-dbgScale 0.8"), or -1 when it is not given.</summary>
+        public static float DebugFloat(string name)
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == name && float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out var v)) return v;
+            return -1f;
+        }
+
         /// <summary>A whole-number test switch from the command line ("-dbgMsaa 1"), or -1 when it is not given.</summary>
         public static int DebugArg(string name)
         {
@@ -82,16 +92,19 @@ namespace FPVSim.Game
             if (DebugArg("-dbgMsaa") > 0) p.msaa = DebugArg("-dbgMsaa");
             if (DebugArg("-dbgSsao") >= 0) p.ssao = DebugArg("-dbgSsao") > 0;
             if (DebugArg("-dbgHaze") >= 0) p.haze = DebugArg("-dbgHaze") > 0;
+            // -dbgScale f, -dbgShadowRes n, -dbgCascades n, -dbgShadowDist m: render scale and sun shadows
+            if (DebugFloat("-dbgScale") > 0f) p.renderScale = DebugFloat("-dbgScale");
+            if (DebugArg("-dbgShadowRes") > 0) p.shadowRes = DebugArg("-dbgShadowRes");
+            if (DebugArg("-dbgCascades") > 0) p.cascades = DebugArg("-dbgCascades");
+            if (DebugFloat("-dbgShadowDist") >= 0f) p.shadowDistance = DebugFloat("-dbgShadowDist");
             // The screen can have far more pixels than the Air draws smoothly (2560 x 1664 in native full screen): above
             // about two million pixels the picture is rendered smaller and scaled up. 1440 x 900 is not affected.
             float scale = p.renderScale;
             float pixels = OutputPixels > 0 ? OutputPixels : (float)Screen.width * Screen.height;
             if (!NoPixelBudget && pixels * scale * scale > PixelBudget) scale = Mathf.Sqrt(PixelBudget / pixels);
             lastW = Screen.width; lastH = Screen.height;
-            a.renderScale = scale;
-            a.upscalingFilter = scale < 0.99f ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
-            a.fsrOverrideSharpness = true;
-            a.fsrSharpness = 0.85f;
+            BaseRenderScale = scale;
+            ApplyScale();
             a.shadowDistance = p.shadowDistance;
             a.shadowCascadeCount = p.cascades;
             if (p.cascades == 2) a.cascade2Split = 0.3f;
@@ -128,6 +141,26 @@ namespace FPVSim.Game
             field.SetValue(settings, half);
         }
 
+        /// <summary>The render scale of the preset (after the pixel budget), before the adaptive resolution lowers it.</summary>
+        public static float BaseRenderScale { get; private set; } = 1f;
+
+        /// <summary>
+        /// Sets the pipeline's render scale: the preset's, or lower while the adaptive resolution needs it to hold the
+        /// frame rate. A picture drawn smaller is scaled up with FSR (edge-aware upscaling and sharpening).
+        /// </summary>
+        public static void ApplyScale()
+        {
+            if (Application.isEditor) return;
+            var a = Asset;
+            if (a == null || !cloned) return;
+            float scale = Mathf.Min(BaseRenderScale, AdaptiveResolution.Scale);
+            if (Mathf.Abs(a.renderScale - scale) < 0.001f && a.upscalingFilter == (scale < 0.99f ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto)) return;
+            a.renderScale = scale;
+            a.upscalingFilter = scale < 0.99f ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
+            a.fsrOverrideSharpness = true;
+            a.fsrSharpness = 0.85f;
+        }
+
         const float PixelBudget = 1728f * 1117f;
         static int lastW, lastH;
 
@@ -151,6 +184,7 @@ namespace FPVSim.Game
         /// <summary>Call once per frame: applies the settings again when the window or screen size has changed.</summary>
         public static void WatchScreen()
         {
+            AdaptiveResolution.Tick();
             if (Screen.width == lastW && Screen.height == lastH) return;
             lastW = Screen.width; lastH = Screen.height;
             ApplyPipeline();
@@ -185,6 +219,15 @@ namespace FPVSim.Game
                 t.heightmapPixelError = p.pixelError;
             }
             TreeField.InstallAll(p.treeDistance, p.treeNear, p.shadowDistance);
+            // test switch -dbgSoft 0 (hard sun shadows) or 1..3 (soft shadow filter low, medium, high)
+            int soft = DebugArg("-dbgSoft");
+            var sun = RenderSettings.sun;
+            if (soft >= 0 && sun != null)
+            {
+                sun.shadows = soft == 0 ? LightShadows.Hard : LightShadows.Soft;
+                var ld = sun.GetComponent<UniversalAdditionalLightData>();
+                if (ld != null && soft > 0) ld.softShadowQuality = (SoftShadowQuality)soft;
+            }
             foreach (var cam in Camera.allCameras)
             {
                 var data = cam.GetUniversalAdditionalCameraData();

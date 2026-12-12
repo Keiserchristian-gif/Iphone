@@ -263,8 +263,18 @@ namespace FPVSim.Game
                     int ql = Segmented(Quality.Level, Quality.Names);
                     if (ql != Quality.Level) Quality.Set(ql);
                 });
+                Divider();
+                Row("Adaptive Auflösung", () =>
+                {
+                    GUILayout.Label("hält 60 FPS", S.HintInline);
+                    GUILayout.FlexibleSpace();
+                    bool ad = AdaptiveResolution.Enabled;
+                    bool nad = Switch(ad);
+                    if (nad != ad) AdaptiveResolution.Enabled = nad;
+                });
             });
-            GUILayout.Label("Niedrig ist am schnellsten, Hoch zeigt Schatten, Wolken und Wasser in voller Qualität.", S.Hint);
+            GUILayout.Label("Niedrig ist am schnellsten, Hoch zeigt Schatten, Wolken und Wasser in voller Qualität. " +
+                            "Adaptive Auflösung rechnet das Bild kurz etwas kleiner, wenn es sonst ruckeln würde.", S.Hint);
             Group("Bildrate");
             Card(() =>
             {
