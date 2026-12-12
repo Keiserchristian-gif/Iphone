@@ -251,6 +251,7 @@ namespace FPVSim.Game
             world.Set(state);
             ApplySun(s);
             SetupDof(s);
+            ApplyGrade(s);
             Time.captureFramerate = fps * sub;
 
             // the drone of the shot (S01: the whoop stands in the grass, its props spin up, it lifts off a little)
@@ -449,6 +450,38 @@ namespace FPVSim.Game
                     d.bladeCount.Override(7);
                     d.focusDistance.Override(2f);
                     dof = d;
+                }
+                break;
+            }
+        }
+
+        /// <summary>opt lens intensity [scale]: barrel distortion of the picture's edge (a fisheye FPV lens; intensity 0..-1, URP LensDistortion).
+        /// opt grade saturation contrast [exposure [vignette]]: a flat, matte, desaturated picture (an overcast day for the whoop line).
+        /// Both only if the shot says so; one process renders one clip, so nothing has to be reset.</summary>
+        void ApplyGrade(KinoShot s)
+        {
+            bool hasLens = s.opts.TryGetValue("lens", out var lo), hasGrade = s.opts.TryGetValue("grade", out var go);
+            if (!hasLens && !hasGrade) return;
+            foreach (var v in FindObjectsByType<Volume>(FindObjectsSortMode.None))
+            {
+                if (!v.isGlobal || v.sharedProfile == null) continue;
+                var prof = v.profile;
+                if (hasLens)
+                {
+                    if (!prof.TryGet(out LensDistortion ld)) ld = prof.Add<LensDistortion>(true);
+                    ld.active = true;
+                    ld.intensity.Override(Mathf.Clamp(F(lo[0]), -1f, 1f));
+                    ld.scale.Override(lo.Length > 1 ? F(lo[1]) : 1f);
+                    ld.xMultiplier.Override(1f); ld.yMultiplier.Override(1f);
+                }
+                if (hasGrade)
+                {
+                    if (!prof.TryGet(out ColorAdjustments ca)) ca = prof.Add<ColorAdjustments>(true);
+                    ca.saturation.Override(F(go[0]));
+                    if (go.Length > 1) ca.contrast.Override(F(go[1]));
+                    if (go.Length > 2) ca.postExposure.Override(F(go[2]));
+                    if (go.Length > 3 && prof.TryGet(out Vignette vg)) vg.intensity.Override(F(go[3]));
+                    if (prof.TryGet(out Bloom bl)) bl.intensity.Override(Mathf.Min(bl.intensity.value, 0.15f));
                 }
                 break;
             }
