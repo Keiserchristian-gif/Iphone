@@ -99,6 +99,11 @@ zwischen 92,5 und 98,1 fps (1%-Low 61,5 bis 65,4). Die Air drosselt also nach ru
 Vergleichsbilder `tmp/perf/cmp/tag1.jpg`, `nacht1.jpg`, `crop1.jpg` (Ausschnitt 1,5-fach). Selbst angesehen: kein sichtbarer Unterschied,
 auch nicht an Laternenkante und Laub im Ausschnitt. Fototour und Film rechnen auf Hoch weiter mit 4x MSAA und 4 Kaskaden (offline).
 
+## Gegenprobe Endstand (v6 = Branch-Stand da58c25, 20:24)
+- Testversion `/Volumes/Externe SSD/FPV-Sim/Build/perf/v6.app`, Build ohne Fehler.
+- EditMode-Tests (ci_work, `logs/tests_perf6.xml`): 230 gesamt, 227 bestanden, 0 fehlgeschlagen, 3 übersprungen.
+- Nacht, 15 Orte, Hoch, adaptiv an, unter der Sperre: 115,0 fps, 1%-Low 65,5, 0,0 % der Frames über 16,7 ms. GPU 12,3 ms (Metal-Wert, rund 1,4-fach überhöht), etwa 2540 Batches.
+
 ## Bleibt offen
 - GC: etwa 30 Läufe pro Minute (Mono-Heap 18 MB). Kein langsamer Frame fiel damit zusammen, die Quelle ist nicht gefunden.
 - Erster Frame nach dem Laden 33 bis 39 ms (Shader-Warmup nicht gebaut).
