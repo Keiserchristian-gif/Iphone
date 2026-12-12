@@ -242,13 +242,17 @@ namespace FPVSim.Game
         static readonly float[] StationT = { 0.10f, 0.22f, 0.38f, 0.55f, 0.72f, 0.86f, 0.95f, 1.00f };
         static readonly float[] StationW = { 0.42f, 0.74f, 0.92f, 1.00f, 0.95f, 0.76f, 0.48f, 0.16f };
 
-        static float Table(float t)
+        // the broad paddle blade of a 31 mm three-blade whoop prop: narrow neck, widest at 60 %, a long blunt tip pulled backwards
+        static readonly float[] StationWP = { 0.30f, 0.60f, 0.86f, 1.00f, 1.00f, 0.88f, 0.62f, 0.26f };
+
+        static float Table(float t, float[] w = null)
         {
-            if (t <= StationT[0]) return StationW[0];
+            w = w ?? StationW;
+            if (t <= StationT[0]) return w[0];
             for (int i = 1; i < StationT.Length; i++)
                 if (t <= StationT[i])
-                    return Mathf.Lerp(StationW[i - 1], StationW[i], (t - StationT[i - 1]) / (StationT[i] - StationT[i - 1]));
-            return StationW[StationW.Length - 1];
+                    return Mathf.Lerp(w[i - 1], w[i], (t - StationT[i - 1]) / (StationT[i] - StationT[i - 1]));
+            return w[w.Length - 1];
         }
 
         /// <summary>
@@ -258,7 +262,7 @@ namespace FPVSim.Game
         /// Slim: blades are thin lens-shaped solids (1.6 mm at the root of a 5" prop, half a millimetre at the tip), twisted from
         /// 26 degrees at the root to 9 degrees at the tip, so the whole prop is only a few millimetres tall; the hub is a small disc.
         /// </summary>
-        public void Prop(int blades, float D, float dir, float[] lenFrac, float chordScale = 1f)
+        public void Prop(int blades, float D, float dir, float[] lenFrac, float chordScale = 1f, bool paddle = false)
         {
             float R = D * 0.5f;
             bool small = D < 0.06f;                                  // whoop props have a proportionally big hub
@@ -285,13 +289,13 @@ namespace FPVSim.Game
                 for (int s = 0; s < StationT.Length; s++)
                 {
                     float t = StationT[s];
-                    float w = StationW[s] * maxC;
+                    float w = (paddle ? StationWP[s] : StationW[s]) * maxC;
                     bool end = false;
-                    if (t >= L) { t = L; w = Table(L) * maxC; end = true; }
+                    if (t >= L) { t = L; w = Table(L, paddle ? StationWP : null) * maxC; end = true; }
                     float tw = Mathf.Lerp(26f, 9f, t) * Mathf.Deg2Rad;
                     float cl = w * 0.40f;                              // the leading edge is the shorter part of the chord
                     float ct = end && L < 0.999f ? -w * 0.05f : -w * 0.60f;   // snapped blades end in a slanted break
-                    Vector3 axis = rad * (t * R) - tan * (0.05f * R * t * t);   // a little backward sweep towards the tip
+                    Vector3 axis = rad * (t * R) - tan * ((paddle ? 0.16f : 0.05f) * R * t * t);   // a little backward sweep towards the tip
                     Vector3 u = tan * Mathf.Cos(tw) + Vector3.up * Mathf.Sin(tw);   // chord direction, trailing to leading edge
                     Vector3 n = new Vector3(-Mathf.Sin(tw) * tan.x, Mathf.Cos(tw), -Mathf.Sin(tw) * tan.z);
                     lead.Add(axis + u * cl);

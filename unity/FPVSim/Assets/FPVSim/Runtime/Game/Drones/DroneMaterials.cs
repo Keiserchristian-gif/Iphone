@@ -107,14 +107,14 @@ namespace FPVSim.Game
             {
                 case "air65":
                     // pale-blue soft duct frame, pale canopy, black board, clear props with a faint white tint (all four the same)
-                    p[DuctBlue] = Flat("Drone duct blue", new Color(0.76f, 0.88f, 0.97f), 0.80f);
+                    p[DuctBlue] = Flat("Drone duct blue", new Color(0.74f, 0.88f, 0.98f), 0.88f);
                     p[Canopy] = Flat("Drone canopy milky", new Color(0.88f, 0.89f, 0.90f), 0.88f);
                     p[Plastic] = p[DuctBlue];
                     p[Trim] = p[Canopy];
                     p[Pcb] = M("Drone pcb", new Color(0.025f, 0.025f, 0.03f), 0.45f, 0f);
                     p[Label] = M("Drone label", new Color(0.12f, 0.12f, 0.14f), 0.35f, 0f);
-                    p[PropCw] = Flat("Drone prop cw", new Color(0.95f, 0.97f, 1f), 0.72f);
-                    p[PropCcw] = Flat("Drone prop ccw", new Color(0.95f, 0.97f, 1f), 0.72f);
+                    p[PropCw] = Flat("Drone prop cw", new Color(0.84f, 0.87f, 0.92f), 0.80f);
+                    p[PropCcw] = Flat("Drone prop ccw", new Color(0.84f, 0.87f, 0.92f), 0.80f);
                     break;
                 case "era":
                     // carbon, black nylon and TPU, olive motor bells, black props with a grey tip tint on one pair

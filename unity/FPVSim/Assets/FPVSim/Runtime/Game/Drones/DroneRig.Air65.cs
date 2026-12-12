@@ -68,7 +68,7 @@ namespace FPVSim.Game
         {
             float X = Mathf.Abs(MotorXZ(1).x), Z = Mathf.Abs(MotorXZ(1).z);
             // ring: 36 mm outside, 0.9 mm wall, 4.8 mm high, its top 0.8 mm above the prop plane
-            float ringOut = 0.0180f, ringIn = ringOut - 0.0009f, ringH = 0.0050f, ringY0 = 0.0026f;
+            float ringOut = 0.0180f, ringIn = ringOut - 0.0012f, ringH = 0.0050f, ringY0 = 0.0026f;
             float boardY0 = 0.0125f, boardY1 = 0.0140f, hd = 0.0184f;         // the board: 26 mm square, corners to the front, back, left, right
             float propY = 0.0076f;
             Material[] mats;
@@ -89,8 +89,12 @@ namespace FPVSim.Game
             float yBr = ringY0 + ringH * 0.5f;
             for (int sx = -1; sx <= 1; sx += 2)
             {
-                B.Box(V(sx * X, Y(yBr), 0f), V(0.0036f, ringH * 0.8f, 0.0150f));
-                B.Box(V(0f, Y(yBr), sx * Z), V(0.0150f, ringH * 0.8f, 0.0036f));
+                var o0 = B.X;                                                          // oval links between neighbouring rings
+                B.X = o0 * Matrix4x4.TRS(V(sx * X, 0f, 0f), Quaternion.identity, new Vector3(1f, 1f, 1.55f));
+                B.Ring(V(0f, Y(yBr), 0f), 0.0072f, 0.0059f, ringH * 0.8f, 20);
+                B.X = o0 * Matrix4x4.TRS(V(0f, 0f, sx * Z), Quaternion.identity, new Vector3(1.55f, 1f, 1f));
+                B.Ring(V(0f, Y(yBr), 0f), 0.0072f, 0.0059f, ringH * 0.8f, 20);
+                B.X = o0;
                 B.Cyl(V(sx * X, Y(ringY0 + ringH + 0.0003f), 0f), 0.0028f, 0.0028f, 0.0006f, 10, true, false);     // eyes on the bridges
                 B.Cyl(V(0f, Y(ringY0 + ringH + 0.0003f), sx * Z), 0.0028f, 0.0028f, 0.0006f, 10, true, false);
             }
@@ -119,8 +123,10 @@ namespace FPVSim.Game
                 var old = B.X;
                 B.X = old * Matrix4x4.TRS(V(0f, f.cameraUp, f.cameraForward), Quaternion.Euler(-f.cameraTiltDeg, 0f, 0f), Vector3.one)
                           * Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(90f, 0f, 0f), Vector3.one);
-                B.Ring(V(0f, -0.0022f, 0f), 0.0048f, 0.0038f, 0.0048f, 16);
-                B.Ring(V(0f, 0.0001f, 0f), 0.0051f, 0.0036f, 0.0010f, 16);          // lip round the lens
+                B.Cyl(V(0f, -0.0034f, 0f), 0.0070f, 0.0049f, 0.0068f, 18, false, false);        // flared basket round the camera, wider at the back
+                B.Cyl(V(0f, -0.0034f, 0f), 0.0061f, 0.0040f, 0.0068f, 18, false, false);
+                B.Ring(V(0f, 0.0001f, 0f), 0.0052f, 0.0037f, 0.0010f, 18);          // lip round the lens
+                B.Ring(V(0f, -0.0069f, 0f), 0.0070f, 0.0060f, 0.0010f, 18);         // back rim
                 B.X = old;
             }
             float wy = boardY1 + 0.0011f;
@@ -130,7 +136,7 @@ namespace FPVSim.Game
                 {
                     V(s * 0.0048f, Y(wy + 0.0016f), 0.0160f), V(s * 0.0085f, Y(wy + 0.0006f), 0.0128f),
                     V(s * 0.0125f, Y(wy), 0.0070f), V(s * 0.0158f, Y(wy), 0.0012f),
-                }, 4);
+                }, 8);
                 Ribbon(B, wing, 0.0034f, 0.0020f);
                 B.Cyl(V(s * (hd - 0.0029f), Y(wy), 0f), 0.0033f, 0.0033f, 0.0020f, 10, true, true);        // ears round the side screws
             }
@@ -139,7 +145,8 @@ namespace FPVSim.Game
             {
                 V(-0.0158f, Y(wy), -0.0012f), V(-0.0105f, Y(wy), -0.0085f), V(0f, Y(wy), -0.0152f), V(0.0105f, Y(wy), -0.0085f), V(0.0158f, Y(wy), -0.0012f),
             }, 4), 0.0030f, 0.0018f);
-            B.Cyl(V(0.0112f, Y(0.0172f), 0.0040f), 0.0031f, 0.0031f, 0.0058f, 10, true, true);              // the eye round the antenna's foot
+            B.Cyl(V(0.0112f, Y(0.0172f), 0.0040f), 0.0031f, 0.0031f, 0.0058f, 12, true, true);              // the eye round the antenna's foot
+            Ribbon(B, Curve(new[] { V(0f, Y(0.0170f), 0.0180f), V(0.0050f, Y(0.0172f), 0.0115f), V(0.0112f, Y(0.0172f), 0.0045f) }, 8), 0.0016f, 0.0052f);   // the wall from the basket back to the eye
             B.Mat(Black);
             foreach (var cn in corners)
                 B.Cyl(V(cn.x, Y(wy + 0.0016f), cn.y), 0.0016f, 0.0016f, 0.0012f, 8);
@@ -150,15 +157,15 @@ namespace FPVSim.Game
                 Vector3 a0 = V(0.0112f, Y(0.0196f), 0.0040f);
                 Vector3 dir = V(0.22f, 0.56f, -0.80f).normalized;
                 B.Mat(Black);
-                B.Rod(a0, a0 + dir * 0.0300f, 0.0015f, 8);
-                B.Cyl(a0 + dir * 0.0025f, 0.0022f, 0.0017f, 0.0050f, 8, true, true);
+                B.Rod(a0, a0 + dir * 0.0300f, 0.0017f, 10);
+                B.Cyl(a0 + dir * 0.0025f, 0.0025f, 0.0019f, 0.0050f, 10, true, true);
             }
 
             // ---- the 1S pack (64 x 10 x 5.6 mm for 320 mAh) lengthwise over the holder, a light-blue soft frame, the plug behind it
             if (!PhotoNoPack)
             {
-                float packL = Mathf.Clamp(spec.battery.mass / 0.0082f * 0.062f, 0.048f, 0.075f);
-                float cz = 0.0285f - packL * 0.5f, py = 0.0228f, pt = 0.0058f, pw = 0.0112f;
+                float packL = Mathf.Clamp(spec.battery.mass / 0.0082f * 0.054f, 0.042f, 0.070f);
+                float cz = 0.0165f - packL * 0.5f, py = 0.0205f, pt = 0.0052f, pw = 0.0100f;
                 B.Mat(Rubber);
                 B.Box(V(0f, Y((boardY1 + py) * 0.5f), -0.0070f), V(0.0066f, py - boardY1, 0.0340f));                  // foam block between board and pack
                 B.Mat(Black);
@@ -204,6 +211,7 @@ namespace FPVSim.Game
                 {
                     a, a + dirOut * 0.0030f + Vector3.up * (Y(0.0136f) - a.y), Vector3.Lerp(a, e, 0.55f) + Vector3.up * (Y(0.0102f) - Vector3.Lerp(a, e, 0.55f).y), e + (a - e).normalized * 0.0030f + Vector3.up * 0.0014f, e,
                 }, 4);
+                for (int k = 1; k + 1 < path.Count; k++) path[k] += side * (0.0030f * Mathf.Sin(Mathf.PI * k / (path.Count - 1)));   // the bundle bows sideways
                 for (int w = -1; w <= 1; w++)
                     for (int k = 0; k + 1 < path.Count; k++)
                         B.Rod(path[k] + side * (w * 0.0012f), path[k + 1] + side * (w * 0.0012f), 0.0006f, 4);
@@ -236,6 +244,7 @@ namespace FPVSim.Game
                     cb.Cyl(V(m.x + Mathf.Cos(u) * 0.0036f, Y(0.0033f), m.z + Mathf.Sin(u) * 0.0036f), 0.0007f, 0.0007f, 0.0006f, 6, true, false);
                 }
                 cb.Mat(BellBlue);
+                cb.Cyl(V(m.x, Y(0.0066f), m.z), 0.0038f, 0.0038f, 0.0008f, 14, true, false);                  // cyan band on the bell
                 cb.Cyl(V(m.x, Y(0.0036f), m.z), 0.0038f, 0.0038f, 0.0008f, 12, false, false);
                 cb.Mat(Metal);
                 cb.Cyl(V(m.x, Y(0.0054f), m.z), 0.0036f, 0.0036f, 0.0028f, 14, true, false);
@@ -260,7 +269,7 @@ namespace FPVSim.Game
                 foreach (float ang in new[] { 38f, -38f })
                 {
                     Vector3 d = Quaternion.Euler(0f, ang, 0f) * outDir;
-                    gb.Box(V(d.x * (ringOut - 0.0007f), ringY0 * 0.5f, d.z * (ringOut - 0.0007f)), V(0.0030f, ringY0, 0.0030f));   // small feet under the ring
+                    gb.Cyl(V(d.x * (ringOut - 0.0007f), ringY0 * 0.5f, d.z * (ringOut - 0.0007f)), 0.0026f, 0.0026f, ringY0, 3, true, false);   // small feet under the ring
                 }
                 Material[] gm;
                 var guard = Finish(gb, "air65 guard " + i, out gm);
