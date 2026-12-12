@@ -26,6 +26,8 @@ namespace FPVSim.Game
             public int camHits, droneHits, samples;
             public readonly List<string> hits = new List<string>();
             public bool droneChecked;
+            public int occl, occlSamples;      // line of sight camera -> drone blocked by a collider or a crown
+            public float occlFirst = -1, occlLast = -1;
             /// <summary>The hits grouped by who and what: from when to when, how many samples, the deepest overlap (m below the envelope).</summary>
             public sealed class Group { public string who, why; public float t0, t1, deepest; public int n; public Vector3 pos; }
             public readonly List<Group> groups = new List<Group>();
@@ -52,6 +54,7 @@ namespace FPVSim.Game
                 sb.Append("  \"verfahren\": \"Ueberlappung und Sphere-Sweep gegen alle Collider (Gebaeude: MeshCollider des gezeichneten Meshes), 26 Strahlen bis 60 m fuer den freien Abstand, Baumkronen als Ellipsoide, Schritt 1/120 s\",\n");
                 sb.Append($"  \"proben\": {samples}, \"kleinster_abstand_kamera_m\": {F(minDist)}, \"bei_t\": {minT.ToString("F2", CultureInfo.InvariantCulture)}, \"bei_pos\": \"{minPos.x:F1} {minPos.y:F1} {minPos.z:F1}\",\n");
                 sb.Append($"  \"treffer_kamera\": {camHits}, \"kleinster_abstand_laub_m\": {F(leafMin)}, \"kleinster_abstand_wasser_m\": {F(waterMin)},\n");
+                sb.Append($"  \"sicht_verdeckt_anteil\": {(occlSamples > 0 ? ((float)occl / occlSamples).ToString("F3", CultureInfo.InvariantCulture) : "null")},\n");
                 sb.Append($"  \"kleinster_abstand_drohne_m\": {(droneChecked ? F(droneMinDist) : "null")}, \"treffer_drohne\": {(droneChecked ? droneHits.ToString() : "null")},\n");
                 sb.Append("  \"trefferbereiche\": [" + (groups.Count > 0 ? "\"" + GroupLines().TrimEnd('\n').Replace("\n", "\", \"") + "\"" : "") + "],\n");
                 sb.Append("  \"treffer\": [" + (hits.Count > 0 ? "\"" + string.Join("\", \"", hits.GetRange(0, Math.Min(hits.Count, 20))) + "\"" : "") + "]\n}\n");
@@ -61,6 +64,7 @@ namespace FPVSim.Game
             public string Line() =>
                 $"KINO: CHECK {id}: Kamera kleinster Abstand {(minDist > 1e8f ? "-" : minDist.ToString("F2", CultureInfo.InvariantCulture))} m (t={minT:F2}), Treffer {camHits} (Huelle {camR:F2} m)"
                 + (droneChecked ? $"; Drohne {droneMinDist:F2} m, Treffer {droneHits} (Huelle {droneR:F2} m)" : "")
+                + (occlSamples > 0 ? $"; Sicht verdeckt {100f * occl / occlSamples:F1} %" : "")
                 + $"; Laub {(leafMin > 1e8f ? "-" : leafMin.ToString("F2", CultureInfo.InvariantCulture))} m; Wasser {(waterMin > 1e8f ? "-" : waterMin.ToString("F2", CultureInfo.InvariantCulture))} m";
         }
 
@@ -174,6 +178,19 @@ namespace FPVSim.Game
                 if (dp.HasValue)
                 {
                     Point(r, dp.Value, droneR, t, true, haveDPrev, dprev);
+                    if (t >= 0f && t <= s.duration)
+                    {
+                        // is the drone visible? a collider or a tree's crown on the way from the camera to the drone
+                        r.occlSamples++;
+                        bool blocked = Physics.Linecast(p, dp.Value, Mask, QueryTriggerInteraction.Ignore);
+                        if (!blocked)
+                        {
+                            float len = Vector3.Distance(p, dp.Value);
+                            for (float d = 0.3f; d < len - 0.1f && !blocked; d += 0.25f)
+                                if (LeafDistance(Vector3.Lerp(p, dp.Value, d / len)) < 0f) blocked = true;
+                        }
+                        if (blocked) { r.occl++; if (r.occlFirst < 0) r.occlFirst = t; r.occlLast = t; }
+                    }
                     dprev = dp.Value; haveDPrev = true;
                 }
             }
