@@ -37,9 +37,9 @@ CLIPMAP = dict(
     eck_tag="A1_eck_luft_tag", altstadt_tag="A2_altstadt_luft_tag", gondel="G1_gondel_tag", festung="F1_festung_tag",
     eck_nacht="A1_eck_luft_nacht", altstadt_nacht="A2_altstadt_luft_nacht", gondel_nacht="G1_gondel_nacht",
     n1="N1_altstadt_nacht", n2="N2_gasse_nacht", finale_tag="T1_eck_tag", finale_nacht="T1_eck_nacht",
-    p2fpv="E1v2_p2_fpv", p1fpv="E1v2_p1_fpv", slow="E6v2_powerloop_zeitlupe", fx_a="E2v2_fest_a", fx_b="E3v2_fest_b",
+    p2fpv="W_p2_hell", p1fpv="W_p1_hell", slow="W_p2_powerloop_zeitlupe", fx_a="W_p2_powerloop_fest", fx_b="W_p2_kettenluecke_fest",
 )
-TOFS = dict(p2fpv=0.0, p1fpv=0.0, slow=5.5, fx_a=6.0, fx_b=20.0)
+TOFS = dict(p2fpv=0.0, p1fpv=0.0, slow=5.5, fx_a=5.88, fx_b=19.8)
 FXDUR = dict(fx_a=4.0, fx_b=4.0)          # only for placeholders
 cfg = Path(os.environ.get("CINE_V2_CONFIG", str(Path(__file__).with_name("cine_v2_clips.json"))))
 if cfg.exists():                            # overrides written once the real clips are reported
@@ -48,11 +48,13 @@ if cfg.exists():                            # overrides written once the real cl
     TOFS.update(j.get("tofs", {}))
 
 SLOWMO = [(0.0, 1.0), (0.45, 1.0), (1.0, 2.0)]   # 0.5x clip played 1.0x -> 2.0x = flight speed 0.5x -> 1.0x
-ZOOM_FPV = 1.10                                  # crops the black fisheye corners of the FPV renders
+ZOOM_FPV = 1.0                                   # crops the black fisheye corners of the FPV renders
 FPVP = lambda a, b: ("fpv", [(0, a), (1, b)])
 
 
 def ss_of(role, ft):
+    if role == "slow":                      # 0.5x clip: clip time = 2 x (ft - tofs)
+        return round(2.0 * (ft - TOFS[role]), 3)
     return round(ft - TOFS.get(role, 0.0), 3)
 
 
@@ -76,7 +78,7 @@ EDL = [
     W("W05", "p1fpv", 7.26, 5, prop=FPVP(1.1, 1.3), zoom=ZOOM_FPV, trick="Ringsitz-Kehre, Huegel-Ueberflug"),
     W("W06", "p2fpv", 13.97, 3, prop=FPVP(1.3, 1.45), zoom=ZOOM_FPV, trick="Split-S"),
     W("W07", "fx_a", 6.2, 2, prop=("chase",), trick="Powerloop-Anflug, feste Kamera"),
-    W("W08", "slow", 7.3, 4, ramp=SLOWMO, prop=("slow",), zoom=ZOOM_FPV, trick="Powerloop-Scheitel in Zeitlupe"),
+    W("W08", "slow", 8.0, 4, ramp=SLOWMO, prop=("slow",), zoom=ZOOM_FPV, trick="Powerloop-Scheitel in Zeitlupe"),
     W("W09", "p2fpv", 16.55, 2, prop=FPVP(1.3, 1.5), zoom=ZOOM_FPV, trick="Frontflip"),
     W("W10", "p1fpv", 14.36, 2, prop=FPVP(1.3, 1.5), zoom=ZOOM_FPV, trick="Backflip"),
     W("W11", "p2fpv", 18.47, 3, prop=FPVP(1.4, 1.1), zoom=ZOOM_FPV, trick="Dive mit Abfangbogen"),
