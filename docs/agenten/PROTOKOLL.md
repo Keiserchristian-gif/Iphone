@@ -786,3 +786,8 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
 ### Agent Kino: Hochformat (9:16)
 - Kino.cs um `-kinosize 1080x1920`, `-kinofovmin/-kinofovmax` und die Shot-Option `opt pfov k` erweitert (horizontaler FOV wird im Hochformat mit k multipliziert; Pfade bleiben gleich). kino_encode.py: Contact-Sheet in Bildform.
 - 14 Clips (S11 tag/nacht) nativ 1080x1920, 30 fps, stumm, je 0,5 s Handles, nach SSD film/shots916/<Id>/ (mp4 + json + READY), Stand Denkmal da1686e. Renderzeit 15 bis 133 s je Clip.
+
+## Agent Kino: Quiz-Clips (Hochformat, film/shots916v2)
+- Neu: `opt seed <name>` (gleiche Handkamera fuer Tag/Nacht-Paare), Spielzeit ab Start fest (`Time.captureFramerate` vor dem Warm-up), je Clip ein eigener Prozess.
+- Pfade: `tools/film/kino_shots_quiz.txt` (Q1t/n Denkmal 3,7 s, Q2t/n Gasse 4,1 s, Q3t/n Seilbahn 4,1 s, Q4t/n Rhein/Pfaffendorfer Bruecke 4,1 s), Aufruf mit `-kinoshots`.
+- Ausgabe: `/Volumes/Externe SSD/FPV-Sim/film/shots916v2/<Id>/<Id>.mp4` (+json, READY). Q4: untere Haelfte Wasser, Nachtspiegelung schwach. Strassenname der Gasse nicht bestaetigt.
