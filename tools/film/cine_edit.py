@@ -577,6 +577,7 @@ def qa(video, items):
             cuts += [(tb - half - 0.07, "%s %s -" % (kind, it["id"])), (tb, "%s %s 0" % (kind, it["id"])), (tb + half + 0.07, "%s %s +" % (kind, it["id"]))]
         else:
             cuts += [(tb - 0.07, "hard %s -" % it["id"]), (tb + 0.07, "hard %s +" % it["id"])]
+    cuts = [c for c in cuts if 0 <= c[0] < dur - 0.1]
     res["sheets"] = [str(OUT / (video.stem + "_sheet_shots.jpg"))]
     for i in range(0, len(cuts), 24):
         ch = cuts[i:i + 24]
