@@ -37,10 +37,11 @@ CLIPMAP = dict(
     eck_tag="A1_eck_luft_tag", altstadt_tag="A2_altstadt_luft_tag", gondel="G1_gondel_tag", festung="F1_festung_tag",
     eck_nacht="A1_eck_luft_nacht", altstadt_nacht="A2_altstadt_luft_nacht", gondel_nacht="G1_gondel_nacht",
     n1="N1_altstadt_nacht", n2="N2_gasse_nacht", finale_tag="T1_eck_tag", finale_nacht="T1_eck_nacht",
-    p2fpv="W_p2_hell", p1fpv="W_p1_hell", slow="W_p2_powerloop_zeitlupe", fx_a="W_p2_powerloop_fest", fx_b="W_p2_kettenluecke_fest",
+    p2fpv="W_p2_hell", p1fpv="W_p1_hell", slow="W_p2_powerloop_zeitlupe",
+    fx_p2power="W_p2_powerloop_fest", fx_p2kette="W_p2_kettenluecke_fest", fx_p2front="W_p2_frontflip_fest",
+    fx_p1rolle="W_p1_rolle_fest", fx_p1splits="W_p1_splits_fest", fx_p1back="W_p1_backflip_fest",
 )
-TOFS = dict(p2fpv=0.0, p1fpv=0.0, slow=5.5, fx_a=5.88, fx_b=19.8)
-FXDUR = dict(fx_a=4.0, fx_b=4.0)          # only for placeholders
+TOFS = dict(p2fpv=0.0, p1fpv=0.0, slow=5.5, fx_p2power=5.88, fx_p2kette=19.8, fx_p2front=16.3, fx_p1rolle=2.93, fx_p1splits=11.21, fx_p1back=14.11)
 cfg = Path(os.environ.get("CINE_V2_CONFIG", str(Path(__file__).with_name("cine_v2_clips.json"))))
 if cfg.exists():                            # overrides written once the real clips are reported
     j = json.loads(cfg.read_text())
@@ -71,21 +72,21 @@ EDL = [
     dict(id="G1", src="gondel", ss=0.5, beats=6, tr=("mast", 6), note="gondola of the Rheinseilbahn"),
     dict(id="F1", src="festung", ss=0.5, beats=6, tr=("whip", 8), note="Festung Ehrenbreitstein"),
     # ---- whoop line (14-36 s): cuts on trick onsets (onset minus 0.1 s on the beat)
-    W("W01", "p1fpv", 0.0, 4, prop=FPVP(1.0, 1.15), zoom=ZOOM_FPV, trick="Stumpf-Slalom"),
-    W("W02", "p2fpv", 0.85, 4, prop=FPVP(1.15, 1.25), zoom=ZOOM_FPV, trick="Plattformtunnel, Bogen um die Baeume"),
-    W("W03", "p1fpv", 2.78, 3, prop=FPVP(1.2, 1.35), zoom=ZOOM_FPV, trick="Rolle 360 (Becken)"),
-    W("W04", "p1fpv", 4.32, 3, prop=FPVP(1.2, 1.4), zoom=ZOOM_FPV, trick="Gier-Snap"),
-    W("W05", "p1fpv", 6.86, 5, prop=FPVP(1.1, 1.3), zoom=ZOOM_FPV, trick="Ringsitz-Kehre, Huegel-Ueberflug"),
-    W("W06", "p1fpv", 11.06, 3, prop=FPVP(1.3, 1.45), zoom=ZOOM_FPV, trick="Split-S ueber dem Becken"),
-    W("W07", "fx_a", 6.2, 2, prop=("chase",), trick="Powerloop-Anflug, feste Kamera"),
-    W("W08", "slow", 8.0, 4, ramp=SLOWMO, prop=("slow",), zoom=ZOOM_FPV, trick="Powerloop, zweite Haelfte, Zeitlupe"),
-    W("W09", "p1fpv", 13.96, 3, prop=FPVP(1.3, 1.5), zoom=ZOOM_FPV, trick="Backflip"),
-    W("W10", "p2fpv", 16.15, 2, prop=FPVP(1.3, 1.5), zoom=ZOOM_FPV, trick="Frontflip"),
-    W("W11", "p1fpv", 17.08, 3, prop=FPVP(1.4, 1.1), zoom=ZOOM_FPV, trick="Dive an der Rutsche"),
-    W("W12", "p2fpv", 18.07, 2, prop=FPVP(1.4, 1.1), zoom=ZOOM_FPV, trick="Dive mit Abfangbogen"),
-    W("W13", "p2fpv", 19.65, 2, prop=FPVP(1.2, 1.35), zoom=ZOOM_FPV, trick="Durchflug Kettenluecke"),
-    W("W14", "fx_b", 20.2, 2, prop=("chase",), trick="Durchflug, feste Kamera"),
-    W("W15", "p2fpv", 22.11, 2, tr=("streak", 10), prop=FPVP(0.9, 0.75), zoom=ZOOM_FPV, trick="Stall (Hover-Pause)"),
+    W("W01", "p1fpv", 0.0, 4, prop=FPVP(1.0, 1.15), zoom=ZOOM_FPV, trick="Stumpf-Slalom (FPV)"),
+    W("W02", "p2fpv", 0.85, 3, prop=FPVP(1.15, 1.25), zoom=ZOOM_FPV, trick="Plattformtunnel (FPV)"),
+    W("W03", "p1fpv", 2.28, 2, prop=FPVP(1.2, 1.35), zoom=ZOOM_FPV, trick="Anflug Rolle (FPV)"),
+    W("W04", "fx_p1rolle", 3.1, 3, prop=("chase",), trick="Rolle 360 (feste Kamera)"),
+    W("W05", "p1fpv", 4.32, 2, prop=FPVP(1.2, 1.4), zoom=ZOOM_FPV, trick="Gier-Snap (FPV)"),
+    W("W06", "p1fpv", 6.86, 4, prop=FPVP(1.1, 1.3), zoom=ZOOM_FPV, trick="Ringsitz-Kehre, Huegel-Ueberflug (FPV)"),
+    W("W07", "fx_p1splits", 11.21, 3, prop=("chase",), trick="Split-S (feste Kamera)"),
+    W("W08", "fx_p2power", 6.2, 3, prop=("chase",), trick="Powerloop, Einstieg (feste Kamera)"),
+    W("W09", "slow", 8.0, 4, ramp=SLOWMO, prop=("slow",), zoom=ZOOM_FPV, trick="Powerloop, zweite Haelfte, Zeitlupe (FPV)"),
+    W("W10", "p2fpv", 16.25, 2, prop=FPVP(1.3, 1.5), zoom=ZOOM_FPV, trick="Frontflip (FPV)"),
+    W("W11", "fx_p2front", 16.3, 3, prop=("chase",), trick="Frontflip (feste Kamera)"),
+    W("W12", "fx_p1back", 14.11, 3, prop=("chase",), trick="Backflip (feste Kamera)"),
+    W("W13", "p1fpv", 17.08, 4, prop=FPVP(1.4, 1.1), zoom=ZOOM_FPV, trick="Dive an der Rutsche (FPV)"),
+    W("W14", "fx_p2kette", 19.5, 2, prop=("chase",), trick="Durchflug Kettenluecke (feste Kamera)"),
+    W("W15", "p2fpv", 22.11, 2, tr=("streak", 10), prop=FPVP(0.9, 0.75), zoom=ZOOM_FPV, trick="Stall (FPV)"),
     # ---- night (36-56 s): old town stronger, aerials at night
     dict(id="N1", src="n1", ss=0.0, beats=10, tr=("dissolve", 14), note="old town by night, calm"),
     dict(id="A2N", src="altstadt_nacht", ss=0.5, beats=6, tr=("wall", 8), note="old town aerial, night"),
@@ -172,10 +173,10 @@ def build_audio(items, total_s, args):
             place(atmo, x, ts, -22, 0.1, 0.15)
         if it["id"] != "W01":
             place(sfxb, sfx("tick_hit"), ts, -16 if kind == "fpv" else -17)
-    place(sfxb, sfx("slowmo_in"), b("W08") - 0.25, -12)
-    place(sfxb, sfx("slowmo_out"), e("W08") - 0.85, -12)
-    place(sfxb, sfx("impact_soft"), e("W08"), -11)                       # return to real speed at 28.0
-    place(sfxb, sfx("whoosh_pass"), b("W06") - 0.2, -20)
+    place(sfxb, sfx("slowmo_in"), b("W09") - 0.25, -12)
+    place(sfxb, sfx("slowmo_out"), e("W09") - 0.85, -12)
+    place(sfxb, sfx("impact_soft"), e("W09"), -11)                       # return to real speed at 28.0
+    place(sfxb, sfx("whoosh_pass"), b("W07") - 0.2, -20)
     # ---- into the night
     peak_at("whoosh_pass", b("N1"), -11, 0.5)                            # streak
     place(sfxb, sfx("impact_soft"), b("N1") - 0.05, -10)
@@ -223,7 +224,7 @@ def make_mix(root, w=1920, h=1080):
     """film/shots_cine_mix2: symlinks to real clips, placeholders (ffmpeg testsrc2) for missing ones."""
     real = FILM / "shots_cine"
     root.mkdir(parents=True, exist_ok=True)
-    dur = dict(p2fpv=24.1, p1fpv=23.0, slow=10.0, fx_a=5.0, fx_b=5.0)
+    dur = dict(p2fpv=24.1, p1fpv=23.0, slow=10.0)
     for role, cid in CLIPMAP.items():
         d = root / cid
         src = real / cid
