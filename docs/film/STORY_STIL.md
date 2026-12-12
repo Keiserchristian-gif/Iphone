@@ -96,3 +96,10 @@ Messwerte stehen in `tools/story/assets/hoerproben/pron_runde*.json`; Hoerprobe:
 `tools/story/drone_check.js` misst bei jedem Cue den Abstand Drohnenmitte zur Zielbox (Toleranz 45 css-px = 90 px bei 1080x1920) und die Ankunftszeit.
 v3: 47 Pruefpunkte, 0 Verstoesse; die v2-Bahn gegen dieselben Ziele (`drone_check_old.js`): 27 von 47 ausserhalb der Toleranz.
 Zwei Schluesselwoerter, die weniger als ca. 0,55 s auseinander liegen, koennen nicht beide angeflogen werden (Szenenstart-Anker bei "Seine Stadt", "Aber kann KI"); Wortvergleich mit `=wort` ist exakt.
+
+## Nacht-Quiz (Q-24 / Q-13), Quellcode in tools/story/
+
+Eigene Seite `quiz.html` + `quiz.js` (Zeit 133 BPM, 1 Schlag = 60/133 s, ein Ort = 8 Schlaege = 3,609 s: 2,6 s Nacht mit Countdown-Balken, Zeitwisch Nacht zu Tag 2,6 bis 2,85 s auf derselben Kamerabahn, Ortsname). Danach Raster, Schlusssegment (Aufruf, Schlussbild waechst aus Kachel 1 und ist das erste Bild: Schleife).
+Ablauf: `quiz_text.py` (Sprechzeilen, Umschriften) -> `voice_quiz.py --name q24_HA --hook HA [--version q13 --total 12.634]` (Piper/Thorsten, Whisper-Wortzeiten, `assets/quiz/<v>_timeline.js`) -> `node render_story.js <dir> --page quiz.html --v <v> --prep` (Events) -> `audio_quiz.py <v>` (Musik 133 BPM, Ducking 9 dB, -14 LUFS, True Peak <= -1,5 dBTP, AAC 192k nach `assets/quiz/<v>_audio.m4a`) -> auf dem Mac `build_quiz.sh <v> quick|full` (Bilder, 1080x1920, 12 Mbit/s). Pruefung: `node quiz_check.js <v>` misst Text, Zaehler, Marke "SIMULATION" und Quellenzeile in allen Bildern gegen die Sicherheitszone (Buehne x 45..450, y 135..625 = 90..900 / 270..1250 px).
+Clips: `shots916v2/Q1..Q4 t/n` (Tag/Nacht-Paare, gleiche Bahn und gleicher Handkamera-Seed), vom Kamera-Agenten gerendert, nicht im Repo.
+Hinweis: `speed: 0` in `clipStack` wird als 1 gewertet (`sg.speed || 1`), fuer ein Standbild `1e-9` verwenden.
