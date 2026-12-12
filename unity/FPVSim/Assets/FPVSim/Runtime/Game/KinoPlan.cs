@@ -44,6 +44,7 @@ namespace FPVSim.Game
         readonly KinoCheck chk;
         readonly Func<float, float, float> ground;
         readonly int W;
+        float leafMin = 0.6f, chordLimit = 1.2f;   // `planleaf`: how far outside the crowns' ellipsoids the camera must be (negative = may sit at their edge); `planchord`: metres of crown that block the view
         const float WhoopM = 0.085f;            // the whoop's width in the picture (about 8.5 cm, 6 to 12 cm by attitude)
 
         public KinoPlan(KinoCheck chk, Func<float, float, float> ground, int width) { this.chk = chk; this.ground = ground; W = width; }
@@ -65,6 +66,7 @@ namespace FPVSim.Game
             var res = new List<Cand>();
             string kinds = job.opts.TryGetValue("plan", out var pv) && pv.Length > 0 ? pv[0] : "fixed,gimbal,ground";
             float pxMin = Opt(job, "planpx", 0, 150f), pxMax = Opt(job, "planpx", 1, 300f);
+            leafMin = Opt(job, "planleaf", 0, 0.6f); chordLimit = Opt(job, "planchord", 0, 1.2f);
             float clearR = Opt(job, "planclear", 0, 0.8f), trackMin = Opt(job, "plantrack", 0, 1.2f), occMax = Opt(job, "planocc", 0, 0.10f);
             // the window's drone positions (30 Hz)
             int n = Mathf.CeilToInt(job.duration * 30f) + 1;
@@ -174,7 +176,7 @@ namespace FPVSim.Game
                         if (Physics.Raycast(p, dir, out var h, clearR, ~(1 << 2), QueryTriggerInteraction.Ignore)) { drop("Boden: Hindernis in Kamera-Naehe"); return null; }
                 }
                 else if (Physics.CheckSphere(p, clearR, ~(1 << 2), QueryTriggerInteraction.Ignore)) { drop(kind + ": Kamera beruehrt feste Flaeche (0,8 m)"); return null; }
-                if (chk.LeafDistance(p) < 0.6f) { drop(kind + ": Kamera im Laub"); return null; }
+                if (chk.LeafDistance(p) < leafMin) { drop(kind + ": Kamera im Laub"); return null; }
             }
             var mid = path[path.Length / 2];
             // 2. distance to the path of the whoop
@@ -207,7 +209,7 @@ namespace FPVSim.Game
             for (int i = 0; i < n; i++)
             {
                 var cp = moving ? PathAt(path, times, tt[i]) : path[0];
-                if (chk.Occluded(crowns, cp, drone[i])) blocked++;
+                if (chk.Occluded(crowns, cp, drone[i], chordLimit)) blocked++;
             }
             float occl = blocked / (float)n;
             if (occl > occMax) { drop(kind + ": Sichtlinie verdeckt (ueber " + (100f * occMax).ToString("F0") + " %)"); return null; }
