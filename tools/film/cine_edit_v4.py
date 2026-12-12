@@ -44,11 +44,11 @@ CLIPMAP = dict(
     p2fpv="W_p2L3_hell", p1fpv="W_p1L3_hell",
     fx_p2rolleb="W_p2L3_rolle_boden", fx_p2gierf="W_p2L3_giersnap_fest", fx_p2gierb="W_p2L3_giersnap_boden",
     fx_p2ketf="W_p2L3_kettenluecke_fest", fx_p2power="W_p2L3_powerloop_fest", fx_p2frontb="W_p2L3_frontflip_boden",
-    fx_p2divef="W_p2L3_dive_fest", fx_p1diveb="W_p1L3_dive_boden", fx_p1splitb="W_p1L3_splitS_boden",
+    fx_p2divef="W_p2L3_dive_fest", fx_p1gierf="W_p1L3_giersnap_fest", fx_p1splitb="W_p1L3_splitS_boden",
 )
 # TOFS = flight time at the nominal start of the clip (after the lead-in handle), from the camera agent
 TOFS = dict(p2fpv=0.5, p1fpv=0.5, fx_p2rolleb=7.85, fx_p2gierf=9.45, fx_p2gierb=9.45, fx_p2ketf=18.75, fx_p2power=4.40,
-            fx_p2frontb=14.80, fx_p2divef=16.10, fx_p1diveb=17.05, fx_p1splitb=11.05)
+            fx_p2frontb=14.80, fx_p2divef=16.10, fx_p1gierf=4.40, fx_p1splitb=11.05)
 cfg = Path(os.environ.get("CINE_V4_CONFIG", str(Path(__file__).with_name("cine_v4_clips.json"))))
 if cfg.exists():                            # overrides written once the real clips are reported
     j = json.loads(cfg.read_text())
@@ -79,21 +79,21 @@ EDL = [
     dict(id="G1", src="gondel", ss=0.5, beats=6, tr=("mast", 6), note="gondola of the Rheinseilbahn"),
     dict(id="F1", src="festung", ss=0.5, beats=6, tr=("whip", 8), note="Festung Ehrenbreitstein"),
     # ---- whoop line (14-36 s): cuts on trick onsets (onset minus 0.1 s on the beat)
-    W("W01", "p1fpv", 0.5, 4, prop=FPVP(1.0, 1.15), zoom=ZOOM_FPV, trick="Anflug Linie 1 (FPV, Strasse/Himmel)"),
-    W("W02", "p2fpv", 2.5, 3, prop=FPVP(1.15, 1.25), zoom=ZOOM_FPV, trick="Anflug Schaukel (FPV, Wiese/Sand)"),
+    W("W01", "p1fpv", 0.5, 3, prop=FPVP(1.0, 1.15), zoom=ZOOM_FPV, trick="Anflug Linie 1 (FPV, Strasse/Himmel)"),
+    W("W02", "p2fpv", 2.5, 4, prop=FPVP(1.15, 1.25), zoom=ZOOM_FPV, trick="Anflug Schaukel (FPV, Wiese/Sand)"),
     W("W03", "fx_p2rolleb", 8.35, 2, prop=("chase",), trick="Rolle (Bodenkamera, Himmel)"),
     W("W04", "fx_p2gierf", 9.75, 3, prop=("chase",), trick="Gier-Snap (feste Kamera, Fassade)"),
-    W("W05", "fx_p2ketf", 18.85, 2, prop=("chase",), trick="Kettenluecke (feste Kamera von oben, Gras/Sand)"),
+    W("W05", "fx_p2ketf", 18.85, 3, prop=("chase",), trick="Kettenluecke (feste Kamera von oben, Gras/Sand)"),
     W("W06", "p2fpv", 12.0, 4, prop=FPVP(1.1, 1.4), zoom=ZOOM_FPV, trick="Split-S (FPV)"),
-    W("W07", "fx_p1diveb", 17.25, 3, prop=("chase",), trick="Dive Linie 1 (Bodenkamera, Wiese/Fassade)"),
+    W("W07", "fx_p2divef", 15.7, 2, prop=("chase",), trick="Dive (feste Kamera, Fassade)"),
     W("W08", "fx_p2gierb", 10.15, 3, prop=("chase",), trick="Gier-Snap (Bodenkamera, Himmel)"),
     dict(id="W09", src="fx_p2power", ss=0.0, beats=4, tr=("hard", 0), ramp=SLOWMO, prop=("slow",), ft=4.40,
          trick="Powerloop in Zeitlupe (feste Kamera von oben)"),
     W("W10", "p2fpv", 14.3, 2, prop=FPVP(1.3, 1.5), zoom=ZOOM_FPV, trick="Anflug Frontflip (FPV)"),
     W("W11", "fx_p2frontb", 15.0, 3, prop=("chase",), trick="Frontflip (Bodenkamera, Fassade)"),
-    W("W12", "fx_p2divef", 16.1, 3, prop=("chase",), trick="Dive (feste Kamera, Fassade)"),
+    W("W12", "fx_p1gierf", 5.2, 3, prop=("chase",), trick="Gier-Snap Linie 1 (feste Kamera, Fluss/Stamm)"),
     W("W13", "p1fpv", 16.5, 4, prop=FPVP(1.4, 1.1), zoom=ZOOM_FPV, trick="Anflug Rutsche (FPV)"),
-    W("W14", "fx_p1splitb", 11.05, 2, prop=("chase",), trick="Split-S Linie 1 (Bodenkamera, Himmel)"),
+    W("W14", "fx_p1splitb", 10.75, 2, prop=("chase",), trick="Split-S Linie 1 (Bodenkamera, Himmel)"),
     W("W15", "p2fpv", 18.8, 2, tr=("streak", 10), prop=FPVP(0.9, 0.75), zoom=ZOOM_FPV, trick="Schaukel-Ausflug (FPV)"),
     # ---- night (36-56 s): old town stronger, aerials at night
     dict(id="N1", src="n1", ss=0.0, beats=10, tr=("dissolve", 14), note="old town by night, calm"),
