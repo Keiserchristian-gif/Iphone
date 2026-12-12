@@ -71,21 +71,21 @@ EDL = [
     dict(id="G1", src="gondel", ss=0.5, beats=6, tr=("mast", 6), note="gondola of the Rheinseilbahn"),
     dict(id="F1", src="festung", ss=0.5, beats=6, tr=("whip", 8), note="Festung Ehrenbreitstein"),
     # ---- whoop line (14-36 s): cuts on trick onsets (onset minus 0.1 s on the beat)
-    W("W01", "p1fpv", 0.38, 5, prop=FPVP(1.0, 1.15), zoom=ZOOM_FPV, trick="Stumpf-Slalom"),
-    W("W02", "p2fpv", 1.25, 4, prop=FPVP(1.15, 1.25), zoom=ZOOM_FPV, trick="Plattformtunnel, Bogen um die Baeume"),
-    W("W03", "p1fpv", 3.18, 2, prop=FPVP(1.2, 1.35), zoom=ZOOM_FPV, trick="Rolle 360"),
-    W("W04", "p2fpv", 11.38, 3, prop=FPVP(1.2, 1.4), zoom=ZOOM_FPV, trick="Gier-Snap"),
-    W("W05", "p1fpv", 7.26, 5, prop=FPVP(1.1, 1.3), zoom=ZOOM_FPV, trick="Ringsitz-Kehre, Huegel-Ueberflug"),
-    W("W06", "p2fpv", 13.97, 3, prop=FPVP(1.3, 1.45), zoom=ZOOM_FPV, trick="Split-S"),
+    W("W01", "p1fpv", 0.0, 4, prop=FPVP(1.0, 1.15), zoom=ZOOM_FPV, trick="Stumpf-Slalom"),
+    W("W02", "p2fpv", 0.85, 4, prop=FPVP(1.15, 1.25), zoom=ZOOM_FPV, trick="Plattformtunnel, Bogen um die Baeume"),
+    W("W03", "p1fpv", 2.78, 3, prop=FPVP(1.2, 1.35), zoom=ZOOM_FPV, trick="Rolle 360 (Becken)"),
+    W("W04", "p1fpv", 4.32, 3, prop=FPVP(1.2, 1.4), zoom=ZOOM_FPV, trick="Gier-Snap"),
+    W("W05", "p1fpv", 6.86, 5, prop=FPVP(1.1, 1.3), zoom=ZOOM_FPV, trick="Ringsitz-Kehre, Huegel-Ueberflug"),
+    W("W06", "p1fpv", 11.06, 3, prop=FPVP(1.3, 1.45), zoom=ZOOM_FPV, trick="Split-S ueber dem Becken"),
     W("W07", "fx_a", 6.2, 2, prop=("chase",), trick="Powerloop-Anflug, feste Kamera"),
-    W("W08", "slow", 8.0, 4, ramp=SLOWMO, prop=("slow",), zoom=ZOOM_FPV, trick="Powerloop-Scheitel in Zeitlupe"),
-    W("W09", "p2fpv", 16.55, 2, prop=FPVP(1.3, 1.5), zoom=ZOOM_FPV, trick="Frontflip"),
-    W("W10", "p1fpv", 14.36, 2, prop=FPVP(1.3, 1.5), zoom=ZOOM_FPV, trick="Backflip"),
-    W("W11", "p2fpv", 18.47, 3, prop=FPVP(1.4, 1.1), zoom=ZOOM_FPV, trick="Dive mit Abfangbogen"),
-    W("W12", "p1fpv", 17.48, 3, prop=FPVP(1.3, 1.1), zoom=ZOOM_FPV, trick="Dive an der Rutsche"),
-    W("W13", "p2fpv", 20.05, 2, prop=FPVP(1.2, 1.35), zoom=ZOOM_FPV, trick="Durchflug Kettenluecke"),
+    W("W08", "slow", 8.0, 4, ramp=SLOWMO, prop=("slow",), zoom=ZOOM_FPV, trick="Powerloop, zweite Haelfte, Zeitlupe"),
+    W("W09", "p1fpv", 13.96, 3, prop=FPVP(1.3, 1.5), zoom=ZOOM_FPV, trick="Backflip"),
+    W("W10", "p2fpv", 16.15, 2, prop=FPVP(1.3, 1.5), zoom=ZOOM_FPV, trick="Frontflip"),
+    W("W11", "p1fpv", 17.08, 3, prop=FPVP(1.4, 1.1), zoom=ZOOM_FPV, trick="Dive an der Rutsche"),
+    W("W12", "p2fpv", 18.07, 2, prop=FPVP(1.4, 1.1), zoom=ZOOM_FPV, trick="Dive mit Abfangbogen"),
+    W("W13", "p2fpv", 19.65, 2, prop=FPVP(1.2, 1.35), zoom=ZOOM_FPV, trick="Durchflug Kettenluecke"),
     W("W14", "fx_b", 20.2, 2, prop=("chase",), trick="Durchflug, feste Kamera"),
-    W("W15", "p2fpv", 22.41, 2, tr=("streak", 10), prop=FPVP(0.9, 0.75), zoom=ZOOM_FPV, trick="Stall (Hover-Pause)"),
+    W("W15", "p2fpv", 22.11, 2, tr=("streak", 10), prop=FPVP(0.9, 0.75), zoom=ZOOM_FPV, trick="Stall (Hover-Pause)"),
     # ---- night (36-56 s): old town stronger, aerials at night
     dict(id="N1", src="n1", ss=0.0, beats=10, tr=("dissolve", 14), note="old town by night, calm"),
     dict(id="A2N", src="altstadt_nacht", ss=0.5, beats=6, tr=("wall", 8), note="old town aerial, night"),
@@ -105,8 +105,8 @@ C.EDL = EDL
 C.T_TITLE = T_TITLE
 C.GRADE_KEYS = [(0.0, 0.0), (35.95, 0.0), (36.4, 1.0), (55.6, 1.0), (56.2, 0.0), (57.0, 0.0), (58.2, 1.0), (999.0, 1.0)]
 # (t_a, t_b, gamma, brightness, saturation): whoop part brighter and closer to the day/night look, light finale
-C.LIFTS = [(14.0, 36.0, 1.30, 0.035, 1.12), (36.0, 56.0, 1.08, 0.01, 1.0), (58.0, 64.0, 1.15, 0.03, 1.0)]
-C.VIG = "PI/2.9"
+C.LIFTS = [(14.0, 36.0, 1.12, 0.02, 1.10), (36.0, 56.0, 1.06, 0.01, 1.0), (58.0, 64.0, 1.10, 0.02, 1.0)]
+C.VIG = "PI/6.5"      # ffmpeg vignette: a LARGER angle darkens MORE (PI/3.4 of v1 was strong)
 C.TITLE_OUT = 59.9
 C.ENDLINE = (ENDTEXT, T_ENDLINE)
 C.DUCK.update(mv=-2.0)
