@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using FPVSim.Core;
 using UnityEngine;
@@ -52,7 +53,7 @@ namespace FPVSim.Game
             public string name; public Vector3 pos, look; public float hfov; public bool agl;
             // drone views (meadow only): preset id; pos.x/z is where it stands, yaw its heading, dist the camera's distance
             // along dir (from the front, a little above), lift the height of the aim point above the frame
-            public string drone; public float yaw, dist, lift; public Vector3 dir; public bool damaged;
+            public string drone; public float yaw, dist, lift; public Vector3 dir; public bool damaged, pink;
             public string menu;   // null = no menu; else the menu is open on the section with this name
             public string toast, marker; public Vector3 markerAt; public bool badge, demo; public float scroll; public string select;   // a message, a start point marker, the REC badge, demo bindings in the radio
             public View(string n, Vector3 p, Vector3 l, float f, bool aboveGround) : this() { name = n; pos = p; look = l; hfov = f; agl = aboveGround; }
@@ -176,7 +177,40 @@ namespace FPVSim.Game
             new View("startpunkt_marker_rhein", new Vector3(-20, 1.8f, -135), new Vector3(-60, 3, -200), 100, true) { marker = "Rheinufer", markerAt = new Vector3(-36.5f, 0f, -156f), toast = "Startpunkt 3/6: Rheinufer" },
         };
 
-        static readonly View[] MeadowViews =
+        // all five drones from the side, from above, from the front, from behind and diagonally (names drohne_<tag>_seite ...)
+        static IEnumerable<View> DroneSet(string tag, string id, float dist, float fov, float lift)
+        {
+            var at = new Vector3(6f, 0f, 9f);
+            yield return new View("drohne_" + tag + "_seite", at, Vector3.zero, fov, false) { drone = id, yaw = 200f, dist = dist, lift = lift, dir = new Vector3(-1f, 0.03f, 0f) };
+            yield return new View("drohne_" + tag + "_oben", at, Vector3.zero, fov, false) { drone = id, yaw = 200f, dist = dist * 0.85f, lift = lift, dir = new Vector3(0f, 1f, -0.04f) };
+            yield return new View("drohne_" + tag + "_vorn", at, Vector3.zero, fov, false) { drone = id, yaw = 200f, dist = dist, lift = lift, dir = new Vector3(0f, 0.08f, 1f) };
+            yield return new View("drohne_" + tag + "_hinten", at, Vector3.zero, fov, false) { drone = id, yaw = 200f, dist = dist, lift = lift, dir = new Vector3(0.15f, 0.12f, -1f) };
+            yield return new View("drohne_" + tag + "_schraeg", at, Vector3.zero, fov, false) { drone = id, yaw = 200f, dist = dist, lift = lift, dir = new Vector3(0.55f, 0.5f, 0.65f) };
+        }
+
+        static View[] BuildMeadowViews()
+        {
+            var l = new List<View>(MeadowBase);
+            l.AddRange(DroneSet("meteor", "meteor75pro", 0.55f, 16, 0.02f));
+            l.AddRange(DroneSet("pavo", "pavo20", 0.75f, 20, 0.03f));
+            l.AddRange(DroneSet("nazgul", "nazgul5", 0.95f, 24, 0.04f));
+            l.AddRange(DroneSet("era", "era5", 0.95f, 24, 0.04f));
+            l.AddRange(DroneSet("air65", "air65ii", 0.42f, 14, 0.015f));
+            l.AddRange(DroneExtra);
+            return l.ToArray();
+        }
+
+        static readonly View[] DroneExtra =
+        {
+            new View("drohne_era_rosa", new Vector3(6f, 0f, 9f), Vector3.zero, 24, false) { drone = "era5", yaw = 200f, dist = 0.95f, lift = 0.04f, dir = new Vector3(0.55f, 0.5f, 0.65f), pink = true },
+            new View("drohne_era_nah", new Vector3(6f, 0f, 9f), Vector3.zero, 20, false) { drone = "era5", yaw = 200f, dist = 0.55f, lift = 0.035f, dir = new Vector3(0.9f, 0.35f, 0.55f) },
+            new View("drohne_air65_nah", new Vector3(6f, 0f, 9f), Vector3.zero, 14, false) { drone = "air65ii", yaw = 200f, dist = 0.3f, lift = 0.015f, dir = new Vector3(0.7f, 0.45f, 0.55f) },
+        };
+
+        static View[] meadowViews;
+        static View[] MeadowViews => meadowViews ??= BuildMeadowViews();   // built on first use: the fields it reads are declared below
+
+        static readonly View[] MeadowBase =
         {
             new View("wiese_start",  new Vector3(0f, 1.6f, -8f),   new Vector3(0f, 2f, 30f),   100, false),   // from the pad along the gates
             new View("wiese_ring",   new Vector3(20f, 0.8f, 55f),  new Vector3(0f, 3f, 80f),   100, false),   // low towards the tree line
@@ -280,6 +314,7 @@ namespace FPVSim.Game
                 if (v.drone != null && sim0 != null)
                 {
                     // a drone standing on the grass, the camera in front of it and a little above
+                    DroneMaterials.PhotoTpuPink(v.pink);
                     var d = sim0.PhotoDrone(v.drone, v.pos.x, v.pos.z, v.yaw);
                     if (d == null) continue;
                     quad = d;

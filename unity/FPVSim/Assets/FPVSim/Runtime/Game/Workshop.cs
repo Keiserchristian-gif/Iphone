@@ -197,6 +197,12 @@ namespace FPVSim.Game
             edit.motor.kv = Row("Motor-KV", edit.motor.kv, 500f, 30000f, edit.motor.kv > 5000 ? 500f : 50f, "F0", lab, btn);
             bool po = GUILayout.Toggle(edit.propsOut, " Props out (Betaflight „Motor direction reversed“)", new GUIStyle(GUI.skin.toggle) { fontSize = 14 });
             if (po != edit.propsOut) { edit.propsOut = po; statsDirty = true; }
+            if (preset.id == "era5")
+            {
+                // colour of the soft printed parts (skids, ramp, camera inserts): looks only, nothing changes in the flight
+                bool pink = GUILayout.Toggle(DroneMaterials.TpuPink, " TPU-Teile pink (Standard: schwarz)", new GUIStyle(GUI.skin.toggle) { fontSize = 14 });
+                if (pink != DroneMaterials.TpuPink) DroneMaterials.TpuPink = pink;
+            }
             GUILayout.Label("Teile-Werte sind Schätzungen aus Datenblättern. Mit deinen Blackbox-Logs werden sie genauer.", small);
         }
 

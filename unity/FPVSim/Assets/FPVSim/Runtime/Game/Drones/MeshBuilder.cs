@@ -221,8 +221,10 @@ namespace FPVSim.Game
 
         // ---------------------------------------------------------------- propeller
 
-        static readonly float[] StationT = { 0.10f, 0.30f, 0.58f, 0.85f, 1.00f };
-        static readonly float[] StationW = { 0.45f, 0.85f, 1.00f, 0.80f, 0.22f };
+        // blade stations along the radius (fraction of R) and the chord there (fraction of the widest chord): narrow root,
+        // widest part at about 55 % of the radius, a rounded and slightly swept tip like a real freestyle prop
+        static readonly float[] StationT = { 0.10f, 0.22f, 0.38f, 0.55f, 0.72f, 0.86f, 0.95f, 1.00f };
+        static readonly float[] StationW = { 0.42f, 0.74f, 0.92f, 1.00f, 0.95f, 0.76f, 0.48f, 0.16f };
 
         static float Table(float t)
         {
@@ -234,20 +236,27 @@ namespace FPVSim.Game
         }
 
         /// <summary>
-        /// Propeller centred on the origin in the XZ plane. dir = +1 for a prop that turns clockwise seen from above
-        /// (positive rotation about +Y in Unity), -1 for counter-clockwise: the leading edge is on the side it turns toward.
+        /// Propeller centred on the origin in the XZ plane, the hub's middle at y = 0. dir = +1 for a prop that turns clockwise seen
+        /// from above (positive rotation about +Y in Unity), -1 for counter-clockwise: the leading edge is on the side it turns toward.
         /// lenFrac gives the remaining length of each blade (1 = whole, 0 = snapped off at the hub).
+        /// Slim: blades are thin lens-shaped solids (1.6 mm at the root of a 5" prop, half a millimetre at the tip), twisted from
+        /// 26 degrees at the root to 9 degrees at the tip, so the whole prop is only a few millimetres tall; the hub is a small disc.
         /// </summary>
         public void Prop(int blades, float D, float dir, float[] lenFrac, float chordScale = 1f)
         {
             float R = D * 0.5f;
-            float hubR = D * 0.055f;
-            float hubH = Mathf.Max(0.0025f, D * 0.03f);
-            Cyl(Vector3.zero, hubR, hubR * 0.8f, hubH, 8);
-            float chordK = blades <= 2 ? 0.13f : blades == 3 ? 0.115f : blades == 4 ? 0.095f : 0.08f;
+            bool small = D < 0.06f;                                  // whoop props have a proportionally big hub
+            float hubR = D * (small ? 0.075f : 0.042f);
+            float hubH = Mathf.Max(0.0016f, D * (small ? 0.05f : 0.022f));
+            Cyl(Vector3.zero, hubR, hubR * 0.86f, hubH, small ? 8 : 10);
+            float chordK = blades <= 2 ? 0.098f : blades == 3 ? 0.086f : blades == 4 ? 0.072f : 0.062f;
             float maxC = D * chordK * chordScale;
+            float thick0 = Mathf.Max(0.0004f, 0.0016f * D / 0.13f);
             var lead = new List<Vector3>();
+            var mid = new List<Vector3>();
             var trail = new List<Vector3>();
+            var nrm = new List<Vector3>();
+            var thk = new List<float>();
             for (int bi = 0; bi < blades; bi++)
             {
                 float L = lenFrac == null || lenFrac.Length == 0 ? 1f : lenFrac[bi % lenFrac.Length];
@@ -255,23 +264,40 @@ namespace FPVSim.Game
                 float phi = bi * Mathf.PI * 2f / blades;
                 Vector3 rad = new Vector3(Mathf.Cos(phi), 0f, Mathf.Sin(phi));
                 Vector3 tan = new Vector3(Mathf.Sin(phi), 0f, -Mathf.Cos(phi)) * dir;
-                lead.Clear(); trail.Clear();
+                lead.Clear(); mid.Clear(); trail.Clear(); nrm.Clear(); thk.Clear();
                 for (int s = 0; s < StationT.Length; s++)
                 {
                     float t = StationT[s];
                     float w = StationW[s] * maxC;
                     bool end = false;
                     if (t >= L) { t = L; w = Table(L) * maxC; end = true; }
-                    float tw = Mathf.Lerp(32f, 10f, t) * Mathf.Deg2Rad;
-                    float cl = w * 0.5f;
-                    float ct = end && L < 0.999f ? -w * 0.1f : -w * 0.5f;   // snapped blades end in a slanted break
-                    Vector3 axis = rad * (t * R);
-                    lead.Add(axis + tan * (cl * Mathf.Cos(tw)) + Vector3.up * (cl * Mathf.Sin(tw)));
-                    trail.Add(axis + tan * (ct * Mathf.Cos(tw)) + Vector3.up * (ct * Mathf.Sin(tw)));
+                    float tw = Mathf.Lerp(26f, 9f, t) * Mathf.Deg2Rad;
+                    float cl = w * 0.40f;                              // the leading edge is the shorter part of the chord
+                    float ct = end && L < 0.999f ? -w * 0.05f : -w * 0.60f;   // snapped blades end in a slanted break
+                    Vector3 axis = rad * (t * R) - tan * (0.05f * R * t * t);   // a little backward sweep towards the tip
+                    Vector3 u = tan * Mathf.Cos(tw) + Vector3.up * Mathf.Sin(tw);   // chord direction, trailing to leading edge
+                    Vector3 n = new Vector3(-Mathf.Sin(tw) * tan.x, Mathf.Cos(tw), -Mathf.Sin(tw) * tan.z);
+                    lead.Add(axis + u * cl);
+                    trail.Add(axis + u * ct);
+                    mid.Add(axis + u * ((cl + ct) * 0.5f));
+                    nrm.Add(n);
+                    thk.Add(thick0 * Mathf.Lerp(1f, 0.35f, t));
                     if (end) break;
                 }
                 for (int s = 0; s + 1 < lead.Count; s++)
-                    QuadBoth(lead[s], lead[s + 1], trail[s + 1], trail[s]);
+                {
+                    Vector3 mt0 = mid[s] + nrm[s] * (thk[s] * 0.5f), mt1 = mid[s + 1] + nrm[s + 1] * (thk[s + 1] * 0.5f);
+                    Vector3 mb0 = mid[s] - nrm[s] * (thk[s] * 0.5f), mb1 = mid[s + 1] - nrm[s + 1] * (thk[s + 1] * 0.5f);
+                    Vector3 up = nrm[s] + nrm[s + 1];
+                    Quad(lead[s], mt0, mt1, lead[s + 1], up);
+                    Quad(mt0, trail[s], trail[s + 1], mt1, up);
+                    Quad(lead[s], mb0, mb1, lead[s + 1], -up);
+                    Quad(mb0, trail[s], trail[s + 1], mb1, -up);
+                }
+                // close the blade at its tip
+                int e = lead.Count - 1;
+                Quad(lead[e], mid[e] + nrm[e] * (thk[e] * 0.5f), mid[e] - nrm[e] * (thk[e] * 0.5f), lead[e], rad);
+                Quad(trail[e], mid[e] + nrm[e] * (thk[e] * 0.5f), mid[e] - nrm[e] * (thk[e] * 0.5f), trail[e], rad);
             }
         }
     }

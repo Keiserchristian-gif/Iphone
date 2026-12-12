@@ -44,6 +44,8 @@ namespace FPVSim.Tests
         [TestCase(0)]
         [TestCase(1)]
         [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
         public void Presets_CanHoverAndHaveRealisticPower(int index)
         {
             var spec = Presets.All()[index];
@@ -59,6 +61,8 @@ namespace FPVSim.Tests
         [TestCase(0)]
         [TestCase(1)]
         [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
         public void SidewaysMotion_IsBrakedByTheProps(int index)
         {
             // a quad carves along its thrust axis because the props brake in-plane motion (ram drag);

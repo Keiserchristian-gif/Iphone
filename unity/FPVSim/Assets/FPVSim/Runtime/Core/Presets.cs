@@ -5,11 +5,12 @@ namespace FPVSim.Core
     /// <summary>
     /// Built-in drones. Physical values are estimates from public spec sheets and get refined
     /// against the owner's Blackbox logs (bidirectional DShot RPM). Names are for private use;
-    /// before any public release they become generic ("75 mm 1S Whoop" etc.).
+    /// before any public release they become generic ("75 mm 1S Whoop" etc.). Era5 and Air65II carry no maker names at all.
     /// </summary>
     public static class Presets
     {
-        public static QuadSpec[] All() => new[] { Meteor75Pro(), Pavo20(), Nazgul5() };
+        // New drones are only ever appended: the saved drone index (PlayerPrefs "fpvsim.drone") and the order in the menu stay valid.
+        public static QuadSpec[] All() => new[] { Meteor75Pro(), Pavo20(), Nazgul5(), Era5(), Air65II() };
 
         /// <summary>A fresh copy of a built-in drone, or null.</summary>
         public static QuadSpec ById(string id)
@@ -22,7 +23,9 @@ namespace FPVSim.Core
         public static string ClassOf(string id) => id switch
         {
             "meteor75pro" => "whoop",
+            "air65ii" => "whoop65",
             "pavo20" => "cinewhoop",
+            "era5" => "era5",
             _ => "five",
         };
 
@@ -223,6 +226,166 @@ namespace FPVSim.Core
                 simplifiedDMaxGain = 40,
                 simplifiedFeedforwardGain = 70,
                 idle = 5.5f,
+            };
+            return q;
+        }
+
+        /// <summary>
+        /// "ERA 5": 5" freestyle quad of the stretched-X, carbon-and-nylon kind (225 mm wheelbase, 6 mm arms, nylon camera cage,
+        /// battery on the top plate), 2306.5 1950KV motors, 6S 1300 mAh. Sources and which values are estimates:
+        /// docs/drohnen/QUELLEN.md. Betaflight values are the 4.5 defaults (PIDs, rates 7/67/0); hover throttle is computed
+        /// from the thrust model (ThrottleCurveTests/PresetTests keep it honest).
+        /// </summary>
+        public static QuadSpec Era5()
+        {
+            var q = new QuadSpec
+            {
+                id = "era5",
+                displayName = "ERA 5 (5\" Freestyle)",
+            };
+            q.frame = new FrameSpec
+            {
+                name = "225 mm stretched X",
+                massWithoutBattery = 0.42f,                 // estimate: frame ~125 g, 4 motors 135 g, stack ~38 g, camera unit ~38 g, props 16 g, rest ~65 g
+                motorOffsetX = 0.0765f,                     // 225 mm wheelbase (listing), a little longer than wide
+                motorOffsetZ = 0.0825f,
+                inertia = new Vector3(2.4e-3f, 4.1e-3f, 1.95e-3f),
+                dragArea = new Vector3(0.011f, 0.022f, 0.0085f),
+                cameraTiltDeg = 25f,
+                cameraFovDeg = 100f,
+                cameraForward = 0.0615f,
+                cameraUp = 0.010f,
+                crashSpeed = 9f,
+                size = 0.225f,
+                height = 0.04f,
+            };
+            q.motor = new MotorSpec
+            {
+                name = "2306.5 1950KV",
+                kv = 1950f,
+                resistance = 0.031f,
+                noLoadCurrent = 1.4f,
+                rotorInertia = 4.8e-6f,
+                maxCurrent = 52f,
+                mass = 0.0337f,                              // 33.7 g incl. cable (retailer listing of a 2306.5 1960KV)
+            };
+            q.prop = new PropSpec
+            {
+                name = "5.1x4.3x2 (2-Blatt)",
+                diameter = 0.1295f,
+                pitch = 0.109f,
+                ct = 0.105f,
+                cp = 0.078f,
+                ducted = false,
+                breakable = true,
+            };
+            q.battery = new BatterySpec
+            {
+                name = "6S 1300mAh",
+                cells = 6,
+                capacityAh = 1.3f,
+                resistance = 0.028f,
+                highVoltage = false,
+                mass = 0.21f,
+            };
+            q.rates = new RateSpec
+            {
+                type = RatesType.Actual,
+                rcRate = new float[] { 7, 7, 7 },            // Betaflight 4.3+ defaults: centre 70 deg/s, max 670 deg/s, no expo
+                srate = new float[] { 67, 67, 67 },
+                expo = new float[] { 0, 0, 0 },
+                thrMid = 22, thrHover = 22, thrExpo = 0,     // = computed hover throttle
+            };
+            q.pids = new PidSpec
+            {
+                p = new float[] { 45, 47, 45 },              // Betaflight 4.5 defaults
+                i = new float[] { 80, 84, 80 },
+                d = new float[] { 40, 46, 0 },
+                dMin = new float[] { 30, 34, 0 },
+                f = new float[] { 120, 125, 120 },
+                simplifiedMode = SimplifiedPidsMode.Off,
+                idle = 5.5f,
+            };
+            return q;
+        }
+
+        /// <summary>
+        /// "Air65 II" (Freestyle version): 65 mm 1S brushless whoop with duct frame, 0702 25000KV motors, GF 1219S 3-blade props
+        /// (31 mm), 17.8 g without battery (retailer and maker table), 1S 320 mAh HV pack of 8.2 g. Sources: docs/drohnen/QUELLEN.md.
+        /// </summary>
+        public static QuadSpec Air65II()
+        {
+            var q = new QuadSpec
+            {
+                id = "air65ii",
+                displayName = "Air65 II (1S Whoop)",
+            };
+            q.frame = new FrameSpec
+            {
+                name = "65 mm whoop",
+                massWithoutBattery = 0.0178f,
+                motorOffsetX = 0.0230f,                     // 65 mm diagonal wheelbase
+                motorOffsetZ = 0.0230f,
+                inertia = new Vector3(1.0e-5f, 1.75e-5f, 1.0e-5f),
+                dragArea = new Vector3(0.0022f, 0.0047f, 0.0019f),
+                rotorDrag = 3.5e-7f,
+                cameraTiltDeg = 20f,
+                cameraFovDeg = 110f,
+                cameraForward = 0.0235f,
+                cameraUp = 0.0185f,
+                propGuards = true,
+                crashSpeed = 99f,
+                bounciness = 0.45f,
+                size = 0.085f,
+                height = 0.030f,
+            };
+            q.motor = new MotorSpec
+            {
+                name = "0702 25000KV",
+                kv = 25000f,
+                resistance = 0.34f,
+                noLoadCurrent = 0.45f,
+                rotorInertia = 6.0e-9f,
+                maxCurrent = 4.5f,                           // ESC 12 A continuous, 18 A peak over four motors
+                mass = 0.0019f,
+            };
+            q.prop = new PropSpec
+            {
+                name = "31 mm 3-blade",
+                diameter = 0.031f,
+                pitch = 0.020f,
+                ct = 0.20f,
+                cp = 0.16f,
+                ducted = true,
+                breakable = false,
+            };
+            q.battery = new BatterySpec
+            {
+                name = "1S 320mAh HV",
+                cells = 1,
+                capacityAh = 0.32f,
+                resistance = 0.075f,
+                highVoltage = true,
+                mass = 0.0082f,
+            };
+            q.rates = new RateSpec
+            {
+                type = RatesType.Actual,
+                rcRate = new float[] { 7, 7, 7 },
+                srate = new float[] { 67, 67, 67 },
+                expo = new float[] { 0, 0, 0 },
+                thrMid = 33, thrHover = 33, thrExpo = 0,     // = computed hover throttle
+            };
+            q.pids = new PidSpec
+            {
+                p = new float[] { 80, 84, 80 },              // as the Meteor75 (same class); not read from the maker's firmware
+                i = new float[] { 80, 84, 80 },
+                d = new float[] { 50, 55, 0 },
+                dMin = new float[] { 38, 41, 0 },
+                f = new float[] { 100, 105, 100 },
+                idle = 7f,
+                gyroLpfHz = 200f,
+                dtermLpfHz = 110f,
             };
             return q;
         }

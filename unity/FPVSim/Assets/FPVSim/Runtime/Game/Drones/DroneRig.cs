@@ -13,7 +13,7 @@ namespace FPVSim.Game
     /// </summary>
     public sealed partial class DroneRig
     {
-        enum Kind { Whoop, Cine, Five }
+        enum Kind { Whoop, Cine, Five, Era }
 
         sealed class Corner
         {
@@ -38,6 +38,7 @@ namespace FPVSim.Game
         readonly Transform root;
         readonly int layer;
         readonly Kind kind;
+        readonly bool air65;                              // the 65 mm whoop: Kind.Whoop (ducts that come off) with its own shape
         readonly Material[] pal;
         readonly string cls;
         readonly List<Object> owned = new List<Object>();
@@ -58,6 +59,9 @@ namespace FPVSim.Game
 
         public int TriangleCount { get; private set; }
 
+        /// <summary>Open 5" frames (arms that fold, no guards): the Nazgul-like and the ERA model.</summary>
+        bool IsOpen => kind == Kind.Five || kind == Kind.Era;
+
         DroneRig(QuadController q, Transform parent)
         {
             quad = q;
@@ -65,8 +69,9 @@ namespace FPVSim.Game
             root = parent;
             layer = parent.gameObject.layer;
             float mx = Mathf.Abs(q.Dyn.MotorPos[1].X);
-            kind = !spec.frame.propGuards ? Kind.Five : (mx * 2f < 0.06f ? Kind.Whoop : Kind.Cine);
-            cls = kind == Kind.Whoop ? "whoop" : kind == Kind.Cine ? "cine" : "five";
+            kind = !spec.frame.propGuards ? (spec.id == "era5" ? Kind.Era : Kind.Five) : (mx * 2f < 0.06f ? Kind.Whoop : Kind.Cine);
+            air65 = kind == Kind.Whoop && spec.id == "air65ii";
+            cls = air65 ? "air65" : kind == Kind.Whoop ? "whoop" : kind == Kind.Cine ? "cine" : kind == Kind.Era ? "era" : "five";
             pal = DroneMaterials.Palette(cls);
             yb = -0.2f * spec.frame.height;             // matches the collider (centre 0.3 h, height h)
             blades = BladeCount(spec.prop.name);
@@ -81,8 +86,9 @@ namespace FPVSim.Game
             rig.BuildPropMeshes();
             switch (rig.kind)
             {
-                case Kind.Whoop: rig.BuildWhoop(); break;
+                case Kind.Whoop: if (rig.air65) rig.BuildAir65(); else rig.BuildWhoop(); break;
                 case Kind.Cine: rig.BuildCine(); break;
+                case Kind.Era: rig.BuildEra(); break;
                 default: rig.BuildFive(); break;
             }
             return rig;
@@ -151,7 +157,7 @@ namespace FPVSim.Game
                 {
                     var b = new MeshBuilder();
                     b.Mat(slot);
-                    b.Prop(blades, D, dir, br == 0 ? null : broken, kind == Kind.Whoop ? 1.75f : 1f);   // the clear whoop props are broad
+                    b.Prop(blades, D, dir, br == 0 ? null : broken, kind == Kind.Whoop ? 2.3f : 1f);   // the clear whoop props are broad
                     Material[] mats;
                     propMesh[d, br] = Finish(b, (d == 0 ? "prop cw" : "prop ccw") + (br == 0 ? "" : " broken"), out mats);
                     propMats[d] = mats;
@@ -212,7 +218,7 @@ namespace FPVSim.Game
                 seenImpact = quad.LastImpact;
                 OnImpact(seenImpact, dyn);
             }
-            if (kind == Kind.Five && quad.Crashed && !cracked) CrashDamage();
+            if (IsOpen && quad.Crashed && !cracked) CrashDamage();
 
             for (int i = 0; i < 4; i++)
             {
@@ -262,7 +268,7 @@ namespace FPVSim.Game
 
         void OnImpact(float impact, QuadDynamics dyn)
         {
-            if (kind == Kind.Five)
+            if (IsOpen)
             {
                 float cs = spec.frame.crashSpeed;
                 if (!spec.prop.breakable || impact <= cs * 0.8f) return;

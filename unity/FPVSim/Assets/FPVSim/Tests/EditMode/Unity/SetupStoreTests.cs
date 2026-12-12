@@ -34,6 +34,34 @@ namespace FPVSim.Tests
         }
 
         [Test]
+        public void SaveAndLoad_WorksForTheNewDrones_AndLeavesTheOldSavesAlone()
+        {
+            // an old Nazgul save must load exactly as before while the new drones save next to it
+            var nazgul = SetupData.From(Presets.Nazgul5());
+            nazgul.rates.thrExpo = 45;
+            SetupStore.Save(nazgul, dir);
+            foreach (var id in new[] { "era5", "air65ii" })
+            {
+                var preset = Presets.ById(id);
+                var s = SetupData.From(preset);
+                s.battery = SetupData.Copy(PartsLibrary.Batteries(Presets.ClassOf(id))[1]);
+                s.pids.p[0] = 61;
+                s.rates.thrMid = 40; s.rates.thrHover = 33;
+                SetupStore.Save(s, dir);
+                var back = SetupStore.Load(preset, dir);
+                Assert.AreEqual(id, back.baseId);
+                Assert.AreEqual(s.battery.name, back.battery.name);
+                Assert.AreEqual(61f, back.pids.p[0]);
+                Assert.AreEqual(40f, back.rates.thrMid);
+                Assert.AreEqual(33f, back.rates.thrHover);
+                Assert.AreEqual(s.battery.mass, back.Build().battery.mass, 1e-6f);
+            }
+            Assert.AreEqual(45f, SetupStore.Load(Presets.Nazgul5(), dir).rates.thrExpo);
+            // a missing file gives the factory setting
+            Assert.AreEqual(Presets.Era5().rates.thrHover, SetupStore.Load(Presets.Era5(), Path.Combine(dir, "leer")).rates.thrHover);
+        }
+
+        [Test]
         public void OldSaveWithoutHover_KeepsMid()
         {
             var preset = Presets.Nazgul5();
