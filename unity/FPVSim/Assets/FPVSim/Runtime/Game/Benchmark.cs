@@ -97,15 +97,19 @@ namespace FPVSim.Game
         ProfilerRecorder rBatches, rSetPass, rTris, rCasters, rGc;
         string inventory = "";
 
+        // read once: GetCommandLineArgs makes a new array on every call, which in Update fed the garbage collector
+        static string[] argsCache;
+        static string[] Args => argsCache ??= System.Environment.GetCommandLineArgs();
+
         static bool HasArg(string a)
         {
-            foreach (var s in System.Environment.GetCommandLineArgs()) if (s == a) return true;
+            foreach (var s in Args) if (s == a) return true;
             return false;
         }
 
         static string ArgValue(string a)
         {
-            var args = System.Environment.GetCommandLineArgs();
+            var args = Args;
             for (int i = 0; i < args.Length - 1; i++) if (args[i] == a) return args[i + 1];
             return null;
         }

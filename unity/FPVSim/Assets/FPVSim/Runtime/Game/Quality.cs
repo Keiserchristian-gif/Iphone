@@ -18,16 +18,16 @@ namespace FPVSim.Game
 
         struct Preset
         {
-            public float renderScale, shadowDistance, treeDistance, treeNear, lodBias, pixelError;
+            public float renderScale, shadowDistance, treeDistance, treeNear, lodBias, pixelError, treeShadow;
             public int cascades, shadowRes, msaa;
             public bool ssao, smaa, haze;
         }
 
         static readonly Preset[] Presets =
         {
-            new Preset { renderScale = 0.67f, shadowDistance = 70f,  cascades = 1, shadowRes = 1024, msaa = 1, ssao = false, smaa = false, haze = false, treeDistance = 250f, treeNear = 70f, lodBias = 0.7f, pixelError = 6f },
-            new Preset { renderScale = 0.85f, shadowDistance = 160f, cascades = 2, shadowRes = 2048, msaa = 2, ssao = true,  smaa = true,  haze = true,  treeDistance = 600f, treeNear = 120f, lodBias = 1.2f, pixelError = 3f },
-            new Preset { renderScale = 1.0f,  shadowDistance = 260f, cascades = 4, shadowRes = 4096, msaa = 4, ssao = true,  smaa = false, haze = true,  treeDistance = 900f, treeNear = 200f, lodBias = 2.0f, pixelError = 1.5f },
+            new Preset { renderScale = 0.67f, shadowDistance = 70f,  cascades = 1, shadowRes = 1024, msaa = 1, ssao = false, smaa = false, haze = false, treeShadow = 70f,  treeDistance = 250f, treeNear = 70f, lodBias = 0.7f, pixelError = 6f },
+            new Preset { renderScale = 0.85f, shadowDistance = 160f, cascades = 2, shadowRes = 2048, msaa = 2, ssao = true,  smaa = true,  haze = true,  treeShadow = 110f, treeDistance = 600f, treeNear = 120f, lodBias = 1.2f, pixelError = 3f },
+            new Preset { renderScale = 1.0f,  shadowDistance = 260f, cascades = 4, shadowRes = 4096, msaa = 4, ssao = true,  smaa = false, haze = true,  treeShadow = 150f, treeDistance = 900f, treeNear = 200f, lodBias = 2.0f, pixelError = 1.5f },
         };
 
         public static int Level { get; private set; } = 2;
@@ -218,7 +218,10 @@ namespace FPVSim.Game
                 t.treeDistance = p.treeDistance;
                 t.heightmapPixelError = p.pixelError;
             }
-            TreeField.InstallAll(p.treeDistance, p.treeNear, p.shadowDistance);
+            // trees cast shadows only in the nearer part of the shadow range: a tree's shadow 150 m away is a few pixels, but
+            // 24 000 trees in the far cascades were most of the shadow casters (see docs/performance/MESSUNG.md)
+            float treeShadow = DebugFloat("-dbgTreeShadowDist") >= 0f ? DebugFloat("-dbgTreeShadowDist") : p.treeShadow;
+            TreeField.InstallAll(p.treeDistance, p.treeNear, Mathf.Min(treeShadow, p.shadowDistance));
             // test switch -dbgSoft 0 (hard sun shadows) or 1..3 (soft shadow filter low, medium, high)
             int soft = DebugArg("-dbgSoft");
             var sun = RenderSettings.sun;
