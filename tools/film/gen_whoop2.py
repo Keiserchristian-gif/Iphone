@@ -85,6 +85,14 @@ def fpv(line, name, grade, lens, sub=8, shutter=0.5, tilt=32, fov=128):
             f"opt envelope 0.15 0.09\nopt seed W{line}\nkey 0 0 0 0 fov {fov}\nkey {L['dur']} 0 0 0 fov {fov}\nend\n\n")
 
 
+def slow(line, name, t0, t1, grade, lens, sub=4, shutter=0.25, tilt=32, fov=128):
+    """FPV in 0,5-facher Zeit: mit -kinofps 60 rendern (1 Bild = 1/60 s Flug) und mit 30 fps abspielen. dur in Flugzeit."""
+    return (f"shot W_{line}_{name}\nnote FPV Zeitlupe 0,5x (mit -kinofps 60 rendern, mit 30 fps abspielen), Flugzeit {t0} bis {t1} s\n"
+            f"dur {t1 - t0:.2f} ; ease 0 ; sub {sub} ; shutter {shutter} ; tilt {tilt}\n"
+            f"opt leader zz_lead_{line}\nopt ride\nopt tofs {t0}\nopt lens {lens}\nopt grade {grade}\nopt sun 38 200 1.0 0.9 0.92 0.95\n"
+            f"opt envelope 0.15 0.09\nopt seed W{line}\nkey 0 0 0 0 fov {fov}\nkey {t1 - t0:.2f} 0 0 0 fov {fov}\nend\n\n")
+
+
 def main():
     mode = sys.argv[1]
     csvdir = sys.argv[2]
@@ -112,6 +120,7 @@ def main():
     for line in LINES:
         out += fpv(line, "matt", "-35 -10 0 0.35", "-0.5")
         out += fpv(line, "hell", "-8 0 0.55 0.08", "-0.42 1.18")
+    out += slow("p2", "powerloop_zeitlupe", 5.5, 10.0, "-8 0 0.55 0.08", "-0.42 1.18")
     report = []
     for line, L in LINES.items():
         for name, t0, t1 in L["tricks"]:
