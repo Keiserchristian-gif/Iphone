@@ -2,7 +2,7 @@
 """Encode and check the picture sequences of the film mode (Runtime/Game/Kino.cs).
 
   kino_encode.py sheet  <frames_dir> <out.jpg> [n=6] [cols=3]    contact sheet of n pictures spread over the clip
-  kino_encode.py encode <frames_dir> <shots_dir>                 <id>.mp4 (libx264 crf 14, yuv420p, 30 fps, BT.709), <id>.json, READY
+  kino_encode.py encode <frames_dir> <shots_dir> [out_id]               <id>.mp4 (libx264 crf 14, yuv420p, 30 fps, BT.709), <id>.json, READY
   kino_encode.py sheetmp4 <file.mp4> <out.jpg> [n] [cols]        the same for an encoded clip
   kino_encode.py s10 <shots_dir>                                 S10_werkstatt: stills in shots_dir/S10_werkstatt (from Kino's
                                                                  werkstatt_*.png / osd_*.png) -> one 4 s zoom clip per page and
@@ -134,11 +134,11 @@ def image_checks(d, q, fps, handle):
     return out, warn
 
 
-def encode(d, shots_dir):
-    cid = os.path.basename(os.path.normpath(d))
+def encode(d, shots_dir, out_id=None):
+    cid = os.path.basename(os.path.normpath(d))      # the id the frames were rendered under (meta files carry it)
     meta_path = os.path.join(d, cid + ".render.json")
     meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
-    out_dir, name = target(shots_dir, cid)
+    out_dir, name = target(shots_dir, out_id or cid)
     os.makedirs(out_dir, exist_ok=True)
     mp4 = os.path.join(out_dir, name + ".mp4")
     fps = meta.get("fps", 30)
@@ -148,7 +148,7 @@ def encode(d, shots_dir):
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-r", str(fps),
          "-movflags", "+faststart", mp4])
     info = {
-        "id": cid, "duration_s": meta.get("duration"), "handle_s": meta.get("handle", 0.5), "fps": fps,
+        "id": name, "quelle_id": cid, "duration_s": meta.get("duration"), "handle_s": meta.get("handle", 0.5), "fps": fps,
         "size": meta.get("size", "1920x1080"), "state": meta.get("state"), "night": meta.get("night"),
         "camera": {"fpv": meta.get("fpv"), "subframes": meta.get("sub"), "supersample": meta.get("supersample"),
                    "note": meta.get("note", "")},
@@ -233,6 +233,6 @@ if __name__ == "__main__":
     elif a[0] == "s10":
         s10(a[1])
     elif a[0] == "encode":
-        encode(a[1], a[2])
+        encode(a[1], a[2], a[3] if len(a) > 3 else None)
     else:
         raise SystemExit(__doc__)
