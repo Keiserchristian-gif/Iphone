@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "tools" / "film")); sys.path.insert(0, str(Path(__
 TARGET = {"FPV": r"fpv", "Rates": r"rates", "PIDs": r"pids?|pid", "Quad": r"quad", "Whoop": r"whoop|woop|whoup",
           "Betaflight": r"betaflight", "Freestyler": r"freestyler|freestile", "Claude": r"claude|klaud",
           "KI": r"(^|\s)ki(\s|$)|\bki\b", "OpenStreetMap": r"openstreetmap|openstreetmap", "Setup": r"setup|set-up",
-          "Gaskurve": r"gaskurve", "Simulator": r"simulator"}
+          "Gaskurve": r"gaskurve", "Simulator": r"simulator", "Locals": r"locals|lokals|lokal|local", "Pfaffendorfer": r"pfaffendorfer|pfaffendorf"}
 # (Ziel, Etikett, [Traeger-Saetze als Segmentlisten])  -- {X} wird durch die Umschrift ersetzt
 CARRIERS = {
     "FPV": ["Das wollte ein {X} Pilot von mir.", "Der {X} Pilot fliegt über die Stadt."],
@@ -29,6 +29,8 @@ CARRIERS = {
     "OpenStreetMap": ["Gebäude, Gelände, Luftbild, {X}.", "Die Karte stammt von {X}."],
     "Setup": ["Dein {X} importierst du per Einfügen.", "Das {X} ist fertig."],
     "Gaskurve": ["Rates, PIDs und {X}, wie in Beetaflait.", "Die {X} ist weich."],
+    "Locals": ["Nur {X} erkennen das.", "Das ist nur für {X}."],
+    "Pfaffendorfer": ["Die {X} Brücke.", "Der Gleitflug zur {X} Brücke."],
     "Simulator": ["Mein Auftrag: ein {X}, in dem man Koblenz wiedererkennt.", "Der {X} läuft auf dem Mac."],
 }
 VARIANTS = {
@@ -45,6 +47,8 @@ VARIANTS = {
     "Setup": ["Sett-App", "Setapp", "Set-Ap", "Setup", "Sätt-App", "Seht-App", "Sett App"],
     "Gaskurve": ["Gaskurve", "Gas-Kurve", "Gas Kurve"],
     "Simulator": ["Simulator", "Simulahtor", "Simmulator"],
+    "Locals": ["Locals", "Lohkals", "Lokals", "Lokels", "Lokalz"],
+    "Pfaffendorfer": ["Pfaffendorfer", "Pfaffen-dorfer", "Pfaffendorfa"],
 }
 
 def norm(s):

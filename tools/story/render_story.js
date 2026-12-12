@@ -13,16 +13,17 @@ const {chromium} = pw;
   const work = path.resolve(opt('--work', path.resolve(__dirname, '../../film/out_story/work')));
   const cf = path.resolve(opt('--cf', path.resolve(work, '../clipframes')));
   const chrome = opt('--chrome', process.env.CHROME || '');
-  const url = 'file://' + path.resolve(__dirname, 'story.html') + '?fmt=' + fmt + '&cf=' + encodeURIComponent('file://' + cf);
+  const page = opt('--page', 'story.html'); const ver = opt('--v', '');
+  const url = 'file://' + path.resolve(__dirname, page) + '?fmt=' + fmt + (ver ? '&v=' + ver : '') + '&cf=' + encodeURIComponent('file://' + cf);
   const b = await chromium.launch(chrome ? {executablePath: chrome} : {});
   const mk = async () => { const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: scale}); const p = await ctx.newPage();
     p.on('pageerror', e => console.log('PAGEERROR', e.message)); await p.goto(url); await p.evaluate(() => window.ready); return p; };
   const p0 = await mk();
-  const info = await p0.evaluate(() => ({ev: window.EVENTS, sc: window.SCENES, at: window.ATMO, us: {use: window.CLIPUSE, src: window.CLIPSRC}, ch: window.CHAPTERS, total: window.TL.total}));
+  const info = await p0.evaluate(() => ({ev: window.EVENTS, sc: window.SCENES || [], at: window.ATMO, us: {use: window.CLIPUSE, src: window.CLIPSRC}, ch: window.CHAPTERS || [], total: window.TL.total}));
   fs.mkdirSync(work, {recursive: true});
   if (fmt === '9x16') {
-    fs.writeFileSync(path.join(work, 'events.json'), JSON.stringify(info.ev)); fs.writeFileSync(path.join(work, 'scenes.json'), JSON.stringify(info.sc));
-    fs.writeFileSync(path.join(work, 'atmo.json'), JSON.stringify(info.at)); fs.writeFileSync(path.join(work, 'usage.json'), JSON.stringify(info.us, null, 1));
+    fs.writeFileSync(path.join(work, ver ? 'events_' + ver + '.json' : 'events.json'), JSON.stringify(info.ev)); fs.writeFileSync(path.join(work, ver ? 'scenes_' + ver + '.json' : 'scenes.json'), JSON.stringify(info.sc));
+    fs.writeFileSync(path.join(work, ver ? 'atmo_' + ver + '.json' : 'atmo.json'), JSON.stringify(info.at)); fs.writeFileSync(path.join(work, ver ? 'usage_' + ver + '.json' : 'usage.json'), JSON.stringify(info.us, null, 1));
   }
   if (a.includes('--prep')) { console.log('events', info.ev.length, 'scenes', info.sc.length, 'atmo', info.at.length, 'usages', Object.keys(info.us.use).length); await b.close(); return; }
   fs.mkdirSync(out, {recursive: true});
