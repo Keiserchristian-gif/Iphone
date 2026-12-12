@@ -38,11 +38,20 @@ namespace WhoopLine
         }
 
         public static void WriteCsv(string path, World w, Sim sim, Pilot pilot, LineDef def, Reference r, List<Manual> man, double fps = 60)
+            => WriteCsv2(path, w, sim, Events(def, r, pilot, man), def.TSkip, fps);
+
+        public static double RealTimeT(Pilot p, double tRef, double tSkip)
+        {
+            int k = (int)Math.Round(tRef * 1000);
+            for (int j = 0; j < p.KLog.Count; j++) if (p.KLog[j] >= k) return j / 1000.0 - tSkip;
+            return p.KLog.Count / 1000.0 - tSkip;
+        }
+
+        public static void WriteCsv2(string path, World w, Sim sim, List<Ev> evs, double tSkip, double fps = 60)
         {
             var sb = new StringBuilder();
             sb.AppendLine("frame,t,x,y,z,qx,qy,qz,qw,vx,vy,vz,speed,yaw_deg,pitch_deg,roll_deg,rpm0,rpm1,rpm2,rpm3,cmd0,cmd1,cmd2,cmd3,stick_thr,thr_out,stick_roll,stick_pitch,stick_yaw,gyro_roll,gyro_pitch,gyro_yaw,volt,amp,cam_x,cam_y,cam_z,height_agl,event");
-            var evs = Events(def, r, pilot, man);
-            double t0 = def.TSkip; int n = (int)((sim.Log.Count / 1000.0 - t0) * fps);
+            double t0 = tSkip; int n = (int)((sim.Log.Count / 1000.0 - t0) * fps);
             var camOff = Check.CamOff;
             for (int f = 0; f < n; f++)
             {

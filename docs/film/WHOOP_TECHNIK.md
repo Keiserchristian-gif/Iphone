@@ -33,7 +33,24 @@ Stickangaben: Mode 2, Gas 0..1, Roll/Nick/Gier -1..1; „Nick zurück“ = Nase 
 ## 5. Geometrie P2 (Weltkoordinaten)
 Schaukel (OSM-Knoten, Ausrichtung geschätzt): Balkenmitte x -358.72, z -217.92, Balkenhöhe y 8.743 (2,4 m über Boden 6.343), Balken 2,58 m lang entlang Nord-Süd (z), Gestell-A-Böcke bei z -219.07 und -216.77, zwei Sitze 0,95 m auseinander (z -218.395, -217.445), Ketten bei z -218.595/-218.195 und -217.645/-217.245, Mittellücke z -218.195 ... -217.645, Sitzhöhe 0,52 m. Rutsche (-378.85,-217.48): Plattform 1,3 m, Pfosten bis 2,3 m, Leiter West, Rutschfläche Ost. Federwippe (-385.58,-214.44), Sandkasten (-389.83,-218.18). Zaun (Staketen, 1,1 m) im Norden bei z ca. -210,0 bis -212,4 (x -404 bis -317) und im Westen. Bänke/Mülleimer südlich bei z -222 bis -231. Bäume (LiDAR): u. a. (-374.17,-216.87,h 18.7), (-370.83,-215.86,h 16.3), (-360.61,-221.27,h 12.9), (-354.19,-221.66,h 15.7). **Geschätzt:** Ausrichtung aller Geräte, Quadermaße von Wippe/Sandkasten/Bänken, Stammdicke (Zufall im Import), Kronenform; Details und Prüfung: `tools/film/whoop_line/README.md`.
 
-## 6. Quellen
+## 6. Version 2: mehr Tricks, sauberer, zweite Linie [Modell]
+Gemessen mit dem Flugkern (`tools/film/whoop_line`, `dotnet run -- test`); Zahlen für Meteor75-Pro-Preset (47 g, 1S), 5 - 6 m/s Einflug, 1,3 m Höhe, außer wo anders genannt. Kennzahlen je Trick und Linie: `tools/film/whoop_line/README.md`.
+
+| Trick | Stickfolge (Stick -1..1, Zeiten ab Fenster) | Ergebnis im Kern |
+|---|---|---|
+| **Powerloop** (R 1,8 m, 5 m/s) | Nick (Rückwärtsstick, Zug) 0,36 in 0,12 s, ab Mitte 0,65 bis ca. 2,0 s, danach loslassen; Gas an 5 Stützstellen 0,48 / 0,56 / 0,20 / 0,37 / 0,48 (Scheitel mit wenig Gas), Dauer 2,0 s | Kreisradius 1,80 m, Streuung 5 %, Höhenschluss 1 cm, Tempo 5,0 -> 2,5 m/s; Radius < 1,3 m geht nicht (Schub 2,4 - 3 g) |
+| **Split-S** (5,5 m/s, 3,8 - 4 m) | Roll 0,90 für 0,36 s (Halbrolle), sofort danach Nick (Zug) 0,70 für 0,30 s, Gas 0,49 während der Rolle, 0,59 im Zug | 178 Grad Rückenlage relativ zum Einstieg (zur Weltsenkrechten 154 Grad wegen ca. 26 Grad Vorlage), Verlust ca. 3,0 m, Ausgang auf 1,0 m in Gegenrichtung, 3,5 m/s |
+| **Rolle 360 Grad** | Roll 0,98 für 0,59 s (Rampen 0,13 s), Gas: 0,80 Beginn, kurz auf 0,21 bei 15 %, 0,50 bei 82 %, Stoß am Ende | Verlust nur 0,17 - 0,26 m (ohne Gasführung 1,5 m): mittlerer Schub einer Rolle ist null, daher "Gas runter in der Mitte, Stoß am Ende" |
+| **Frontflip / Backflip** | Nick 0,96 (vorwärts) / 0,99 (rückwärts) für 0,59 s, gleiche Gasführung, 1 kurzer Gegenimpuls zum Abfangen | 360 Grad Nick, Verlust 0,25 - 0,34 m, Ausgang 3,4 - 5,3 m/s |
+| **Gier-Snap (Bang)** | Gier 0,82 für 0,59 s (Rampe 0,12 s), Gas 0,30 -> 0,29 | 360 Grad Gier, Verlust 0,16 m, Schwerpunkt fliegt eine 90-Grad-Kurve |
+| **Dive** | Anstieg auf 3 - 3,2 m, dann Bahn nach unten mit Abfangbogen (Pilotenmodell, kein offener Trick) | bis 0,85 m (P2) bzw. 1,15 m über der Rutschbahn (P1) |
+| **Durchflug** (Plattform, Kettenlücke) | Bahnführung, 0,55 - 0,8 m, 3 - 6 m/s | 10 - 17 cm Props zum Festobjekt |
+
+**Rückenflug:** Ein dauerhafter Rückenflug (Passage 20 - 40 cm über/unter einem Gerät) ist für die Meteor75-Klasse **nicht darstellbar**: auf dem Rücken zeigt der Schub nach unten, nur ein Sturzflug oder eine Bogenbahn trägt. Rückenlage kommt daher nur im Powerloop-Scheitel und im Split-S vor (P1: Scheitel 4 m über dem Becken); eine echte Rückenflug-Passage wird als solche nicht behauptet. Die Quellen beschreiben Rückenflug mit Gas-Umkehr für große Quads; ihre Prozentwerte gelten nicht für 1S-Whoops (Spannungseinbruch, Schub-Gewicht).
+**Sauberkeit:** Stickraten <= 18/s (Rampenlänge 0,11 s je Stick-Einheit), keine Korrekturen im Trick, Horizont sofort wieder oben, Kreisstreuung 5 %; der Trick läuft offen, die Strecken dazwischen führt der Bahnregler mit Stick-Begrenzung. **Ehrliche Grenze:** Tempo im Mittel 4,8 - 5,0 m/s (Ziel 5 - 7), Dauer 22 - 23 s (Ziel 15 - 22); die Tricks selbst werden langsamer (v 2,5 - 6 m/s), weil 1S-Schub und Kreisradius das erzwingen.
+**Szene P1 (Wasserspielplatz)** [Luftbild, geschätzt]: Becken R 3 m (Steinring 0,46 m), Ringsitz, vier Sandbeete, vier Holzstämme (0,2 - 0,3 m hoch), Rutsche (yaw 45, 1,0 m), zwei Pfosten (1,6 m angenommen), 26 Stümpfe (0,3 m, Art ungesichert), Bäume nur am Rand; Koordinaten siehe `tools/film/whoop_line/README.md`.
+
+## 7. Quellen
 - https://wrekd.com/pages/the-types-of-fpv-freestyle - beschreibt „Sbang“ als aggressiven, kraftvollen Freestyle-Stil.
 - https://wrekd.com/pages/a-master-list-of-fpv-tricks-and-manuevers-and-how-to-do-them - Figurenliste (Split-S-Varianten, Powerloop, Rewind, Sbang Tornado, Sbang Ultimate Combo).
 - https://rotorriot.com/blogs/tutorials-guides/fpv-freestyle-tricktionary - kurze Beschreibung von Power Loop (U-Turn über/unter Objekt) und Split-S (Rolle 180 Grad, Ausgang Gegenrichtung).

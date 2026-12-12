@@ -24,7 +24,8 @@ namespace WhoopLine
         public float Kp = 10f, Kd = 4.5f, Kw = 12f, MaxPosPull = 10f;
         public int DelayMs = 0; public float Lp = 0.02f;
         readonly Queue<Sticks> delay = new Queue<Sticks>();
-        Sticks sm; bool init;
+        Sticks sm, outS; bool init, haveOut;
+        public static float SlewRpy = 18f, SlewThr = 40f;   // maximale Stick-Anstiegsrate je Sekunde (Daumen)
         Quaternion prevQd; bool havePrev;
         public readonly List<Vector3> RefPos = new List<Vector3>();
         public readonly List<int> KLog = new List<int>();
@@ -127,6 +128,7 @@ namespace WhoopLine
             Kref = Math.Min(Math.Max(Kref + adv, bk), Kref + 3);
         }
 
+        public int StartIdx(Manual m) => (int)(m.TStart * 1000);
         public Sticks Next(int unused, double t)
         {
             Advance(t);
@@ -149,7 +151,12 @@ namespace WhoopLine
             if (!init) { sm = d; init = true; }
             float a = 0.001f / (Lp + 0.001f);
             sm.Throttle += a * (d.Throttle - sm.Throttle); sm.Roll += a * (d.Roll - sm.Roll); sm.Pitch += a * (d.Pitch - sm.Pitch); sm.Yaw += a * (d.Yaw - sm.Yaw);
-            return new Sticks { Throttle = Math.Clamp(sm.Throttle, 0f, 1f), Roll = Math.Clamp(sm.Roll, -1f, 1f), Pitch = Math.Clamp(sm.Pitch, -1f, 1f), Yaw = Math.Clamp(sm.Yaw, -1f, 1f) };
+            var tgt = new Sticks { Throttle = Math.Clamp(sm.Throttle, 0f, 1f), Roll = Math.Clamp(sm.Roll, -1f, 1f), Pitch = Math.Clamp(sm.Pitch, -1f, 1f), Yaw = Math.Clamp(sm.Yaw, -1f, 1f) };
+            if (!haveOut) { outS = tgt; haveOut = true; return outS; }
+            float lim = SlewRpy * 0.001f, limT = SlewThr * 0.001f;
+            outS.Roll += Math.Clamp(tgt.Roll - outS.Roll, -lim, lim); outS.Pitch += Math.Clamp(tgt.Pitch - outS.Pitch, -lim, lim); outS.Yaw += Math.Clamp(tgt.Yaw - outS.Yaw, -lim, lim);
+            outS.Throttle += Math.Clamp(tgt.Throttle - outS.Throttle, -limT, limT);
+            return outS;
         }
     }
 }

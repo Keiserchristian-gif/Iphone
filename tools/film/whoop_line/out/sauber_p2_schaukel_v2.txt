@@ -1,0 +1,9 @@
+Sauberkeitskennzahlen (automatisch aus dem 1-kHz-Lauf)
+Grenzen: Stick-Anstiegsrate <= 20/s, Kreisradius-Streuung <= 10 %, Horizont binnen 0.6 s (Kipp < 45 Grad), keine Korrekturen (Vorzeichenwechsel) im Trick
+  Powerloop um den Schaukelbalken      6.1-  8.6 s | Stickrate max    8/s | Ruck RMS    47 max   142 m/s3 | Korrekturen 0 | Horizont 0.00 s | v 5.0 -> 2.5 m/s | h 1.19 -> 1.11 m (min 1.11, max 4.80) | Kurswechsel 0 Grad | Radius 1.80 m Streuung 5.1 % | ok
+  Rolle 360 Grad                       9.7- 10.6 s | Stickrate max   12/s | Ruck RMS   148 max   418 m/s3 | Korrekturen 0 | Horizont 0.00 s | v 5.7 -> 3.7 m/s | h 1.32 -> 1.15 m (min 1.15, max 1.78) | Kurswechsel 1 Grad | ok
+  Gier-Snap (Bang)                    11.4- 12.4 s | Stickrate max   18/s | Ruck RMS    16 max    62 m/s3 | Korrekturen 0 | Horizont 0.00 s | v 5.6 -> 6.1 m/s | h 1.37 -> 1.01 m (min 1.01, max 1.37) | Kurswechsel 92 Grad | ok
+  Split-S                             14.0- 15.3 s | Stickrate max   12/s | Ruck RMS   110 max   172 m/s3 | Korrekturen 0 | Horizont 0.00 s | v 5.3 -> 4.1 m/s | h 3.80 -> 0.98 m (min 0.98, max 4.14) | Kurswechsel 178 Grad | ok
+  Frontflip                           16.6- 17.5 s | Stickrate max   12/s | Ruck RMS   161 max   494 m/s3 | Korrekturen 1 | Horizont 0.00 s | v 5.8 -> 3.6 m/s | h 1.31 -> 0.97 m (min 0.97, max 1.57) | Kurswechsel 0 Grad | ok
+  Gesamt: Dauer 23.1 s, Tempo Mittel 4.8 m/s (max 6.9), Stickrate max 18/s, Ruck RMS 75 m/s3, Abstuerze: nein
+  Elementtakt: 10 Elemente, Abstand der Einsaetze Mittel 2.4 s, max 4.1 s

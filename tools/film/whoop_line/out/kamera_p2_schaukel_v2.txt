@@ -1,0 +1,21 @@
+Kameravorschlaege (automatisch berechnet, Abstand zu festen Objekten und Boden >= 80 cm, zur Bahn >= 1,2 m im Ereignisfenster +-0,5 s)
+Zeit t in Sekunden ab Start der CSV; Positionen im Weltsystem des Spiels (x Ost, y oben, z Nord, Meter).
+
+Feste Standpunkte (Blick auf die Mitte des Tricks; Kamera ruhig, FOV 60-75 Grad fuer die Totale, Objektiv mitschwenken):
+  Plattformtunnel                          1.3-  1.6 s: Kamera (-383.40, 8.47, -216.40), Blick auf (-379.06, 6.88, -217.57); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.4 m
+  Bogen um die Baeume                      2.1-  3.2 s: Kamera (-371.51, 8.62, -222.32), Blick auf (-375.85, 7.20, -221.16); Abstand Festobjekt 209 cm (Baumkrone), kleinster Abstand zur Bahn 4.1 m
+  Powerloop um den Schaukelbalken          6.2-  8.8 s: Kamera (-357.67, 10.86, -213.57), Blick auf (-358.84, 11.12, -217.92); Abstand Festobjekt 307 cm (Baumkrone), kleinster Abstand zur Bahn 4.3 m
+  Rolle 360 Grad                           9.7- 10.8 s: Kamera (-352.00, 8.52, -213.76), Blick auf (-352.00, 7.84, -218.26); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.4 m
+  Gier-Snap (Bang)                        11.5- 12.4 s: Kamera (-343.30, 8.53, -213.47), Blick auf (-343.30, 7.68, -217.97); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.6 m
+  Split-S                                 14.1- 15.2 s: Kamera (-327.28, 9.46, -215.83), Blick auf (-330.47, 9.72, -219.01); Abstand Festobjekt 287 cm (Baumkrone), kleinster Abstand zur Bahn 4.5 m
+  Frontflip                               16.6- 17.6 s: Kamera (-340.95, 8.61, -215.82), Blick auf (-342.11, 7.72, -220.16); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.4 m
+  Dive mit Abfangbogen                    18.6- 19.7 s: Kamera (-352.18, 8.53, -214.29), Blick auf (-351.02, 8.01, -218.64); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.1 m
+  Durchflug Kettenluecke                  20.2- 20.9 s: Kamera (-356.55, 8.48, -214.07), Blick auf (-358.80, 7.19, -217.97); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.1 m
+  Stall (Hover-Pause)                     22.6- 22.8 s: Kamera (-360.63, 8.46, -214.61), Blick auf (-364.98, 7.79, -215.77); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.2 m
+
+Verfolgerkameras (relativ zur Flugrichtung, Zeitanteil in dem der Abstand zu festen Objekten < 50 cm waere):
+  hinten 1,6 m / 0,45 m ueber     : 5 % der Zeit unter 50 cm; knappste Stelle -13 cm (Rutsche-Plattform) bei t=1.9 s; betroffene Sekunden: 0,1,2,6,9,20
+  hinten-oben 2,4 m / 1,2 m ueber : 4 % der Zeit unter 50 cm; knappste Stelle 8 cm (Rutsche-Pfosten) bei t=1.9 s; betroffene Sekunden: 1,2,7,9,20,21
+  hinten-hoch 3,0 m / 2,0 m ueber : 6 % der Zeit unter 50 cm; knappste Stelle -24 cm (Baumkrone) bei t=7.4 s; betroffene Sekunden: 6,7,18,20,21
+  seitlich rechts 1,8 m           : 0 % der Zeit unter 50 cm; knappste Stelle 50 cm (Schaukel-Standbein) bei t=20.6 s
+  seitlich links 1,8 m            : 14 % der Zeit unter 50 cm; knappste Stelle -34 cm (Baumstamm) bei t=3.5 s; betroffene Sekunden: 0,1,3,4,7,14,15,17,18,19

@@ -29,9 +29,11 @@ namespace WhoopLine
         public float MinHeight = 1e9f;
         public readonly List<Sample> Log = new List<Sample>();
 
+        public static float RateMax = 0f;   // >0: maximale Roll-/Nickrate in deg/s (Rates des Piloten statt Preset 670)
         public Sim(World w)
         {
             world = w;
+            if (RateMax > 0) { Spec.rates.srate[0] = RateMax / 10f; Spec.rates.srate[1] = RateMax / 10f; }
             Dyn = new QuadDynamics(Spec);
             Fc = new FlightController(Spec, Dyn.Spin, Dyn.MotorPos);
             mass = Spec.TotalMass; inertia = Spec.frame.inertia;

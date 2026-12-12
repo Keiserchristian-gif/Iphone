@@ -1,0 +1,25 @@
+Pruefung der Whoop-Linien v2 (dotnet run -- test)
+p2_schaukel_v2
+  [ok] p2_schaukel_v2: kein Absturz
+  [ok] p2_schaukel_v2: Kollisionspruefung Props min 9.9 cm (>= 8), Kamera min 15.1 cm (>= 15)
+  [ok] p2_schaukel_v2: 10 Elemente (>= 8)
+  [ok] p2_schaukel_v2: Dauer 23.1 s (Soll 17-24)
+  [ok] p2_schaukel_v2: Tempo Mittel 4.8 m/s (Soll 4,5-7)
+  [ok] p2_schaukel_v2: groesster Abstand zwischen Elementen 4.1 s (<= 4,5)
+  [ok] p2_schaukel_v2: Powerloop um den Schaukelbalken: Stickrate 8/s, Korrekturen 0, Horizont 0.00 s, Kreis R 1.80 m Streuung 5.1 %
+  [ok] p2_schaukel_v2: Rolle 360 Grad: Stickrate 12/s, Korrekturen 0, Horizont 0.00 s
+  [ok] p2_schaukel_v2: Gier-Snap (Bang): Stickrate 18/s, Korrekturen 0, Horizont 0.00 s
+  [ok] p2_schaukel_v2: Split-S: Stickrate 12/s, Korrekturen 0, Horizont 0.00 s
+  [ok] p2_schaukel_v2: Frontflip: Stickrate 12/s, Korrekturen 1, Horizont 0.00 s
+p1_wasser_v2
+  [ok] p1_wasser_v2: kein Absturz
+  [ok] p1_wasser_v2: Kollisionspruefung Props min 16.0 cm (>= 8), Kamera min 16.0 cm (>= 15)
+  [ok] p1_wasser_v2: 7 Elemente (>= 6)
+  [ok] p1_wasser_v2: Dauer 22.0 s (Soll 15-24)
+  [ok] p1_wasser_v2: Tempo Mittel 5.0 m/s (Soll 4,5-7)
+  [ok] p1_wasser_v2: groesster Abstand zwischen Elementen 4.2 s (<= 4,5)
+  [ok] p1_wasser_v2: Rolle 360 Grad: Stickrate 18/s, Korrekturen 0, Horizont 0.00 s
+  [ok] p1_wasser_v2: Gier-Snap (Bang): Stickrate 12/s, Korrekturen 0, Horizont 0.00 s
+  [ok] p1_wasser_v2: Split-S ueber dem Becken: Stickrate 12/s, Korrekturen 0, Horizont 0.00 s
+  [ok] p1_wasser_v2: Backflip: Stickrate 12/s, Korrekturen 0, Horizont 0.00 s
+ALLE PRUEFUNGEN BESTANDEN

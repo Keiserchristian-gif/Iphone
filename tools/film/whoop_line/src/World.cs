@@ -41,6 +41,20 @@ namespace WhoopLine
         }
     }
 
+    /// <summary>Stehender Vollzylinder (Achse y) mit Oberkante: Becken-/Beetrand, Ring, Huegel (konservativ als Zylinder).</summary>
+    public sealed class CylObs : Obs
+    {
+        public float R0, Y0, Y1;
+        public CylObs(string n, Vector3 c, float r, float y0, float y1) { Name = n; C = new Vector3(c.X, (y0 + y1) / 2, c.Z); R0 = r; Y0 = y0; Y1 = y1; R = MathF.Sqrt(r * r + (y1 - y0) * (y1 - y0) / 4); }
+        public override float Dist(Vector3 p)
+        {
+            float dr = MathF.Sqrt((p.X - C.X) * (p.X - C.X) + (p.Z - C.Z) * (p.Z - C.Z)) - R0;
+            float dy = MathF.Max(Y0 - p.Y, p.Y - Y1);
+            float outside = MathF.Sqrt(MathF.Max(dr, 0) * MathF.Max(dr, 0) + MathF.Max(dy, 0) * MathF.Max(dy, 0));
+            return outside + MathF.Min(MathF.Max(dr, dy), 0f);
+        }
+    }
+
     /// <summary>Baumkrone als Ellipsoid (konservativ: Abstand = (rho-1)*kleinster Halbmesser).</summary>
     public sealed class EllipsoidObs : Obs
     {
@@ -111,14 +125,17 @@ namespace WhoopLine
             return best;
         }
 
-        public World(string repo = null)
+        public string Id = "P2"; public Vector3 Centre;
+        public World(string repo = null, string id = "P2")
         {
+            Id = id;
             repo ??= FindRepo();
             DataDir = Path.Combine(repo, "data", "citydata");
             Ground = new Terrain(DataDir);
             using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(DataDir, "playgrounds.json")));
             JsonElement p2 = default;
-            foreach (var p in doc.RootElement.GetProperty("playgrounds").EnumerateArray()) if (p.GetProperty("id").GetString() == "P2") p2 = p;
+            foreach (var p in doc.RootElement.GetProperty("playgrounds").EnumerateArray()) if (p.GetProperty("id").GetString() == id) p2 = p;
+            if (id == "P1") { BuildP1(p2); return; }
             var items = new List<(string type, float x, float z, float yaw, float s, string src, string note)>();
             foreach (var it in p2.GetProperty("items").EnumerateArray())
                 items.Add((it.GetProperty("type").GetString(), (float)it.GetProperty("x").GetDouble(), (float)it.GetProperty("z").GetDouble(),
@@ -195,6 +212,88 @@ namespace WhoopLine
             }
         }
 
+        // ------------------------------------------------------------------ P1 Wasserspielplatz (alle Lagen und Masse aus dem Luftbild, geschaetzt)
+        public Vector3 BasinC; public float BasinR, BasinFloorY, BasinRimY;
+        public readonly List<Vector3> StumpPos = new List<Vector3>();
+        void BuildP1(JsonElement p1)
+        {
+            Centre = new Vector3((float)p1.GetProperty("cx").GetDouble(), 0, (float)p1.GetProperty("cz").GetDouble());
+            var list = new List<(string type, float x, float z, float yaw, float[] a)>();
+            foreach (var it in p1.GetProperty("items").EnumerateArray())
+            {
+                var a = new List<float>(); if (it.TryGetProperty("a", out var ae)) foreach (var v in ae.EnumerateArray()) a.Add((float)v.GetDouble());
+                list.Add((it.GetProperty("type").GetString(), (float)it.GetProperty("x").GetDouble(), (float)it.GetProperty("z").GetDouble(), (float)it.GetProperty("yaw").GetDouble(), a.ToArray()));
+            }
+            float P(float[] a, int i, float d) => a != null && a.Length > i ? a[i] : d;
+            const string L = "Luftbild-Lage (geschaetzt), Modell wie PlaygroundGeo";
+            var treeItems = new List<(string type, float x, float z, float rad)>();
+            foreach (var it in list)
+            {
+                float gy0 = Ground.Height(it.x, it.z);
+                float gy = FootprintY(it.x, it.z, it.type == "basin" ? P(it.a, 0, 3f) : 1f) + GroundOffset;
+                if (it.type == "log") { gy = MathF.Max(gy0, MathF.Max(Ground.Height(it.x + P(it.a, 0, 3f) * 0.5f, it.z + P(it.a, 1, 0f) * 0.5f), Ground.Height(it.x + P(it.a, 0, 3f), it.z + P(it.a, 1, 0f)))) + GroundOffset; }
+                var f = new Frame { O = new Vector3(it.x, gy, it.z), Q = Quaternion.CreateFromAxisAngle(Vector3.UnitY, it.yaw * MathF.PI / 180f), S = 1f };
+                float rad = 1f;
+                switch (it.type)
+                {
+                    case "basin":
+                        {
+                            float r = P(it.a, 0, 3f); rad = r + 0.2f; BasinC = new Vector3(it.x, gy, it.z); BasinR = r; BasinFloorY = gy + 0.05f; BasinRimY = gy + 0.36f;
+                            int seg = 28;
+                            for (int k = 0; k < seg; k++)
+                            {   // Steinring r-0.3 .. r, Hoehe -0.1 .. 0.36
+                                float a0 = k * 2 * MathF.PI / seg, a1 = (k + 1) * 2 * MathF.PI / seg, rm = r - 0.15f;
+                                var pa = new Vector3(MathF.Cos(a0) * rm, 0, MathF.Sin(a0) * rm); var pb = new Vector3(MathF.Cos(a1) * rm, 0, MathF.Sin(a1) * rm);
+                                var d = pb - pa; float len = d.Length();
+                                Obstacles.Add(new BoxObs("Becken-Rand", f.W((pa + pb) * 0.5f + new Vector3(0, 0.13f, 0)), new Vector3(0.15f + 0.02f, 0.23f, len / 2 + 0.03f), Along(d)) { Source = L });
+                            }
+                            Obstacles.Add(new CylObs("Becken-Kieselboden", f.W(Vector3.Zero), r - 0.28f, gy - 0.3f, gy + 0.05f) { Source = L });
+                            for (int i = 0; i < 6; i++)
+                            {
+                                float ang = i * 1.047f + 0.5f, rr = r * (i % 2 == 0 ? 0.35f : 0.62f);
+                                var bc = f.W(new Vector3(MathF.Cos(ang) * rr, 0.04f, MathF.Sin(ang) * rr));
+                                Obstacles.Add(new CapsuleObs("Becken-Findling", bc, bc, 0.3f + 0.04f * (i % 3) + 0.05f) { Source = L + ", Findling-Radius geschaetzt" });
+                            }
+                            break;
+                        }
+                    case "mound": { float r = P(it.a, 0, 2f), h = P(it.a, 1, 0.25f); rad = r + 0.1f; Obstacles.Add(new CylObs("Sandbeet", f.W(Vector3.Zero), r, gy - 0.1f, gy + MathF.Max(0.22f, h + 0.05f)) { Source = L + ", Hoehe 0,22 m" }); break; }
+                    case "ringseat": { float r = P(it.a, 0, 1.7f); rad = r + 0.1f; Obstacles.Add(new CylObs("Ringsitz", f.W(Vector3.Zero), r, gy - 0.1f, gy + 0.42f) { Source = L }); break; }
+                    case "log":
+                        {
+                            float dx = P(it.a, 0, 3f), dz = P(it.a, 1, 0f), dia = P(it.a, 2, 0.26f), hgt = P(it.a, 3, 0.3f);
+                            rad = 0.5f * MathF.Sqrt(dx * dx + dz * dz) + 0.3f;
+                            var a0 = f.W(new Vector3(0, hgt, 0)); var b0 = f.W(new Vector3(dx, hgt, dz));
+                            Obstacles.Add(new CapsuleObs("Holzstamm", a0, b0, dia * 0.5f + 0.02f) { Source = L });
+                            float len = MathF.Sqrt(dx * dx + dz * dz); int posts = Math.Max(2, (int)MathF.Ceiling(len / 2f) + 1);
+                            for (int i = 0; i < posts; i++) { var pp = Vector3.Lerp(a0, b0, (float)i / (posts - 1)); Obstacles.Add(new CapsuleObs("Stamm-Pfosten", new Vector3(pp.X, gy - 0.1f, pp.Z), new Vector3(pp.X, gy + hgt, pp.Z), 0.06f) { Source = L }); }
+                            break;
+                        }
+                    case "stump": { rad = 0.35f; float h = P(it.a, 0, 0.3f), r = P(it.a, 1, 0.16f); Obstacles.Add(new CapsuleObs("Baumstumpf", new Vector3(it.x, gy - 0.12f, it.z), new Vector3(it.x, gy + h, it.z), r * 1.06f) { Source = L + ", Art ungesichert (dunkle Flecken im Luftbild)" }); StumpPos.Add(new Vector3(it.x, gy + h, it.z)); break; }
+                    case "post": { rad = 0.3f; float h = P(it.a, 0, 1.0f), r = P(it.a, 1, 0.09f); Obstacles.Add(new CapsuleObs("Holzpfosten", new Vector3(it.x, gy - 0.12f, it.z), new Vector3(it.x, gy + h, it.z), r * 1.06f) { Source = L + ", Hoehe angenommen" }); break; }
+                    case "slide": { float h = P(it.a, 0, 1.3f); rad = (1.2f + 1.7f * h + 1.2f) * 0.75f; BuildSlide(f, L + ", Plattformhoehe angenommen", h); SlideOrigin = f.O; SlideGroundY = gy; break; }
+                }
+                treeItems.Add((it.type, it.x, it.z, rad));
+            }
+            LoadTrees1(treeItems);
+        }
+
+        void LoadTrees1(List<(string type, float x, float z, float rad)> items)
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(DataDir, "features.json")));
+            foreach (var t in doc.RootElement.GetProperty("trees").EnumerateArray())
+            {
+                float x = (float)t[0].GetDouble(), y = (float)t[1].GetDouble(), z = (float)t[2].GetDouble(), h = (float)t[3].GetDouble();
+                if (MathF.Abs(x - Centre.X) > 70 || MathF.Abs(z - Centre.Z) > 60) continue;
+                bool cleared = false;
+                foreach (var it in items) { float r = it.rad + 0.7f; if ((x - it.x) * (x - it.x) + (z - it.z) * (z - it.z) < r * r) cleared = true; }
+                if (cleared && !IncludeCleared) continue;
+                TreeList.Add((x, y, z, h));
+                float s = Math.Clamp(h / 10f, 0.35f, 3f); float gy = Ground.Height(x, z); float trunkR = 0.3f * s * 1.15f;
+                Obstacles.Add(new CapsuleObs("Baumstamm", new Vector3(x, gy, z), new Vector3(x, gy + 5f * s, z), trunkR) { Source = "features.json (LiDAR), Stamm = Prefab-Kollider" });
+                Obstacles.Add(new EllipsoidObs("Baumkrone", new Vector3(x, gy + 6.5f * s, z), new Vector3(3.7f * s * 1.15f, 3.0f * s, 3.7f * s * 1.15f)) { Source = "features.json, Kronenform aus TreeMeshes (geschaetzt, kein Kollider im Spiel)" });
+            }
+        }
+
         // ------------------------------------------------------------------ Geraete (Kopie der Masse aus PlaygroundGeo.cs)
         void BuildSwing(Frame f, string src)
         {
@@ -215,9 +314,9 @@ namespace WhoopLine
             }
         }
 
-        void BuildSlide(Frame f, string src)
+        void BuildSlide(Frame f, string src, float h = 1.3f)
         {
-            const float h = 1.3f, hw = 0.55f;
+            const float hw = 0.55f;
             foreach (float sx in new[] { -hw + 0.05f, hw - 0.05f })
                 foreach (float sz in new[] { -hw + 0.05f, hw - 0.05f })
                     Cyl(f, "Rutsche-Pfosten", new Vector3(sx, -0.1f, sz), new Vector3(sx, h + 1.0f, sz), 0.065f, src);

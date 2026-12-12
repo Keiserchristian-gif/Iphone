@@ -1,0 +1,11 @@
+name,t_start_s,t_end_s,frame_start_60hz,frame_end_60hz
+Plattformtunnel,1.35,1.60,81,96
+Bogen um die Baeume,2.12,3.24,127,194
+Powerloop um den Schaukelbalken,6.23,8.80,374,528
+Rolle 360 Grad,9.73,10.78,584,647
+Gier-Snap (Bang),11.48,12.43,689,746
+Split-S,14.07,15.16,844,909
+Frontflip,16.65,17.62,999,1057
+Dive mit Abfangbogen,18.57,19.74,1114,1184
+Durchflug Kettenluecke,20.15,20.93,1209,1256
+Stall (Hover-Pause),22.61,22.85,1356,1371

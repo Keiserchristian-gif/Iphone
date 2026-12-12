@@ -109,6 +109,18 @@ namespace WhoopLine
             return man;
         }
 
+        public static Sim Fly2(World w, Reference r, List<Manual> man, out Pilot pilot, int steps)
+        {
+            var sim = new Sim(w);
+            sim.Pos = r.P[0]; sim.Vel = r.V[0];
+            var fwd = r.V[0]; fwd.Y = 0; fwd = Vector3.Normalize(fwd);
+            sim.Rot = Sim.Attitude(MathF.Atan2(fwd.X, fwd.Z) * 180f / MathF.PI, 15f);
+            foreach (var m in man) { m.TStart = -1; m.Done = false; m.Roll?.Bake(0, m.T1 - m.T0 + 0.3); m.Pitch?.Bake(0, m.T1 - m.T0 + 0.3); m.Yaw?.Bake(0, m.T1 - m.T0 + 0.3); m.Thr?.Bake(0, m.T1 - m.T0 + 0.3); }
+            pilot = new Pilot(sim, r, man);
+            for (int k = 0; k < steps && pilot.Kref < r.N - 2; k++) { double t = k / 1000.0; sim.Step(pilot.Next(k, t), t); }
+            Last = pilot; return sim;
+        }
+
         public static Sim Fly(World w, Reference r, List<Manual> man, out Pilot pilot)
         {
             var sim = new Sim(w);

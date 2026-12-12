@@ -1,0 +1,18 @@
+Kameravorschlaege (automatisch berechnet, Abstand zu festen Objekten und Boden >= 80 cm, zur Bahn >= 1,2 m im Ereignisfenster +-0,5 s)
+Zeit t in Sekunden ab Start der CSV; Positionen im Weltsystem des Spiels (x Ost, y oben, z Nord, Meter).
+
+Feste Standpunkte (Blick auf die Mitte des Tricks; Kamera ruhig, FOV 60-75 Grad fuer die Totale, Objektiv mitschwenken):
+  Stumpf-Slalom                            0.5-  2.4 s: Kamera (-173.25, 7.00, -144.08), Blick auf (-176.43, 5.55, -147.26); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.7 m
+  Rolle 360 Grad                           3.3-  4.1 s: Kamera (-185.74, 7.15, -141.76), Blick auf (-187.99, 6.30, -145.66); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.3 m
+  Gier-Snap (Bang)                         4.8-  6.1 s: Kamera (-194.50, 6.94, -141.73), Blick auf (-196.75, 6.15, -145.62); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.3 m
+  Ringsitz-Kehre und Huegel-Ueberflug      7.4-  9.7 s: Kamera (-202.99, 6.98, -155.63), Blick auf (-198.49, 5.75, -155.63); Abstand Festobjekt 213 cm (Baumstumpf), kleinster Abstand zur Bahn 4.2 m
+  Split-S ueber dem Becken                11.6- 12.7 s: Kamera (-183.77, 7.60, -144.57), Blick auf (-188.12, 7.86, -145.74); Abstand Festobjekt 260 cm (Baumstumpf), kleinster Abstand zur Bahn 4.3 m
+  Backflip                                14.5- 15.4 s: Kamera (-183.09, 7.17, -157.33), Blick auf (-187.59, 6.51, -157.33); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.5 m
+  Dive an der Rutsche                     17.6- 19.8 s: Kamera (-175.74, 7.29, -155.13), Blick auf (-173.49, 7.55, -159.03); Abstand Festobjekt 233 cm (Boden), kleinster Abstand zur Bahn 4.4 m
+
+Verfolgerkameras (relativ zur Flugrichtung, Zeitanteil in dem der Abstand zu festen Objekten < 50 cm waere):
+  hinten 1,6 m / 0,45 m ueber     : 3 % der Zeit unter 50 cm; knappste Stelle -6 cm (Rutsche-Pfosten) bei t=19.4 s; betroffene Sekunden: 19
+  hinten-oben 2,4 m / 1,2 m ueber : 2 % der Zeit unter 50 cm; knappste Stelle -2 cm (Rutsche-Gelaender) bei t=19.4 s; betroffene Sekunden: 19
+  hinten-hoch 3,0 m / 2,0 m ueber : 0 % der Zeit unter 50 cm; knappste Stelle 58 cm (Rutsche-Pfosten) bei t=19.5 s
+  seitlich rechts 1,8 m           : 0 % der Zeit unter 50 cm; knappste Stelle 59 cm (Becken-Rand) bei t=4.4 s
+  seitlich links 1,8 m            : 0 % der Zeit unter 50 cm; knappste Stelle 56 cm (Becken-Rand) bei t=4.3 s
