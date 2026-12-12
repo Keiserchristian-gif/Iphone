@@ -32,9 +32,11 @@ HANDLE = 15
 # ----------------------------------------------------------------------------------------------------------------
 CLIPMAP = dict(
     eck_tag="eck_tag", altstadt_tag="altstadt_tag", gondel="gondel", festung="festung",
-    whoop_fpv="whoop_fpv", whoop_chase="whoop_chase",
+    e1="E1_whoop_fpv_a", e2="E2_whoop_fpv_b", e3="E3_whoop_chase_a", e4="E4_whoop_track_b",
     nacht_a="nacht_altstadt", nacht_b="nacht_gasse", eck_nacht="eck_nacht",
 )
+# Whoop clips share ONE flight (zz_lead_p1, 14.4 s): E1 = FPV ft 0-5.5, E2 = FPV ft 5.5-11.5, E3 = chase ft 0-5.5,
+# E4 = fixed camera at the post ft 5.4-10.4. Cuts keep the flight time (ft) monotonic: clip time = ft - tofs.
 
 SLOWMO = [(0.0, 1.0), (0.15, 0.30), (0.70, 0.25), (0.92, 1.2), (1.0, 1.5)]   # speed ramp over the break (2 s)
 
@@ -46,17 +48,17 @@ EDL = [
     dict(id="A2", src="altstadt_tag", ss=0.0, beats=8, tr=("wall", 8), note="old town aerial"),
     dict(id="G1", src="gondel", ss=0.0, beats=8, tr=("mast", 6), note="gondola"),
     dict(id="F1", src="festung", ss=0.0, beats=8, tr=("whip", 8), note="fortress, riser"),
-    dict(id="W1", src="whoop_fpv", ss=0.0, beats=6, tr=("hard", 0), prop=("fpv", [(0, 1.0), (1, 1.2)])),
-    dict(id="W2", src="whoop_chase", ss=0.0, beats=4, tr=("hard", 0), prop=("chase",)),
-    dict(id="W3", src="whoop_fpv", ss=3.0, beats=4, tr=("wall", 6), prop=("fpv", [(0, 1.2), (1, 1.35)])),
-    dict(id="W4", src="whoop_chase", ss=2.0, beats=4, tr=("hard", 0), prop=("chase",)),
-    dict(id="W5", src="whoop_fpv", ss=5.0, beats=2, tr=("hard", 0), prop=("fpv", [(0, 1.35), (1, 1.5)])),
-    dict(id="W6", src="whoop_chase", ss=4.0, beats=4, tr=("hard", 0), ramp=SLOWMO, prop=("slow",)),
-    dict(id="W7", src="whoop_fpv", ss=6.5, beats=4, tr=("hard", 0), prop=("fpv", [(0, 1.3), (1, 1.5)])),
-    dict(id="W8", src="whoop_chase", ss=6.0, beats=2, tr=("hard", 0), prop=("chase",)),
-    dict(id="W9", src="whoop_fpv", ss=8.5, beats=2, tr=("hard", 0), prop=("fpv", [(0, 1.4), (1, 1.5)])),
-    dict(id="W10", src="whoop_chase", ss=8.0, beats=2, tr=("hard", 0), prop=("chase",)),
-    dict(id="W11", src="whoop_fpv", ss=10.0, beats=2, tr=("streak", 10), prop=("fpv", [(0, 1.45), (1, 1.6)])),
+    dict(id="W1", src="e1", ss=0.0, beats=6, tr=("hard", 0), prop=("fpv", [(0, 1.0), (1, 1.2)])),      # ft 0.0-3.0
+    dict(id="W2", src="e3", ss=3.0, beats=4, tr=("hard", 0), prop=("chase",)),                          # ft 3.0-5.0
+    dict(id="W3", src="e2", ss=0.0, beats=4, tr=("wall", 6), prop=("fpv", [(0, 1.2), (1, 1.35)])),      # ft 5.5-7.5
+    dict(id="W4", src="e4", ss=2.1, beats=4, tr=("hard", 0), prop=("chase",)),                          # ft 7.5-9.5
+    dict(id="W5", src="e2", ss=4.0, beats=2, tr=("hard", 0), prop=("fpv", [(0, 1.35), (1, 1.5)])),      # ft 9.5-10.5
+    dict(id="W6", src="e3", ss=0.5, beats=4, tr=("hard", 0), ramp=SLOWMO, prop=("slow",)),              # replay in slow motion
+    dict(id="W7", src="e1", ss=3.0, beats=4, tr=("hard", 0), prop=("fpv", [(0, 1.3), (1, 1.5)])),       # ft 3.0-5.0
+    dict(id="W8", src="e3", ss=4.5, beats=2, tr=("hard", 0), prop=("chase",)),                          # ft 4.5-5.5
+    dict(id="W9", src="e2", ss=2.0, beats=2, tr=("hard", 0), prop=("fpv", [(0, 1.4), (1, 1.5)])),       # ft 7.5-8.5
+    dict(id="W10", src="e4", ss=4.0, beats=2, tr=("hard", 0), prop=("chase",)),                         # ft 9.4-10.4
+    dict(id="W11", src="e2", ss=5.0, beats=2, tr=("streak", 10), prop=("fpv", [(0, 1.45), (1, 1.6)])),  # ft 10.5-11.5
     dict(id="N1", src="nacht_a", ss=0.0, beats=10, tr=("dissolve", 14), note="old town by night, calm"),
     dict(id="N2", src="nacht_b", ss=0.0, beats=10, tr=("dissolve", 20)),
     dict(id="T1", src="eck_tag", ss=0.0, beats=20, tr=("hard", 0), src2="eck_nacht", xf=(48, 30), note="finale day -> night, title"),

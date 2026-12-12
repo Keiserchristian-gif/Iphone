@@ -21,6 +21,11 @@ Clips: `film/shots_cine/<Id>/<Id>.mp4` (0,5 s Handles). Die Rollen unten werden 
 
 Titel (ab 50,0 s, 0,9 s Einblendung): **FPV KOBLENZ**, darunter Linie, Marke **SIMULATION** (Kapitälchen in dünner Kapsel), darunter Quellenzeile "Karten: LVermGeo RLP, OpenStreetMap". Schrift Montserrat (SIL OFL). Keine Firmennamen im Bild.
 
+## Whoop-Line: Zuordnung der echten Clips (Flugzeit ft)
+Alle vier Whoop-Clips zeigen **einen** Flug (`zz_lead_p1`): E1 FPV ft 0-5,5, E2 FPV ft 5,5-11,5, E3 Verfolger ft 0-5,5, E4 feste Kamera am Pfosten ft 5,4-10,4.
+Die Schnitte halten die Flugzeit monoton, damit Perspektivwechsel wie ein Mehrkamera-Schnitt wirken: W1 E1 ft 0-3, W2 E3 ft 3-5, W3 E2 ft 5,5-7,5 (Bogen um den Pfosten),
+W4 E4 ft 7,5-9,5, W5 E2 ft 9,5-10,5, **W6 Zeitlupe** E3 ft 0,5-1,6 (Wiederholung durch die Stämme), W7 E1 ft 3-5, W8 E3 ft 4,5-5,5, W9 E2 ft 7,5-8,5, W10 E4 ft 9,4-10,4, W11 E2 ft 10,5-11,5.
+
 ## Schnitttechnik
 - **Maskierende Schnitte (fünf):** Wand 10,0 s (A2>G1), Mast 14,0 s (G1>F1), Wisch 18,0 s (F1>W1), Wand 25,0 s (W3>W4), Streifen 36,0 s (W11>N1). Zwei davon sind Bewegungsschnitte (Wisch, Mast), drei Flächenschnitte.
 - **Geschwindigkeitsrampe** bei W6 (Frame-Blending), Rampenform im Code `SLOWMO`.
