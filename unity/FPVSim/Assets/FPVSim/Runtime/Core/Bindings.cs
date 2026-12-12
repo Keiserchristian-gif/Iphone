@@ -27,7 +27,7 @@ namespace FPVSim.Core
             SpawnNext = "spawn_next", SpawnPrev = "spawn_prev", SpawnSet = "spawn_set",
             Camera = "camera", TiltUp = "tilt_up", TiltDown = "tilt_down",
             Record = "record", Night = "night", Osd = "osd", Fps = "fps",
-            Menu = "menu", Drone = "drone", Map = "map", Video = "video", Help = "help", Workshop = "workshop";
+            Menu = "menu", Drone = "drone", Map = "map", Overview = "overview", Video = "video", Help = "help", Workshop = "workshop";
 
         public static readonly ActionInfo[] All =
         {
@@ -49,7 +49,8 @@ namespace FPVSim.Core
             new ActionInfo(Fps, "FPS-Anzeige an/aus", ActionKind.Toggle, "F3", BindKind.Button, "Schalter: an = Anzeige. Taster: wechselt."),
             new ActionInfo(Menu, "Menü öffnen / schließen", ActionKind.Pulse, "Escape", BindKind.Button, "Öffnet und schließt das Menü."),
             new ActionInfo(Drone, "Drohne wechseln", ActionKind.Pulse, "Tab", BindKind.Button, "Nächste Drohne (1, 2, 3 wählen direkt)."),
-            new ActionInfo(Map, "Karte wechseln", ActionKind.Pulse, "K", BindKind.Button, "Lädt die andere Karte."),
+            new ActionInfo(Map, "Spielort wechseln", ActionKind.Pulse, "K", BindKind.Button, "Lädt die andere Karte (Koblenz oder Testwiese)."),
+            new ActionInfo(Overview, "Übersichtskarte öffnen", ActionKind.Pulse, "P", BindKind.Button, "Öffnet die Karte mit Legende und Entdecken-Texten im Menü; nochmal drücken schließt sie."),
             new ActionInfo(Video, "Video HD / Analog", ActionKind.Pulse, "V", BindKind.Button, "Wechselt das Videosignal der Brille."),
             new ActionInfo(Help, "Kurzhilfe", ActionKind.Pulse, "H", BindKind.Button, "Blendet die Tastenhilfe ein und aus."),
             new ActionInfo(Workshop, "Werkstatt öffnen", ActionKind.Pulse, "G", BindKind.Button, "Teile, Rates, PIDs."),

@@ -104,6 +104,8 @@ namespace FPVSim.Game
                 resetAllStarts = () => { startPoints.ResetAll(transform.position); Toast.Show("Startpunkte zurückgesetzt"); },
                 close = () => menuOpen = false,
                 cameraChanged = () => cameraDirty = true,
+                playerPose = MapPose,
+                startAtMapPlace = StartAtMapPlace,
             };
 
             Spawn(current);
@@ -193,6 +195,46 @@ namespace FPVSim.Game
         {
             if (section != null) { menu.section = Mathf.Max(0, SettingsMenu.IndexOf(section)); menu.PhotoScroll(scrollY); menu.PhotoSelect(select); }
             menuOpen = section != null;
+        }
+
+        /// <summary>The drone's place for the map page (called only while that page is drawn): position, heading, height above the ground below.</summary>
+        PlayerPose MapPose() => MapPoseOf(quad);
+
+        static PlayerPose MapPoseOf(QuadController q)
+        {
+            var r = new PlayerPose();
+            if (q == null) return r;
+            var t = q.transform; var p = t.position;
+            var fwd = Vector3.ProjectOnPlane(t.forward, Vector3.up);
+            if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.ProjectOnPlane(t.up, Vector3.up);
+            if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
+            r.valid = true; r.x = p.x; r.y = p.y; r.z = p.z;
+            r.yaw = (Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg + 360f) % 360f;
+            r.agl = Physics.Raycast(p + Vector3.up * 0.5f, Vector3.down, out var hit, 3000f, ~(1 << 2), QueryTriggerInteraction.Ignore)
+                ? Mathf.Max(0f, p.y - hit.point.y - q.Spec.frame.height * 0.5f) : Mathf.Max(0f, p.y);
+            return r;
+        }
+
+        /// <summary>"Dorthin starten" of the map page: through the same start point system as the menu's start points (the active one stays).</summary>
+        void StartAtMapPlace(StartPoint p, string name)
+        {
+            if (quad == null || p == null) return;
+            startPoints.Resolve(p, quad.Spec, out var pos, out var rot, out string note);
+            quad.ResetTo(pos, rot);
+            Toast.Show("Gestartet: " + name + (note.Length > 0 ? "  (" + note + ")" : ""), 3.2f);
+            menuOpen = false;
+        }
+
+        /// <summary>Photo mode only: the map page's state (zoom 0 with a selected entry keeps the view that selecting gives).</summary>
+        public void PhotoMap(float zoom, float x, float z, string select, string cats, bool aerial, bool names, bool whole) => menu.PhotoMap(zoom, x, z, select, cats, aerial, names, whole);
+
+        /// <summary>Photo mode only: where "Dorthin starten" would put the drone (through the start point system); false when the entry has no start.</summary>
+        public bool PhotoResolve(StartPoint p, out Vector3 pos, out Quaternion rot, out string note)
+        {
+            pos = default; rot = Quaternion.identity; note = "";
+            if (quad == null || p == null) return false;
+            startPoints.Resolve(p, quad.Spec, out pos, out rot, out note);
+            return true;
         }
 
         /// <summary>Photo mode only: a start point marker at this place for the next pictures.</summary>
@@ -326,6 +368,12 @@ namespace FPVSim.Game
         {
             bool P(string a) => radio.Pressed(a);
             if (P(Actions.Menu)) menuOpen = !menuOpen;
+            if (P(Actions.Overview))
+            {
+                int karte = SettingsMenu.IndexOf("Karte");
+                if (menuOpen && menu.section == karte) menuOpen = false;
+                else { menu.section = karte; menuOpen = true; }
+            }
             if (P(Actions.Workshop)) OpenWorkshop();
             if (P(Actions.Video)) feed.SetMode(feed.mode == VideoMode.HD ? VideoMode.Analog : VideoMode.HD);
             if (P(Actions.Help)) helpOpen = !helpOpen;
@@ -395,13 +443,13 @@ namespace FPVSim.Game
                 string K(string a) => RadioInput.KeyLabel(RadioInput.Keys.Get(a));
                 GUI.Box(new Rect(20, Screen.height * 0.2f, 560, fs * 24),
                     "Tasten (Funke und Tasten umbelegen: Esc, Belegung)\n" +
-                    K(Actions.Menu) + "  Menü      " + K(Actions.Workshop) + "  Werkstatt\n" +
+                    K(Actions.Menu) + "  Menü      " + K(Actions.Overview) + "  Karte      " + K(Actions.Workshop) + "  Werkstatt\n" +
                     K(Actions.Restart) + "  Neustart hier   2x " + K(Actions.Restart) + "  zum Startpunkt\n" +
                     K(Actions.SpawnSet) + "  Startpunkt hier setzen   " + K(Actions.SpawnPrev) + " / " + K(Actions.SpawnNext) + "  Startpunkt wählen\n" +
                     K(Actions.Camera) + "  Kamera FPV/Verfolger/Sicht   " + K(Actions.TiltDown) + " / " + K(Actions.TiltUp) + "  Winkel\n" +
                     "1 bis 5  Drohne direkt   " + K(Actions.Drone) + "  nächste Drohne\n" +
                     K(Actions.Record) + "  Aufnahme Start/Stopp\n" +
-                    K(Actions.Map) + "  Karte wechseln   " + K(Actions.Video) + "  Video HD/Analog\n" +
+                    K(Actions.Map) + "  Spielort wechseln   " + K(Actions.Video) + "  Video HD/Analog\n" +
                     K(Actions.Night) + "  Tag/Nacht   " + K(Actions.Osd) + "  OSD   " + K(Actions.Fps) + "  FPS   " + K(Actions.Help) + "  Hilfe\n\n" +
                     "Ohne Funke:\n" +
                     "W/S Gas   A/D Yaw   Pfeile Roll/Pitch\n" +

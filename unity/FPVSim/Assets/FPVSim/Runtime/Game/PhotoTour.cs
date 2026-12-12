@@ -57,6 +57,11 @@ namespace FPVSim.Game
             public string drone; public float yaw, dist, lift; public Vector3 dir; public bool damaged, pink;
             public bool plain, nopack;   // drone lifted off the grass in front of a plain white backdrop (reference comparison pictures)
             public string menu;   // null = no menu; else the menu is open on the section with this name
+            // map page (menu = "Karte"): zoom 0 = keep the view of the selected entry, cats null = all, mapNoNames hides the names, whole = the whole map
+            public float mapZoom, mapX, mapZ; public string mapSel, mapCats; public bool mapAerial, mapNoNames, mapWhole;
+            public string mapDrone;   // map entry id: the (invisible) drone stands there, so the page shows the player's arrow
+            public string dort;   // map entry id: the drone is put there as "Dorthin starten" does, the camera looks from the drone's place (dortHigh: from behind and above)
+            public bool dortHigh;
             public string toast, marker; public Vector3 markerAt; public bool badge, demo; public float scroll; public string select;   // a message, a start point marker, the REC badge, demo bindings in the radio
             public View(string n, Vector3 p, Vector3 l, float f, bool aboveGround) : this() { name = n; pos = p; look = l; hfov = f; agl = aboveGround; }
         }
@@ -74,7 +79,34 @@ namespace FPVSim.Game
                 l.Add(new View("sp_" + s.id + "_whoop", new Vector3(s.whoop[0], s.whoop[2], s.whoop[1]), new Vector3(s.whoop[3], s.whoop[5], s.whoop[4]), s.whoop[6], true));
                 l.Add(new View("sp_" + s.id + "_hoch", new Vector3(s.hoch[0], s.hoch[2], s.hoch[1]), new Vector3(s.hoch[3], s.hoch[5], s.hoch[4]), s.hoch[6], true));
             }
+            foreach (var v in MapViews()) l.Add(v);
             return l.ToArray();
+        }
+
+        /// <summary>The map page's views (karte_*) and, for every entry of the map, the two checks karte_dort_&lt;id&gt;_fpv / _hoch from where "Dorthin starten" puts the drone.</summary>
+        static IEnumerable<View> MapViews()
+        {
+            var at = new Vector3(0f, 1.6f, -8f); var to = new Vector3(0f, 2f, 30f);
+            yield return new View("karte_ganz", at, to, 100, false) { menu = "Karte", mapWhole = true, mapDrone = "P2" };
+            yield return new View("karte_altstadt", at, to, 100, false) { menu = "Karte", mapZoom = 5f, mapX = -650f, mapZ = -420f, mapDrone = "flug_gasse" };
+            yield return new View("karte_spielplaetze", at, to, 100, false) { menu = "Karte", mapWhole = true, mapCats = "spiel" };
+            yield return new View("karte_eck_eintrag", at, to, 100, false) { menu = "Karte", mapSel = "deutsches_eck", mapDrone = "P2" };
+            yield return new View("karte_spielplatz_eintrag", at, to, 100, false) { menu = "Karte", mapSel = "P2", mapCats = "spiel,start" };
+            yield return new View("karte_festung_eintrag", at, to, 100, false) { menu = "Karte", mapSel = "festung" };
+            yield return new View("karte_seilbahn_eintrag", at, to, 100, false) { menu = "Karte", mapSel = "seilbahn_seil" };
+            yield return new View("karte_brucke_eintrag", at, to, 100, false) { menu = "Karte", mapSel = "europabruecke" };
+            yield return new View("karte_luftbild", at, to, 100, false) { menu = "Karte", mapWhole = true, mapAerial = true };
+            yield return new View("karte_luftbild_altstadt", at, to, 100, false) { menu = "Karte", mapZoom = 5f, mapX = -650f, mapZ = -420f, mapAerial = true };
+            yield return new View("karte_ohne_namen", at, to, 100, false) { menu = "Karte", mapZoom = 3f, mapX = -300f, mapZ = -250f, mapNoNames = true };
+            yield return new View("karte_nahaufnahme", at, to, 100, false) { menu = "Karte", mapZoom = 12f, mapX = -55f, mapZ = -56.6f };
+            TextAsset ta = Resources.Load<TextAsset>("karte_daten");
+            if (ta == null) yield break;
+            var data = MapData.FromJson(ta.text);
+            foreach (var e in data.entries)
+            {
+                yield return new View("karte_dort_" + e.id + "_fpv", at, to, 100, false) { dort = e.id };
+                yield return new View("karte_dort_" + e.id + "_hoch", at, to, 100, false) { dort = e.id, dortHigh = true };
+            }
         }
 
         // x/z in Unity metres (origin near the Deutsches Eck); y is above the terrain when agl (roofs and trees ignored)
@@ -296,6 +328,8 @@ namespace FPVSim.Game
             new View("menu_belegung_detail", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Belegung", demo = true, select = "record", scroll = 980f },
             new View("menu_belegung_unten", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Belegung", demo = true, scroll = 1500f },
             new View("startpunkt_marker", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { marker = "Eigener Punkt 1", markerAt = new Vector3(4f, 0f, 14f) },
+            new View("karte_wiese", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Karte", mapWhole = true },
+            new View("karte_wiese_zoom", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Karte", mapZoom = 0f, mapSel = "tor1" },
             new View("rec_anzeige", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { badge = true },
             new View("neustart_toast", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { toast = "NEUSTART: Startpunkt 2  Rheinufer" },
         };
@@ -346,6 +380,8 @@ namespace FPVSim.Game
                 shot = new Texture2D(Width4K, Height4K, TextureFormat.RGB24, false, false);
             }
 
+            var mapAsset = Resources.Load<TextAsset>("karte_daten");
+            MapData mapData = mapAsset != null ? MapData.FromJson(mapAsset.text) : null;
             yield return new WaitForSeconds(2f);   // traffic spreads out, trees and probes are ready
             int taken = 0;
             var sim0 = FindAnyObjectByType<SimManager>();
@@ -357,6 +393,16 @@ namespace FPVSim.Game
                 if (sim0 != null)
                 {
                     sim0.PhotoMenu(v.menu, v.scroll, v.select);
+                    if (v.menu == "Karte") sim0.PhotoMap(v.mapZoom, v.mapX, v.mapZ, v.mapSel, v.mapCats, v.mapAerial, !v.mapNoNames, v.mapWhole);
+                    if (v.dort != null)
+                    {
+                        var en = mapData?.Find(v.dort);
+                        if (en == null || !sim0.PhotoResolve(MapData.ToStartPoint(en), out Vector3 sp, out Quaternion sr, out string sn)) { Debug.LogWarning("FPV Sim: Fotomodus – kein Start für " + v.dort); continue; }
+                        Vector3 fw = sr * Vector3.forward;
+                        if (v.dortHigh) { pos = sp - fw * 14f + Vector3.up * 9f; look = sp; }
+                        else { pos = sp + Vector3.up * 0.1f; look = pos + fw * 20f + Vector3.up * 0.5f; }
+                        Debug.Log("FPV Sim: Fotomodus – " + v.dort + " Start bei " + sp.ToString("F1") + " Gier " + sr.eulerAngles.y.ToString("F0") + (sn.Length > 0 ? " (" + sn + ")" : ""));
+                    }
                     sim0.PhotoRecBadge(v.badge);
                     if (v.marker != null)
                     {
@@ -388,6 +434,14 @@ namespace FPVSim.Game
                 {
                     PlainBackdrop(false, Vector3.zero, Vector3.forward);
                     quad.transform.position = new Vector3(0f, -500f, 0f);
+                    quad.Body.isKinematic = true;
+                }
+                if (Meadow && v.menu == "Karte" && quad != null) { quad.transform.SetPositionAndRotation(new Vector3(2f, 1.5f, 4f), Quaternion.Euler(0f, 30f, 0f)); quad.Body.isKinematic = true; }
+                string mapDroneId = v.mapDrone ?? (v.menu == "Karte" && !Meadow && mapData != null ? "P2" : null);
+                if (mapDroneId != null && quad != null && mapData?.Find(mapDroneId) is MapEntry me
+                    && sim0.PhotoResolve(MapData.ToStartPoint(me), out Vector3 mp, out Quaternion mr, out string mn))
+                {
+                    quad.transform.SetPositionAndRotation(mp + Vector3.up * 12f, mr);
                     quad.Body.isKinematic = true;
                 }
                 if (v.agl && terrain != null)

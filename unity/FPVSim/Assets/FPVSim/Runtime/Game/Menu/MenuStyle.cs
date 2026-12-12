@@ -121,6 +121,10 @@ namespace FPVSim.Game
             BarValue = Label(Small, FontStyle.Bold, Accent); BarValue.alignment = TextAnchor.MiddleRight;
         }
 
+        /// <summary>Rounded 9-slice texture and plain colour texture for pages with their own drawing (the map).</summary>
+        public static Texture2D MakeRound(Color fill, int radius, Color outline, int size = 0) => Round(fill, radius, outline, size);
+        public static Texture2D MakeSolid(Color c) => Solid(c);
+
         // building blocks
 
         GUIStyle Box(Texture2D bg, int r)
