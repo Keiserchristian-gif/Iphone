@@ -1,0 +1,44 @@
+Kollisionspruefung p1_wasser_v3
+Hülle: 4 Ringwand-Kreise um die Props (Radius 25 mm, Motorabstand 26.5 mm), Kamerapunkt (Linse) 30.5 mm vor, 22 mm über dem Schwerpunkt.
+Vorgabe: Props >= 8 cm, Kamera >= 15 cm zu Festgeräten, Bäumen und Boden. Abstände = kürzeste Entfernung zur Oberfläche.
+Mindestabstand je Sekunde:
+  0 -   1 s | Props    57.4 cm (Boden               ) | Kamera    62.3 cm (Boden               ) | bei t=0.80 / 0.81 s | ok
+  1 -   2 s | Props    63.7 cm (Boden               ) | Kamera    69.2 cm (Boden               ) | bei t=1.00 / 1.00 s | ok
+  2 -   3 s | Props    96.6 cm (Boden               ) | Kamera   101.2 cm (Boden               ) | bei t=2.00 / 2.00 s | ok
+  3 -   4 s | Props   125.6 cm (Becken-Rand         ) | Kamera   128.3 cm (Becken-Rand         ) | bei t=4.00 / 4.00 s | ok
+  4 -   5 s | Props    99.5 cm (Becken-Rand         ) | Kamera   102.5 cm (Becken-Rand         ) | bei t=4.14 / 4.14 s | ok
+  5 -   6 s | Props   168.0 cm (Boden               ) | Kamera   173.0 cm (Boden               ) | bei t=5.00 / 5.00 s | ok
+  6 -   7 s | Props   149.0 cm (Ringsitz            ) | Kamera   152.1 cm (Ringsitz            ) | bei t=7.00 / 7.00 s | ok
+  7 -   8 s | Props    99.3 cm (Boden               ) | Kamera   103.7 cm (Boden               ) | bei t=8.00 / 8.00 s | ok
+  8 -   9 s | Props    98.7 cm (Boden               ) | Kamera   103.0 cm (Boden               ) | bei t=8.07 / 8.10 s | ok
+  9 -  10 s | Props   134.5 cm (Boden               ) | Kamera   137.5 cm (Boden               ) | bei t=9.00 / 9.00 s | ok
+ 10 -  11 s | Props   272.5 cm (Boden               ) | Kamera   276.6 cm (Boden               ) | bei t=10.00 / 10.00 s | ok
+ 11 -  12 s | Props   213.6 cm (Becken-Kieselboden  ) | Kamera   216.9 cm (Becken-Kieselboden  ) | bei t=12.00 / 12.00 s | ok
+ 12 -  13 s | Props    63.2 cm (Becken-Rand         ) | Kamera    66.3 cm (Becken-Rand         ) | bei t=12.57 / 12.57 s | ok
+ 13 -  14 s | Props   114.0 cm (Baumstumpf          ) | Kamera   118.8 cm (Baumstumpf          ) | bei t=13.26 / 13.26 s | ok
+ 14 -  15 s | Props    44.4 cm (Boden               ) | Kamera    47.5 cm (Boden               ) | bei t=15.00 / 15.00 s | ok
+ 15 -  16 s | Props    43.8 cm (Boden               ) | Kamera    46.9 cm (Boden               ) | bei t=15.02 / 15.02 s | ok
+ 16 -  17 s | Props   171.8 cm (Holzstamm           ) | Kamera   174.8 cm (Holzstamm           ) | bei t=16.00 / 16.00 s | ok
+ 17 -  18 s | Props   282.7 cm (Holzstamm           ) | Kamera   287.1 cm (Holzstamm           ) | bei t=18.00 / 18.00 s | ok
+ 18 -  19 s | Props    60.0 cm (Rutsche-Gelaender   ) | Kamera    65.0 cm (Rutsche-Gelaender   ) | bei t=18.79 / 18.78 s | ok
+ 19 -  20 s | Props   112.3 cm (Boden               ) | Kamera   115.0 cm (Boden               ) | bei t=19.98 / 19.98 s | ok
+ 20 -  21 s | Props   110.7 cm (Boden               ) | Kamera   115.2 cm (Boden               ) | bei t=20.05 / 20.00 s | ok
+Gesamt: Props min 43.8 cm (Boden, t=15.02 s), Kamera min 46.9 cm (Boden, t=15.02 s) -> BESTANDEN
+
+Mindestabstand je Element (Props / Linse, bei Name des naechsten Hindernisses):
+  Stumpf-Slalom                          Props   57.4 cm (Boden) | Linse   62.3 cm (Boden)
+  Rolle 360 Grad                         Props  106.5 cm (Becken-Rand) | Linse  109.7 cm (Becken-Rand)
+  Gier-Snap (Bang)                       Props  141.3 cm (Boden) | Linse  144.3 cm (Boden)
+  Ringsitz-Kehre und Huegel-Ueberflug    Props   98.7 cm (Boden) | Linse  103.0 cm (Boden)
+  Split-S ueber dem Becken               Props   75.0 cm (Becken-Rand) | Linse   79.0 cm (Becken-Rand)
+  Backflip                               Props   47.8 cm (Boden) | Linse   50.9 cm (Boden)
+  Dive an der Rutsche                    Props   60.0 cm (Rutsche-Gelaender) | Linse   65.0 cm (Rutsche-Gelaender)
+
+Ereignisse:
+    0.81 -   2.55 s  Stumpf-Slalom
+    3.18 -   4.07 s  Rolle 360 Grad
+    4.68 -   5.95 s  Gier-Snap (Bang)
+    7.64 -   9.71 s  Ringsitz-Kehre und Huegel-Ueberflug
+   11.34 -  12.41 s  Split-S ueber dem Becken
+   14.05 -  14.94 s  Backflip
+   17.33 -  19.36 s  Dive an der Rutsche

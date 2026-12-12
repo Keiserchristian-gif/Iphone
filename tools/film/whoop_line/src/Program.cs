@@ -73,7 +73,23 @@ namespace WhoopLine
                 }
                 return 0;
             }
+            if (cmd == "kombo")
+            {
+                foreach (var key in new[] { "frontroll", "backroll" })
+                {
+                    var d = Kit.Bank[key];
+                    foreach (var dt in new[] { 0.55, 0.65, 0.75, 0.85, 0.95, 1.05, 1.2 })
+                    {
+                        var p = (double[])d.P.Clone(); p[0] = dt;
+                        var r = TrickLab.Run(world, 7f, 1.5f, () => d.Make(p), d.Win(p), 1.0f, false, 0);
+                        Console.WriteLine($"{key} dt {dt:F2} | Roll {r.NetRoll:F0} Nick {r.NetPitch:F0} Gier {r.NetYaw:F0} | dH {r.Dh:F2} Einbruch {r.Sag:F2} v aus {r.VExit:F1} Kipp {r.TiltExit:F0} Fenster {d.Win(p):F2} | {(r.Crash ? "BODEN" : "ok")}");
+                    }
+                }
+                return 0;
+            }
+            if (cmd == "bank") { Bank.Run(world); return 0; }
             if (cmd == "test") return Test.All(world);
+            if (cmd == "build") return Kit.Build(args[1], world, args.Length > 2 && args[2] == "adapt");
             if (cmd == "nt")
             {
                 var b = Lines2.P2V2(world);

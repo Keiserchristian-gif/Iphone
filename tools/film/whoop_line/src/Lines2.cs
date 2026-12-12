@@ -16,6 +16,14 @@ namespace WhoopLine
         public static readonly double[] LoopP = { 0.355, 0.649, 1.963, 0.483, 0.557, 0.204, 0.365, 0.476 };
         public static readonly double[] SplitP = { 0.901, 0.361, 0.016, 0.695, 0.300, 0.491, 0.594, 0.524 };
 
+        // Version 3: Einstieg 7 m/s (Loop 5,6, Split-S 6,5 m/s aus 3,6 m); Suchlaeufe `dotnet run -- lab ...`
+        public static readonly double[] RollP3 = { 0.925, 0.646, 0.800, 0.000, 0.544, 0.216, 0.042 };
+        public static readonly double[] FrontP3 = { 0.955, 0.619, 0.876, 0.000, 0.636, 0.343, 0.013 };
+        public static readonly double[] BackP3 = { 0.935, 0.643, 0.695, 0.020, 0.835, 0.194, -0.014 };
+        public static readonly double[] YawP3 = { 0.910, 0.674, 0.340, 0.301 };
+        public static readonly double[] LoopP3 = { 0.380, 0.650, 1.872, 0.500, 0.594, 0.238, 0.493, 0.486 };
+        public static readonly double[] SplitP3 = { 0.985, 0.316, 0.010, 0.708, 0.306, 0.446, 0.564, 0.423 };
+
         public static Trick Roll(World w, float v, float h) => Trick.Record(w, "Rolle", RollP, TrickLab.RollM, TrickLab.RollWin(RollP), v, h);
         public static Trick Front(World w, float v, float h) => Trick.Record(w, "Frontflip", FrontP, p => TrickLab.FlipM(p, 1), TrickLab.RollWin(FrontP), v, h);
         public static Trick Back(World w, float v, float h) => Trick.Record(w, "Backflip", BackP, p => TrickLab.FlipM(p, -1), TrickLab.RollWin(BackP), v, h);

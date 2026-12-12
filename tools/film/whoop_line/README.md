@@ -1,6 +1,6 @@
 # whoop_line - Freestyle-Linien am Spielplatz P2 (Schaukel) und P1 (Wasserspielplatz) mit dem echten Flugmodell
 
-**Stand: Version 2 (zwei Linien), automatische Prüfung `dotnet run -- test` bestanden.** Die CSVs werden deterministisch aus dem Flugkern
+**Stand: Version 3 (Linienbaukasten, zwei Linien v3 plus die Linien v2), automatische Prüfung `dotnet run -- test` bestanden.** Für das Video die Linien `*_v3` nehmen (schneller, kürzer, mehr Abstand der Kameralinse); v2 und v1 bleiben als frühere Fassungen im Ordner. Die CSVs werden deterministisch aus dem Flugkern
 (`unity/FPVSim/Assets/FPVSim/Runtime/Core`, unverändert, Meteor75-Pro-Preset) berechnet. Technik und Quellen: `docs/film/WHOOP_TECHNIK.md`.
 Version 1 (`p2_schaukel*`) bleibt als frühere Fassung im Ordner, ist aber durch v2 ersetzt.
 
@@ -42,6 +42,130 @@ Alle Kennzahlen werden aus dem 1-kHz-Lauf berechnet (`src/Sauber.cs`) und von `d
 | Kollision | Props >= 8 cm, Kameralinse >= 15 cm zu allen Hindernissen und Boden | siehe unten |
 
 Wie die Sauberkeit erreicht wird (`dotnet run -- lab ...`): jeder Trick ist ein **offenes Stickskript mit weichen Rampen** (Rampenlänge 0,11 s je Stick-Einheit + 20 ms), das in einem Labor mit Zufalls-/Lokalsuche gegen den Kern gesucht wurde (Ziel: Drehwinkel, Höhenverlust, Radius, Ausgangslage). Das Ergebnis wird als Bahnstück aufgezeichnet und in die Linie eingesetzt; zwischen den Tricks führt das Pilotenmodell mit einer **Stick-Anstiegsbegrenzung von 18/s** (Gas 40/s). Der Trick selbst läuft offen, also **ohne Korrekturen**.
+
+# Version 3 (Linienbaukasten)
+
+## Neue Dateien (`out/`, `lines/`)
+| Datei | Inhalt |
+|---|---|
+| `p2_schaukel_v3.csv` | **P2, 60 Hz, 1230 Frames (20,5 s)**, Tempo Mittel 5,9 m/s (max 10,2 nur in der Sekunde nach dem Frontflip), 9 Elemente |
+| `p1_wasser_v3.csv` | **P1, 60 Hz, 1202 Frames (20,0 s)**, Tempo Mittel 5,7 m/s (max 9,7), 7 Elemente |
+| `*_v3_ereignisse.csv`, `kollision_*_v3.txt`, `sauber_*_v3.txt`, `kamera_*_v3.txt` | wie bei v2 (Spalten und Konventionen oben gelten unverändert; Einschwingen 0,5 s statt 1,0 s abgeschnitten, Start bereits mit 5,7 bis 6,1 m/s) |
+| `karte_*_v3.png` | Draufsicht: Hindernisse (Bäume als Kronenkreise, Geräte, Zaun), Bahn, je Element eine Farbe, Zeitmarken in Sekunden |
+| `zeitleiste_*_v3.png` | Tempo, Höhe über Grund, vier Sticks und Elementbalken über der Zeit |
+| `hindernisse_P1.json`, `hindernisse_P2.json` | die Hindernisgeometrie für die Bilder (Kapseln, Kästen, Ellipsoide, Koordinaten wie im Spiel) |
+| `trickbank.txt` | Messtabelle der Trickbausteine (Einstiegstempo, Einbruch, Höhenverlust, Ausgangstempo, Urteil) |
+| `lines/*.json`, `lines/*.fit.json` | Linienbeschreibung für den Baukasten und die gespeicherte Anpassung (Verschiebungen von Wegpunkten/Tricks) |
+
+## Linienbaukasten: Aufruf und Format
+`cd tools/film/whoop_line && dotnet build -v q && dotnet run --no-build -- build lines/<linie>.json [adapt]` baut aus der Liste der Bausteine eine zusammenhängende Linie, fliegt sie mit dem Kernflugmodell (1 kHz), prüft Kollision und Sauberkeit und schreibt CSV, Ereignisse, Kollisions-, Sauberkeits- und Kameradatei sowie die beiden Bilder (`plot_line.py`, braucht `python3` mit `matplotlib`; fehlt es, entfallen nur die Bilder). Ohne `adapt` wird die gespeicherte Anpassung `lines/<linie>.fit.json` verwendet (reproduzierbar, das macht auch `dotnet run -- test`); mit `adapt` sucht der Baukasten bis zu 14 Läufe lang: Er richtet den Powerloop-Kreis auf die Balkenmitte (+-3 cm) und schiebt bei Unterschreitung (Props < 10 cm, Linse < 22 cm) den nächsten freien Wegpunkt entlang des Abstandsgradienten (höchstens 0,5 m je Schritt).
+
+Das JSON hat `playground` ("P1"/"P2"), `name`, optional `tskip` (abgeschnittene Einschwingzeit, s), `vmin`, `latmax` (m/s², Standard 16), `accmax` (m/s², Standard 9; für Linien mit Tricks 6 nehmen) und `steps`:
+| Schritt | Bedeutung |
+|---|---|
+| `{"wp":"n","x":..,"z":..,"h":..,"v":..}` | Wegpunkt absolut: Ort (m), Höhe über Grund (m), Tempo (m/s); `"lock":true` verbietet die Verschiebung |
+| `{"rel":[vor,links,h,v],"name":"n"}` | Wegpunkt relativ zum Ausgang des letzten Tricks (Richtung = Trickrichtung; links = (-sin, cos)) |
+| `{"trick":"roll","heading":180,"x":..,"z":..,"h":..,"label":"..."}` | Trickbaustein am Ort (oder `"rel":[vor,links]`); `heading` in Grad, 0 = +x, 90 = +z; optional `tv`/`th` (Einstiegstempo/-höhe), `center":[x,z,yAbs]` richtet den Kreismittelpunkt des Powerloops aus |
+| `{"block":"dive"/"postturn"/"gate"/"stall",...}` | Wegbausteine (vom Pilotenmodell geflogen, siehe Tabelle) |
+| `{"event":"Name","from":wp,"to":wp}` | zusätzlich benannte Zeitmarke zwischen zwei Wegpunkten |
+
+Trick-Schlüssel: `roll`, `front`, `back`, `yaw`, `loop`, `split`, `frontroll`, `backroll`.
+
+## Bausteinbibliothek (gemessen, `out/trickbank.txt`; Meteor75, 1S, ebener Boden)
+| Baustein | Einstieg (v / h) | Dauer | Einbruch / Höhenverlust | Ausgangs-v | Bemerkung |
+|---|---|---|---|---|---|
+| Rolle 360° (`roll`) | 7 m/s / 1,3 m | 1,0 s | 0 / 0,27 m | 6,4 m/s | bei 5 m/s ebenfalls 360°, Verlust 0,45 m, Ausgang 5,2 |
+| Frontflip (`front`) | 7 m/s / 1,3 m | 1,0 s | 0 / 0,28 m | 6,5 m/s | unter 7 m/s unbrauchbar (306 bis 558° statt 360°) |
+| Backflip (`back`) | 7 m/s / 1,3 m | 1,0 s | 0,04 / 0,07 m | 8,5 m/s | ab 6 m/s brauchbar (355°), gewinnt Tempo |
+| Gier-Snap (`yaw`) | 7 m/s / 1,3 m | 1,1 s | 0,02 / 0,32 m | 6,4 m/s | 360° Gier, Bahn bleibt gerade |
+| Powerloop (`loop`) | 5,6 m/s / 1,2 m | 2,4 s | 0,02 / 0 | 4,0 m/s | Radius 1,80 m (Streuung 6 %), Scheitel 3,6 m über Einstieg; v 4,5 m/s noch möglich (R 1,92 m, Einbruch 0,23 m) |
+| Split-S (`split`) | 6,5 m/s / 3,6 m | 1,3 s | 2,6 / -2,6 m (Austritt ca. 1,0 m über Grund) | 3,7 m/s | Rückenlage 178°, Ausgang in Gegenrichtung, seitlicher Versatz 1,6 bis 2,2 m nach rechts |
+| Kombo Frontflip + Rolle (`frontroll`) | 7 m/s / 1,5 m | 2,2 s | 0 / -0,9 m (steigt) | 6,4 m/s | Rolle 353°, Nick 361°, Abstand der Einsätze 1,2 s |
+| Kombo Backflip + Rolle (`backroll`) | 7 m/s / 1,5 m | 1,9 s | 0,04 / -0,8 m (steigt) | 7,0 m/s | Rolle 360°, Nick -354°, Abstand 0,95 s |
+| Dive (`dive`) | 6,5 m/s | 1,8 s auf 13,5 m | Abfangbogen bis 0,9 m, Mindesthöhe 0,85 m | 6 m/s | Bahnbogen, keine Stickskripte; Tauchwinkel bis ca. 40° |
+| Durchflug (`gate`) | 6 m/s | 0,55 s | Höhe konstant 0,8 m | 6 m/s | Querversatz im Lauf <= 3 cm; Lücke der Schaukelketten 0,55 m: Props 20,7 cm, Linse 26,0 cm Abstand |
+| Kehre um Pfosten (`postturn`) | 5 m/s | 1,8 s für 250° | Höhe konstant 0,9 m | 5 m/s | Radius 2,0 m (kleinerer Radius bei 5 m/s überschreitet 16 m/s²); im Test lief nur dieser Baustein ohne Hindernisbruch, wurde aber in keiner Videolinie verwendet |
+| Stall (`stall`) | läuft auf 0,3 m/s aus | Wegpunkte-Zeit | Höhe 1,4 m | 0,3 | nur Bremsen und Schweben, in v3 nicht verwendet (kostet 1,2 s ohne Bewegung) |
+
+Der Einbruch hängt im Labor nur vom Einstiegstempo ab, nicht von der Höhe; die nötige Einstiegshöhe ist Einbruch plus 0,3 m. Nicht gebaut (ehrlich): **Matty-Flip mit Gierteil** (keine belastbare Stickbeschreibung für ein 1S-Whoop gefunden, deshalb nicht erfunden), **Powerloop in Kombo mit Rolle** (der Powerloop endet bei 4 m/s, die Rolle braucht 6,5 bis 7 m/s Einstieg; dazwischen müsste die Bahn erst beschleunigen, das ist als Linie möglich, aber kein Block), **Stall mit definierter Standzeit** und **gehaltener Rückenflug** (physikalisch unmöglich, Schub zeigt nach unten).
+
+## Linie `p2_schaukel_v3` (20,5 s, Tempo Mittel 5,9 m/s, 9 Elemente, Abstand der Einsätze im Mittel 2,3 s, max 3,6 s)
+| Element | t (s) | Frame (60 Hz) | Abstand Props / Linse (kleinster Wert, nächstes Objekt) |
+|---|---|---|---|
+| Plattformtunnel (Rutsche, Höhe 0,55 m) | 0,29 - 0,69 | 17 - 42 | 33,9 / 39,3 cm (Rutschenpfosten) |
+| Bogen um die Bäume | 1,05 - 2,17 | 63 - 130 | 76,8 / 81,9 cm (Boden) |
+| Powerloop um den Schaukelbalken | 4,70 - 7,09 | 282 - 425 | 21,0 / 26,2 cm (Schaukelkette); Radius 1,79 m, Streuung 7 % |
+| Rolle 360° | 8,17 - 9,13 | 490 - 548 | 126,7 / 129,7 cm (Boden) |
+| Gier-Snap (Bang) | 9,76 - 10,84 | 585 - 651 | 119,4 / 122,8 cm (Boden) |
+| Split-S | 12,50 - 13,56 | 750 - 813 | 68,2 / 72,8 cm (Baumstamm) |
+| Frontflip | 15,09 - 15,96 | 905 - 958 | 55,2 / 58,4 cm (Boden) |
+| Dive mit Abfangbogen | 16,41 - 18,21 | 985 - 1093 | 98,6 / 101,8 cm (Boden) |
+| Durchflug durch die Kettenlücke | 19,04 - 19,59 | 1143 - 1175 | 20,7 / 26,0 cm (Schaukelkette) |
+**Gesamtminimum:** Props 20,7 cm, Linse 26,0 cm (Kollisionsdatei `kollision_p2_schaukel_v3.txt`). Ablauf: Tunnel durch den Rutschenturm, Bogen, Powerloop um den Balken (Kreis in der Ebene x-y, Kette links und rechts frei), nach Osten Rolle, Gier-Snap, Anstieg, Split-S (Austritt nach Westen), Frontflip, Dive über die Rutschenfläche zurück auf die Schaukel, Durchflug zwischen den Ketten, Ausflug nach Westen. Ende: das letzte 0,2 s (Bahn läuft aus) nicht schneiden, Clip bei t = 20,3 s beenden.
+
+## Linie `p1_wasser_v3` (20,0 s, Tempo Mittel 5,7 m/s, 7 Elemente, Abstand im Mittel 2,8 s, max 3,7 s)
+| Element | t (s) | Frame (60 Hz) | Abstand Props / Linse (kleinster Wert, nächstes Objekt) |
+|---|---|---|---|
+| Stumpf-Slalom | 0,81 - 2,55 | 48 - 153 | 57,4 / 62,3 cm (Boden; Baumstümpfe >= 0,3 m) |
+| Rolle 360° | 3,18 - 4,07 | 191 - 244 | 106,5 / 109,7 cm (Beckenrand) |
+| Gier-Snap (Bang) | 4,68 - 5,95 | 281 - 357 | 141,3 / 144,3 cm (Boden) |
+| Ringsitz-Kehre und Hügel-Überflug | 7,64 - 9,71 | 458 - 583 | 98,7 / 103,0 cm (Boden) |
+| Split-S über dem Becken | 11,34 - 12,41 | 681 - 745 | 75,0 / 79,0 cm (Beckenrand) |
+| Backflip | 14,05 - 14,94 | 843 - 897 | 47,8 / 50,9 cm (Boden) |
+| Dive an der Rutsche | 17,33 - 19,36 | 1040 - 1161 | **60,0 / 65,0 cm (Rutschengeländer)** statt 16 cm in v2 |
+**Gesamtminimum:** Props 43,8 cm, Linse 46,9 cm. Der Dive läuft jetzt in 1,0 m über dem Geländer (Oberkante 2,0 m über Grund) ein und folgt der Rutschbahn mit >= 0,5 m Abstand; die Linsenreserve zur Rutsche beträgt 65 cm (Ziel: 20 bis 30 cm).
+
+## Sauberkeit v3 (automatisch, `sauber_*_v3.txt`)
+| Trick | Stickrate max | Korrekturen | Horizont zurück | Besonderheit |
+|---|---|---|---|---|
+| P2 Powerloop | 8/s | 0 | 0,00 s | R 1,79 m, Streuung 7 % |
+| P2 Rolle | 12/s | 0 | 0,00 s | Ausgang 6,7 m/s |
+| P2 Gier-Snap | 13/s | 0 | 0,00 s | Kurswechsel 2° |
+| P2 Split-S | 12/s | 0 | 0,00 s | Rückenlage 175°, Höhe 3,56 -> 1,25 m |
+| P2 Frontflip | 12/s | 0 | 0,06 s | Höhe 1,32 -> 0,58 m |
+| P1 Rolle | 15/s | 0 | 0,00 s | Einstieg 6,6 m/s |
+| P1 Gier-Snap | 17/s | 0 | 0,00 s | |
+| P1 Split-S | 12/s | 0 | 0,00 s | Rückenlage 171°, Höhe 3,67 -> 1,06 m |
+| P1 Backflip | 12/s | 0 | 0,04 s | Höhe 1,34 -> 0,50 m |
+Grenzen wie v2 (Stickrate <= 20/s, Kreisradius-Streuung <= 10 %, Horizont binnen 0,6 s, keine Korrekturen). Die Sticks der Übergänge sind der Pilotenregler (Stickrate bis 18/s durch die Begrenzung `SlewRpy=18/s`, `SlewThr=40/s`).
+
+## Kameravorschlag v3 (aus `kamera_*_v3.txt`)
+FPV-Sicht unverändert wie bei v2 (Kamerakippung 30 bis 35 Grad, Position `cam_x..z`, Weitwinkel wie unten bei v2 beschrieben). **Feste Standpunkte** (Weltkoordinaten, y absolut, >= 0,8 m zu festen Objekten, >= 1,2 m zur Bahn im Elementfenster +-0,5 s):
+
+**P2** (Blick auf die Mitte des Tricks):
+| Element | t (s) | Kamera (x, y, z) | Blick auf |
+|---|---|---|---|
+| Plattformtunnel | 0,3 - 0,7 | (-382.77, 8.49, -215.15) | (-378.88, 6.79, -217.40) |
+| Bogen um die Bäume | 1,1 - 2,2 | (-371.14, 8.61, -222.18) | (-375.48, 7.24, -221.01) |
+| Powerloop | 4,7 - 7,1 | (-356.37, 10.84, -214.02) | (-358.62, 11.10, -217.92) |
+| Rolle 360° | 8,2 - 9,1 | (-347.41, 8.66, -222.63) | (-348.57, 8.17, -218.28) |
+| Gier-Snap | 9,8 - 10,8 | (-336.87, 8.53, -213.46) | (-338.04, 7.89, -217.81) |
+| Split-S | 12,5 - 13,6 | (-317.53, 9.12, -217.48) | (-322.03, 9.38, -217.48) |
+| Frontflip | 15,1 - 16,0 | (-334.06, 8.52, -213.96) | (-335.23, 7.61, -218.31) |
+| Dive | 16,4 - 18,2 | (-347.65, 8.46, -222.29) | (-346.48, 8.51, -217.94) |
+| Durchflug | 19,0 - 19,6 | (-356.46, 8.48, -214.03) | (-358.71, 7.15, -217.92) |
+
+**P1:**
+| Element | t (s) | Kamera (x, y, z) | Blick auf |
+|---|---|---|---|
+| Stumpf-Slalom | 0,8 - 2,6 | (-173.09, 7.01, -144.21) | (-176.28, 5.80, -147.39) |
+| Rolle 360° | 3,2 - 4,1 | (-190.02, 6.81, -141.26) | (-188.85, 6.86, -145.61) |
+| Gier-Snap | 4,7 - 5,9 | (-200.84, 6.41, -150.30) | (-199.68, 6.46, -145.96) |
+| Ringsitz-Kehre | 7,6 - 9,7 | (-202.96, 6.98, -155.65) | (-198.46, 5.81, -155.65) |
+| Split-S | 11,3 - 12,4 | (-183.99, 7.36, -146.27) | (-188.49, 7.62, -146.27) |
+| Backflip | 14,0 - 14,9 | (-183.31, 7.22, -158.69) | (-187.81, 6.39, -158.69) |
+| Dive | 17,3 - 19,4 | (-175.89, 7.63, -155.27) | (-173.64, 7.89, -159.17) |
+
+**Verfolger (Anteil der Zeit, in der die Kamera unter 50 cm an festen Objekten läge):** P1: hinten-oben 2,4 m / 1,2 m darüber 0 % (knappste Stelle 45 cm, Sek. 6), seitlich links/rechts 1,8 m 0 % (76 cm), hinten 1,6 m 1 % (Sek. 18 bis 19, Rutsche). P2 (Bäume stehen entlang der Bahn): hinten-oben 8 %, seitlich links 11 %, seitlich rechts 5 %, hinten 7 %; P2 nur als feste Standpunkte, Verfolger höchstens "hinten-oben" in den Sekunden 2 bis 4, 8 bis 11, 15 bis 18 (frei von Bäumen und Gerät). **Die echten Collider des Spiels sind für v3 noch ungeprüft:** Bahn und Kamera in Unity gegen die Collider prüfen, besonders Platanenstämme (P2 Osten) und Rutsche (P1, Sek. 17 bis 19).
+
+## Was geschätzt ist (Geometrie) und was nicht gelungen ist
+- P2: Orientierung der Geräte (Gelände Yaw 90 Grad, Rutsche, Federwippe, Sandkasten) geschätzt; Balken- und Kettenmaße aus dem Import. Baumstämme und Kronen aus `features.json`, vom Importer entfernte Bäume sind weggelassen.
+- P1: Becken, Ringsitz, Hügel, Baumstämme, Stümpfe, Rutsche **aus dem Luftbild geschätzt**; Rutschengeländer-Oberkante 2,0 m über Grund (Schätzung). Die Kollisionszahlen gelten für diese Näherung, nicht für die Unity-Collider.
+- Tempo: Spitze 10,2 m/s (P2) und 9,7 m/s (P1) direkt nach dem Frontflip/Backflip (Rückflip gewinnt Tempo, der Pilot fängt nicht aktiv ab); der Mittelwert liegt im Soll 5 bis 7 m/s. Dauer P2 20,5 s liegt 0,5 s über dem Ziel 20 s.
+- Kombo-Bausteine sind im Labor nachgewiesen (Tabelle), in keiner Videolinie verwendet (Platz für 12 bis 14 m Anlauf fehlt neben dem Dive).
+
+---
+# Version 2 (ersetzt durch v3)
 
 ## Linie `p2_schaukel_v2` (23,1 s, Tempo Mittel 4,8 m/s, max 6,9; 10 Elemente, Abstand der Einsätze im Mittel 2,4 s, max 4,1 s)
 Reihenfolge steigernd: Tunnel -> Baumbogen -> Powerloop -> Rolle -> Gier-Snap -> Split-S -> Frontflip -> Dive -> Kettenlücke -> ruhiger Stall zum Schluss.

@@ -1,4 +1,4 @@
-Pruefung der Whoop-Linien v2 (dotnet run -- test)
+Pruefung der Whoop-Linien v2 und v3 (dotnet run -- test)
 p2_schaukel_v2
   [ok] p2_schaukel_v2: kein Absturz
   [ok] p2_schaukel_v2: Kollisionspruefung Props min 9.9 cm (>= 8), Kamera min 15.1 cm (>= 15)
@@ -22,4 +22,30 @@ p1_wasser_v2
   [ok] p1_wasser_v2: Gier-Snap (Bang): Stickrate 12/s, Korrekturen 0, Horizont 0.00 s
   [ok] p1_wasser_v2: Split-S ueber dem Becken: Stickrate 12/s, Korrekturen 0, Horizont 0.00 s
   [ok] p1_wasser_v2: Backflip: Stickrate 12/s, Korrekturen 0, Horizont 0.00 s
+Version 3 (Baukasten, lines/*.json)
+p2_schaukel_v3
+  [ok] p2_schaukel_v3: kein Absturz
+  [ok] p2_schaukel_v3: Kollisionspruefung Props min 20.7 cm (>= 8), Linse min 26.0 cm (>= 15)
+  [ok] p2_schaukel_v3: Linse min 26.0 cm (Ziel >= 20)
+  [ok] p2_schaukel_v3: 9 Elemente (>= 7)
+  [ok] p2_schaukel_v3: Dauer 20.5 s (Soll 15-20, Toleranz bis 21)
+  [ok] p2_schaukel_v3: Tempo Mittel 5.9 m/s (Soll 5-7)
+  [ok] p2_schaukel_v3: groesster Abstand zwischen Elementen 3.6 s (<= 4,0)
+  [ok] p2_schaukel_v3: Powerloop um den Schaukelbalken: Stickrate 8/s, Korrekturen 0, Horizont 0.00 s, Kreis R 1.79 m Streuung 7.0 %
+  [ok] p2_schaukel_v3: Rolle 360 Grad: Stickrate 12/s, Korrekturen 0, Horizont 0.00 s
+  [ok] p2_schaukel_v3: Gier-Snap (Bang): Stickrate 13/s, Korrekturen 0, Horizont 0.00 s
+  [ok] p2_schaukel_v3: Split-S: Stickrate 12/s, Korrekturen 0, Horizont 0.00 s
+  [ok] p2_schaukel_v3: Frontflip: Stickrate 12/s, Korrekturen 0, Horizont 0.06 s
+p1_wasser_v3
+  [ok] p1_wasser_v3: kein Absturz
+  [ok] p1_wasser_v3: Kollisionspruefung Props min 43.8 cm (>= 8), Linse min 46.9 cm (>= 15)
+  [ok] p1_wasser_v3: Linse min 46.9 cm (Ziel >= 20)
+  [ok] p1_wasser_v3: 7 Elemente (>= 7)
+  [ok] p1_wasser_v3: Dauer 20.0 s (Soll 15-20, Toleranz bis 21)
+  [ok] p1_wasser_v3: Tempo Mittel 5.7 m/s (Soll 5-7)
+  [ok] p1_wasser_v3: groesster Abstand zwischen Elementen 3.7 s (<= 4,0)
+  [ok] p1_wasser_v3: Rolle 360 Grad: Stickrate 15/s, Korrekturen 0, Horizont 0.00 s
+  [ok] p1_wasser_v3: Gier-Snap (Bang): Stickrate 17/s, Korrekturen 0, Horizont 0.00 s
+  [ok] p1_wasser_v3: Split-S ueber dem Becken: Stickrate 12/s, Korrekturen 0, Horizont 0.00 s
+  [ok] p1_wasser_v3: Backflip: Stickrate 12/s, Korrekturen 0, Horizont 0.04 s
 ALLE PRUEFUNGEN BESTANDEN

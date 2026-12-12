@@ -1,0 +1,46 @@
+Trickbausteine (Stickskripte aus der Suche, Version 3), gemessen im Kernlabor (gerader Einflug, kein Hindernis)
+Spalten: Einstieg v (m/s) / Hoehe (m) | Dauer Fenster | Drehung netto | Hoehenverlust am Ende (dH) | tiefster Einbruch | noetige Einstiegshoehe (Einbruch + 0,3 m) | Ausgangs-v | Kipp am Ende | Urteil
+Gesuchte Auslegung (Sollwerte): Rolle/Flips/Gier v 7 m/s, h 1,3 m; Powerloop v 5,6 m/s, h 1,2 m, R 1,8 m; Split-S v 6,5 m/s, h 3,6 m.
+
+== Rolle 360 Grad (roll) ==
+  v 5.0 / h 1.3 | Fenster 0.99 s | Roll 360         | dH  0.45 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  5.2 | Kipp  29 | ok
+  v 6.0 / h 1.3 | Fenster 0.99 s | Roll 360         | dH  0.36 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  5.8 | Kipp  31 | ok
+  v 7.0 / h 1.3 | Fenster 0.99 s | Roll 360         | dH  0.27 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  6.4 | Kipp  34 | ok
+  v 8.0 / h 1.3 | Fenster 0.99 s | Roll 360         | dH  0.19 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  6.9 | Kipp  36 | ok
+== Frontflip (front) ==
+  v 5.0 / h 1.3 | Fenster 0.96 s | Nick 558         | dH  0.58 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  5.5 | Kipp  29 | unbrauchbar
+  v 6.0 / h 1.3 | Fenster 0.96 s | Nick 309         | dH  0.43 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  6.1 | Kipp  32 | unbrauchbar
+  v 7.0 / h 1.3 | Fenster 0.96 s | Nick 364         | dH  0.28 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  6.5 | Kipp  34 | ok
+  v 8.0 / h 1.3 | Fenster 0.96 s | Nick 364         | dH  0.14 m | Einbruch 0.00 m | h noetig 0.30 m | v aus  7.0 | Kipp  37 | ok
+== Backflip (back) ==
+  v 5.0 / h 1.3 | Fenster 0.98 s | Nick -159        | dH  0.26 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  7.4 | Kipp  27 | unbrauchbar
+  v 6.0 / h 1.3 | Fenster 0.98 s | Nick -355        | dH  0.16 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  7.9 | Kipp  30 | ok
+  v 7.0 / h 1.3 | Fenster 0.98 s | Nick -356        | dH  0.07 m | Einbruch 0.04 m | h noetig 0.34 m | v aus  8.5 | Kipp  33 | ok
+  v 8.0 / h 1.3 | Fenster 0.98 s | Nick -356        | dH -0.02 m | Einbruch 0.09 m | h noetig 0.39 m | v aus  8.9 | Kipp  35 | ok
+== Gier-Snap (Bang) (yaw) ==
+  v 5.0 / h 1.3 | Fenster 1.06 s | Gier 360         | dH  0.58 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  5.2 | Kipp  28 | ok
+  v 6.0 / h 1.3 | Fenster 1.06 s | Gier 360         | dH  0.46 m | Einbruch 0.01 m | h noetig 0.31 m | v aus  5.9 | Kipp  31 | ok
+  v 7.0 / h 1.3 | Fenster 1.06 s | Gier 360         | dH  0.32 m | Einbruch 0.02 m | h noetig 0.32 m | v aus  6.4 | Kipp  33 | ok
+  v 8.0 / h 1.3 | Fenster 1.06 s | Gier 360         | dH  0.18 m | Einbruch 0.02 m | h noetig 0.32 m | v aus  6.9 | Kipp  36 | ok
+== Powerloop (loop) ==
+  v 4.5 / h 1.2 | Fenster 2.37 s | Nick -355        | dH -0.23 m | Einbruch 0.23 m | h noetig 0.53 m | v aus  3.5 | Kipp  25 | R 1.92 m Streuung 9 % | ok
+  v 5.0 / h 1.2 | Fenster 2.37 s | Nick -355        | dH -0.09 m | Einbruch 0.09 m | h noetig 0.39 m | v aus  3.7 | Kipp  27 | R 1.85 m Streuung 6 % | ok
+  v 5.6 / h 1.2 | Fenster 2.37 s | Nick -354        | dH -0.02 m | Einbruch 0.02 m | h noetig 0.32 m | v aus  4.0 | Kipp  29 | R 1.80 m Streuung 6 % | ok
+  v 6.0 / h 1.2 | Fenster 2.37 s | Nick -354        | dH  0.02 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  4.2 | Kipp  30 | R 1.78 m Streuung 9 % | ok
+== Kombo Frontflip + Rolle (frontroll) ==
+  v 6.0 / h 1.5 | Fenster 2.19 s | R362/N358        | dH  1.36 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  5.9 | Kipp  33 | ok
+  v 7.0 / h 1.5 | Fenster 2.19 s | R353/N361        | dH  0.92 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  6.4 | Kipp  35 | ok
+  v 8.0 / h 1.5 | Fenster 2.19 s | R357/N360        | dH  0.49 m | Einbruch 0.00 m | h noetig 0.30 m | v aus  6.8 | Kipp  38 | ok
+== Kombo Backflip + Rolle (backroll) ==
+  v 6.0 / h 1.5 | Fenster 1.94 s | R700/N-362       | dH  1.22 m | Einbruch -0.00 m | h noetig 0.30 m | v aus  6.5 | Kipp  31 | unbrauchbar
+  v 7.0 / h 1.5 | Fenster 1.94 s | R360/N-354       | dH  0.84 m | Einbruch 0.04 m | h noetig 0.34 m | v aus  7.0 | Kipp  33 | ok
+  v 8.0 / h 1.5 | Fenster 1.94 s | R359/N-358       | dH  0.49 m | Einbruch 0.09 m | h noetig 0.39 m | v aus  7.4 | Kipp  36 | ok
+== Split-S (split) ==
+  v 5.0 / h 3.6 | Fenster 1.27 s | Rueckenlage 178  | dH -2.91 m | Einbruch 2.91 m | h noetig 3.21 m | v aus  4.4 | Kipp  25 | ok
+  v 6.0 / h 3.6 | Fenster 1.27 s | Rueckenlage 178  | dH -2.73 m | Einbruch 2.73 m | h noetig 3.03 m | v aus  3.9 | Kipp  22 | ok
+  v 7.0 / h 3.6 | Fenster 1.27 s | Rueckenlage 178  | dH -2.57 m | Einbruch 2.57 m | h noetig 2.87 m | v aus  3.4 | Kipp  20 | ok
+  v 8.0 / h 3.6 | Fenster 1.27 s | Rueckenlage 178  | dH -2.43 m | Einbruch 2.43 m | h noetig 2.73 m | v aus  3.0 | Kipp  17 | ok
+
+Wegbausteine (ohne Stickskript, vom Pilotenmodell geflogen, siehe README): dive, postturn, gate, stall.
+Hinweis: Die Hoehe wirkt im Labor (ebener Boden) nicht auf Einbruch oder Verlust; die noetige Einstiegshoehe ist Einbruch plus 0,3 m Sicherheitsabstand fuer die Linse plus Gelaendeprofil.
+Kombos (Frontflip/Backflip gefolgt von Rolle) sind in einem Stickskript hintereinander gesetzt, Abstand 1,2 s bzw. 0,95 s zwischen den Startzeitpunkten (aus der Suche, siehe Befehl kombo).

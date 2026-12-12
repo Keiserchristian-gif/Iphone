@@ -50,7 +50,15 @@ Gemessen mit dem Flugkern (`tools/film/whoop_line`, `dotnet run -- test`); Zahle
 **Sauberkeit:** Stickraten <= 18/s (Rampenlänge 0,11 s je Stick-Einheit), keine Korrekturen im Trick, Horizont sofort wieder oben, Kreisstreuung 5 %; der Trick läuft offen, die Strecken dazwischen führt der Bahnregler mit Stick-Begrenzung. **Ehrliche Grenze:** Tempo im Mittel 4,8 - 5,0 m/s (Ziel 5 - 7), Dauer 22 - 23 s (Ziel 15 - 22); die Tricks selbst werden langsamer (v 2,5 - 6 m/s), weil 1S-Schub und Kreisradius das erzwingen.
 **Szene P1 (Wasserspielplatz)** [Luftbild, geschätzt]: Becken R 3 m (Steinring 0,46 m), Ringsitz, vier Sandbeete, vier Holzstämme (0,2 - 0,3 m hoch), Rutsche (yaw 45, 1,0 m), zwei Pfosten (1,6 m angenommen), 26 Stümpfe (0,3 m, Art ungesichert), Bäume nur am Rand; Koordinaten siehe `tools/film/whoop_line/README.md`.
 
-## 7. Quellen
+## 7. Version 3: Baukasten, schnellere Linien, mehr Linsenabstand [Modell]
+Alle Werte sind Ergebnisse der Simulation (`tools/film/whoop_line`, `out/trickbank.txt`, `README.md`), keine Messungen am echten Whoop.
+- **Tempo und Takt:** Tricks werden mit 6,5 bis 7 m/s eingeflogen (Rolle, Flips, Gier-Snap), nur der Powerloop mit 5,6 m/s (Radius 1,8 m) und der Split-S mit 6,5 m/s aus 3,6 m Höhe. Bei 7 m/s verliert die Rolle nur 0,27 m Höhe (bei 5 m/s 0,45 m) und geht mit 6,4 m/s heraus; Frontflip unter 7 m/s liefert keine sauberen 360 Grad mehr, der Backflip gewinnt Tempo (7 m/s hinein, 8,5 m/s heraus). Linien v3: P2 20,5 s mit 5,9 m/s Mittel, P1 20,0 s mit 5,7 m/s (v2: 4,8 bis 5,0 m/s, 22 bis 23 s). Ein Element etwa alle 2,3 bis 2,8 s.
+- **Vorlauf:** Vor jedem Trick mindestens 6 m gerade Strecke in konstantem Tempo; wer noch beschleunigt oder kurvt (Kippwinkel über 50 Grad), verliert die Figur (die Rolle schlägt dann am Boden auf). Der Pilot hinkt der Sollbahn dauerhaft etwa 0,5 m nach.
+- **Split-S:** braucht waagerechten Anflug in 3,6 m (Anstieg vorher), endet gegenläufig in 1,0 m Höhe mit 3,7 m/s, versetzt 1,6 bis 2,2 m nach rechts; ein stationärer Rückenflug ist unmöglich (Schub zeigt nach unten), Rückenlage nur als Bogen im Scheitel von Powerloop oder Split-S.
+- **Neue Bausteine:** Kombo Frontflip + Rolle (2,2 s) und Backflip + Rolle (1,9 s) im Labor nachgewiesen, ein Dive mit Abfangbogen, Durchflug durch eine 0,55-m-Lücke (Props 20,7 cm, Linse 26,0 cm), Kehre um einen Pfosten (Radius 2 m, 250 Grad in 1,8 s bei 5 m/s). Nicht gebaut: Matty-Flip mit Gierteil (keine belastbare Stickbeschreibung für ein 1S-Whoop gefunden).
+- **Kamera:** Die Linse liegt 30,5 mm vor und 22 mm über dem Schwerpunkt und reagiert empfindlicher als die Props; v3 hält Linse >= 26,0 cm (P2) und >= 46,9 cm (P1) zu Festgeräten, Bäumen und Boden (v2: 15,1 und 16,0 cm).
+
+## 8. Quellen
 - https://wrekd.com/pages/the-types-of-fpv-freestyle - beschreibt „Sbang“ als aggressiven, kraftvollen Freestyle-Stil.
 - https://wrekd.com/pages/a-master-list-of-fpv-tricks-and-manuevers-and-how-to-do-them - Figurenliste (Split-S-Varianten, Powerloop, Rewind, Sbang Tornado, Sbang Ultimate Combo).
 - https://rotorriot.com/blogs/tutorials-guides/fpv-freestyle-tricktionary - kurze Beschreibung von Power Loop (U-Turn über/unter Objekt) und Split-S (Rolle 180 Grad, Ausgang Gegenrichtung).

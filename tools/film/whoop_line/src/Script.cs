@@ -16,6 +16,8 @@ namespace WhoopLine
 
         public Chan Set(double t, double v, double ramp = 0.12) { ev.Add((t, v, Math.Max(ramp, 0.004))); arr = null; return this; }
         public int EventCount => ev.Count;
+        /// <summary>Haengt die Ereignisse eines anderen Kanals um dt Sekunden verschoben an (Kombo-Bausteine).</summary>
+        public Chan Append(Chan o, double dt) { foreach (var e in o.ev) ev.Add((e.t + dt, e.v, e.r)); arr = null; return this; }
 
         static double Ease(double x) { x = Math.Clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); }
 

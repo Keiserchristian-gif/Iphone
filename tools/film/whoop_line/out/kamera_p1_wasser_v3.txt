@@ -1,0 +1,18 @@
+Kameravorschlaege (automatisch berechnet, Abstand zu festen Objekten und Boden >= 80 cm, zur Bahn >= 1,2 m im Ereignisfenster +-0,5 s)
+Zeit t in Sekunden ab Start der CSV; Positionen im Weltsystem des Spiels (x Ost, y oben, z Nord, Meter).
+
+Feste Standpunkte (Blick auf die Mitte des Tricks; Kamera ruhig, FOV 60-75 Grad fuer die Totale, Objektiv mitschwenken):
+  Stumpf-Slalom                            0.8-  2.6 s: Kamera (-173.09, 7.01, -144.21), Blick auf (-176.28, 5.80, -147.39); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.6 m
+  Rolle 360 Grad                           3.2-  4.1 s: Kamera (-190.02, 6.81, -141.26), Blick auf (-188.85, 6.86, -145.61); Abstand Festobjekt 202 cm (Boden), kleinster Abstand zur Bahn 4.2 m
+  Gier-Snap (Bang)                         4.7-  5.9 s: Kamera (-200.84, 6.41, -150.30), Blick auf (-199.68, 6.46, -145.96); Abstand Festobjekt 205 cm (Boden), kleinster Abstand zur Bahn 4.3 m
+  Ringsitz-Kehre und Huegel-Ueberflug      7.6-  9.7 s: Kamera (-202.96, 6.98, -155.65), Blick auf (-198.46, 5.81, -155.65); Abstand Festobjekt 212 cm (Baumstumpf), kleinster Abstand zur Bahn 4.1 m
+  Split-S ueber dem Becken                11.3- 12.4 s: Kamera (-183.99, 7.36, -146.27), Blick auf (-188.49, 7.62, -146.27); Abstand Festobjekt 242 cm (Boden), kleinster Abstand zur Bahn 4.1 m
+  Backflip                                14.0- 14.9 s: Kamera (-183.31, 7.22, -158.69), Blick auf (-187.81, 6.39, -158.69); Abstand Festobjekt 220 cm (Boden), kleinster Abstand zur Bahn 4.6 m
+  Dive an der Rutsche                     17.3- 19.4 s: Kamera (-175.89, 7.63, -155.27), Blick auf (-173.64, 7.89, -159.17); Abstand Festobjekt 267 cm (Boden), kleinster Abstand zur Bahn 4.3 m
+
+Verfolgerkameras (relativ zur Flugrichtung, Zeitanteil in dem der Abstand zu festen Objekten < 50 cm waere):
+  hinten 1,6 m / 0,45 m ueber     : 1 % der Zeit unter 50 cm; knappste Stelle 14 cm (Rutsche-Pfosten) bei t=19.0 s; betroffene Sekunden: 18,19
+  hinten-oben 2,4 m / 1,2 m ueber : 0 % der Zeit unter 50 cm; knappste Stelle 45 cm (Baumstamm) bei t=6.3 s; betroffene Sekunden: 6
+  hinten-hoch 3,0 m / 2,0 m ueber : 0 % der Zeit unter 50 cm; knappste Stelle -15 cm (Baumstamm) bei t=6.3 s; betroffene Sekunden: 6
+  seitlich rechts 1,8 m           : 0 % der Zeit unter 50 cm; knappste Stelle 76 cm (Boden) bei t=15.0 s
+  seitlich links 1,8 m            : 0 % der Zeit unter 50 cm; knappste Stelle 79 cm (Boden) bei t=15.0 s

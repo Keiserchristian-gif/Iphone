@@ -1,0 +1,8 @@
+Sauberkeitskennzahlen (automatisch aus dem 1-kHz-Lauf)
+Grenzen: Stick-Anstiegsrate <= 20/s, Kreisradius-Streuung <= 10 %, Horizont binnen 0.6 s (Kipp < 45 Grad), keine Korrekturen (Vorzeichenwechsel) im Trick
+  Rolle 360 Grad                       3.1-  4.1 s | Stickrate max   15/s | Ruck RMS   165 max   473 m/s3 | Korrekturen 0 | Horizont 0.00 s | v 6.6 -> 7.4 m/s | h 1.58 -> 1.53 m (min 1.53, max 2.14) | Kurswechsel 0 Grad | ok
+  Gier-Snap (Bang)                     4.6-  5.7 s | Stickrate max   17/s | Ruck RMS    23 max   106 m/s3 | Korrekturen 0 | Horizont 0.00 s | v 6.0 -> 5.4 m/s | h 1.42 -> 2.66 m (min 1.42, max 2.66) | Kurswechsel 1 Grad | ok
+  Split-S ueber dem Becken            11.3- 12.5 s | Stickrate max   12/s | Ruck RMS   105 max   180 m/s3 | Korrekturen 0 | Horizont 0.00 s | v 6.1 -> 3.8 m/s | h 3.67 -> 1.06 m (min 1.06, max 3.74) | Kurswechsel 171 Grad | ok
+  Backflip                            14.0- 15.0 s | Stickrate max   12/s | Ruck RMS   184 max   429 m/s3 | Korrekturen 0 | Horizont 0.04 s | v 6.5 -> 9.6 m/s | h 1.34 -> 0.50 m (min 0.50, max 1.64) | Kurswechsel 0 Grad | ok
+  Gesamt: Dauer 20.0 s, Tempo Mittel 5.7 m/s (max 9.7), Stickrate max 18/s, Ruck RMS 89 m/s3, Abstuerze: nein
+  Elementtakt: 7 Elemente, Abstand der Einsaetze Mittel 2.8 s, max 3.7 s

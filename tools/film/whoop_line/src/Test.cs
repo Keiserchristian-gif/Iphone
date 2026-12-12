@@ -30,7 +30,7 @@ namespace WhoopLine
 
         public static int All(World p2)
         {
-            sb.AppendLine("Pruefung der Whoop-Linien v2 (dotnet run -- test)");
+            sb.AppendLine("Pruefung der Whoop-Linien v2 und v3 (dotnet run -- test)");
             AlignP2(p2);
             var w1 = new World(null, "P1");
             var lines = new List<(string name, World w, Func<Built> mk, int minTricks, double dMin, double dMax)> {
@@ -48,6 +48,26 @@ namespace WhoopLine
                 Chk(l.name, gaps.Count == 0 || gaps.Max() <= 4.5, $"groesster Abstand zwischen Elementen {(gaps.Count == 0 ? 0 : gaps.Max()):F1} s (<= 4,5)");
                 foreach (var row in r.Rows) Chk(l.name, row.Pass, $"{row.Name}: Stickrate {row.MaxSlew:F0}/s, Korrekturen {row.Reversals:F0}, Horizont {row.RestoreS:F2} s" + (row.Radius > 0 ? $", Kreis R {row.Radius:F2} m Streuung {row.RadSpread * 100:F1} %" : ""));
             }
+            // Version 3: Linien aus dem Baukasten (JSON-Spezifikation + gespeicherte Anpassung)
+            sb.AppendLine("Version 3 (Baukasten, lines/*.json)");
+            Run2.Quiet = true;
+            foreach (var spec in new[] { "p2_schaukel_v3", "p1_wasser_v3" })
+            {
+                string path = Path.Combine(World.FindRepo(), "tools", "film", "whoop_line", "lines", spec + ".json");
+                sb.AppendLine(spec);
+                try { Kit.Build(path, p2, false); } catch (Exception e) { Chk(spec, false, "Aufbau fehlgeschlagen: " + e.Message); continue; }
+                var r = Run2.Last; double mv = r.All.MeanV;
+                Chk(spec, !r.Crashed, "kein Absturz");
+                Chk(spec, r.CollisionOk, $"Kollisionspruefung Props min {r.Prop * 100:F1} cm (>= 8), Linse min {r.Cam * 100:F1} cm (>= 15)");
+                Chk(spec, r.Cam >= 0.20, $"Linse min {r.Cam * 100:F1} cm (Ziel >= 20)");
+                Chk(spec, r.Evs.Count >= 7, $"{r.Evs.Count} Elemente (>= 7)");
+                Chk(spec, r.Dur >= 15 && r.Dur <= 21, $"Dauer {r.Dur:F1} s (Soll 15-20, Toleranz bis 21)");
+                Chk(spec, mv >= 5.0 && mv <= 7.0, $"Tempo Mittel {mv:F1} m/s (Soll 5-7)");
+                var g3 = r.Evs.OrderBy(e => e.T0).Zip(r.Evs.OrderBy(e => e.T0).Skip(1), (a, b) => b.T0 - a.T0).ToList();
+                Chk(spec, g3.Count == 0 || g3.Max() <= 4.0, $"groesster Abstand zwischen Elementen {(g3.Count == 0 ? 0 : g3.Max()):F1} s (<= 4,0)");
+                foreach (var row in r.Rows) Chk(spec, row.Pass, $"{row.Name}: Stickrate {row.MaxSlew:F0}/s, Korrekturen {row.Reversals:F0}, Horizont {row.RestoreS:F2} s" + (row.Radius > 0 ? $", Kreis R {row.Radius:F2} m Streuung {row.RadSpread * 100:F1} %" : ""));
+            }
+            Run2.Quiet = false;
             sb.AppendLine(fails == 0 ? "ALLE PRUEFUNGEN BESTANDEN" : $"{fails} PRUEFUNG(EN) FEHLGESCHLAGEN");
             Console.WriteLine(sb.ToString());
             File.WriteAllText(Path.Combine(World.FindRepo(), "tools", "film", "whoop_line", "out", "test_ergebnis.txt"), sb.ToString());

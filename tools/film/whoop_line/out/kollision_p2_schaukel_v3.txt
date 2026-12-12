@@ -1,0 +1,48 @@
+Kollisionspruefung p2_schaukel_v3
+Hülle: 4 Ringwand-Kreise um die Props (Radius 25 mm, Motorabstand 26.5 mm), Kamerapunkt (Linse) 30.5 mm vor, 22 mm über dem Schwerpunkt.
+Vorgabe: Props >= 8 cm, Kamera >= 15 cm zu Festgeräten, Bäumen und Boden. Abstände = kürzeste Entfernung zur Oberfläche.
+Mindestabstand je Sekunde:
+  0 -   1 s | Props    33.9 cm (Rutsche-Pfosten     ) | Kamera    39.3 cm (Rutsche-Pfosten     ) | bei t=0.58 / 0.58 s | ok
+  1 -   2 s | Props    74.9 cm (Boden               ) | Kamera    80.2 cm (Boden               ) | bei t=1.00 / 1.00 s | ok
+  2 -   3 s | Props    95.4 cm (Boden               ) | Kamera    99.7 cm (Boden               ) | bei t=2.00 / 2.00 s | ok
+  3 -   4 s | Props   120.8 cm (Boden               ) | Kamera   124.0 cm (Boden               ) | bei t=3.52 / 3.52 s | ok
+  4 -   5 s | Props    21.0 cm (Schaukel-Kette      ) | Kamera    26.2 cm (Schaukel-Kette      ) | bei t=4.86 / 4.85 s | ok
+  5 -   6 s | Props    49.8 cm (Baumkrone           ) | Kamera    53.6 cm (Baumkrone           ) | bei t=5.99 / 5.99 s | ok
+  6 -   7 s | Props    21.8 cm (Schaukel-Kette      ) | Kamera    26.5 cm (Schaukel-Kette      ) | bei t=7.00 / 7.00 s | ok
+  7 -   8 s | Props    21.0 cm (Schaukel-Kette      ) | Kamera    26.2 cm (Schaukel-Kette      ) | bei t=7.02 / 7.01 s | ok
+  8 -   9 s | Props   130.4 cm (Boden               ) | Kamera   133.4 cm (Boden               ) | bei t=8.11 / 8.11 s | ok
+  9 -  10 s | Props   120.8 cm (Boden               ) | Kamera   124.0 cm (Boden               ) | bei t=9.67 / 9.67 s | ok
+ 10 -  11 s | Props   131.8 cm (Boden               ) | Kamera   136.7 cm (Boden               ) | bei t=10.00 / 10.00 s | ok
+ 11 -  12 s | Props   168.7 cm (Boden               ) | Kamera   172.5 cm (Boden               ) | bei t=11.00 / 11.00 s | ok
+ 12 -  13 s | Props    64.0 cm (Baumstamm           ) | Kamera    69.8 cm (Baumstamm           ) | bei t=12.63 / 12.63 s | ok
+ 13 -  14 s | Props    36.7 cm (Baumstamm           ) | Kamera    41.3 cm (Baumstamm           ) | bei t=14.00 / 14.00 s | ok
+ 14 -  15 s | Props    33.1 cm (Baumstamm           ) | Kamera    39.2 cm (Baumstamm           ) | bei t=14.06 / 14.05 s | ok
+ 15 -  16 s | Props    52.6 cm (Boden               ) | Kamera    55.8 cm (Boden               ) | bei t=16.00 / 16.00 s | ok
+ 16 -  17 s | Props    50.0 cm (Boden               ) | Kamera    53.4 cm (Boden               ) | bei t=16.05 / 16.05 s | ok
+ 17 -  18 s | Props   111.0 cm (Boden               ) | Kamera   114.2 cm (Boden               ) | bei t=18.00 / 18.00 s | ok
+ 18 -  19 s | Props    83.5 cm (Boden               ) | Kamera    86.9 cm (Boden               ) | bei t=19.00 / 19.00 s | ok
+ 19 -  20 s | Props    20.7 cm (Schaukel-Kette      ) | Kamera    26.0 cm (Schaukel-Kette      ) | bei t=19.31 / 19.31 s | ok
+ 20 -  21 s | Props   103.9 cm (Boden               ) | Kamera   106.9 cm (Boden               ) | bei t=20.00 / 20.00 s | ok
+Gesamt: Props min 20.7 cm (Schaukel-Kette, t=19.31 s), Kamera min 26.0 cm (Schaukel-Kette, t=19.31 s) -> BESTANDEN
+
+Mindestabstand je Element (Props / Linse, bei Name des naechsten Hindernisses):
+  Plattformtunnel                        Props   33.9 cm (Rutsche-Pfosten) | Linse   39.3 cm (Rutsche-Pfosten)
+  Bogen um die Baeume                    Props   76.8 cm (Boden) | Linse   81.9 cm (Boden)
+  Powerloop um den Schaukelbalken        Props   21.0 cm (Schaukel-Kette) | Linse   26.2 cm (Schaukel-Kette)
+  Rolle 360 Grad                         Props  130.7 cm (Boden) | Linse  133.8 cm (Boden)
+  Gier-Snap (Bang)                       Props  122.6 cm (Boden) | Linse  126.0 cm (Boden)
+  Split-S                                Props   64.0 cm (Baumstamm) | Linse   69.8 cm (Baumstamm)
+  Frontflip                              Props   54.5 cm (Boden) | Linse   57.8 cm (Boden)
+  Dive mit Abfangbogen                   Props   98.9 cm (Boden) | Linse  102.1 cm (Boden)
+  Durchflug Kettenluecke                 Props   20.7 cm (Schaukel-Kette) | Linse   26.0 cm (Schaukel-Kette)
+
+Ereignisse:
+    0.29 -   0.69 s  Plattformtunnel
+    1.05 -   2.17 s  Bogen um die Baeume
+    4.70 -   7.09 s  Powerloop um den Schaukelbalken
+    8.17 -   9.13 s  Rolle 360 Grad
+    9.76 -  10.84 s  Gier-Snap (Bang)
+   12.50 -  13.56 s  Split-S
+   15.09 -  15.96 s  Frontflip
+   16.41 -  18.21 s  Dive mit Abfangbogen
+   19.04 -  19.59 s  Durchflug Kettenluecke
