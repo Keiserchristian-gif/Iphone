@@ -231,5 +231,44 @@ end";
             Assert.AreEqual(a.fwd.x, b.fwd.x, 1e-6f); Assert.AreEqual(a.pos.y, b.pos.y, 1e-6f); Assert.AreEqual(a.roll, b.roll, 1e-6f);
             Assert.AreNotEqual(a.fwd.x, c.fwd.x);
         }
+
+        const string Flyer = "shot LEAD\ndur 6 ; fpv 1\nkey 0 0 3 0 fov 90\nkey 3 0 3 30 fov 90\nkey 6 30 3 60 fov 90\nend\n";
+
+        [Test]
+        public void Ride_SitsOnTheDroneWithItsBank()
+        {
+            var l = KinoText.Parse(Flyer + "shot CAM\ndur 3 ; tilt 25\nopt leader LEAD\nopt ride\nkey 0 0 0 0 fov 110\nkey 3 0 0 0 fov 110\nend\n");
+            KinoText.Link(l);
+            var lead = l[0]; var cam = l[1];
+            Assert.AreSame(lead, cam.leader);
+            lead.Flight(2f, out var lp, out var lf, out _);
+            var c = cam.Sample(2f);
+            Assert.AreEqual(lp.x, c.pos.x, 1e-4f); Assert.AreEqual(lp.z, c.pos.z, 1e-4f);
+            // the camera looks 25 degrees above the flight direction
+            float up = (float)(Math.Asin(c.fwd.y) - Math.Asin(lf.y)) * 180f / (float)Math.PI;
+            Assert.AreEqual(25f, up, 1.5f);
+        }
+
+        [Test]
+        public void Chase_KeysAreOffsetsInTheHeadingFrame_AndTofsShiftsTheLeader()
+        {
+            var l = KinoText.Parse(Flyer + "shot CH\ndur 3\nopt leader LEAD\nopt chase 0.5\nopt tofs 1.5\n"
+                + "key 0 0 2 -5 look 0 0 3 fov 60\nkey 3 0 2 -5 look 0 0 3 fov 60\nend\n");
+            KinoText.Link(l);
+            Assert.AreEqual(1.5f, l[1].tofs, 1e-6f);
+            l[0].Flight(1.5f + 1f, out var lp, out _, out _);       // clip time 1 -> the leader at 2.5 s
+            var c = l[1].Sample(1f);
+            // the leader flies along +z here, so 5 m behind it = z - 5 and 2 m above
+            Assert.AreEqual(lp.y + 2f, c.pos.y, 0.05f);
+            Assert.AreEqual(lp.z - 5f, c.pos.z, 0.5f);
+            Assert.AreEqual(1f, c.fwd.Length, 1e-4f);
+        }
+
+        [Test]
+        public void Link_UnknownLeaderThrows()
+        {
+            var l = KinoText.Parse("shot A\nopt leader NOPE\nkey 0 0 0 0\nkey 1 0 0 1\nend\n");
+            Assert.Throws<InvalidOperationException>(() => KinoText.Link(l));
+        }
     }
 }

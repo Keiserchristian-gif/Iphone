@@ -86,6 +86,7 @@ namespace FPVSim.Game
                         int at = all.FindIndex(x => x.id == s.id);
                         if (at >= 0) all[at] = s; else all.Add(s);
                     }
+                KinoText.Link(all);       // shots that fly after a drone (`opt leader`) find it among all shots
                 foreach (string raw in ArgValue("-kino").Split(','))
                 {
                     string tok = raw.Trim();
@@ -210,6 +211,11 @@ namespace FPVSim.Game
                 }
                 else Debug.LogWarning("KINO: keine Gondel gefunden");
             }
+            if (s.leader != null)
+            {
+                s.leader.handle = handle;
+                if (s.leader.agl) s.leader.toWorld = p => new KVec(p.x, p.y + Ground(p.x, p.z), p.z);
+            }
             int sub = Mathf.Max(1, (int)ArgFloat("-kinosub", s.sub));
             string stateArg = ArgValue("-kinostate");
             string state = stateArg ?? s.state;
@@ -235,6 +241,12 @@ namespace FPVSim.Game
                     q.enabled = false;                       // no flight controller: the props are turned by hand below
                     if (s.opts.TryGetValue("spin", out var so)) { drone.spin0 = F(so[0]); drone.spin1 = F(so[1]); drone.rpm = F(so[2]); }
                     if (s.opts.TryGetValue("lift", out var lo)) { drone.lift0 = F(lo[0]); drone.lift1 = F(lo[1]); drone.liftH = F(lo[2]); }
+                    // opt dronefly [lean]: the drone flies the shot's leader path (nose down by `lean` degrees on top of the climb angle)
+                    if (s.leader != null && s.opts.TryGetValue("dronefly", out var df))
+                    {
+                        drone.flight = s; drone.lean = df.Length > 0 ? F(df[0]) : 10f;
+                        if (!s.opts.ContainsKey("spin")) { drone.spin0 = -1f; drone.spin1 = 0f; drone.rpm = 26000f; }
+                    }
                 }
             }
             yield return null; yield return null;
@@ -401,9 +413,21 @@ namespace FPVSim.Game
             public QuadController quad;
             public Vector3 basePos; public Quaternion baseRot;
             public float spin0 = 1e9f, spin1 = 1e9f, rpm = 0f, lift0 = 1e9f, lift1 = 1e9f, liftH;
+            public KinoShot flight; public float lean;
 
             public void Apply(float t)
             {
+                if (flight != null)
+                {
+                    float tw = flight.Warp(t) + flight.tofs;
+                    flight.leader.Flight(tw, out var lp, out var lf, out float lroll);
+                    float elev = Mathf.Asin(Mathf.Clamp(lf.y, -1f, 1f)) * Mathf.Rad2Deg;
+                    float yaw = Mathf.Atan2(lf.x, lf.z) * Mathf.Rad2Deg;
+                    float om = rpm * 2f * Mathf.PI / 60f;
+                    for (int i = 0; i < 4; i++) quad.Dyn.Omega[i] = om;
+                    quad.transform.SetPositionAndRotation(new Vector3(lp.x, lp.y, lp.z), Quaternion.Euler(-elev + lean, yaw, -lroll));
+                    return;
+                }
                 float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(spin0, spin1, t));
                 float omega = rpm * k * 2f * Mathf.PI / 60f;
                 for (int i = 0; i < 4; i++) quad.Dyn.Omega[i] = omega;

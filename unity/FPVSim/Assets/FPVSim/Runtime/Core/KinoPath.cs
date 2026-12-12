@@ -61,6 +61,7 @@ namespace FPVSim.Core
         public bool fpv;                      // look along the flight direction, bank into turns
         public float tilt;                    // fpv: degrees the camera looks above the flight direction (the camera's uptilt)
         public float bank = 1f;               // fpv: how much of the physical bank angle the picture takes
+        public float maxBank = 60f;           // fpv: the bank angle never goes beyond this (degrees)
         public float dof;                     // depth of field: f-number of the aperture, 0 = off
         public float handle = 0.5f;           // seconds before and after, set by the renderer
         public string note = "";
@@ -68,6 +69,11 @@ namespace FPVSim.Core
         public readonly Dictionary<string, string[]> opts = new Dictionary<string, string[]>();
         /// <summary>Maps a point of the authored path to the world (adds the terrain for agl shots). Null = as given.</summary>
         public Func<KVec, KVec> toWorld;
+        /// <summary>The flight of a drone (another shot's path, linked by <see cref="KinoText.Link"/> from `opt leader id`). The shots
+        /// with `opt ride` (the camera sits on the drone, like <see cref="fpv"/>) and `opt chase` (the keys are offsets from the drone
+        /// in its heading frame: x right, y up, z ahead) follow it; `opt tofs s` shifts the leader's time (a clip of a longer line).</summary>
+        public KinoShot leader;
+        public float tofs;
 
         float[] knotT;
         KVec[] posM, lookM;
@@ -167,6 +173,47 @@ namespace FPVSim.Core
 
         KVec World(KVec p) => toWorld != null ? toWorld(p) : p;
 
+        /// <summary>The flight along this path at (path) time tw: world position, unit direction of flight, bank in degrees
+        /// (positive = right wing down: the horizontal turn rate gives the lateral acceleration) plus the keys' own roll.</summary>
+        public void Flight(float tw, out KVec pos, out KVec fwd, out float roll)
+        {
+            PathAt(tw, out var p, out _, out _, out float r);
+            pos = World(p);
+            const float dt = 0.12f;
+            PathAt(tw - dt, out var pa, out _, out _, out _);
+            PathAt(tw + dt, out var pb, out _, out _, out _);
+            var wa = World(pa); var wb = World(pb);
+            var vel = (wb - wa) * (1f / (2f * dt));
+            fwd = vel.Normalized;
+            // bank: the turn rate of the flight direction (the horizontal part) gives the lateral acceleration
+            PathAt(tw - 2f * dt, out var pc, out _, out _, out _);
+            PathAt(tw + 2f * dt, out var pd, out _, out _, out _);
+            var v1 = (wa - World(pc)) * (1f / dt);
+            var v2 = (World(pd) - wb) * (1f / dt);
+            float a1 = MathF.Atan2(v1.x, v1.z), a2 = MathF.Atan2(v2.x, v2.z);
+            float da = a2 - a1;
+            while (da > MathF.PI) da -= 2f * MathF.PI;
+            while (da < -MathF.PI) da += 2f * MathF.PI;
+            float yawRate = da / (2f * dt);
+            float speed = MathF.Sqrt(vel.x * vel.x + vel.z * vel.z);
+            float bankDeg = MathF.Atan(speed * yawRate / 9.81f) * 180f / MathF.PI * bank;
+            roll = r + Math.Clamp(bankDeg, -maxBank, maxBank);
+        }
+
+        /// <summary>The heading (horizontal unit vector) of a drone's flight, averaged over the last `back` seconds before tw.</summary>
+        public KVec Heading(float tw, float back)
+        {
+            var sum = new KVec(0, 0, 0);
+            for (int i = 0; i <= 4; i++)
+            {
+                Flight(tw - back * i / 4f, out _, out var f, out _);
+                sum = sum + new KVec(f.x, 0f, f.z);
+            }
+            var h = sum.Normalized;
+            if (h.x == 0f && h.z == 0f) h = new KVec(0, 0, 1);
+            return new KVec(h.x, 0f, h.z).Normalized;
+        }
+
         /// <summary>The camera at time t of the clip (before 0 and after the duration: the handles).</summary>
         public KinoPose Sample(float t)
         {
@@ -174,27 +221,34 @@ namespace FPVSim.Core
             PathAt(tw, out var p, out var look, out float fov, out float roll);
             var pose = new KinoPose { pos = World(p), fov = fov, roll = roll };
             var look3 = World(look);
-            if (fpv)
+            if (leader != null && opts.ContainsKey("chase"))
             {
-                const float dt = 0.12f;
-                PathAt(tw - dt, out var pa, out _, out _, out _);
-                PathAt(tw + dt, out var pb, out _, out _, out _);
-                var wa = World(pa); var wb = World(pb);
-                var vel = (wb - wa) * (1f / (2f * dt));
-                var fwd = vel.Normalized;
-                // bank: the turn rate of the flight direction (the horizontal part) gives the lateral acceleration
-                PathAt(tw - 2f * dt, out var pc, out _, out _, out _);
-                PathAt(tw + 2f * dt, out var pd, out _, out _, out _);
-                var v1 = (wa - World(pc)) * (1f / dt);
-                var v2 = (World(pd) - wb) * (1f / dt);
-                float a1 = MathF.Atan2(v1.x, v1.z), a2 = MathF.Atan2(v2.x, v2.z);
-                float da = a2 - a1;
-                while (da > MathF.PI) da -= 2f * MathF.PI;
-                while (da < -MathF.PI) da += 2f * MathF.PI;
-                float yawRate = da / (2f * dt);
-                float speed = MathF.Sqrt(vel.x * vel.x + vel.z * vel.z);
-                float bankDeg = MathF.Atan(speed * yawRate / 9.81f) * 180f / MathF.PI * bank;
-                pose.roll += Math.Clamp(bankDeg, -60f, 60f);
+                // keys = offsets from the drone in its heading frame (x right, y up, z ahead); the heading is smoothed so the camera does not jerk
+                float tl = tw + tofs;
+                float smooth = opts["chase"].Length > 0 ? ParseF(opts["chase"][0]) : 0.7f;
+                leader.Flight(tl, out var lp, out _, out _);
+                var hd = leader.Heading(tl, smooth);
+                var right = new KVec(hd.z, 0f, -hd.x);
+                var up = new KVec(0f, 1f, 0f);
+                pose.pos = lp + right * p.x + up * p.y + hd * p.z;
+                look3 = lp + right * look.x + up * look.y + hd * look.z;
+                var d2 = look3 - pose.pos;
+                pose.focus = d2.Length;
+                pose.fwd = d2.Normalized;
+            }
+            else if (leader != null && opts.ContainsKey("ride"))
+            {
+                // the camera on the drone: its position and bank, the nose tilted up by `tilt` (the camera's uptilt)
+                leader.Flight(tw + tofs, out var lp, out var lf, out float lroll);
+                pose.pos = lp;
+                pose.roll = roll + lroll * bank;
+                pose.fwd = Pitch(lf, tilt);
+                pose.focus = 30f;
+            }
+            else if (fpv)
+            {
+                Flight(tw, out _, out var fwd, out float fr);
+                pose.roll = fr;
                 pose.fwd = Pitch(fwd, tilt);
                 pose.focus = 30f;
             }
@@ -207,6 +261,8 @@ namespace FPVSim.Core
             if (shake > 0f || shakePos > 0f) ApplyShake(ref pose, t);
             return pose;
         }
+
+        static float ParseF(string s) => float.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);
 
         // ---- hand-held shake: a few sines per axis with fixed, unrelated frequencies, seeded by the shot's id (or `opt seed`) ----
 
@@ -292,6 +348,18 @@ namespace FPVSim.Core
             return shots;
         }
 
+        /// <summary>Connects the shots that fly after a drone: `opt leader id` (the flight, another shot of the list) and `opt tofs s`.</summary>
+        public static void Link(List<KinoShot> shots)
+        {
+            foreach (var s in shots)
+            {
+                if (s.opts.TryGetValue("tofs", out var to) && to.Length > 0) s.tofs = F(to[0]);
+                if (!s.opts.TryGetValue("leader", out var ld) || ld.Length == 0) continue;
+                s.leader = shots.Find(x => x.id == ld[0]);
+                if (s.leader == null) throw new InvalidOperationException($"Kameraweg {s.id}: Flug '{ld[0]}' nicht gefunden");
+            }
+        }
+
         static void Statement(List<KinoShot> shots, ref KinoShot cur, string[] w)
         {
             string cmd = w[0].ToLowerInvariant();
@@ -317,6 +385,7 @@ namespace FPVSim.Core
                 case "fpv": cur.fpv = F(w[1]) > 0.5f; break;
                 case "tilt": cur.tilt = F(w[1]); break;
                 case "bank": cur.bank = F(w[1]); break;
+                case "maxbank": cur.maxBank = F(w[1]); break;
                 case "dof": cur.dof = F(w[1]); break;
                 case "note": cur.note = string.Join(" ", w, 1, w.Length - 1); break;
                 case "opt":
