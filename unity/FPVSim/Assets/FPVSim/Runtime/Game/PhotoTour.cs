@@ -437,7 +437,7 @@ namespace FPVSim.Game
                     quad.Body.isKinematic = true;
                 }
                 if (Meadow && v.menu == "Karte" && quad != null) { quad.transform.SetPositionAndRotation(new Vector3(2f, 1.5f, 4f), Quaternion.Euler(0f, 30f, 0f)); quad.Body.isKinematic = true; }
-                string mapDroneId = v.mapDrone ?? (v.menu == "Karte" && mapData != null ? "P2" : null);
+                string mapDroneId = v.mapDrone ?? (v.menu == "Karte" && !Meadow && mapData != null ? "P2" : null);
                 if (mapDroneId != null && quad != null && mapData?.Find(mapDroneId) is MapEntry me
                     && sim0.PhotoResolve(MapData.ToStartPoint(me), out Vector3 mp, out Quaternion mr, out string mn))
                 {

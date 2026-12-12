@@ -992,7 +992,7 @@ namespace FPVSim.Game
             {
                 Data.frame = new MapFrame(-45, -30, 100);
                 Data.sources = "Testwiese: die Lage der Objekte kommt aus der Szene. Raster 10 m.";
-                Data.categories.Add(new MapCategory { id = "tore", name = "Rennstrecke", shape = "raute", colour = "E69F00" });
+                Data.categories.Add(new MapCategory { id = "tore", name = "Tore", shape = "raute", colour = "E69F00" });
                 Data.categories.Add(new MapCategory { id = "hindernis", name = "Bando, Slalom, Paletten", shape = "quadrat", colour = "009E73" });
                 Data.categories.Add(new MapCategory { id = "start", name = "Startpunkte", shape = "dreieck", colour = "0072B2" });
                 string q = "wiese";

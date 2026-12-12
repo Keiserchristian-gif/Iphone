@@ -19,6 +19,15 @@ Zuletzt geändert: Agent Spielplätze, 12.12.2026
 - Testversion `Build/spielplaetze/FPV Sim Koblenz.app` (Stand a0a7885), Fotos `photos_sp3`; Unity-Tests 230/230 (`logs/test_sp3.xml`,
   mit `FPVSIM_CITYDATA=work/data/citydata`, sonst liest der Datentest die alte Kopie `FPV-Sim/data/citydata` nicht mehr, sondern ignoriert). Zyklus `tmp/sp/job_sp3.sh`.
 
+## Karte im Menü (Agent Karte, 12.12.2026; Branch-Stand siehe PROTOKOLL.md, Abschnitt „Karte im Menü“)
+- Menüseite **Karte** (oben in der Seitenleiste) und Taste **P** (Aktion `overview`, umbelegbar; M war schon Angle/Acro). Seite `Game/Menu/MenuMap.cs`, Modell
+  `Core/MapModel.cs`, Tests `Tests/EditMode/KarteTests.cs`. Alles wird nur gezeichnet, solange die Seite offen ist; Bilder einmal geladen.
+- Bilder und Daten: `Textures/Karte/Resources/karte_stil.png` (4096², stilisiert, Standard), `karte_luftbild.jpg` (abgedunkelt), `karte_daten.json`.
+  Neu erzeugen: `tools/citypipeline/minimap.py` und `karte_data.py`; Einträge und Texte von Hand in `karte_eintraege.json`; Spielplätze kommen aus `playgrounds.json`.
+- Rahmen: Ursprung EPSG:25832 (400880, 5580100), Karte x −1400..904, z −1404..900 (2304 m), Norden oben (+z). Editor-Import 4096 px: `Editor/KarteImport.cs`.
+- „Dorthin starten“ geht über `StartPointManager.Resolve` und `QuadController.ResetTo` (kein neues System, der aktive Startpunkt bleibt).
+- Fotoansichten `karte_*` und `karte_dort_<id>_fpv/_hoch` (PhotoTour); Mac-Zyklus `tmp/karte/job_*.sh`, Testversion `Build/karte`.
+
 ## Reiterstandbild und Sockel, Runde 2 (Agent Denkmal, 11.12.2026; Details `docs/agenten/DENKMAL.md`, Fotos `docs/agenten/REFERENZ.md` dk_00 bis dk_22)
 - Figur: Generator `Editor/DenkmalFigur*.cs` (Vorschau `tools/denkmalpreview`), zwei Detailstufen per LODGroup (Bronzegruppe 102 988 und 29 844 Dreiecke), raues Fell
   im Mantel, Schweifstränge, Gesichtsdetails; Sockel dunkel in rauen Quaderschichten, flaches Adlerrelief mit Schlangen, Schriftband, Wappenschilde.
