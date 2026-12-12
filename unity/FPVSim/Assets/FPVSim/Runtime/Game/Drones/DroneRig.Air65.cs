@@ -65,7 +65,7 @@ namespace FPVSim.Game
         {
             float X = Mathf.Abs(MotorXZ(1).x), Z = Mathf.Abs(MotorXZ(1).z);
             // ring: 36 mm outside, 0.9 mm wall, 4.8 mm high, its top 0.8 mm above the prop plane
-            float ringOut = 0.0180f, ringIn = ringOut - 0.0009f, ringH = 0.0048f, ringY0 = 0.0036f;
+            float ringOut = 0.0180f, ringIn = ringOut - 0.0009f, ringH = 0.0050f, ringY0 = 0.0026f;
             float boardY0 = 0.0125f, boardY1 = 0.0140f, hd = 0.0184f;         // the board: 26 mm square, corners to the front, back, left, right
             float propY = 0.0076f;
             Material[] mats;
