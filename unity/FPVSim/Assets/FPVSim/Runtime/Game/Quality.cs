@@ -104,7 +104,8 @@ namespace FPVSim.Game
             lastW = Screen.width; lastH = Screen.height;
             BaseRenderScale = scale;
             ApplyScale();
-            a.shadowDistance = p.shadowDistance;
+            BaseShadowDistance = p.shadowDistance;
+            a.shadowDistance = p.shadowDistance * AdaptiveResolution.ShadowFactor;
             a.shadowCascadeCount = p.cascades;
             if (p.cascades == 2) a.cascade2Split = 0.3f;
             if (p.cascades == 3) a.cascade3Split = new Vector2(0.07f, 0.3f);   // the first cascade nearly as near as with four: crisp shadows close by
@@ -160,6 +161,9 @@ namespace FPVSim.Game
         /// <summary>The render scale of the preset (after the pixel budget), before the adaptive resolution lowers it.</summary>
         public static float BaseRenderScale { get; private set; } = 1f;
 
+        /// <summary>The sun shadows' reach of the preset, before the adaptive resolution shortens it.</summary>
+        public static float BaseShadowDistance { get; private set; } = 100f;
+
         /// <summary>
         /// Sets the pipeline's render scale: the preset's, or lower while the adaptive resolution needs it to hold the
         /// frame rate. A picture drawn smaller is scaled up with FSR (edge-aware upscaling and sharpening).
@@ -170,6 +174,7 @@ namespace FPVSim.Game
             var a = Asset;
             if (a == null || !cloned) return;
             float scale = Mathf.Min(BaseRenderScale, AdaptiveResolution.Scale);
+            a.shadowDistance = BaseShadowDistance * AdaptiveResolution.ShadowFactor;   // no reallocation, cheap to change
             if (Mathf.Abs(a.renderScale - scale) < 0.001f && a.upscalingFilter == (scale < 0.99f ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto)) return;
             a.renderScale = scale;
             a.upscalingFilter = scale < 0.99f ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;

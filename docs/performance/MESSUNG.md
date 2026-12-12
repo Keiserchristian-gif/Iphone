@@ -42,6 +42,24 @@ fps Mittel / 1%-Low, Anteil Frames über 16,7 ms (diese fallen mit V-Sync an 60 
 - **Fremdlast verfälscht stark:** Mit ffmpeg (200 %) und einem Unity-Batch fiel derselbe Ortslauf am Tag von 81 auf 42 fps. Steam lief den ganzen Tag mit rund 100 % auf einem Kern.
 - **Sprünge:** Der langsamste Frame (34 bis 39 ms) tritt beim ersten Ort direkt nach dem Laden auf (Shader und Daten zum ersten Mal).
 
+## A/B je Ort (v4, Tag, Hoch, 15 Orte, A B B A im selben Lauf, damit die Erwärmung beide gleich trifft; ruhiger Mac unter der Sperre)
+Hintereinander gefahrene Einzelläufe taugen nicht: Die Air wird warm, und derselbe Lauf sank über 20 Minuten von 106 auf 91 fps.
+| B gegen A (A = Hoch wie bisher) | fps | Anteil über 16,7 ms A → B |
+|---|---|---|
+| ohne MSAA (statt 4x) | **+15,0 %** | 5,9 → 0,2 % |
+| 2 statt 4 Schattenkaskaden | **+12,2 %** | 5,8 → 0,2 % |
+| ohne SSAO | +6,8 % | 6,0 → 2,3 % |
+| 3 statt 4 Schattenkaskaden | +5,3 % | 6,5 → 3,6 % |
+| ohne Nachbearbeitung | +5,1 % | 6,3 → 0,6 % |
+| Schattenkarte 2048 statt 4096 | +3,5 % | 5,2 → 2,5 % |
+| Soft Shadows mittel statt hoch | 0,0 % | 6,0 → 5,6 % |
+| ohne Dunst-Pass | +0,1 % | 6,2 → 5,7 % |
+| Nacht: ohne Lichtpfützen (Einzellauf) | +2 % | im Rauschen |
+| Nacht: alte gegen neue Wasserspiegelung (Einzellauf) | ±2 % | im Rauschen |
+
+Gewählt für Hoch: 2x MSAA statt 4x, 3 Kaskaden (erste Kaskade 18 m statt 16 m), Bäume werfen Schatten bis 150 m statt 260 m.
+SSAO, Nachbearbeitung, Dunst und Schattenauflösung bleiben (sie prägen den Look, oder der Gewinn ist klein).
+
 ## Offen (Mac ging um 13:46 während der A/B-Serie in den Ruhezustand)
 A/B für Schattenkaskaden, Soft-Shadows, Schattenauflösung, SSAO, MSAA, Dunst, Nachbearbeitung, Lichtpfützen; Adaptive Auflösung an;
 V-Sync-Lauf; 10-min-Dauertest. Die Serie `tmp/perf/series1.sh` läuft nach dem Aufwachen vermutlich weiter (`logs/perf_series1.out`).

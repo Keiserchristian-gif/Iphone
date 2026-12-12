@@ -6,8 +6,8 @@ namespace FPVSim.Game
     /// "Adaptive Auflösung": holds the frame rate at the screen's refresh (60 Hz on the MacBook Air) by drawing the
     /// picture a little smaller while frames run late, and back at full size once there is room again. With V-Sync a
     /// frame that misses the 16.7 ms of a 60 Hz screen waits for the next refresh and the picture drops to 30 fps for
-    /// that moment; this is what is avoided. The steps are small (8 % less render scale each, at most down to 0.72),
-    /// the picture is scaled up with FSR, so on a photo the difference is hard to see.
+    /// that moment; this is what is avoided. The steps are small (8 % less render scale each, at most down to 0.72, and
+    /// the sun shadows' reach down to 60 %), the picture is scaled up with FSR, so on a photo the difference is hard to see.
     ///
     /// Down: three or more late frames among the last 30 (single hitches do not count), or without V-Sync an average
     /// below 65 fps. Up: after some seconds without late frames, one step is tried; if frames run late again within
@@ -28,6 +28,22 @@ namespace FPVSim.Game
 
         /// <summary>The render scale the adaptive resolution allows now (1 = no limit).</summary>
         public static float Scale => enabled && !forbidden ? scale : 1f;
+
+        /// <summary>
+        /// The share of the sun shadows' reach kept now. A smaller picture alone helps little on the Air (0.86 render
+        /// scale: +3 % fps, measured), the shadow casters in the far cascades weigh more; so each step down also pulls
+        /// the shadows in a little (at the lowest step to 60 %: the far shadows fade into the haze, near ones stay).
+        /// </summary>
+        public static float ShadowFactor
+        {
+            get
+            {
+                if (!enabled || forbidden) return 1f;
+                float top = Quality.BaseRenderScale, floor = Mathf.Min(MinScale, top);
+                if (top - floor < 0.01f) return 1f;
+                return Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(floor, top, scale));
+            }
+        }
 
         /// <summary>Number of steps taken down or up since the start, for the benchmark report.</summary>
         public static int Changes { get; private set; }
