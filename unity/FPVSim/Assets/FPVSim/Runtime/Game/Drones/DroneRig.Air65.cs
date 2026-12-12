@@ -116,8 +116,8 @@ namespace FPVSim.Game
                 var old = B.X;
                 B.X = old * Matrix4x4.TRS(V(0f, f.cameraUp, f.cameraForward), Quaternion.Euler(-f.cameraTiltDeg, 0f, 0f), Vector3.one)
                           * Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(90f, 0f, 0f), Vector3.one);
-                B.Ring(V(0f, -0.0042f, 0f), 0.0070f, 0.0057f, 0.0090f, 16);
-                B.Ring(V(0f, 0.0001f, 0f), 0.0072f, 0.0050f, 0.0012f, 16);          // lip round the lens
+                B.Ring(V(0f, -0.0030f, 0f), 0.0050f, 0.0039f, 0.0066f, 16);
+                B.Ring(V(0f, 0.0001f, 0f), 0.0053f, 0.0037f, 0.0010f, 16);          // lip round the lens
                 B.X = old;
             }
             float wy = boardY1 + 0.0011f;
@@ -155,7 +155,7 @@ namespace FPVSim.Game
             // ---- the 1S pack (64 x 10 x 5.6 mm for 320 mAh) lengthwise over the holder, a light-blue soft frame, the plug behind it
             {
                 float packL = Mathf.Clamp(spec.battery.mass / 0.0082f * 0.062f, 0.048f, 0.075f);
-                float cz = 0.0100f - packL * 0.5f, py = 0.0195f, pt = 0.0056f, pw = 0.0100f;
+                float cz = 0.0285f - packL * 0.5f, py = 0.0228f, pt = 0.0056f, pw = 0.0100f;
                 B.Mat(Rubber);
                 B.Box(V(0f, Y((boardY1 + py) * 0.5f), -0.0070f), V(0.0066f, py - boardY1, 0.0340f));                  // foam block between board and pack
                 B.Mat(Black);

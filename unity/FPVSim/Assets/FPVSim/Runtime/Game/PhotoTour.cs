@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using FPVSim.Core;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace FPVSim.Game
 {
@@ -222,9 +223,9 @@ namespace FPVSim.Game
             new View("drohne_era_rosa", new Vector3(6f, 0f, 9f), Vector3.zero, 24, false) { drone = "era5", yaw = 200f, dist = 0.95f, lift = 0.04f, dir = new Vector3(0.55f, 0.5f, 0.65f), pink = true },
             new View("drohne_era_nah", new Vector3(6f, 0f, 9f), Vector3.zero, 20, false) { drone = "era5", yaw = 200f, dist = 0.55f, lift = 0.035f, dir = new Vector3(0.9f, 0.35f, 0.55f) },
             // reference comparisons (docs/drohnen/AIR65_MESSUNG.md): perspective of the three product pictures, plain white behind
-            new View("drohne_air65_ref1", new Vector3(6f, 0f, 9f), Vector3.zero, 36, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(-0.406f, 0.819f, 0.406f), plain = true },
-            new View("drohne_air65_ref2", new Vector3(6f, 0f, 9f), Vector3.zero, 36, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(0.54f, 0.64f, 0.54f), plain = true },
-            new View("drohne_air65_ref3", new Vector3(6f, 0f, 9f), Vector3.zero, 36, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(-0.07f, 0.85f, -0.5f), plain = true },
+            new View("drohne_air65_ref1", new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(-0.406f, 0.819f, 0.406f), plain = true },
+            new View("drohne_air65_ref2", new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(0.54f, 0.64f, 0.54f), plain = true },
+            new View("drohne_air65_ref3", new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(-0.07f, 0.85f, -0.5f), plain = true },
             new View("drohne_air65_nah", new Vector3(6f, 0f, 9f), Vector3.zero, 14, false) { drone = "air65ii", yaw = 200f, dist = 0.3f, lift = 0.015f, dir = new Vector3(0.7f, 0.45f, 0.55f) },
         };
 
@@ -365,8 +366,7 @@ namespace FPVSim.Game
                     Vector3 at = d.transform.position + Vector3.up * v.lift;
                     Vector3 front = Quaternion.Euler(0f, v.yaw, 0f) * v.dir.normalized;
                     pos = at + front * v.dist; look = at;
-                    if (v.plain) PlainBackdrop(true, at, front);
-                    else PlainBackdrop(false, at, front);
+                    PlainBackdrop(v.plain, at, front);
                 }
                 else if (quad != null)
                 {
@@ -379,6 +379,8 @@ namespace FPVSim.Game
                     float g = terrain.SampleHeight(pos) + terrain.transform.position.y;
                     pos.y += g; look.y += g;
                 }
+                var camData = cam.GetUniversalAdditionalCameraData();
+                if (camData != null) camData.renderPostProcessing = !v.plain;   // plain white behind: no tonemapping or vignette, so white stays white
                 cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos, Vector3.up));
                 cam.nearClipPlane = 0.05f;
                 cam.farClipPlane = 7000f;
