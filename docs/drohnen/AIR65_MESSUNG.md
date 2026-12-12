@@ -51,3 +51,32 @@ innen bei 31 mm Prop).
   Telebrennweite wie auf den Produktbildern (Kameraabstand 0,21 m, 36 Grad horizontal), siehe PhotoTour.cs (`plain`).
 * Auswertung mit Python (PIL, numpy): Farbmasken (Ring blau, Kanzel weiss, Akku gruen, Platine schwarz), Silhouetten auf die Bounding Box
   normiert, IoU Referenz gegen Render, Overlays (Kanten der Referenz rot ueber dem Render). Ergebnisse siehe unten bzw. im Schlussbericht.
+
+## Ergebnis des Vergleichs (Stand der Messlaeufe r2 bis f1)
+
+Bildbasis: Von den Produktbildern 1 und 3 wurden Farbmasken (Ring blau, weiss/grau fuer Kanzel und Props, schwarz, Akku gruen/gelb) mit
+einer festen Schwellwert-Klassifikation erzeugt und auf 280 px Breite gebracht; auf der SSD liegen nur diese Masken
+(`/Volumes/Externe SSD/FPV-Sim/tmp/ref_air65/ref1_m.png`, `ref3_m.png`), nicht die Bilder selbst. Das Modell wird vor weissem Grund mit
+derselben Klassifikation ausgewertet (Skript `cmp.py` dort), Massstab und Verschiebung werden je Ansicht so gesucht, dass die
+Silhouetten-IoU maximal ist (Seitenverhaeltnis des Modells bleibt unveraendert).
+
+| Ansicht | Kamera | Silhouette (IoU) | Ring (IoU) | Seitenverhaeltnis Render / Bild |
+|---|---|---|---|---|
+| Bild 1 (ohne Akku), erste Naeherung | Azimut 45, Elevation 55 | 0,62 | 0,28 | 1,14 / 1,22 |
+| Bild 1, Faecher Azimut 20 bis 80, Elevation 45 bis 65 | beste Zelle Azimut 50, Elevation 45 | 0,62 | 0,25 | 1,20 / 1,22 |
+| Bild 1, nach Umbau von Kanzel, Kabeln, Akku | Azimut 44, Elevation 45 | 0,68 | 0,38 | 1,20 / 1,22 |
+| Bild 3 (mit Akku), erste Naeherung | von hinten, Elevation 60 | 0,50 | 0,12 | 1,08 / 0,92 |
+| Bild 3, Faecher hinten -20 bis 25 Grad, Elevation 35 bis 55 | beste Zelle 10 Grad, Elevation 55 | 0,54 | 0,12 | 1,09 / 0,92 |
+
+Das Ziel IoU 0,8 wird nicht erreicht. Gruende (gemessen bzw. am Overlay gesehen):
+
+* Duenne Strukturen (Ringwand 1 mm = rund 2,6 px bei 280 px Breite) verfehlen sich schon bei einem Pixel Versatz; die Ring-IoU bleibt
+  deshalb niedrig, obwohl Ringdurchmesser und Abstand uebereinstimmen (Ring-Aussendurchmesser 36 mm, Motorabstand 65 mm diagonal).
+* Props: im Bild halb undurchsichtig und grau schattiert, im Modell heller und durchsichtiger; dadurch zaehlen Teile der Propflaechen
+  im Render als Hintergrund.
+* Bild 3 ist eine Schraegansicht mit starker Perspektive aus unbekannter Kameralage; Seitenverhaeltnis und Akkulage weichen um rund
+  20 Prozent ab. Die Akkulaenge (64 mm Herstellerangabe) sieht im Bild laenger aus (perspektivisch verkuerzte Ringe).
+* Die Kamerakanzel des Originals ist ein einziges geschwungenes Spritzteil; das Modell setzt sie aus Zylinder, zwei Baendern und
+  einem Streifen zusammen (kantiger, Aufbau stimmt, Feinform nicht).
+* Farben: Ring Mittel im Render (173, 199, 219) gegen Bild (161, 185, 205) (Bild 3) bzw. (164, 192, 212) (Bild 1); Kanzel (210, 214, 219)
+  gegen (220, 222, 224). Akku-Gruen (122, 181, 45) gegen (195, 211, 115) im Bild (dort heller, ueberbelichtet).
