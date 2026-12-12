@@ -39,8 +39,16 @@ namespace FPVSim.Core
             int qx = Col("qx", "quat_x", "q_x", "rot_x"), qy = Col("qy", "quat_y", "q_y", "rot_y"), qz = Col("qz", "quat_z", "q_z", "rot_z"), qw = Col("qw", "quat_w", "q_w", "rot_w");
             int vx = Col("vx", "vel_x", "velocity_x"), vy = Col("vy", "vel_y", "velocity_y"), vz = Col("vz", "vel_z", "velocity_z");
             var mc = new int[4]; bool rad = false;
+            // motors numbered from 0 (rpm0..rpm3) or from 1 (rpm1..rpm4): with a 0-based file "rpm1" is the SECOND motor
+            bool zero = Array.IndexOf(head, "rpm0") >= 0 || Array.IndexOf(head, "m0") >= 0 || Array.IndexOf(head, "omega0") >= 0 || Array.IndexOf(head, "motor_rpm_0") >= 0 || Array.IndexOf(head, "w0") >= 0;
             for (int m = 0; m < 4; m++)
             {
+                if (zero)
+                {
+                    mc[m] = Col($"rpm{m}", $"m{m}", $"motor_rpm_{m}");
+                    if (mc[m] < 0) { mc[m] = Col($"omega{m}", $"w{m}"); if (mc[m] >= 0) rad = true; }
+                    continue;
+                }
                 mc[m] = Col($"rpm{m + 1}", $"m{m + 1}", $"motor{m + 1}", $"rpm_{m + 1}", $"motor_rpm_{m}", $"rpm{m}", $"motor{m}_rpm", $"motor_{m}_rpm");
                 if (mc[m] < 0) { mc[m] = Col($"omega{m + 1}", $"w{m + 1}", $"omega_{m + 1}", $"omega{m}", $"w{m}", $"motor_omega_{m}"); if (mc[m] >= 0) rad = true; }
             }

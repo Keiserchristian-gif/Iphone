@@ -1,0 +1,110 @@
+# ======================================================================================================================
+# E: Whoop-Line am Spielplatz P2 (Peter-Altmeier-Ufer), Flug aus tools/film/whoop_line/out/p2_schaukel.csv (Flugmodell, 60 Hz, 21,2 s).
+# Koordinaten der CSV = Unity-Weltkoordinaten (keine Verschiebung, y absolut, also kein `agl`). Die Kameras sind
+#   FPV  = `opt ride`: Kamera im Koerper, um `tilt` nach oben gekippt, Verzeichnung `opt lens`, mattes Bild `opt grade` (nur diese Clips)
+#   fest = `opt track`: feste Standpunkte S1 bis S6 der README (Weltkoordinaten), schwenkt der Whoop nach, Whoop-Modell sichtbar.
+# Aufruf: Datei und CSV liegen im selben Ordner (Mac: film/tmp/kwhoop.txt + film/tmp/p2_schaukel.csv), Clips mit ci_kino/cine.sh.
+# Pfadcheck: Kamera-Huelle 0,15 m im FPV (Linse; Technik-Agent: 15,3 cm), Whoop 0,09 m; feste Kameras 0,5 m.
+# ======================================================================================================================
+shot zz_lead_p2
+note Flugbahn der Whoop-Line (CSV), wird nicht selbst gerendert
+dur 21.2 ; ease 0 ; sub 1
+opt csv p2_schaukel.csv 0 0 0 0
+key 0 0 0 0 fov 90
+key 21.2 0 0 0 fov 90
+end
+
+shot E1_whoop_fpv
+note FPV der ganzen Linie, ein Take ohne Schnitt, 32 Grad, Fischaugenrand, mattes Bild, Bewegungsunschaerfe 180 Grad
+dur 21.2 ; ease 0 ; sub 4 ; shutter 0.5 ; tilt 32
+opt leader zz_lead_p2
+opt ride
+opt tofs 0
+opt lens -0.5
+opt grade -35 -10 0 0.35
+opt sun 40 200 0.9 0.8 0.83 0.88
+opt envelope 0.15 0.09
+opt seed E1
+key 0 0 0 0 fov 128
+key 21.2 0 0 0 fov 128
+end
+
+shot E2_whoop_powerloop_fest
+note feste Kamera S1 (Sued), Powerloop um die Schaukel, Whoop im Bild
+dur 3.4 ; ease 0 ; sub 6 ; shutter 0.5
+opt leader zz_lead_p2
+opt track
+opt tofs 7.2
+opt drone meteor75pro 0 0 0
+opt dronefly 10
+opt grade -35 -10 0 0.35
+opt sun 40 200 0.9 0.8 0.83 0.88
+opt envelope 0.5 0.09
+opt seed E2
+key 0 -358.72 7.94 -223.92 look 0 0 0 fov 74
+key 3.4 -358.72 7.94 -223.92 look 0 0 0 fov 74
+end
+
+shot E3_whoop_splits_fest
+note feste Kamera S3 (Sued), Split-S, Whoop im Bild
+dur 2.8 ; ease 0 ; sub 6 ; shutter 0.5
+opt leader zz_lead_p2
+opt track
+opt tofs 11.9
+opt drone meteor75pro 0 0 0
+opt dronefly 10
+opt grade -35 -10 0 0.35
+opt sun 40 200 0.9 0.8 0.83 0.88
+opt envelope 0.5 0.09
+opt seed E3
+key 0 -347.50 7.88 -223.42 look 0 0 0 fov 60
+key 2.8 -347.50 7.88 -223.42 look 0 0 0 fov 60
+end
+
+shot E4_whoop_durchflug_fest
+note feste Kamera S2 (Suedost), Durchflug durch die Schaukel, Whoop im Bild
+dur 2.5 ; ease 0 ; sub 6 ; shutter 0.5
+opt leader zz_lead_p2
+opt track
+opt tofs 15.0
+opt drone meteor75pro 0 0 0
+opt dronefly 10
+opt grade -35 -10 0 0.35
+opt sun 40 200 0.9 0.8 0.83 0.88
+opt envelope 0.5 0.09
+opt seed E4
+key 0 -353.22 7.95 -222.92 look 0 0 0 fov 60
+key 2.5 -353.22 7.95 -222.92 look 0 0 0 fov 60
+end
+
+shot E5_powerloop_fpv_kurz
+note FPV-Kurzclip (3 s) des Powerloops um die Schaukel
+dur 3.0 ; ease 0 ; sub 6 ; shutter 0.5 ; tilt 32
+opt leader zz_lead_p2
+opt ride
+opt tofs 7.45
+opt lens -0.5
+opt grade -35 -10 0 0.35
+opt sun 40 200 0.9 0.8 0.83 0.88
+opt envelope 0.15 0.09
+opt seed E1
+key 0 0 0 0 fov 128
+key 3.0 0 0 0 fov 128
+end
+
+# Zeitlupe der ganzen Linie: mit -kinofps 60 rendern (jedes Bild = 1/60 s Flug), die Bilder mit 30 fps abspielen = 0,5-fache Geschwindigkeit.
+# Verschluss 1/120 s (0,25 von 1/30), damit die Unschaerfe in Zeitlupe nicht zu weich wird.
+shot E6_whoop_fpv_zeitlupe
+note FPV der ganzen Linie in Zeitlupe (60 fps gerendert, mit 30 fps abgespielt)
+dur 21.2 ; ease 0 ; sub 4 ; shutter 0.25 ; tilt 32
+opt leader zz_lead_p2
+opt ride
+opt tofs 0
+opt lens -0.5
+opt grade -35 -10 0 0.35
+opt sun 40 200 0.9 0.8 0.83 0.88
+opt envelope 0.15 0.09
+opt seed E1
+key 0 0 0 0 fov 128
+key 21.2 0 0 0 fov 128
+end

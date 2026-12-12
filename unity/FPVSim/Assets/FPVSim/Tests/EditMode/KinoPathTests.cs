@@ -283,6 +283,16 @@ end";
         }
 
         [Test]
+        public void Csv_ZeroBasedMotorColumns()
+        {
+            const string csv = "frame,t,x,y,z,qx,qy,qz,qw,rpm0,rpm1,rpm2,rpm3\n0,0,0,1,0,0,0,0,1,100,200,300,400\n1,1,0,1,1,0,0,0,1,100,200,300,400\n2,2,0,1,2,0,0,0,1,100,200,300,400\n";
+            var c = KinoCsv.Parse(csv);
+            var rpm = new float[4];
+            c.At(0.5f, out _, out _, out _, rpm);
+            Assert.AreEqual(100f, rpm[0], 1e-3f); Assert.AreEqual(400f, rpm[3], 1e-3f);
+        }
+
+        [Test]
         public void Csv_ParsesAndInterpolates()
         {
             // a drone flying along +z at 10 m/s, level; the quaternion turns it 90 degrees to the right (about y) in the last row
