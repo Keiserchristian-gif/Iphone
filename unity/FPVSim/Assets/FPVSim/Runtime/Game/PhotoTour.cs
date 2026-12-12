@@ -195,7 +195,7 @@ namespace FPVSim.Game
             l.AddRange(DroneSet("pavo", "pavo20", 0.75f, 20, 0.03f));
             l.AddRange(DroneSet("nazgul", "nazgul5", 0.95f, 24, 0.04f));
             l.AddRange(DroneSet("era", "era5", 0.95f, 24, 0.04f));
-            l.AddRange(DroneSet("air65", "air65ii", 0.42f, 14, 0.015f));
+            l.AddRange(DroneSet("air65", "air65ii", 0.52f, 14, 0.015f));
             l.AddRange(DroneExtra);
             return l.ToArray();
         }

@@ -13,7 +13,7 @@ namespace FPVSim.Game
         void BuildAir65()
         {
             float X = Mathf.Abs(MotorXZ(1).x), Z = Mathf.Abs(MotorXZ(1).z);
-            float ringOut = X * 0.87f, ringIn = ringOut - 0.0013f, ringH = 0.0125f;
+            float ringOut = X * 0.87f, ringIn = ringOut - 0.0013f, ringH = 0.0105f;
             Material[] mats;
             var B = new MeshBuilder();
 
@@ -23,9 +23,9 @@ namespace FPVSim.Game
             B.Beam(V(-X, Y(0.0036f), Z), V(X, Y(0.0036f), -Z), 0.0046f, 0.0028f);
             float gapHalf = Z - ringOut;                       // half of the gap between neighbouring rings, the bridges fill it
             for (int sx = -1; sx <= 1; sx += 2)
-                B.Box(V(sx * X, Y(0.0062f), 0f), V(0.0013f, 0.0100f, Mathf.Max(0.004f, gapHalf * 2f + 0.0016f)));
-            B.Box(V(0f, Y(0.0062f), Z), V(Mathf.Max(0.004f, (X - ringOut) * 2f + 0.0016f), 0.0100f, 0.0013f));
-            B.Box(V(0f, Y(0.0062f), -Z), V(Mathf.Max(0.004f, (X - ringOut) * 2f + 0.0016f), 0.0100f, 0.0013f));
+                B.Box(V(sx * X, Y(0.0050f), 0f), V(0.0013f, 0.0085f, Mathf.Max(0.004f, gapHalf * 2f + 0.0016f)));
+            B.Box(V(0f, Y(0.0050f), Z), V(Mathf.Max(0.004f, (X - ringOut) * 2f + 0.0016f), 0.0085f, 0.0013f));
+            B.Box(V(0f, Y(0.0050f), -Z), V(Mathf.Max(0.004f, (X - ringOut) * 2f + 0.0016f), 0.0085f, 0.0013f));
             // centre plate under the board
             B.Slab(new[]
             {
@@ -79,8 +79,8 @@ namespace FPVSim.Game
                 Vector3 a0 = V(0.0085f, Y(0.0340f), 0.0075f);
                 Vector3 dir = V(0.25f, 0.78f, -0.58f).normalized;
                 B.Mat(Black);
-                B.Rod(a0, a0 + dir * 0.0300f, 0.0017f, 6);
-                B.Cyl(a0, 0.0026f, 0.0026f, 0.0020f, 8);
+                B.Rod(a0, a0 + dir * 0.0300f, 0.0010f, 6);
+                B.Cyl(a0, 0.0019f, 0.0019f, 0.0018f, 8);
             }
 
             // ---- the 1S pack lying lengthwise on the board (64 x 10 x 6 mm for 320 mAh), a blue soft loop, the plug behind it
