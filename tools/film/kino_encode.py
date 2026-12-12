@@ -166,7 +166,11 @@ def encode(d, shots_dir, out_id=None):
         qq = dict(q)
         chk, warn = image_checks(d, dict(q, je_frame=je) if je else q, fps, info["handle_s"] or 0.5)
         qq.update(chk)
-        qq["warnungen"] = list(q.get("warnungen", [])) + warn
+        mw = list(q.get("warnungen", []))
+        if "whoop_im_bild_pixel" in chk:   # the picture decides about visibility, the model figures (crown ellipsoids) only hint
+            qq["hinweise_modell"] = [w for w in mw if "sichtbar" in w or "verdeckt" in w]
+            mw = [w for w in mw if not ("sichtbar" in w or "verdeckt" in w)]
+        qq["warnungen"] = mw + warn
         info["qualitaet"] = qq
         if je:   # the per-frame arrays are kept in a side file, the clip json stays readable
             json.dump(je, open(os.path.join(out_dir, name + ".je_frame.json"), "w"))
