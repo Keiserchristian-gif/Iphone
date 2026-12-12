@@ -17,7 +17,7 @@ namespace FPVSim.Game
         public const float RowH = 38f, LabelW = 230f, ValueW = 72f, Pad = 28f;
 
         public readonly GUIStyle Panel, Sidebar, Brand_, SideItem, SideItemOn, Title, Desc, GroupTitle, Card,
-            RowLabel, Hint, HintInline, Value, Button, ButtonPrimary, SegOff, SegOn, SwitchOn, SwitchOff, Divider, SliderClear, Thumb, Footer,
+            RowLabel, Hint, HintInline, Warn, WarnInline, ActionLabel, ActionLabelWarn, ActionSub, CellSet, CellEmpty, CellLearn, SmallButton, Input, DotOn, DotOff, RecLabel, Value, Button, ButtonPrimary, SegOff, SegOn, SwitchOn, SwitchOff, Divider, SliderClear, Thumb, Footer,
             TrackOn, TrackOff, TrackBar, Fill, Chip, ChipValue, ChipLabel, Gimbal, LampOn, LampOff, KeyCap, BarLabel, BarValue;
         public readonly Texture2D KnobTex, DotTex, DimTex, WhiteTex, AccentTex;
 
@@ -41,6 +41,13 @@ namespace FPVSim.Game
             RowLabel = Label(Body, FontStyle.Normal, Text); RowLabel.alignment = TextAnchor.MiddleLeft;
             Hint = Label(Small, FontStyle.Normal, Dim); Hint.wordWrap = true; Hint.padding = new RectOffset(0, 0, 0, 8);
             HintInline = Label(Small, FontStyle.Normal, Dim); HintInline.alignment = TextAnchor.MiddleLeft; HintInline.wordWrap = false;
+            var orange = new Color(1f, 0.69f, 0.29f, 1f);
+            Warn = Label(Small, FontStyle.Normal, orange); Warn.wordWrap = true; Warn.padding = new RectOffset(0, 0, 0, 8);
+            WarnInline = Label(Small, FontStyle.Normal, orange); WarnInline.alignment = TextAnchor.MiddleLeft;
+            ActionLabel = Label(14, FontStyle.Normal, Text); ActionLabel.alignment = TextAnchor.LowerLeft; ActionLabel.wordWrap = false; ActionLabel.clipping = TextClipping.Clip;
+            ActionLabelWarn = new GUIStyle(ActionLabel); ActionLabelWarn.normal.textColor = orange;
+            ActionSub = Label(12, FontStyle.Normal, Dim); ActionSub.alignment = TextAnchor.UpperLeft; ActionSub.clipping = TextClipping.Clip;
+            RecLabel = Label(Body, FontStyle.Bold, new Color(1f, 0.32f, 0.32f, 1f)); RecLabel.alignment = TextAnchor.MiddleLeft;
             Value = Label(Body, FontStyle.Bold, Accent); Value.alignment = TextAnchor.MiddleRight;
             Footer = Label(11, FontStyle.Normal, Dim); Footer.wordWrap = true;
 
@@ -56,6 +63,11 @@ namespace FPVSim.Game
             Button = Btn(new Color(1, 1, 1, 0.09f), new Color(1, 1, 1, 0.16f), new Color(1, 1, 1, 0.22f), Text, Color.white, Body, TextAnchor.MiddleCenter);
             ButtonPrimary = Btn(Accent * new Color(1, 1, 1, 0.9f), Accent, Accent * 0.85f, new Color(0.02f, 0.08f, 0.12f), new Color(0.02f, 0.08f, 0.12f), Body, TextAnchor.MiddleCenter);
             ButtonPrimary.fontStyle = FontStyle.Bold;
+            SmallButton = new GUIStyle(Button) { fontSize = Small }; SmallButton.padding = new RectOffset(8, 8, 0, 0);
+            CellSet = new GUIStyle(SmallButton) { alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip };
+            CellEmpty = new GUIStyle(CellSet); CellEmpty.normal.textColor = Dim; CellEmpty.fontStyle = FontStyle.Italic;
+            CellLearn = Btn(new Color(Accent.r, Accent.g, Accent.b, 0.28f), new Color(Accent.r, Accent.g, Accent.b, 0.36f), new Color(Accent.r, Accent.g, Accent.b, 0.45f), Color.white, Color.white, Small, TextAnchor.MiddleLeft);
+            CellLearn.padding = new RectOffset(8, 8, 0, 0); CellLearn.clipping = TextClipping.Clip;
             SegOff = new GUIStyle(Button); SegOff.margin = new RectOffset(0, 4, 0, 0);
             SegOn = Btn(new Color(Accent.r, Accent.g, Accent.b, 0.28f), new Color(Accent.r, Accent.g, Accent.b, 0.36f), new Color(Accent.r, Accent.g, Accent.b, 0.45f), Color.white, Color.white, Body, TextAnchor.MiddleCenter);
             SegOn.fontStyle = FontStyle.Bold; SegOn.margin = new RectOffset(0, 4, 0, 0);
@@ -98,6 +110,12 @@ namespace FPVSim.Game
             KeyCap.alignment = TextAnchor.MiddleCenter; KeyCap.border = new RectOffset(6, 6, 6, 6);
             KeyCap.normal.background = Round(new Color(1, 1, 1, 0.10f), 6, new Color(1, 1, 1, 0.12f));
             KeyCap.padding = new RectOffset(9, 9, 2, 2); KeyCap.margin = new RectOffset(0, 8, 0, 0);
+            DotOn = Box(Round(Accent, 9, clear, 18), 9); DotOff = Box(Round(new Color(1, 1, 1, 0.12f), 9, clear, 18), 9);
+            Input = new GUIStyle(GUI.skin.textField) { fontSize = Body, alignment = TextAnchor.MiddleLeft, border = new RectOffset(8, 8, 8, 8) };
+            var inBg = Round(new Color(0, 0, 0, 0.35f), 8, new Color(1, 1, 1, 0.14f)); var inFocus = Round(new Color(0, 0, 0, 0.45f), 8, Accent);
+            Input.normal.background = inBg; Input.hover.background = inBg; Input.focused.background = inFocus; Input.active.background = inFocus;
+            Input.normal.textColor = Input.focused.textColor = Input.hover.textColor = Input.active.textColor = Text;
+            Input.padding = new RectOffset(10, 10, 0, 0); Input.margin = new RectOffset(0, 0, 0, 0);
             BarLabel = Label(Small, FontStyle.Normal, Dim); BarLabel.alignment = TextAnchor.MiddleLeft;
             BarValue = Label(Small, FontStyle.Bold, Accent); BarValue.alignment = TextAnchor.MiddleRight;
         }

@@ -1,11 +1,10 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace FPVSim.Game
 {
     public enum CamMode { Fpv, Chase, LineOfSight }
 
-    /// <summary>FPV camera fixed to the frame with uptilt, plus chase and line-of-sight views (key C).</summary>
+    /// <summary>FPV camera fixed to the frame with uptilt, plus chase and line-of-sight views (action Kamera wechseln, key C).</summary>
     public class CameraRig : MonoBehaviour
     {
         public Camera cam;
@@ -24,11 +23,12 @@ namespace FPVSim.Game
             horizontalFov = q.Spec.frame.cameraFovDeg;
         }
 
+        /// <summary>FPV, chase, line of sight (the action "Kamera wechseln").</summary>
+        public void CycleMode() => mode = (CamMode)(((int)mode + 1) % 3);
+
         void LateUpdate()
         {
             if (cam == null || quad == null) return;
-            var kb = Keyboard.current;
-            if (kb != null && kb.cKey.wasPressedThisFrame) mode = (CamMode)(((int)mode + 1) % 3);
 
             var t = quad.transform;
             var s = quad.Spec.frame;

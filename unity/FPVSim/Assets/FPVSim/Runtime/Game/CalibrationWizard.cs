@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FPVSim.Core;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -15,7 +16,7 @@ namespace FPVSim.Game
         public RadioInput radio;
         public bool Open { get; private set; }
 
-        enum Step { PickDevice, Rest, Range, Throttle, Roll, Pitch, Yaw, Arm, Angle, Turtle, Reset, TurtleRest, TurtleOnly, Done }
+        enum Step { PickDevice, Rest, Range, Throttle, Roll, Pitch, Yaw, Arm, Angle, Done }
         Step step;
         int deviceIndex;
         List<InputDevice> devices = new List<InputDevice>();
@@ -36,33 +37,6 @@ namespace FPVSim.Game
         }
 
         public void Cancel() { Open = false; }
-
-        /// <summary>Assigns just the turtle switch on the radio that is already set up.</summary>
-        public void BeginTurtleOnly()
-        {
-            if (radio.Device == null || radio.Profile == null) { Begin(); return; }
-            Open = true;
-            message = "";
-            dev = radio.Device;
-            axes = RadioInput.AxesOf(dev);
-            rest = Snapshot();
-            min = (float[])rest.Clone();
-            max = (float[])rest.Clone();
-            used.Clear();
-            profile = JsonUtility.FromJson<RadioProfile>(JsonUtility.ToJson(radio.Profile));
-            step = Step.TurtleRest;
-        }
-
-        void MarkProfileAxesUsed()
-        {
-            used.Clear();
-            foreach (var path in new[] { profile.throttle.path, profile.roll.path, profile.pitch.path, profile.yaw.path,
-                                         profile.arm.path, profile.angleMode.path, profile.reset.path })
-            {
-                if (string.IsNullOrEmpty(path)) continue;
-                for (int i = 0; i < axes.Count; i++) if (Rel(dev, axes[i]) == path) used.Add(i);
-            }
-        }
 
         static string Rel(InputDevice d, InputControl c) => c.path.Substring(d.path.Length + 1);
 
@@ -156,28 +130,8 @@ namespace FPVSim.Game
                     profile.arm = arm; step = Step.Angle; break;
                 case Step.Angle:
                     if (CaptureSwitch(out var ang)) profile.angleMode = ang;
-                    step = Step.Turtle; break;
-                case Step.Turtle:
-                    if (CaptureSwitch(out var tu)) profile.turtle = tu;
-                    step = Step.Reset; break;
-                case Step.TurtleRest:
-                    rest = Snapshot();
-                    min = (float[])rest.Clone();
-                    max = (float[])rest.Clone();
-                    for (int i = 0; i < axes.Count; i++) { min[i] -= 0.5f; max[i] += 0.5f; }   // switches jump, no range sweep needed
-                    MarkProfileAxesUsed();
-                    step = Step.TurtleOnly; break;
-                case Step.TurtleOnly:
-                    if (!CaptureSwitch(out var to)) { message = "Kein Schalter erkannt. Turtle-Schalter umlegen und erneut bestätigen."; return; }
-                    profile.turtle = to;
-                    RadioInput.SaveProfile(profile);
-                    radio.UseDevice(dev, profile);
-                    step = Step.Done; break;
-                case Step.Reset:
-                    if (CaptureSwitch(out var rs)) profile.reset = rs;
-                    RadioInput.SaveProfile(profile);
-                    radio.UseDevice(dev, profile);
-                    step = Step.Done; break;
+                    Finish();
+                    break;
                 case Step.Done:
                     Open = false; break;
             }
@@ -185,9 +139,20 @@ namespace FPVSim.Game
 
         void Skip()
         {
-            if (step == Step.Angle) { step = Step.Turtle; return; }
-            if (step == Step.Turtle) { step = Step.Reset; return; }
-            if (step == Step.Reset) { RadioInput.SaveProfile(profile); radio.UseDevice(dev, profile); step = Step.Done; }
+            if (step == Step.Angle) Finish();
+        }
+
+        /// <summary>Saves the radio: sticks, arm and angle (the old format) and the same switches as bindings. Everything else is put on a switch or key in Funke, Belegung.</summary>
+        void Finish()
+        {
+            profile.binds = new BindingSet();
+            profile.binds.MigrateLegacy(RadioProfile.Legacy(profile.arm), RadioProfile.Legacy(profile.angleMode), default, default, true);
+            var old = radio.Profile != null && radio.Profile.deviceKey == profile.deviceKey ? radio.Profile.binds : null;
+            if (old?.items != null)   // keep what was set up in the bindings page, except the two switches just taught
+                foreach (var b in old.items) if (b != null && profile.binds.Get(b.action) == null) profile.binds.Set(b);
+            RadioInput.SaveProfile(profile);
+            radio.UseDevice(dev, profile);
+            step = Step.Done;
         }
 
         string Instruction()
@@ -202,12 +167,8 @@ namespace FPVSim.Game
                 case Step.Pitch: return "Rechten Stick nach VORNE/OBEN halten (Pitch), dann Weiter.";
                 case Step.Yaw: return "Linken Stick nach RECHTS halten (Yaw), Gas dabei unten lassen, dann Weiter.";
                 case Step.Arm: return "Arm-Schalter auf SCHARF umlegen und so lassen, dann Weiter.";
-                case Step.Angle: return "Arm-Schalter zurück. Optional: Schalter für Angle-Modus umlegen und Weiter. Sonst Überspringen.";
-                case Step.Turtle: return "Schalter zurück. Optional: Schalter für TURTLE (umdrehen nach Crash) umlegen und Weiter. Sonst Überspringen.";
-                case Step.Reset: return "Schalter zurück. Optional: Taster/Schalter für Reset umlegen und Weiter. Sonst Überspringen.";
-                case Step.TurtleRest: return "Alle Schalter in Grundstellung (nicht scharf, Turtle aus), Sticks loslassen. Dann Weiter.";
-                case Step.TurtleOnly: return "Jetzt den Schalter für TURTLE umlegen und so lassen, dann Weiter.";
-                default: return "Fertig. Die Funke ist gespeichert und wird beim nächsten Start automatisch erkannt.";
+                case Step.Angle: return "Arm-Schalter zurück. Optional: Schalter für den Angle-Modus umlegen und Weiter. Sonst Überspringen. Alles andere (Turtle, Neustart, Aufnahme …) legst du danach unter Funke, Belegung fest.";
+                default: return "Fertig. Die Funke ist gespeichert und wird beim nächsten Start automatisch erkannt. Turtle, Neustart, Aufnahme und mehr belegst du unter Funke, Belegung.";
             }
         }
 
@@ -258,7 +219,7 @@ namespace FPVSim.Game
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Abbrechen", GUILayout.Height(34), GUILayout.Width(140))) Cancel();
             GUILayout.FlexibleSpace();
-            if ((step == Step.Angle || step == Step.Turtle || step == Step.Reset) && GUILayout.Button("Überspringen", GUILayout.Height(34), GUILayout.Width(140))) Skip();
+            if (step == Step.Angle && GUILayout.Button("Überspringen", GUILayout.Height(34), GUILayout.Width(140))) Skip();
             if (GUILayout.Button(step == Step.Done ? "Schließen" : "Weiter", GUILayout.Height(34), GUILayout.Width(160))) Next();
             GUILayout.EndHorizontal();
             GUILayout.EndArea();

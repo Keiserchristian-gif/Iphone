@@ -53,7 +53,8 @@ namespace FPVSim.Game
             // drone views (meadow only): preset id; pos.x/z is where it stands, yaw its heading, dist the camera's distance
             // along dir (from the front, a little above), lift the height of the aim point above the frame
             public string drone; public float yaw, dist, lift; public Vector3 dir; public bool damaged;
-            public int menu;   // 0 = no menu; else the menu is open on section menu - 1
+            public string menu;   // null = no menu; else the menu is open on the section with this name
+            public string toast, marker; public Vector3 markerAt; public bool badge, demo;   // a message, a start point marker, the REC badge, demo bindings in the radio
             public View(string n, Vector3 p, Vector3 l, float f, bool aboveGround) : this() { name = n; pos = p; look = l; hfov = f; agl = aboveGround; }
         }
 
@@ -169,6 +170,10 @@ namespace FPVSim.Game
             new View("umland_hoch",    new Vector3(-200, 320, -300),  new Vector3(900, 60, 900),   100, false),
             new View("umland_sued",    new Vector3(-300, 260, -200),  new Vector3(-900, 40, -2600), 100, false),
             new View("umland_rand",    new Vector3(-1330, 28, -700),  new Vector3(-1700, 20, -760), 100, false),
+            // start points, menu and recorder
+            new View("menu_startpunkte_koblenz", new Vector3(-10, 1.5f, 22), new Vector3(-60, 8, -45), 110, true) { menu = "Startpunkte" },
+            new View("startpunkt_marker_koblenz", new Vector3(30, 1.8f, 40), new Vector3(-10, 3, 0), 100, true) { marker = "Deutsches Eck Terrasse", markerAt = new Vector3(5f, 0f, 20f) },
+            new View("startpunkt_marker_rhein", new Vector3(-20, 1.8f, -135), new Vector3(-60, 3, -200), 100, true) { marker = "Rheinufer", markerAt = new Vector3(-36.5f, 0f, -156f), toast = "Startpunkt 3/6: Rheinufer" },
         };
 
         static readonly View[] MeadowViews =
@@ -186,13 +191,20 @@ namespace FPVSim.Game
             new View("drohne_5zoll",   new Vector3(6f, 0f, 9f), Vector3.zero, 26, false) { drone = "nazgul5",     yaw = 200f, dist = 1.3f, lift = 0.04f, dir = new Vector3(0.55f, 0.5f, 0.65f) },
             new View("drohne_schaden", new Vector3(6f, 0f, 9f), Vector3.zero, 24, false) { drone = "nazgul5",     yaw = 200f, dist = 1.0f, lift = 0.03f, dir = new Vector3(0.8f, 0.3f, -0.6f), damaged = true },
             // the pause menu over the meadow, on the section "Schaden"
-            new View("menu_offen",   new Vector3(0f, 1.6f, -8f),   new Vector3(0f, 2f, 30f),   100, false) { menu = 2 },
-            new View("menu_fliegen", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = 1 },
-            new View("menu_grafik", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = 3 },
-            new View("menu_kamera", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = 4 },
-            new View("menu_funke", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = 5 },
-            new View("menu_anzeige", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = 6 },
-            new View("menu_hilfe", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = 7 },
+            new View("menu_offen",   new Vector3(0f, 1.6f, -8f),   new Vector3(0f, 2f, 30f),   100, false) { menu = "Schaden" },
+            new View("menu_fliegen", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Fliegen" },
+            new View("menu_grafik", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Grafik" },
+            new View("menu_kamera", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Kamera" },
+            new View("menu_funke", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Funke" },
+            new View("menu_anzeige", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Anzeige" },
+            new View("menu_hilfe", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Hilfe" },
+            // start points, key map, recorder
+            new View("menu_startpunkte", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Startpunkte" },
+            new View("menu_belegung", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Belegung", demo = true },
+            new View("menu_aufnahme", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Aufnahme" },
+            new View("startpunkt_marker", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { marker = "Eigener Punkt 1", markerAt = new Vector3(4f, 0f, 14f) },
+            new View("rec_anzeige", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { badge = true },
+            new View("neustart_toast", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { toast = "NEUSTART: Startpunkt 2  Rheinufer" },
         };
 
         public Camera cam;
@@ -249,7 +261,19 @@ namespace FPVSim.Game
                 if (System.Array.IndexOf(take, v.name) < 0) continue;
                 var pos = v.pos; var look = v.look;
                 var terrain = Terrain.activeTerrain;
-                if (sim0 != null) sim0.PhotoMenu(v.menu - 1);
+                if (sim0 != null)
+                {
+                    sim0.PhotoMenu(v.menu);
+                    sim0.PhotoRecBadge(v.badge);
+                    if (v.marker != null)
+                    {
+                        float gy = terrain != null ? terrain.SampleHeight(v.markerAt) + terrain.transform.position.y : 0f;
+                        sim0.PhotoMarker(new Vector3(v.markerAt.x, gy, v.markerAt.z), v.marker);
+                    }
+                    else sim0.PhotoMarkerOff();
+                    if (v.toast != null) Toast.Show(v.toast, 1e6f); else Toast.Show("", 0f);
+                    if (v.demo && radio != null) radio.PhotoDemoProfile();
+                }
                 if (v.drone != null && sim0 != null)
                 {
                     // a drone standing on the grass, the camera in front of it and a little above
@@ -334,7 +358,7 @@ namespace FPVSim.Game
                 }
                 osdc.enabled = false;
             }
-            if (sim0 != null) sim0.PhotoMenu(-1);
+            if (sim0 != null) { sim0.PhotoMenu(null); sim0.PhotoMarkerOff(); sim0.PhotoRecBadge(false); Toast.Show("", 0f); }
             yield return new WaitForSecondsRealtime(0.5f);
             Debug.Log($"FPV Sim: Fotomodus fertig – {taken} Ansichten" + (dir != null ? $" in {dir}" : "") +
                       (dir4k != null ? $", {Width4K} x {Height4K} in {dir4k}" : ""));

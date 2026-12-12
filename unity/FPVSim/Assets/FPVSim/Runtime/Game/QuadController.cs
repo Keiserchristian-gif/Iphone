@@ -28,6 +28,7 @@ namespace FPVSim.Game
         float heightAboveGround = 100f;
         int rayCounter;
         bool armedLatch;
+        bool armLock;       // after a restart the arm switch has to go off before the drone arms again
         int layerMask;
 
         public void Init(QuadSpec spec, RadioInput input)
@@ -68,6 +69,7 @@ namespace FPVSim.Game
             Crashed = false;
             FlightTime = 0f;
             armedLatch = false;
+            armLock = radio != null && !radio.UsingKeyboard;
             groundRef = pos.y;
             if (radio != null && radio.UsingKeyboard) radio.KeyboardDisarm();
         }
@@ -83,7 +85,8 @@ namespace FPVSim.Game
             // arming: switch on + throttle low; switch off disarms immediately
             var sticks = radio != null ? radio.Sticks : default;
             bool armSwitch = radio != null && radio.ArmSwitch;
-            if (!armSwitch) { armedLatch = false; Warning = ""; }
+            if (!armSwitch) { armedLatch = false; armLock = false; Warning = ""; }
+            else if (armLock) Warning = "ARM-SCHALTER ZURÜCK, DANN SCHARF";
             else if (!armedLatch)
             {
                 if (sticks.Throttle < 0.05f) { armedLatch = true; Warning = ""; }

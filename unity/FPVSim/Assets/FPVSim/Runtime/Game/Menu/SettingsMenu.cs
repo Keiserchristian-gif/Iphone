@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace FPVSim.Game
 {
     /// <summary>The Esc menu: sidebar with sections, the chosen section on the right. Pure IMGUI, drawn by SimManager.OnGUI.</summary>
-    public sealed class SettingsMenu
+    public sealed partial class SettingsMenu
     {
         // wiring, set by SimManager
         public QuadSpec[] presets;
@@ -20,8 +20,15 @@ namespace FPVSim.Game
         public string attribution;
         public Action<int> selectDrone;
         public Action openWorkshop, resetHere, resetStart, close, cameraChanged;
+        public StartPointManager startPoints;
+        public ScreenRecorder recorder;
+        public Action setStartHere, resetAllStarts;
+        public Action<int> selectStart, removeStart;
+        /// <summary>A text field of the menu has the keyboard: hotkeys rest (read by SimManager).</summary>
+        public bool TextEditing { get; private set; }
 
-        static readonly string[] Sections = { "Fliegen", "Schaden", "Grafik", "Kamera", "Funke", "Anzeige", "Hilfe" };
+        static readonly string[] Sections = { "Fliegen", "Startpunkte", "Schaden", "Grafik", "Kamera", "Funke", "Belegung", "Aufnahme", "Anzeige", "Hilfe" };
+        public static int IndexOf(string name) => Array.IndexOf(Sections, name);
         const float W = 1000f, H = 640f, SideW = 214f, BodyH = 452f;
         public int section;        // the sidebar's chosen section (the photo mode opens the menu on one)
         readonly Vector2[] scroll = new Vector2[Sections.Length];
@@ -46,24 +53,29 @@ namespace FPVSim.Game
 
             float cx = r.x + SideW + 8 + MenuStyle.Pad, cw = W - SideW - 8 - MenuStyle.Pad * 2;
             GUILayout.BeginArea(new Rect(cx, r.y + 24, cw, H - 48));
+            string focused = GUI.GetNameOfFocusedControl();
+            TextEditing = focused == "rename" || focused == "recpath";
             Header(section);
             scroll[section] = GUILayout.BeginScrollView(scroll[section], false, false, GUIStyle.none, GUIStyle.none, GUILayout.Height(BodyH));
-            switch (section)
+            switch (Sections[section])
             {
-                case 0: SecFly(); break;
-                case 1: SecDamage(); break;
-                case 2: SecGraphics(); break;
-                case 3: SecCamera(); break;
-                case 4: SecRadio(); break;
-                case 5: SecDisplay(); break;
-                case 6: SecHelp(); break;
+                case "Fliegen": SecFly(); break;
+                case "Startpunkte": SecStartPoints(); break;
+                case "Schaden": SecDamage(); break;
+                case "Grafik": SecGraphics(); break;
+                case "Kamera": SecCamera(); break;
+                case "Funke": SecRadio(); break;
+                case "Belegung": SecBindings(); break;
+                case "Aufnahme": SecRecord(); break;
+                case "Anzeige": SecDisplay(); break;
+                case "Hilfe": SecHelp(); break;
             }
             GUILayout.EndScrollView();
             GUILayout.FlexibleSpace();
             GUILayout.BeginHorizontal();
             if (!string.IsNullOrEmpty(attribution)) GUILayout.Label(attribution, S.Footer, GUILayout.Width(cw - 200));
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Weiter fliegen", S.ButtonPrimary, GUILayout.Width(190), GUILayout.Height(42))) close();
+            if (GUILayout.Button("Weiter fliegen", S.ButtonPrimary, GUILayout.Width(190), GUILayout.Height(42))) { GUI.FocusControl(null); close(); }
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
             GUI.matrix = oldMatrix;
@@ -83,7 +95,7 @@ namespace FPVSim.Game
             GUILayout.Space(10);
             for (int i = 0; i < Sections.Length; i++)
             {
-                if (GUILayout.Button(Sections[i], i == section ? S.SideItemOn : S.SideItem, GUILayout.Height(40))) section = i;
+                if (GUILayout.Button(Sections[i], i == section ? S.SideItemOn : S.SideItem, GUILayout.Height(37))) section = i;
                 if (i == section && Event.current.type == EventType.Repaint)
                 {
                     var b = GUILayoutUtility.GetLastRect();
@@ -99,10 +111,13 @@ namespace FPVSim.Game
         static readonly string[] Blurb =
         {
             "Karte, Drohne und Startposition.",
+            "Wo die Drohne startet: Orte der Karte, eigene Punkte, Neustart.",
             "Ob Aufprälle Folgen haben: Props brechen, der Rahmen reißt.",
             "Bildqualität, Bildrate und Anzeige der Frames pro Sekunde.",
             "Kamerawinkel, Sichtfeld und das Videosignal der Brille.",
             "Live-Monitor der Sticks und Schalter, Einrichten der Funke.",
+            "Jede Aktion auf einen Schalter oder Taster der Funke und auf eine Taste legen.",
+            "Das Spielbild als Video speichern: Bildrate, OSD und Speicherort.",
             "Fenster und Einblendungen.",
             "Alle Tasten auf einen Blick.",
         };
@@ -157,9 +172,9 @@ namespace FPVSim.Game
             {
                 Row("Zurücksetzen", () =>
                 {
-                    if (GUILayout.Button("Hier aufstellen (R)", S.Button, GUILayout.Height(30), GUILayout.ExpandWidth(true))) resetHere();
+                    if (GUILayout.Button("Hier aufstellen (" + RadioInput.KeyLabel(RadioInput.Keys.Get(Actions.Restart)) + ")", S.Button, GUILayout.Height(30), GUILayout.ExpandWidth(true))) resetHere();
                     GUILayout.Space(6);
-                    if (GUILayout.Button("Zum Start (2x R)", S.Button, GUILayout.Height(30), GUILayout.ExpandWidth(true))) resetStart();
+                    if (GUILayout.Button("Zum Startpunkt (2x " + RadioInput.KeyLabel(RadioInput.Keys.Get(Actions.Restart)) + ")", S.Button, GUILayout.Height(30), GUILayout.ExpandWidth(true))) resetStart();
                 });
             });
         }
@@ -359,12 +374,11 @@ namespace FPVSim.Game
                     if (GUILayout.Button("Funke einrichten", S.Button, GUILayout.Width(190), GUILayout.Height(30))) wizard.Begin();
                 });
                 Divider();
-                Row("Turtle-Schalter", () =>
+                Row("Belegung", () =>
                 {
+                    GUILayout.Label("Turtle, Neustart, Aufnahme und mehr", S.HintInline);
                     GUILayout.FlexibleSpace();
-                    GUI.enabled = !radio.UsingKeyboard;
-                    if (GUILayout.Button("Festlegen", S.Button, GUILayout.Width(190), GUILayout.Height(30))) wizard.BeginTurtleOnly();
-                    GUI.enabled = true;
+                    if (GUILayout.Button("Öffnen", S.Button, GUILayout.Width(190), GUILayout.Height(30))) section = IndexOf("Belegung");
                 });
                 if (!radio.UsingKeyboard)
                 {
@@ -423,18 +437,15 @@ namespace FPVSim.Game
             Group("Tastatur");
             Card(() =>
             {
-                Key("Esc", "Menü öffnen und schließen");
-                Key("G", "Werkstatt");
-                Key("R", "Hier aufstellen");
-                Key("R R", "Zurück zum Start");
-                Key("C", "Kamera FPV / Verfolger / Sicht");
-                Key("V", "Video HD / Analog");
-            Key("N", "Tag / Nacht");
-                Key("O", "OSD ein und aus");
-                Key("1 2 3", "Drohne wechseln");
-                Key("K", "Koblenz laden");
-                Key("H", "Kurzhilfe im Bild");
+                foreach (var a in Actions.All)
+                {
+                    string k = RadioInput.KeyLabel(RadioInput.Keys.Get(a.id));
+                    if (k.Length == 0 || a.kind == ActionKind.State) continue;
+                    Key(k, ShortLabel(a));
+                }
+                Key("1 2 3", "Drohne direkt wählen");
             });
+            GUILayout.Label("Tasten und Funke ändern: Belegung.", S.Hint);
             GUILayout.EndVertical();
             GUILayout.Space(14);
             GUILayout.BeginVertical();
@@ -444,13 +455,25 @@ namespace FPVSim.Game
                 Key("W S", "Gas hoch und runter");
                 Key("A D", "Gieren");
                 Key("Pfeile", "Rollen und Nicken");
-                Key("Leertaste", "Scharf und unscharf");
-                Key("M", "Angle und Acro");
-                Key("T", "Turtle (umdrehen)");
+                Key(RadioInput.KeyLabel(RadioInput.Keys.Get(Actions.Arm)), "Scharf und unscharf");
+                Key(RadioInput.KeyLabel(RadioInput.Keys.Get(Actions.Angle)), "Angle und Acro");
+                Key(RadioInput.KeyLabel(RadioInput.Keys.Get(Actions.Turtle)), "Turtle (umdrehen)");
             });
-            GUILayout.Label("Mit Funke legst du Scharf, Angle, Turtle und Reset unter Funke fest.", S.Hint);
+            GUILayout.Label("Mit Funke legst du Scharf, Angle, Turtle, Neustart, Aufnahme und mehr unter Belegung auf Schalter und Taster.", S.Hint);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
+        }
+
+        static string ShortLabel(ActionInfo a)
+        {
+            switch (a.id)
+            {
+                case Actions.Restart: return "Neustart hier, 2x: Startpunkt";
+                case Actions.Camera: return "Kamera FPV / Verfolger / Sicht";
+                case Actions.Map: return "Karte wechseln";
+                case Actions.Drone: return "Nächste Drohne";
+                default: return a.label;
+            }
         }
 
         // ---------- building blocks ----------

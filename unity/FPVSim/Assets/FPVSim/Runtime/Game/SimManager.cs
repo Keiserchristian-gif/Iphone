@@ -26,6 +26,11 @@ namespace FPVSim.Game
         Osd osd;
         bool menuOpen, helpOpen;
         SettingsMenu menu;
+        StartPointManager startPoints;
+        ScreenRecorder recorder;
+        readonly RestartTap tap = new RestartTap();
+        bool osdHiddenByRecorder, osdWasVisible;
+        bool fixedStart;        // benchmark, photos and film always start from the scene's own spawn
 
         void Awake()
         {
@@ -50,7 +55,13 @@ namespace FPVSim.Game
             }
             current = Mathf.Clamp(PlayerPrefs.GetInt("fpvsim.drone", 2), 0, presets.Length - 1);
 
+            fixedStart = Benchmark.Requested || PhotoTour.Requested || Kino.Requested;
+            startPoints = new StartPointManager();
+            startPoints.Load(spawnPoint, transform.position);
             radio = gameObject.AddComponent<RadioInput>();
+            recorder = gameObject.AddComponent<ScreenRecorder>();
+            recorder.started = OnRecordStarted;
+            recorder.stopped = OnRecordStopped;
             wizard = gameObject.AddComponent<CalibrationWizard>();
             wizard.radio = radio;
             workshop = gameObject.AddComponent<Workshop>();
@@ -84,8 +95,13 @@ namespace FPVSim.Game
                 presets = presets, specs = specs, rig = rig, feed = feed, radio = radio, wizard = wizard, osd = osd, attribution = attribution,
                 selectDrone = i => { SaveCameraIfChanged(); Spawn(i); menuOpen = false; },
                 openWorkshop = OpenWorkshop,
-                resetHere = () => { ResetHere(); menuOpen = false; },
-                resetStart = () => { ResetQuad(); menuOpen = false; },
+                resetHere = () => { DoRestart(RestartKind.Here); menuOpen = false; },
+                resetStart = () => { DoRestart(RestartKind.Start); menuOpen = false; },
+                startPoints = startPoints, recorder = recorder,
+                setStartHere = () => SetStartHere(),
+                selectStart = i => { startPoints.List.SetActive(i); startPoints.Save(); startPoints.ShowActiveMarker(quad.Spec, 5f); },
+                removeStart = i => { startPoints.List.Remove(i); startPoints.Save(); },
+                resetAllStarts = () => { startPoints.ResetAll(transform.position); Toast.Show("Startpunkte zurückgesetzt"); },
                 close = () => menuOpen = false,
                 cameraChanged = () => cameraDirty = true,
             };
@@ -111,8 +127,19 @@ namespace FPVSim.Game
             if (radio.UsingKeyboard && RadioInput.CandidateDevices().Count > 0) wizard.Begin();
         }
 
-        Vector3 SpawnPos(QuadSpec s) => (spawnPoint ? spawnPoint.position : transform.position) + Vector3.up * (s.frame.height * 0.5f + 0.03f);
-        Quaternion SpawnRot => spawnPoint ? Quaternion.Euler(0f, spawnPoint.eulerAngles.y, 0f) : Quaternion.identity;
+        /// <summary>Where the drone starts: the active start point of the map (benchmark, photos and film: the scene's own spawn).</summary>
+        void StartPose(QuadSpec s, out Vector3 pos, out Quaternion rot)
+        {
+            var p = fixedStart ? null : startPoints.List.Active;
+            if (p == null)
+            {
+                pos = (spawnPoint ? spawnPoint.position : transform.position) + Vector3.up * (s.frame.height * 0.5f + 0.03f);
+                rot = spawnPoint ? Quaternion.Euler(0f, spawnPoint.eulerAngles.y, 0f) : Quaternion.identity;
+                return;
+            }
+            startPoints.Resolve(p, s, out pos, out rot, out string note);
+            if (note.Length > 0) Toast.Show(note, 3.5f, true);
+        }
 
         void Spawn(int index, bool remember = true)
         {
@@ -122,7 +149,8 @@ namespace FPVSim.Game
             var spec = specs[index];
 
             var go = new GameObject("Quad " + spec.displayName) { layer = 2 }; // Ignore Raycast: own ground probe skips it
-            go.transform.SetPositionAndRotation(SpawnPos(spec), SpawnRot);
+            StartPose(spec, out var sp0, out var sr0);
+            go.transform.SetPositionAndRotation(sp0, sr0);
             var rb = go.AddComponent<Rigidbody>();
             var col = go.AddComponent<BoxCollider>();
             float span = spec.frame.motorOffsetX * 2f + spec.prop.diameter;
@@ -160,17 +188,28 @@ namespace FPVSim.Game
             return quad;
         }
 
-        /// <summary>Photo mode only: the menu open on this section (0 = Fliegen ...), or closed with -1.</summary>
-        public void PhotoMenu(int section)
+        /// <summary>Photo mode only: the menu open on the section with this name ("Fliegen", "Belegung" ...), or closed with null.</summary>
+        public void PhotoMenu(string section)
         {
-            if (section >= 0) menu.section = section;
-            menuOpen = section >= 0;
+            if (section != null) menu.section = Mathf.Max(0, SettingsMenu.IndexOf(section));
+            menuOpen = section != null;
         }
 
-        void ResetQuad() => quad.ResetTo(SpawnPos(quad.Spec), SpawnRot);
+        /// <summary>Photo mode only: a start point marker at this place for the next pictures.</summary>
+        public void PhotoMarker(Vector3 groundPos, string name) { photoMarker = true; startPoints.ShowMarker(groundPos, name, 1e9f); }
+        public void PhotoMarkerOff() { photoMarker = false; startPoints.ShowMarker(Vector3.zero, "", 0f); }
+        bool photoMarker;
+        public void PhotoRecBadge(bool on) { photoBadge = on; }
+        bool photoBadge;
+
+        /// <summary>Back to the active start point.</summary>
+        void ResetQuad()
+        {
+            StartPose(quad.Spec, out var pos, out var rot);
+            quad.ResetTo(pos, rot);
+        }
 
         const float DoublePressWindow = 0.35f;
-        float resetPendingUntil = -1f;
 
         /// <summary>Upright on whatever is below the quad (ground, roof, plaza), keeping its heading.</summary>
         void ResetHere()
@@ -185,6 +224,52 @@ namespace FPVSim.Game
             if (fwd.sqrMagnitude < 0.01f) fwd = Vector3.forward;
             var s = quad.Spec;
             quad.ResetTo(new Vector3(p.x, y + s.frame.height * 0.5f + 0.03f, p.z), Quaternion.LookRotation(fwd.normalized, Vector3.up));
+        }
+
+        /// <summary>The restart of key R, of the radio and of the menu: where the drone lies, or at the start point.</summary>
+        public void DoRestart(RestartKind kind)
+        {
+            if (kind == RestartKind.None || quad == null) return;
+            if (kind == RestartKind.Here)
+            {
+                ResetHere();
+                Toast.Show("NEUSTART: Absturzstelle");
+            }
+            else
+            {
+                ResetQuad();
+                var l = startPoints.List;
+                Toast.Show("NEUSTART: Startpunkt " + (l.active + 1) + "  " + (l.Active?.name ?? ""));
+            }
+        }
+
+        void SetStartHere()
+        {
+            bool ok = startPoints.SetHere(quad, out string msg);
+            Toast.Show(msg, ok ? 2.6f : 3.8f, !ok);
+        }
+
+        void OnRecordStarted()
+        {
+            if (RecPrefs.WithOsd) return;
+            osdWasVisible = osd.visible; osdHiddenByRecorder = true;
+            osd.visible = false;
+        }
+
+        void OnRecordStopped()
+        {
+            if (!osdHiddenByRecorder) return;
+            osdHiddenByRecorder = false;
+            osd.visible = osdWasVisible;
+        }
+
+        /// <summary>Recording self test only (-rectest): a little to see in the video (camera views, a restart message).</summary>
+        int recStep;
+        public void RecTestStep(float t, float total)
+        {
+            if (recStep == 0 && t > 1.0f) { recStep = 1; rig.CycleMode(); }
+            else if (recStep == 1 && t > 2.2f) { recStep = 2; rig.CycleMode(); rig.CycleMode(); }
+            else if (recStep == 2 && t > 3.2f) { recStep = 3; DoRestart(RestartKind.Here); }
         }
 
         public void OpenWorkshop()
@@ -220,59 +305,105 @@ namespace FPVSim.Game
         void Update()
         {
             Quality.WatchScreen();
+            Toast.Hidden = recorder != null && recorder.Recording && !RecPrefs.WithOsd;
             // while the workshop is open its text field gets the keys, the radio and hotkeys rest
             radio.enabled = !workshop.Open;
             if (workshop.Open)
             {
+                recorder.Paused = true;
                 if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) workshop.CloseKeepingChanges();
                 Time.timeScale = 0f;
                 return;
             }
-            var kb = Keyboard.current;
-            if (kb != null)
-            {
-                if (kb.escapeKey.wasPressedThisFrame && !wizard.Open) menuOpen = !menuOpen;
-                if (kb.gKey.wasPressedThisFrame && !wizard.Open) OpenWorkshop();
-                if (kb.vKey.wasPressedThisFrame) feed.SetMode(feed.mode == VideoMode.HD ? VideoMode.Analog : VideoMode.HD);
-                if (kb.hKey.wasPressedThisFrame) helpOpen = !helpOpen;
-                if (kb.nKey.wasPressedThisFrame) Look.SetNight(!Look.Night);
-                if (kb.oKey.wasPressedThisFrame) osd.visible = !osd.visible;
-                if (kb.digit1Key.wasPressedThisFrame) Spawn(0);
-                if (kb.digit2Key.wasPressedThisFrame) Spawn(1);
-                if (kb.digit3Key.wasPressedThisFrame) Spawn(2);
-                if (kb.kKey.wasPressedThisFrame && SceneManager.GetActiveScene().name != "Koblenz" && Application.CanStreamedLevelBeLoaded("Koblenz"))
-                    SceneManager.LoadScene("Koblenz");
-            }
-            // R once: stand the quad up where it is; R twice quickly: back to the start
-            if (radio.ResetPressed)
-            {
-                if (resetPendingUntil > 0f) { resetPendingUntil = -1f; ResetQuad(); }
-                else resetPendingUntil = Time.unscaledTime + DoublePressWindow;
-            }
-            if (resetPendingUntil > 0f && Time.unscaledTime >= resetPendingUntil) { resetPendingUntil = -1f; ResetHere(); }
+            radio.SuppressKeys = menuOpen && menu.TextEditing;
+            recorder.Paused = menuOpen || wizard.Open;
+            if (!wizard.Open && !radio.Learning) HandleActions();
             if (!menuOpen) SaveCameraIfChanged();
             Time.timeScale = menuOpen || wizard.Open ? 0f : 1f;
+        }
+
+        void HandleActions()
+        {
+            bool P(string a) => radio.Pressed(a);
+            if (P(Actions.Menu)) menuOpen = !menuOpen;
+            if (P(Actions.Workshop)) OpenWorkshop();
+            if (P(Actions.Video)) feed.SetMode(feed.mode == VideoMode.HD ? VideoMode.Analog : VideoMode.HD);
+            if (P(Actions.Help)) helpOpen = !helpOpen;
+
+            bool night = radio.ResolveToggle(Actions.Night, Look.Night);
+            if (night != Look.Night) Look.SetNight(night);
+            if (!osdHiddenByRecorder) osd.visible = radio.ResolveToggle(Actions.Osd, osd.visible);
+            bool showFps = radio.ResolveToggle(Actions.Fps, MenuPrefs.ShowFps);
+            if (showFps != MenuPrefs.ShowFps) MenuPrefs.ShowFps = showFps;
+            bool rec = radio.ResolveToggle(Actions.Record, recorder.Recording);
+            if (rec != recorder.Recording) { if (rec) recorder.Begin(); else recorder.End(); }
+
+            var kb = Keyboard.current;
+            if (kb != null && !radio.SuppressKeys)
+            {
+                if (kb.digit1Key.wasPressedThisFrame) { SaveCameraIfChanged(); Spawn(0); }
+                if (kb.digit2Key.wasPressedThisFrame) { SaveCameraIfChanged(); Spawn(1); }
+                if (kb.digit3Key.wasPressedThisFrame) { SaveCameraIfChanged(); Spawn(2); }
+            }
+            if (P(Actions.Drone)) { SaveCameraIfChanged(); Spawn((current + 1) % presets.Length); }
+            if (P(Actions.Map))
+            {
+                string other = SceneManager.GetActiveScene().name == "Koblenz" ? "Wiese" : "Koblenz";
+                if (Application.CanStreamedLevelBeLoaded(other)) { Time.timeScale = 1f; SceneManager.LoadScene(other); }
+            }
+            if (P(Actions.Camera)) { rig.CycleMode(); Toast.Show("Kamera: " + (rig.mode == CamMode.Fpv ? "FPV" : rig.mode == CamMode.Chase ? "Verfolger" : "Sichtflug"), 1.2f); }
+            if (P(Actions.TiltUp) || P(Actions.TiltDown))
+            {
+                rig.tiltDeg = Mathf.Clamp(Mathf.Round(rig.tiltDeg) + (P(Actions.TiltUp) ? 2f : 0f) - (P(Actions.TiltDown) ? 2f : 0f), 0f, 70f);
+                cameraDirty = true;
+                Toast.Show("Kamerawinkel " + rig.tiltDeg.ToString("0") + "°", 1.2f);
+            }
+
+            // restart: one press = where the drone lies, two quick presses = start point (when the pilot keeps that option)
+            tap.DoubleTap = radio.Profile?.binds == null || radio.Profile.binds.doubleTapRestart;
+            float now = Time.unscaledTime;
+            if (P(Actions.RestartHere)) DoRestart(RestartKind.Here);
+            if (P(Actions.RestartStart)) DoRestart(RestartKind.Start);
+            if (P(Actions.Restart)) DoRestart(tap.Press(now));
+            DoRestart(tap.Poll(now));
+
+            // start points
+            if (P(Actions.SpawnSet)) SetStartHere();
+            if (P(Actions.SpawnNext) || P(Actions.SpawnPrev))
+            {
+                if (P(Actions.SpawnNext)) startPoints.List.Next(); else startPoints.List.Prev();
+                startPoints.Save();
+                startPoints.ShowActiveMarker(quad.Spec, 5f);
+                var l = startPoints.List;
+                Toast.Show("Startpunkt " + (l.active + 1) + "/" + l.Count + ": " + l.Active.name, 2.4f);
+            }
         }
 
         void OnGUI()
         {
             FpsOverlay.Draw();
+            startPoints.MarkerHeld = photoMarker || (menuOpen && menu.section == SettingsMenu.IndexOf("Startpunkte"));
+            startPoints.DrawMarker(rig.cam);
+            Toast.Draw();
+            if (photoBadge) ScreenRecorder.DrawBadge(new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }, 12.0);
             int fs = Mathf.Max(14, Screen.height / 50);
             if (helpOpen && !menuOpen)
             {
                 var st = new GUIStyle(GUI.skin.box) { fontSize = fs, alignment = TextAnchor.UpperLeft, wordWrap = true };
-                GUI.Box(new Rect(20, Screen.height * 0.2f, 520, fs * 19),
-                    "Tasten\n" +
-                    "Esc  Menü (Drohne, Funke, Kamera)\n" +
-                    "R  hier aufstellen   2x R  zum Start\n" +
-                    "C  Kamera FPV/Chase/LOS\n" +
-                    "1 / 2 / 3  Drohne wechseln    G  Werkstatt\n" +
-                    "K  Koblenz laden\n" +
-                    "V  Video HD/Analog    O  OSD    H  Hilfe\n\n" +
+                string K(string a) => RadioInput.KeyLabel(RadioInput.Keys.Get(a));
+                GUI.Box(new Rect(20, Screen.height * 0.2f, 560, fs * 24),
+                    "Tasten (Funke und Tasten umbelegen: Esc, Belegung)\n" +
+                    K(Actions.Menu) + "  Menü      " + K(Actions.Workshop) + "  Werkstatt\n" +
+                    K(Actions.Restart) + "  Neustart hier   2x " + K(Actions.Restart) + "  zum Startpunkt\n" +
+                    K(Actions.SpawnSet) + "  Startpunkt hier setzen   " + K(Actions.SpawnPrev) + " / " + K(Actions.SpawnNext) + "  Startpunkt wählen\n" +
+                    K(Actions.Camera) + "  Kamera FPV/Verfolger/Sicht   " + K(Actions.TiltDown) + " / " + K(Actions.TiltUp) + "  Winkel\n" +
+                    "1 / 2 / 3  Drohne direkt   " + K(Actions.Drone) + "  nächste Drohne\n" +
+                    K(Actions.Record) + "  Aufnahme Start/Stopp\n" +
+                    K(Actions.Map) + "  Karte wechseln   " + K(Actions.Video) + "  Video HD/Analog\n" +
+                    K(Actions.Night) + "  Tag/Nacht   " + K(Actions.Osd) + "  OSD   " + K(Actions.Fps) + "  FPS   " + K(Actions.Help) + "  Hilfe\n\n" +
                     "Ohne Funke:\n" +
                     "W/S Gas   A/D Yaw   Pfeile Roll/Pitch\n" +
-                    "Leertaste scharf/unscharf   M Angle/Acro\n" +
-                    "T Turtle (nach Crash umdrehen)", st);
+                    K(Actions.Arm) + " scharf/unscharf   " + K(Actions.Angle) + " Angle/Acro   " + K(Actions.Turtle) + " Turtle", st);
             }
             if (!menuOpen || wizard.Open || workshop.Open) return;
 
