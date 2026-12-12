@@ -29,6 +29,12 @@ namespace FPVSim.Game
     ///   -kinoshots file     more shots (text format, see Core/KinoPath.cs), replacing those of the same id; for trying paths without a build
     ///   -kinostate name     fertig | gelaende | rohbau, whatever the shot says
     ///   -kinorange a,b      only the clip's seconds a to b (counted from the start of the handle)
+    ///   -kinoadapt px       adaptive sub-frames: per frame as many sub-frames as keep the step between two of them below px pixels
+    ///                       (a still frame gets one picture, a flip 50); -kinosubmax n caps it (64); the shot's `opt adapt px` does the same
+    ///   -kinosubss 1        sub-frames at 1x with MSAA instead of 2x supersampling (the blur hides the difference; 3 to 4 times faster)
+    ///   -kinogpuacc 1       the sub-frames are summed on the GPU in linear light (FPVSim/KinoAccum), read back once per frame
+    ///   -kinoplan 1         camera planner (KinoPlan.cs): searches fixed / gimbal / ground cameras for the shots' windows, writes plan.json,
+    ///                       test pictures and shot text for the best ones instead of rendering
     ///
     /// The shots themselves are data (KinoShots.cs). The states of the city (S02 to S04: one path, three states) are switched
     /// here: materials swapped, renderers and objects switched, the buildings of the "rohbau" state rising from the middle outwards
@@ -122,7 +128,9 @@ namespace FPVSim.Game
         int W = 1920, H = 1080, ss = 2, fps = 30;
         float handle = 0.5f, fovMin = 5f, fovMax = 150f;
         string outDir;
-        RenderTexture big, small;
+        RenderTexture big, small, big1, accRT, cur;
+        Material accMat;
+        bool gpuAcc;
         Texture2D readTex;
         byte[] bytes; int[] acc;
         Terrain terrain;
@@ -171,6 +179,21 @@ namespace FPVSim.Game
                 ? new RenderTexture(W * ss, H * ss, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "KinoBig", antiAliasing = 4 }
                 : new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "KinoBig", antiAliasing = 4 };
             big.Create();
+            cur = big;
+            big1 = ss > 1
+                ? new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "KinoBig1", antiAliasing = 4 }
+                : big;
+            if (big1 != big) big1.Create();
+            var am = Resources.Load<Material>("KinoAccum");
+            if (am == null && Shader.Find("FPVSim/KinoAccum") != null) am = new Material(Shader.Find("FPVSim/KinoAccum"));
+            if (am != null && ArgFloat("-kinogpuacc", 1f) > 0.5f)
+            {
+                accMat = new Material(am);
+                accRT = new RenderTexture(W, H, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear) { name = "KinoAcc" };
+                accRT.Create();
+                gpuAcc = true;
+            }
+            Debug.Log($"KINO: Teilbild-Summe auf der GPU {(gpuAcc ? "ja" : "nein")}");
 
             Time.captureFramerate = fps;             // game time runs in fixed steps from here: the traffic and the cabins are the same in every run
             yield return new WaitForSeconds(3f);     // the traffic spreads out, trees and probes are ready
@@ -184,6 +207,14 @@ namespace FPVSim.Game
                 foreach (var shot in selected) CheckOnly(shot);
                 finished = true; Time.captureFramerate = 0;
                 Debug.Log("KINO: Pfadcheck fertig");
+                Application.Quit();
+                yield break;
+            }
+            if (ArgValue("-kinoplan") != null)
+            {
+                foreach (var shot in selected) yield return RunPlan(shot);
+                finished = true; Time.captureFramerate = 0;
+                Debug.Log("KINO: Kameraplaner fertig");
                 Application.Quit();
                 yield break;
             }
@@ -254,29 +285,7 @@ namespace FPVSim.Game
             ApplyGrade(s);
             Time.captureFramerate = fps * sub;
 
-            // the drone of the shot (S01: the whoop stands in the grass, its props spin up, it lifts off a little)
-            Drone drone = null;
-            if (s.opts.TryGetValue("drone", out var dopt))
-            {
-                drone = new Drone();
-                string id = dopt[0];
-                float dx = F(dopt[1]), dz = F(dopt[2]), dyaw = F(dopt[3]);
-                var q = sim.PhotoDrone(id, dx, dz, dyaw);
-                if (q != null)
-                {
-                    drone.quad = q; drone.basePos = q.transform.position; drone.baseRot = q.transform.rotation;
-                    q.enabled = false;                       // no flight controller: the props are turned by hand below
-                    foreach (var c in q.GetComponentsInChildren<Collider>()) c.enabled = false;     // it must not stop the camera's check
-                    if (s.opts.TryGetValue("spin", out var so)) { drone.spin0 = F(so[0]); drone.spin1 = F(so[1]); drone.rpm = F(so[2]); }
-                    if (s.opts.TryGetValue("lift", out var lo)) { drone.lift0 = F(lo[0]); drone.lift1 = F(lo[1]); drone.liftH = F(lo[2]); }
-                    // opt dronefly [lean]: the drone flies the shot's leader path (nose down by `lean` degrees on top of the climb angle)
-                    if (s.leader != null && s.opts.TryGetValue("dronefly", out var df))
-                    {
-                        drone.flight = s; drone.lean = df.Length > 0 ? F(df[0]) : 10f;
-                        if (!s.opts.ContainsKey("spin")) { drone.spin0 = -1f; drone.spin1 = 0f; drone.rpm = 26000f; }
-                    }
-                }
-            }
+            var drone = MakeDrone(s);
             yield return null; yield return null;
 
             float t0 = -handle, t1 = s.duration + handle;
@@ -305,17 +314,47 @@ namespace FPVSim.Game
             float minAgl = 1e9f;
             bool havePrev = false; Vector3 prevPos = Vector3.zero;
             lastBeat = Time.realtimeSinceStartup;
+
+            // adaptive sub-frames: the picture's speed over the shutter decides how many sub-frames a frame gets (see EstimateShift)
+            float adaptPx = ArgFloat("-kinoadapt", s.opts.TryGetValue("adapt", out var adv) && adv.Length > 0 ? F(adv[0]) : 0f);
+            int subMax = Mathf.Clamp((int)ArgFloat("-kinosubmax", s.opts.TryGetValue("submax", out var smx) && smx.Length > 0 ? F(smx[0]) : 64f), 2, 256);
+            bool lowRes = ArgFloat("-kinosubss", 1f) > 0.5f && ss > 1;
+            float depth = s.opts.TryGetValue("subdepth", out var sdp) && sdp.Length > 0 ? F(sdp[0]) : 4f;
+            var droneTrack = DroneTrack(s);
+            var qs = new QStats { clipDur = s.duration, hasWhoop = droneTrack != null };
+            var crowns = new List<KinoCheck.Crown>();
+            if (droneTrack != null)
+            {
+                var mid = droneTrack(s.duration * 0.5f);
+                if (mid.HasValue) crowns = checker.CrownsNear(mid.Value, 90f);
+            }
+            long subTotal = 0;
             for (int f = first; f < last; f++)
             {
                 float tOut = -handle + f / (float)fps;
-                Array.Clear(acc, 0, acc.Length);
-                for (int k = 0; k < sub; k++)
+                float shiftPx = 0f;
+                int subN = sub;
+                if (adaptPx > 0f)
+                {
+                    shiftPx = EstimateShift(s, tOut, depth, droneTrack);
+                    subN = shiftPx <= adaptPx ? 1 : Mathf.Clamp(Mathf.CeilToInt(shiftPx / adaptPx), 2, subMax);
+                }
+                else if (sub > 1) shiftPx = EstimateShift(s, tOut, depth, droneTrack);
+                subTotal += subN;
+                cur = (subN >= 3 && lowRes) ? big1 : big;
+                Time.captureFramerate = fps * subN;       // the game's clock: a frame is 1/fps s whatever the number of sub-frames
+                if (tOut >= 0f && tOut <= s.duration) MeasureFrame(qs, s, tOut, droneTrack, crowns, shiftPx, subN);
+                bool gpu = gpuAcc && subN > 1;
+                if (gpu) ClearAcc(); else if (subN > 1) Array.Clear(acc, 0, acc.Length);
+                int checkEvery = Mathf.Max(1, subN / 4);
+                for (int k = 0; k < subN; k++)
                 {
                     // the shutter is a fixed time (a 180 degree shutter at 30 fps = 1/60 s), so a test at a lower frame rate blurs as the film will
-                    float ts = sub == 1 ? tOut : tOut + ((k + 0.5f) / sub - 0.5f) * s.shutter / 30f;
+                    float ts = subN == 1 ? tOut : tOut + ((k + 0.5f) / subN - 0.5f) * s.shutter / 30f;
                     var pose = s.Sample(ts);
                     Place(pose, s, drone, ts);
                     world.Tick(s, ts);
+                    if (k % checkEvery == 0)
                     {
                         var cp = cam.transform.position;
                         checker.Point(chk, cp, camR, ts, false, chkPrev, chkP); chkP = cp; chkPrev = true;
@@ -328,17 +367,25 @@ namespace FPVSim.Game
                     if (k == 0) Probe(cam.transform.position, havePrev, prevPos, tOut, hits, ref minAgl);
                     if (k == 0) { prevPos = cam.transform.position; havePrev = true; }
                     yield return new WaitForEndOfFrame();
-                    ReadInto(sub > 1);
+                    if (subN == 1) ReadInto(false);
+                    else if (gpu) { accMat.SetFloat("_W", 1f / subN); Graphics.Blit(cur, accRT, accMat); }
+                    else ReadInto(true);
                 }
-                if (sub > 1)
+                if (subN > 1)
                 {
-                    int half = sub / 2;
-                    for (int i = 0; i < bytes.Length; i++) bytes[i] = (byte)((acc[i] + half) / sub);
-                    readTex.SetPixelData(bytes, 0);
+                    if (gpu) { Graphics.Blit(accRT, small); ReadSmall(); }
+                    else
+                    {
+                        int half = subN / 2;
+                        for (int i = 0; i < bytes.Length; i++) bytes[i] = (byte)((acc[i] + half) / subN);
+                        readTex.SetPixelData(bytes, 0);
+                    }
                 }
                 File.WriteAllBytes(Path.Combine(dir, f.ToString("D5") + ".png"), readTex.EncodeToPNG());
                 lastBeat = Time.realtimeSinceStartup;
             }
+            cur = big;
+            File.WriteAllText(Path.Combine(dir, s.id + ".quality.json"), qs.Json(Time.realtimeSinceStartup - wall0, last - first, subTotal, adaptPx, ride, fps));
             File.WriteAllText(Path.Combine(dir, s.id + ".check.json"), chk.Json());
             Debug.Log(chk.Line());
             Time.captureFramerate = 0;
@@ -349,13 +396,292 @@ namespace FPVSim.Game
             var sb = new StringBuilder();
             sb.Append("{\n");
             sb.Append($"  \"id\": \"{s.id}\", \"duration\": {s.duration.ToString(CultureInfo.InvariantCulture)}, \"handle\": {handle.ToString(CultureInfo.InvariantCulture)},\n");
-            sb.Append($"  \"fps\": {fps}, \"frames\": {last - first}, \"size\": \"{W}x{H}\", \"sub\": {sub}, \"supersample\": {ss},\n");
+            sb.Append($"  \"fps\": {fps}, \"frames\": {last - first}, \"size\": \"{W}x{H}\", \"sub\": {sub}, \"supersample\": {ss}, \"adapt_px\": {adaptPx.ToString("F1", CultureInfo.InvariantCulture)},\n");
             sb.Append($"  \"state\": \"{state}\", \"night\": {night}, \"fpv\": {(s.fpv ? "true" : "false")},\n");
             sb.Append($"  \"render_seconds\": {wall.ToString("F0", CultureInfo.InvariantCulture)}, \"min_height_above_ground\": {minAgl.ToString("F2", CultureInfo.InvariantCulture)},\n");
             sb.Append("  \"collisions\": [" + (hits.Count > 0 ? "\"" + string.Join("\", \"", hits.GetRange(0, Mathf.Min(hits.Count, 20))) + "\"" : "") + "],\n");
             sb.Append("  \"note\": \"" + s.note.Replace("\"", "'") + "\"\n}\n");
             File.WriteAllText(Path.Combine(dir, s.id + ".render.json"), sb.ToString());
             Debug.Log($"KINO: {s.id}: {last - first} Bilder in {wall:F0} s, tiefste Hoehe {minAgl:F2} m, {hits.Count} Treffer" + (hits.Count > 0 ? " (" + hits[0] + ")" : ""));
+        }
+
+        /// <summary>The drone of a shot (S01: the whoop stands in the grass, its props spin up, it lifts off a little; with a leader and
+        /// `opt dronefly` it flies the leader's path), or null.</summary>
+        Drone MakeDrone(KinoShot s)
+        {
+            Drone drone = null;
+            if (s.opts.TryGetValue("drone", out var dopt))
+            {
+                drone = new Drone();
+                string id = dopt[0];
+                float dx = F(dopt[1]), dz = F(dopt[2]), dyaw = F(dopt[3]);
+                var q = sim.PhotoDrone(id, dx, dz, dyaw);
+                if (q != null)
+                {
+                    drone.quad = q; drone.basePos = q.transform.position; drone.baseRot = q.transform.rotation;
+                    q.enabled = false;                       // no flight controller: the props are turned by hand below
+                    foreach (var c in q.GetComponentsInChildren<Collider>()) c.enabled = false;     // it must not stop the camera's check
+                    if (s.opts.TryGetValue("spin", out var so)) { drone.spin0 = F(so[0]); drone.spin1 = F(so[1]); drone.rpm = F(so[2]); }
+                    if (s.opts.TryGetValue("lift", out var lo)) { drone.lift0 = F(lo[0]); drone.lift1 = F(lo[1]); drone.liftH = F(lo[2]); }
+                    // opt dronefly [lean]: the drone flies the shot's leader path (nose down by `lean` degrees on top of the climb angle)
+                    if (s.leader != null && s.opts.TryGetValue("dronefly", out var df))
+                    {
+                        drone.flight = s; drone.lean = df.Length > 0 ? F(df[0]) : 10f;
+                        if (!s.opts.ContainsKey("spin")) { drone.spin0 = -1f; drone.spin1 = 0f; drone.rpm = 26000f; }
+                    }
+                }
+            }
+            return drone;
+        }
+
+        // ---------------------------------------------------------------- the camera planner (KinoPlan.cs)
+
+        /// <summary>Plans the cameras for the window of one trick (a shot with `opt plan`, see KinoPlan): searches and tests the candidates,
+        /// draws test pictures (start, middle, end of the window) of the best ones and scores their background (share of green) and whether
+        /// the whoop is really there (its blue in the picture), then writes plan.json, plan.txt and plan_top.txt (shot text of the best).</summary>
+        IEnumerator RunPlan(KinoShot job)
+        {
+            float wall0 = Time.realtimeSinceStartup;
+            PrepareShot(job);
+            string dir = Path.Combine(outDir, job.id);
+            Directory.CreateDirectory(dir);
+            Look.SetNight(job.night == 1, false);
+            world.Set(job.state);
+            ApplySun(job); SetupDof(job); ApplyGrade(job);
+            Time.captureFramerate = fps;
+            var drone = MakeDrone(job);
+            yield return null; yield return null;
+            Place(job.Sample(0f), job, drone, 0f);
+            for (int k = 0; k < 24; k++) { world.Tick(job, 0f); yield return null; }
+            lastBeat = Time.realtimeSinceStartup;
+
+            var planner = new KinoPlan(checker, Ground, W);
+            var rejects = new Dictionary<string, int>();
+            var cands = planner.Run(job, handle, rejects);
+            var inv = CultureInfo.InvariantCulture;
+            var txt = new StringBuilder();
+            txt.AppendLine($"Kameraplan {job.id}: Fenster Flugzeit {job.tofs:F2} bis {job.tofs + job.duration:F2} s, {cands.Count} Kandidaten bestehen die Pruefungen");
+            foreach (var kv in rejects) txt.AppendLine($"  verworfen: {kv.Value} x {kv.Key}");
+            Debug.Log($"KINO-PLAN {job.id}: {cands.Count} Kandidaten, verworfen: " + string.Join("; ", System.Linq.Enumerable.Select(rejects, kv => kv.Value + "x " + kv.Key)));
+
+            // test pictures of the best few of each kind
+            int topRender = (int)ArgFloat("-kinoplanrender", 8f);
+            var perKind = new Dictionary<string, int>();
+            var render = new List<KinoPlan.Cand>();
+            foreach (var c in cands)
+            {
+                perKind.TryGetValue(c.kind, out int have);
+                if (have < topRender) { render.Add(c); perKind[c.kind] = have + 1; }
+            }
+            const int TW = 640, TH = 360;
+            var testRT = new RenderTexture(TW, TH, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            testRT.Create();
+            var testTex = new Texture2D(TW, TH, TextureFormat.RGB24, false, false);
+            var sheet = new Texture2D(TW * 3, TH, TextureFormat.RGB24, false, false);
+            cur = big;
+            int imgNo = 0;
+            foreach (var c in render)
+            {
+                string img = $"{job.id}_t{imgNo++:D2}_{c.kind}.jpg";
+                float greenSum = 0f; int seen = 0;
+                for (int j = 0; j < 3; j++)
+                {
+                    float t = job.duration * (0.12f + 0.38f * j);
+                    Place(c.shot.Sample(t), job, drone, t);
+                    world.Tick(job, t);
+                    yield return new WaitForEndOfFrame();
+                    Graphics.Blit(big, testRT);
+                    var before = RenderTexture.active;
+                    RenderTexture.active = testRT;
+                    testTex.ReadPixels(new Rect(0, 0, TW, TH), 0, 0, false);
+                    RenderTexture.active = before;
+                    var px = testTex.GetPixels32();
+                    int green = 0;
+                    for (int i = 0; i < px.Length; i++)
+                    {
+                        var q = px[i];
+                        if (q.g > 60 && q.g > q.r * 1.1f && q.g > q.b * 1.1f) green++;
+                    }
+                    greenSum += green / (float)px.Length;
+                    // the whoop: its saturated blue within a window around where it should be
+                    var dp = drone != null && drone.quad != null ? drone.quad.transform.position : Vector3.zero;
+                    var vp = cam.WorldToViewportPoint(dp);
+                    int cx = Mathf.RoundToInt(vp.x * TW), cy = Mathf.RoundToInt(vp.y * TH);
+                    int rad = Mathf.Max(24, Mathf.RoundToInt(0.5f * c.pxMax / 3f) + 10);
+                    int blue = 0;
+                    for (int y = Mathf.Max(0, cy - rad); y < Mathf.Min(TH, cy + rad); y++)
+                        for (int x = Mathf.Max(0, cx - rad); x < Mathf.Min(TW, cx + rad); x++)
+                        {
+                            var q = px[y * TW + x];
+                            if (q.b > 150 && q.b - q.r > 90 && q.g - q.r > 30 && q.r < 110) blue++;
+                        }
+                    if (vp.z > 0f && blue >= 25) seen++;
+                    sheet.SetPixels32(j * TW, 0, TW, TH, px);
+                }
+                sheet.Apply();
+                File.WriteAllBytes(Path.Combine(dir, img), sheet.EncodeToJPG(82));
+                c.green = greenSum / 3f; c.visTest = seen / 3f;
+                c.id = img;                         // provisional: the test picture's name; the final id follows from the rank below
+                c.score = KinoPlan.Score(c);
+                lastBeat = Time.realtimeSinceStartup;
+            }
+            render.Sort((a, b) => b.score.CompareTo(a.score));
+
+            int topShots = (int)ArgFloat("-kinoplantop", 3f);
+            var top = new StringBuilder();
+            var json = new StringBuilder("{\n  \"fenster_flugzeit\": [" + job.tofs.ToString("F2", inv) + ", " + (job.tofs + job.duration).ToString("F2", inv) + "],\n  \"kandidaten\": [\n");
+            var rankOf = new Dictionary<string, int>();
+            bool firstJ = true;
+            foreach (var c in render)
+            {
+                rankOf.TryGetValue(c.kind, out int r); rankOf[c.kind] = ++r;
+                string id = $"{job.id}_{c.kind}{r}";
+                string testImg = c.id;
+                c.id = id;
+                txt.AppendLine($"#{r} {c.Line()}  [{testImg}] {c.note} Kamera {c.pos.x:F2} {c.pos.y:F2} {c.pos.z:F2}");
+                if (!firstJ) json.Append(",\n"); firstJ = false;
+                json.Append($"    {{\"id\": \"{id}\", \"art\": \"{c.kind}\", \"rang\": {r}, \"wertung\": {c.score.ToString("F1", inv)}, \"testbild\": \"{testImg}\", \"kamera\": [{c.pos.x.ToString("F2", inv)}, {c.pos.y.ToString("F2", inv)}, {c.pos.z.ToString("F2", inv)}], \"fov\": {c.fov.ToString("F2", inv)}, "
+                    + $"\"whoop_px_min\": {c.pxMin.ToString("F0", inv)}, \"whoop_px_max\": {c.pxMax.ToString("F0", inv)}, \"whoop_px_mittel\": {c.pxMean.ToString("F0", inv)}, \"abstand_min_m\": {c.dmin.ToString("F2", inv)}, \"abstand_max_m\": {c.dmax.ToString("F2", inv)}, "
+                    + $"\"verdeckt_anteil\": {c.occl.ToString("F3", inv)}, \"freier_raum_m\": {c.clear.ToString("F1", inv)}, \"abstand_zur_bahn_m\": {c.trackMin.ToString("F2", inv)}, \"nickwinkel_grad\": {c.pitchMean.ToString("F0", inv)}, "
+                    + $"\"drittel_abweichung\": {c.thirds.ToString("F3", inv)}, \"gruenanteil\": {c.green.ToString("F2", inv)}, \"whoop_im_testbild\": {c.visTest.ToString("F2", inv)}, \"hinter_whoop_m\": {c.backDist.ToString("F0", inv)}, \"hinweis\": \"{c.note}\"}}");
+                if (r <= topShots) top.Append(KinoPlan.ShotText(job, c, id, $"Kameraplan {job.id} {c.kind} Rang {r}, Wertung {c.score:F0}, Whoop {c.pxMin:F0}-{c.pxMax:F0} px, verdeckt {100f * c.occl:F0} %"));
+            }
+            json.Append("\n  ],\n  \"verworfen\": {");
+            bool f2 = true;
+            foreach (var kv in rejects) { if (!f2) json.Append(", "); f2 = false; json.Append($"\"{kv.Key.Replace("\"", "'")}\": {kv.Value}"); }
+            json.Append("}\n}\n");
+            File.WriteAllText(Path.Combine(dir, "plan.json"), json.ToString());
+            File.WriteAllText(Path.Combine(dir, "plan.txt"), txt.ToString());
+            File.WriteAllText(Path.Combine(dir, "plan_top.txt"), top.ToString());
+            Debug.Log($"KINO-PLAN {job.id}: fertig in {Time.realtimeSinceStartup - wall0:F0} s, {render.Count} Testbilder");
+            foreach (var line in txt.ToString().Split('\n')) if (line.StartsWith("#")) Debug.Log("KINO-PLAN " + line.Substring(0, Mathf.Min(line.Length, 300)));
+        }
+
+        // ---------------------------------------------------------------- motion blur: how far does the picture move in a shutter?
+
+        static readonly Vector2[] ShiftPoints =
+        {
+            new Vector2(0.5f, 0.5f), new Vector2(0.08f, 0.5f), new Vector2(0.92f, 0.5f), new Vector2(0.5f, 0.1f), new Vector2(0.5f, 0.9f),
+            new Vector2(0.08f, 0.1f), new Vector2(0.92f, 0.1f), new Vector2(0.08f, 0.9f), new Vector2(0.92f, 0.9f), new Vector2(0.25f, 0.3f), new Vector2(0.75f, 0.7f),
+        };
+
+        /// <summary>How many pixels the picture's content moves during the shutter of the frame at tOut: points of the view at `depth` metres
+        /// (11 of them across the frame) are taken from the camera at the start of the shutter and seen again from the camera at its end;
+        /// the largest displacement counts, and so does the drone's own movement in the picture (a flip in front of a tracking camera).
+        /// The sub-frames are spread evenly over the shutter, so the gap between two of them is this shift / their number.</summary>
+        float EstimateShift(KinoShot s, float tOut, float depth, Func<float, Vector3?> droneTrack)
+        {
+            float half = 0.5f * s.shutter / 30f;
+            var pa = s.Sample(tOut - half); var pb = s.Sample(tOut + half);
+            Place(pa, s, null, tOut - half);
+            var pts = new Vector3[ShiftPoints.Length];
+            for (int i = 0; i < pts.Length; i++) pts[i] = cam.ViewportToWorldPoint(new Vector3(ShiftPoints[i].x, ShiftPoints[i].y, depth));
+            Vector3? da = droneTrack != null ? droneTrack(tOut - half) : null;
+            Vector3 dva = da.HasValue ? cam.WorldToViewportPoint(da.Value) : Vector3.zero;
+            Place(pb, s, null, tOut + half);
+            float best = 0f;
+            for (int i = 0; i < pts.Length; i++)
+            {
+                var v = cam.WorldToViewportPoint(pts[i]);
+                if (v.z <= 0f) continue;
+                float dx = (v.x - ShiftPoints[i].x) * W, dy = (v.y - ShiftPoints[i].y) * H;
+                best = Mathf.Max(best, Mathf.Sqrt(dx * dx + dy * dy));
+            }
+            if (da.HasValue)
+            {
+                var db = droneTrack(tOut + half);
+                if (db.HasValue)
+                {
+                    var vb = cam.WorldToViewportPoint(db.Value);
+                    if (vb.z > 0f && dva.z > 0f) best = Mathf.Max(best, Mathf.Sqrt(Mathf.Pow((vb.x - dva.x) * W, 2) + Mathf.Pow((vb.y - dva.y) * H, 2)));
+                }
+            }
+            return best;
+        }
+
+        /// <summary>Per-frame measurements of a clip's picture quality (the clip proper only): the blur, the sub-frame step, and for a shot with a
+        /// drone in the picture its visibility (in the frame, line of sight free of colliders and crowns), size in pixels and the horizon.</summary>
+        sealed class QStats
+        {
+            public float clipDur; public bool hasWhoop;
+            public readonly List<float> shift = new List<float>(), step = new List<float>(), px = new List<float>(), roll = new List<float>(), pitch = new List<float>(), dist = new List<float>(), subs = new List<float>();
+            public int frames, inView, occluded, visible;
+            public readonly List<float> offX = new List<float>(), offY = new List<float>();
+
+            static float Pct(List<float> v, float q)
+            {
+                if (v.Count == 0) return 0f;
+                var a = v.ToArray(); Array.Sort(a);
+                return a[Mathf.Clamp(Mathf.RoundToInt(q * (a.Length - 1)), 0, a.Length - 1)];
+            }
+            static float Mean(List<float> v) { if (v.Count == 0) return 0f; float t = 0f; foreach (var x in v) t += x; return t / v.Count; }
+            static string F(float x) => x.ToString("F2", CultureInfo.InvariantCulture);
+            static string Stat(List<float> v) => $"{{\"mittel\": {F(Mean(v))}, \"p10\": {F(Pct(v, 0.1f))}, \"p95\": {F(Pct(v, 0.95f))}, \"min\": {F(Pct(v, 0f))}, \"max\": {F(Pct(v, 1f))}}}";
+
+            public string Json(float wallSeconds, int frameCount, long subTotal, float adaptPx, bool ride, int fps)
+            {
+                var warn = new List<string>();
+                int n = Mathf.Max(1, frames);
+                float over6 = 0f; foreach (var x in step) if (x > 6f) over6++;
+                over6 = step.Count > 0 ? 100f * over6 / step.Count : 0f;
+                if (over6 > 5f) warn.Add($"Ghosting-Gefahr: Teilbildschritt ueber 6 px in {over6:F0} % der Frames (groesster {F(Pct(step, 1f))} px)");
+                if (hasWhoop)
+                {
+                    float vis = 100f * visible / n, occ = 100f * occluded / n;
+                    if (vis < 90f) warn.Add($"Whoop nur in {vis:F0} % der Frames sichtbar");
+                    if (occ > 10f) warn.Add($"Whoop in {occ:F0} % der Frames verdeckt (Collider oder Kronen)");
+                    if (Mean(px) < 150f || Pct(px, 0.1f) < 110f) warn.Add($"Whoop klein: mittlere Breite {Mean(px):F0} px, 10 %-Wert {Pct(px, 0.1f):F0} px");
+                    if (Mean(px) > 320f) warn.Add($"Whoop sehr gross: mittlere Breite {Mean(px):F0} px");
+                }
+                if (!ride && roll.Count > 0)
+                {
+                    var ar = new List<float>(); foreach (var x in roll) ar.Add(Mathf.Abs(x));
+                    if (Mean(ar) > 3f) warn.Add($"Horizont geneigt: mittlere Rollung {Mean(ar):F1} Grad");
+                }
+                var sb = new StringBuilder();
+                sb.Append("{\n");
+                sb.Append($"  \"frames_im_clip\": {frames}, \"alle_frames\": {frameCount}, \"renderzeit_s\": {wallSeconds.ToString("F0", CultureInfo.InvariantCulture)}, \"renderzeit_je_clipsekunde_s\": {F(wallSeconds / Mathf.Max(0.1f, frameCount / (float)fps))},\n");
+                sb.Append($"  \"teilbilder_im_mittel\": {F(frameCount > 0 ? (float)subTotal / frameCount : 0f)}, \"adapt_px\": {F(adaptPx)},\n");
+                sb.Append($"  \"bewegungsunschaerfe_px\": {Stat(shift)},\n");
+                sb.Append($"  \"teilbildschritt_px\": {Stat(step)}, \"teilbildschritt_ueber_6px_prozent\": {F(over6)},\n");
+                sb.Append($"  \"teilbilder\": {Stat(subs)},\n");
+                if (hasWhoop)
+                {
+                    sb.Append($"  \"whoop\": {{\"sichtbar_prozent\": {F(100f * visible / n)}, \"im_bild_prozent\": {F(100f * inView / n)}, \"verdeckt_prozent\": {F(100f * occluded / n)},\n");
+                    sb.Append($"    \"breite_px\": {Stat(px)}, \"abstand_m\": {Stat(dist)},\n");
+                    sb.Append($"    \"lage_x\": {Stat(offX)}, \"lage_y\": {Stat(offY)}, \"hinweis\": \"Verdeckung nach Modell (Strahl gegen Collider, Sehnenlaenge in Kronen-Ellipsoiden ab 1,2 m); Breite = 8,5 cm Whoop nach Abstand und Brennweite\"}},\n");
+                }
+                if (roll.Count > 0)
+                {
+                    var ar = new List<float>(); foreach (var x in roll) ar.Add(Mathf.Abs(x));
+                    sb.Append($"  \"horizont_rollung_grad\": {{\"mittel_abs\": {F(Mean(ar))}, \"max_abs\": {F(Pct(ar, 1f))}}}, \"kamera_nick_grad\": {Stat(pitch)},\n");
+                }
+                sb.Append("  \"warnungen\": [" + (warn.Count > 0 ? "\"" + string.Join("\", \"", warn) + "\"" : "") + "]\n}\n");
+                return sb.ToString();
+            }
+        }
+
+        void MeasureFrame(QStats q, KinoShot s, float tOut, Func<float, Vector3?> droneTrack, List<KinoCheck.Crown> crowns, float shiftPx, int subN)
+        {
+            q.frames++;
+            q.shift.Add(shiftPx); q.step.Add(subN <= 1 ? 0f : shiftPx / subN); q.subs.Add(subN);
+            Place(s.Sample(tOut), s, null, tOut);
+            var f = cam.transform.forward;
+            q.pitch.Add(Mathf.Asin(Mathf.Clamp(f.y, -1f, 1f)) * Mathf.Rad2Deg);
+            q.roll.Add(Mathf.Atan2(cam.transform.right.y, cam.transform.up.y) * Mathf.Rad2Deg);
+            if (droneTrack == null) return;
+            var d = droneTrack(tOut);
+            if (!d.HasValue) return;
+            var vp = cam.WorldToViewportPoint(d.Value);
+            bool inView = vp.z > 0f && vp.x > 0.03f && vp.x < 0.97f && vp.y > 0.03f && vp.y < 0.97f;
+            float dist = Vector3.Distance(cam.transform.position, d.Value);
+            float fpx = 0.5f * W * cam.projectionMatrix.m00;
+            q.px.Add(0.085f * fpx / Mathf.Max(0.05f, dist)); q.dist.Add(dist);
+            q.offX.Add(vp.x - 0.5f); q.offY.Add(vp.y - 0.5f);
+            bool occ = checker.Occluded(crowns, cam.transform.position, d.Value);
+            if (inView) q.inView++;
+            if (occ) q.occluded++;
+            if (inView && !occ) q.visible++;
         }
 
         /// <summary>The check's envelopes: `opt envelope camR droneR` (default 0.5 m for the camera, 0.09 m for the whoop; a camera that
@@ -413,7 +739,7 @@ namespace FPVSim.Game
 
         void Place(KinoPose p, KinoShot s, Drone drone, float t)
         {
-            cam.targetTexture = big;
+            cam.targetTexture = cur;
             // portrait: the shot's own `opt pfov k` scales the horizontal fov (a 9:16 picture at the 16:9 fov would be a slit or a fisheye)
             float pf = H > W && s.opts.TryGetValue("pfov", out var pfo) ? F(pfo[0]) : 1f;
             cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(Mathf.Clamp(p.fov * pf, fovMin, fovMax), (float)W / H);
@@ -502,19 +828,33 @@ namespace FPVSim.Game
 
         // ---------------------------------------------------------------- picture and checks
 
-        /// <summary>The finished frame: scaled down from the big texture, read into readTex; with accumulate, added to acc.</summary>
+        /// <summary>The finished frame: scaled down from the big texture, read into readTex; with accumulate, added to acc (the CPU way,
+        /// without the GPU sum).</summary>
         void ReadInto(bool accumulate)
         {
-            Graphics.Blit(big, small);     // bilinear: at 2 x supersampling each pixel is the mean of 2 x 2
-            var before = RenderTexture.active;
-            RenderTexture.active = small;
-            readTex.ReadPixels(new Rect(0, 0, W, H), 0, 0, false);
-            RenderTexture.active = before;
+            Graphics.Blit(cur, small);     // bilinear: at 2 x supersampling each pixel is the mean of 2 x 2
+            ReadSmall();
             if (accumulate)
             {
                 readTex.GetRawTextureData<byte>().CopyTo(bytes);
                 for (int i = 0; i < bytes.Length; i++) acc[i] += bytes[i];
             }
+        }
+
+        void ReadSmall()
+        {
+            var before = RenderTexture.active;
+            RenderTexture.active = small;
+            readTex.ReadPixels(new Rect(0, 0, W, H), 0, 0, false);
+            RenderTexture.active = before;
+        }
+
+        void ClearAcc()
+        {
+            var before = RenderTexture.active;
+            RenderTexture.active = accRT;
+            GL.Clear(false, true, Color.clear);
+            RenderTexture.active = before;
         }
 
         void Probe(Vector3 pos, bool havePrev, Vector3 prev, float t, List<string> hits, ref float minAgl)

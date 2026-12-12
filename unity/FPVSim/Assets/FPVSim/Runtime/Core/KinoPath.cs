@@ -273,10 +273,20 @@ namespace FPVSim.Core
             {
                 // the camera has its own path (world positions, "agl" as in any shot) and looks at the drone; the keys' look is an offset from the drone
                 leader.Flight(tw + tofs, out var lp, out _, out _);
+                // opt tracklag tau: the aim follows the drone with a delay (a gimbal: the drone drifts in the picture in the direction it flies instead of being nailed to the centre)
+                if (opts.TryGetValue("tracklag", out var tlg) && tlg.Length > 0 && ParseF(tlg[0]) > 1e-3f) lp = LaggedDrone(tw + tofs, ParseF(tlg[0]));
                 look3 = lp + look;
                 var d2 = look3 - pose.pos;
                 pose.focus = d2.Length;
                 pose.fwd = d2.Normalized;
+                // opt trackframe dx dy: where the aimed point sits in the picture, -0.5..0.5 of the width / height (rule of thirds: +-0.167); positive = right / up
+                if (opts.TryGetValue("trackframe", out var tfr) && tfr.Length >= 2)
+                {
+                    float hf = fov * MathF.PI / 360f;
+                    float dxa = MathF.Atan(2f * ParseF(tfr[0]) * MathF.Tan(hf)) * 180f / MathF.PI;
+                    float dya = MathF.Atan(2f * ParseF(tfr[1]) * MathF.Tan(hf) * 9f / 16f) * 180f / MathF.PI;
+                    pose.fwd = Pitch(Yaw(pose.fwd, -dxa), -dya);
+                }
             }
             else if (leader != null && opts.ContainsKey("ride"))
             {
@@ -307,6 +317,22 @@ namespace FPVSim.Core
         }
 
         static float ParseF(string s) => float.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);
+
+        /// <summary>The drone's position as seen through a first-order delay of time constant tau (exponentially weighted mean of the
+        /// positions of the last 3 tau): a function of time only, so a frame can be rendered without knowing the ones before.</summary>
+        public KVec LaggedDrone(float tl, float tau)
+        {
+            const int n = 16;
+            float h = 3f * tau / n;
+            var sum = new KVec(0, 0, 0); float wsum = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float w = MathF.Exp(-i * h / tau);
+                leader.Flight(tl - i * h, out var p, out _, out _);
+                sum = sum + p * w; wsum += w;
+            }
+            return sum * (1f / wsum);
+        }
 
         // ---- hand-held shake: a few sines per axis with fixed, unrelated frequencies, seeded by the shot's id (or `opt seed`) ----
 

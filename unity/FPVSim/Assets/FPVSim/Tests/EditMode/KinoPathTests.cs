@@ -283,6 +283,36 @@ end";
         }
 
         [Test]
+        public void Track_LagMakesTheAimFollowBehindTheDrone()
+        {
+            // the drone flies along +z at 10 m/s; with tracklag 0.5 the aim is about 5 m behind the drone (z smaller), still a unit direction
+            var l = KinoText.Parse("shot LEAD\ndur 6 ; fpv 1\nkey 0 0 3 0 fov 90\nkey 6 0 3 60 fov 90\nend\n"
+                + "shot TR\ndur 3\nopt leader LEAD\nopt track\nopt tracklag 0.5\nkey 0 8 3 0 look 0 0 0 fov 60\nkey 3 8 3 0 look 0 0 0 fov 60\nend\n"
+                + "shot T0\ndur 3\nopt leader LEAD\nopt track\nkey 0 8 3 0 look 0 0 0 fov 60\nkey 3 8 3 0 look 0 0 0 fov 60\nend\n");
+            KinoText.Link(l);
+            var lag = l[1].LaggedDrone(3f, 0.5f);
+            l[0].Flight(3f, out var now, out _, out _);
+            Assert.Less(lag.z, now.z - 3f);                 // delayed by roughly tau * v = 5 m (the window is cut at 3 tau)
+            Assert.Greater(lag.z, now.z - 8f);
+            var a = l[1].Sample(3f); var b = l[2].Sample(3f);
+            Assert.AreEqual(1f, a.fwd.Length, 1e-4f);
+            Assert.Less(a.fwd.z, b.fwd.z);                  // aims further back than the camera that is nailed to the drone
+        }
+
+        [Test]
+        public void Track_FrameOffsetPutsTheDroneAtTheThird()
+        {
+            var l = KinoText.Parse("shot LEAD\ndur 6 ; fpv 1\nkey 0 0 3 0 fov 90\nkey 6 0 3 0.001 fov 90\nend\n"
+                + "shot TR\ndur 3\nopt leader LEAD\nopt track\nopt trackframe -0.1667 0\nkey 0 0 3 -10 look 0 0 0 fov 60\nkey 3 0 3 -10 look 0 0 0 fov 60\nend\n");
+            KinoText.Link(l);
+            var c = l[1].Sample(1f);
+            // the camera looks along +z; the aim is turned to the right so the drone (straight ahead) shows left of the centre
+            Assert.Greater(c.fwd.x, 0f);
+            float hf = 60f * MathF.PI / 360f;
+            Assert.AreEqual(-0.1667f, -MathF.Tan(MathF.Atan2(c.fwd.x, c.fwd.z)) / (2f * MathF.Tan(hf)), 2e-3f);
+        }
+
+        [Test]
         public void Csv_ZeroBasedMotorColumns()
         {
             const string csv = "frame,t,x,y,z,qx,qy,qz,qw,rpm0,rpm1,rpm2,rpm3\n0,0,0,1,0,0,0,0,1,100,200,300,400\n1,1,0,1,1,0,0,0,1,100,200,300,400\n2,2,0,1,2,0,0,0,1,100,200,300,400\n";

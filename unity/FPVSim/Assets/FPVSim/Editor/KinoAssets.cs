@@ -13,13 +13,19 @@ namespace FPVSim.EditorTools
 
         public static void Ensure()
         {
-            var sh = Shader.Find("FPVSim/KinoKlotz");
+            EnsureMat("FPVSim/KinoKlotz", "KinoKlotz");
+            EnsureMat("FPVSim/KinoAccum", "KinoAccum");
+        }
+
+        static void EnsureMat(string shader, string name)
+        {
+            var sh = Shader.Find(shader);
             if (sh == null) return;
-            string path = Dir + "/KinoKlotz.mat";
+            string path = Dir + "/" + name + ".mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m != null && m.shader == sh) return;
             if (!AssetDatabase.IsValidFolder(Dir)) AssetDatabase.CreateFolder("Assets/FPVSim", "Resources");
-            if (m == null) AssetDatabase.CreateAsset(new Material(sh) { name = "KinoKlotz" }, path);
+            if (m == null) AssetDatabase.CreateAsset(new Material(sh) { name = name }, path);
             else { m.shader = sh; EditorUtility.SetDirty(m); }
             AssetDatabase.SaveAssets();
         }

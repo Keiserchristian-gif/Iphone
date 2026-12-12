@@ -116,6 +116,65 @@ namespace FPVSim.Game
             return best;
         }
 
+        // ---- crowns as dense-enough foliage: the length of a line of sight inside the crowns ----
+
+        /// <summary>A crown's ellipsoid (centre, semi-axes).</summary>
+        public struct Crown { public Vector3 c, r; public float rmax; }
+
+        /// <summary>The crowns whose centre is within radius of p (for the planner, which asks many questions about one place).</summary>
+        public List<Crown> CrownsNear(Vector3 p, float radius)
+        {
+            var res = new List<Crown>();
+            int n = Mathf.CeilToInt(radius / Cell) + 1;
+            int cx = Mathf.FloorToInt(p.x / Cell), cz = Mathf.FloorToInt(p.z / Cell);
+            for (int i = -n; i <= n; i++)
+                for (int j = -n; j <= n; j++)
+                {
+                    if (!grid.TryGetValue(new Vector2Int(cx + i, cz + j), out var l)) continue;
+                    foreach (int idx in l)
+                    {
+                        var t = trees[idx];
+                        float sc = Mathf.Max(0.2f, t.w);
+                        var cr = new Crown { c = new Vector3(t.x, t.y, t.z) + crown.center * sc, r = crown.extents * (0.9f * sc) };
+                        cr.rmax = Mathf.Max(cr.r.x, Mathf.Max(cr.r.y, cr.r.z));
+                        if ((cr.c - p).sqrMagnitude < (radius + cr.rmax) * (radius + cr.rmax)) res.Add(cr);
+                    }
+                }
+            return res;
+        }
+
+        /// <summary>The length (m) of the segment a to b that lies inside the crowns' ellipsoids (summed over crowns).</summary>
+        public static float CrownChord(List<Crown> crowns, Vector3 a, Vector3 b)
+        {
+            var d = b - a; float len = d.magnitude;
+            if (len < 1e-4f) return 0f;
+            float total = 0f;
+            foreach (var cr in crowns)
+            {
+                // quick reject: distance of the crown's centre to the segment
+                float tc = Mathf.Clamp01(Vector3.Dot(cr.c - a, d) / (len * len));
+                if ((a + d * tc - cr.c).sqrMagnitude > cr.rmax * cr.rmax) continue;
+                var o = a - cr.c;
+                var o2 = new Vector3(o.x / cr.r.x, o.y / cr.r.y, o.z / cr.r.z);
+                var d2 = new Vector3(d.x / cr.r.x, d.y / cr.r.y, d.z / cr.r.z);
+                float A = Vector3.Dot(d2, d2), B = 2f * Vector3.Dot(o2, d2), C = Vector3.Dot(o2, o2) - 1f;
+                float disc = B * B - 4f * A * C;
+                if (disc <= 0f) continue;
+                float sq = Mathf.Sqrt(disc);
+                float t1 = Mathf.Clamp01((-B - sq) / (2f * A)), t2 = Mathf.Clamp01((-B + sq) / (2f * A));
+                total += (t2 - t1) * len;
+            }
+            return total;
+        }
+
+        /// <summary>The line of sight from a to b is blocked: a collider on the way (trunks, buildings, fences, street furniture) or
+        /// at least `chordLimit` metres of it inside crowns (a plane tree's crown is not a solid ball: a thin edge lets the picture through).</summary>
+        public bool Occluded(List<Crown> crowns, Vector3 a, Vector3 b, float chordLimit = 1.2f)
+        {
+            if (Physics.Linecast(a, b, Mask, QueryTriggerInteraction.Ignore)) return true;
+            return CrownChord(crowns, a, b) >= chordLimit;
+        }
+
         static readonly Vector3[] Dirs = MakeDirs();
         static Vector3[] MakeDirs()
         {
