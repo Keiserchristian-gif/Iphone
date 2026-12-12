@@ -228,7 +228,7 @@ namespace FPVSim.Game
                 var cb = new MeshBuilder { BakeShade = true };
                 cb.X = Matrix4x4.Translate(-pivot);
                 cb.Mat(Plastic);                                                                    // the blue mount with three screws
-                cb.Cyl(V(m.x, Y(0.0027f), m.z), 0.0046f, 0.0046f, 0.0010f, 14, true, false);
+                cb.Cyl(V(m.x, Y(0.0027f), m.z), 0.0052f, 0.0052f, 0.0010f, 14, true, false);
                 cb.Mat(Black);
                 for (int k = 0; k < 3; k++)
                 {
@@ -255,7 +255,7 @@ namespace FPVSim.Game
                     Quaternion.Euler(0f, -120f, 0f) * new Vector3(-sx, 0f, -sz).normalized,
                 };
                 foreach (var d in spokes)
-                    gb.Beam(V(d.x * 0.0040f, 0.0033f, d.z * 0.0040f), V(d.x * (ringIn - 0.0002f), ringY0 + ringH * 0.40f, d.z * (ringIn - 0.0002f)), 0.0010f, 0.0008f);
+                    gb.Beam(V(d.x * 0.0040f, 0.0033f, d.z * 0.0040f), V(d.x * (ringIn - 0.0002f), ringY0 + ringH * 0.40f, d.z * (ringIn - 0.0002f)), 0.0015f, 0.0011f);
                 Vector3 outDir = new Vector3(sx, 0f, sz).normalized;
                 foreach (float ang in new[] { 38f, -38f })
                 {
