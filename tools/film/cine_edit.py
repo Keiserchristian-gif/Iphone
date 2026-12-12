@@ -31,9 +31,9 @@ HANDLE = 15
 # role -> clip id on disk (film/shots_cine/<id>/<id>.mp4). Edit this table when the shot list is final.
 # ----------------------------------------------------------------------------------------------------------------
 CLIPMAP = dict(
-    eck_tag="eck_tag", altstadt_tag="altstadt_tag", gondel="gondel", festung="festung",
+    eck_tag="A1_eck_luft_tag", altstadt_tag="A2_altstadt_luft_tag", gondel="G1_gondel_tag", festung="F1_festung_tag",
     e1="E1_whoop_fpv_a", e2="E2_whoop_fpv_b", e3="E3_whoop_chase_a", e4="E4_whoop_track_b",
-    nacht_a="nacht_altstadt", nacht_b="nacht_gasse", eck_nacht="eck_nacht",
+    nacht_a="N1_altstadt_nacht", nacht_b="N2_gasse_nacht", finale_tag="T1_eck_tag", finale_nacht="T1_eck_nacht",
 )
 # Whoop clips share ONE flight (zz_lead_p1, 14.4 s): E1 = FPV ft 0-5.5, E2 = FPV ft 5.5-11.5, E3 = chase ft 0-5.5,
 # E4 = fixed camera at the post ft 5.4-10.4. Cuts keep the flight time (ft) monotonic: clip time = ft - tofs.
@@ -61,7 +61,7 @@ EDL = [
     dict(id="W11", src="e2", ss=5.0, beats=2, tr=("streak", 10), prop=("fpv", [(0, 1.45), (1, 1.6)])),  # ft 10.5-11.5
     dict(id="N1", src="nacht_a", ss=0.0, beats=10, tr=("dissolve", 14), note="old town by night, calm"),
     dict(id="N2", src="nacht_b", ss=0.0, beats=10, tr=("dissolve", 20)),
-    dict(id="T1", src="eck_tag", ss=0.0, beats=20, tr=("hard", 0), src2="eck_nacht", xf=(48, 30), note="finale day -> night, title"),
+    dict(id="T1", src="finale_tag", ss=0.0, beats=20, tr=("hard", 0), src2="finale_nacht", xf=(48, 30), note="finale day -> night, title"),
 ]
 
 # marker times (s) the music and cues are built around; they must match the beat grid of the EDL above
