@@ -61,6 +61,9 @@ namespace FPVSim.Game
             return r;
         }
 
+        /// <summary>Photo tour only: the 65 mm whoop without its pack (the product picture of the bare frame).</summary>
+        public static bool PhotoNoPack;
+
         void BuildAir65()
         {
             float X = Mathf.Abs(MotorXZ(1).x), Z = Mathf.Abs(MotorXZ(1).z);
@@ -136,8 +139,7 @@ namespace FPVSim.Game
             {
                 V(-0.0158f, Y(wy), -0.0012f), V(-0.0105f, Y(wy), -0.0085f), V(0f, Y(wy), -0.0152f), V(0.0105f, Y(wy), -0.0085f), V(0.0158f, Y(wy), -0.0012f),
             }, 4), 0.0030f, 0.0018f);
-            B.Cyl(V(0.0082f, Y(0.0172f), 0.0105f), 0.0031f, 0.0031f, 0.0058f, 10, true, true);              // the eye round the antenna's foot
-            B.Slab(new[] { new Vector2(0.0042f, 0.0100f), new Vector2(0.0082f, 0.0140f), new Vector2(0.0070f, 0.0060f) }, Y(wy), Y(wy + 0.0016f));   // web between wing and eye
+            B.Cyl(V(0.0080f, Y(0.0172f), 0.0040f), 0.0031f, 0.0031f, 0.0058f, 10, true, true);              // the eye round the antenna's foot
             B.Mat(Black);
             foreach (var cn in corners)
                 B.Cyl(V(cn.x, Y(wy + 0.0016f), cn.y), 0.0016f, 0.0016f, 0.0012f, 8);
@@ -145,14 +147,15 @@ namespace FPVSim.Game
 
             // ---- antenna: a thick black sleeve rising from the eye, leaning back and to the right, with a wider boot at the foot
             {
-                Vector3 a0 = V(0.0082f, Y(0.0196f), 0.0105f);
-                Vector3 dir = V(0.50f, 0.78f, -0.38f).normalized;
+                Vector3 a0 = V(0.0080f, Y(0.0196f), 0.0040f);
+                Vector3 dir = V(0.06f, 0.57f, -0.82f).normalized;
                 B.Mat(Black);
                 B.Rod(a0, a0 + dir * 0.0300f, 0.0015f, 8);
                 B.Cyl(a0 + dir * 0.0025f, 0.0022f, 0.0017f, 0.0050f, 8, true, true);
             }
 
             // ---- the 1S pack (64 x 10 x 5.6 mm for 320 mAh) lengthwise over the holder, a light-blue soft frame, the plug behind it
+            if (!PhotoNoPack)
             {
                 float packL = Mathf.Clamp(spec.battery.mass / 0.0082f * 0.062f, 0.048f, 0.075f);
                 float cz = 0.0285f - packL * 0.5f, py = 0.0228f, pt = 0.0056f, pw = 0.0100f;
@@ -199,7 +202,7 @@ namespace FPVSim.Game
                 Vector3 e = V(m.x - dirOut.x * 0.0058f, Y(0.0058f), m.z - dirOut.z * 0.0058f);
                 var path = Curve(new[]
                 {
-                    a, a + dirOut * 0.0035f + Vector3.up * (Y(0.0165f) - a.y), Vector3.Lerp(a, e, 0.55f) + Vector3.up * (Y(0.0155f) - Vector3.Lerp(a, e, 0.55f).y), e + (a - e).normalized * 0.0030f + Vector3.up * 0.0014f, e,
+                    a, a + dirOut * 0.0035f + Vector3.up * (Y(0.0200f) - a.y), Vector3.Lerp(a, e, 0.55f) + Vector3.up * (Y(0.0190f) - Vector3.Lerp(a, e, 0.55f).y), e + (a - e).normalized * 0.0030f + Vector3.up * 0.0014f, e,
                 }, 4);
                 for (int w = -1; w <= 1; w++)
                     for (int k = 0; k + 1 < path.Count; k++)
