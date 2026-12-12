@@ -23,7 +23,7 @@ LINES = {
            "tricks": [("powerloop", 6.23, 8.80), ("rolle", 9.73, 10.78), ("splits", 14.07, 15.16), ("frontflip", 16.65, 17.62),
                           ("dive", 18.57, 19.74), ("kettenluecke", 20.15, 20.93)], "max_clips": 4},
     "p1": {"csv": "p1_wasser_v2.csv", "dur": 22.0, "ground": 4.90,
-           "tricks": [("rolle", 3.28, 4.12), ("splits", 11.56, 12.75), ("backflip", 14.46, 15.36), ("dive", 18.4, 19.8)], "max_clips": 4},
+           "tricks": [("rolle", 3.28, 4.12), ("splits", 11.56, 12.75), ("backflip", 14.46, 15.36), ("dive", 18.75, 19.75)], "max_clips": 4},
 }
 
 
