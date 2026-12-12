@@ -119,6 +119,7 @@ C.VIG = "PI/6.5"      # ffmpeg vignette: a LARGER angle darkens MORE (PI/3.4 of 
 C.TITLE_OUT = 59.9
 C.ENDLINE = (ENDTEXT, T_ENDLINE)
 C.DUCK.update(mv=-2.0)
+C.MASTER_LIMIT = 0.80  # safety ceiling after loudnorm (true peak must stay below -1 dBTP after AAC)
 C.MAST_HW = 0.045     # v3: narrow mast wipe (v2: 0.10 looked like a broad black bar)
 C.ENDLINE_Y = 0.80    # v3: end line low over the water, on a soft dark gradient band
 C.ENDLINE_BAND = 120

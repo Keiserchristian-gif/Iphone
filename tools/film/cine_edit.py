@@ -355,6 +355,9 @@ def build_audio(items, total_s, args):
 DUCK = dict(mv=-2.0, th=0.06, ra=3.0, at=15, rl=350)
 
 
+MASTER_LIMIT = None    # e.g. 0.80 = -1.9 dBFS ceiling after loudnorm
+
+
 def mix_and_master(total_s):
     ff = ffmpeg_exe()
     pre = WORK / "cine_premaster.wav"
@@ -374,6 +377,8 @@ def mix_and_master(total_s):
     af = ("loudnorm=I=%s:TP=%s:LRA=%s:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true"
           % (I, TP, LRA, js["input_i"], js["input_tp"], js["input_lra"], js["input_thresh"], js["target_offset"]))
     master = WORK / "cine_master.wav"
+    if MASTER_LIMIT:                     # v4: safety limiter after loudnorm (AAC adds inter-sample overshoot)
+        af += ",alimiter=limit=%s:attack=1:release=40:level=0" % MASTER_LIMIT
     run([ff, "-y", "-v", "error", "-i", pre, "-af", af + ",aresample=48000", "-c:a", "pcm_s24le", master])
     return master, js
 
