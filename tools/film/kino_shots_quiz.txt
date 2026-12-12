@@ -132,3 +132,25 @@ key 2.05 -60 3 -758   look -190 14 -752   fov 72
 key 4.1 -60 3 -716   look -190 14 -730   fov 72
 key 4.6 -60 3 -695   look -190 14 -718   fov 72
 end
+
+shot Q4dt
+note Q4 Variante D: wie C, naeher am Ufer und Kamera nach oben geneigt (Horizont tiefer, mehr Spiegelung im Bild)
+dur 4.1 ; night 0 ; agl 0 ; ease 0.2 ; shake 0.08 0.01 ; sub 2
+opt seed Q4d
+opt pfov 1
+key 0.0 -110 2.8 -800   look -190 18 -778   fov 70
+key 2.05 -110 2.8 -758   look -190 18 -755   fov 70
+key 4.1 -110 2.8 -716   look -190 18 -732   fov 70
+key 4.6 -110 2.8 -695   look -190 18 -720   fov 70
+end
+
+shot Q4dn
+note Q4 Variante D: wie C, naeher am Ufer und Kamera nach oben geneigt (Horizont tiefer, mehr Spiegelung im Bild)
+dur 4.1 ; night 1 ; agl 0 ; ease 0.2 ; shake 0.08 0.01 ; sub 2
+opt seed Q4d
+opt pfov 1
+key 0.0 -110 2.8 -800   look -190 18 -778   fov 70
+key 2.05 -110 2.8 -758   look -190 18 -755   fov 70
+key 4.1 -110 2.8 -716   look -190 18 -732   fov 70
+key 4.6 -110 2.8 -695   look -190 18 -720   fov 70
+end
