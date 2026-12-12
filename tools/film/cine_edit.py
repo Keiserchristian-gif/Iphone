@@ -59,7 +59,7 @@ EDL = [
     dict(id="W6", src="e6", ss=30.6, beats=4, tr=("hard", 0), ramp=SLOWMO, prop=("slow",)),             # swing pass in slow motion, ramps to real speed
     dict(id="W7", src="e4", ss=0.5, beats=3, tr=("hard", 0), prop=("chase",)),                          # ft 15.5-17.0 swing pass at real speed
     dict(id="W8", src="e1", ss=17.0, beats=4, tr=("hard", 0), prop=("fpv", [(0, 1.3), (1, 1.5)])),      # ft 17.0-19.0
-    dict(id="W9", src="e1", ss=19.2, beats=5, tr=("streak", 10), prop=("fpv", [(0, 1.4), (1, 1.1)])),   # ft 19.2-21.7 glide out
+    dict(id="W9", src="e1", ss=19.0, beats=5, tr=("streak", 10), prop=("fpv", [(0, 1.4), (1, 1.1)])),   # ft 19.0-21.5 glide out
     dict(id="N1", src="nacht_a", ss=0.0, beats=10, tr=("dissolve", 14), note="old town by night, calm"),
     dict(id="N2", src="nacht_b", ss=0.0, beats=10, tr=("dissolve", 20)),
     dict(id="T1", src="finale_tag", ss=0.0, beats=20, tr=("hard", 0), src2="finale_nacht", xf=(48, 30), note="finale day -> night, title"),
