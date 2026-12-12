@@ -842,6 +842,24 @@
       1.3,
       0
      ]
+    },
+    {
+     "type": "bench",
+     "x": 312.3,
+     "z": -483.6,
+     "yaw": 256,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "bench on the east edge (aerial image), back to the east"
+    },
+    {
+     "type": "bench",
+     "x": 311.6,
+     "z": -486.6,
+     "yaw": 256,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "bench on the east edge (aerial image)"
     }
    ]
   },
@@ -1177,6 +1195,15 @@
       1.4,
       0
      ]
+    },
+    {
+     "type": "bench",
+     "x": 806.6,
+     "z": -1326.0,
+     "yaw": 125,
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "bench along the fence (aerial image)"
     }
    ],
    "fall_sand": 1.0
