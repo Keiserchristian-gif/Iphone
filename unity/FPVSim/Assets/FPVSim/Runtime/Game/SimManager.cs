@@ -189,9 +189,9 @@ namespace FPVSim.Game
         }
 
         /// <summary>Photo mode only: the menu open on the section with this name ("Fliegen", "Belegung" ...), or closed with null.</summary>
-        public void PhotoMenu(string section)
+        public void PhotoMenu(string section, float scrollY = 0f, string select = null)
         {
-            if (section != null) menu.section = Mathf.Max(0, SettingsMenu.IndexOf(section));
+            if (section != null) { menu.section = Mathf.Max(0, SettingsMenu.IndexOf(section)); menu.PhotoScroll(scrollY); menu.PhotoSelect(select); }
             menuOpen = section != null;
         }
 

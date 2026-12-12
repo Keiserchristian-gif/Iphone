@@ -32,6 +32,10 @@ namespace FPVSim.Game
         const float W = 1000f, H = 640f, SideW = 214f, BodyH = 452f;
         public int section;        // the sidebar's chosen section (the photo mode opens the menu on one)
         readonly Vector2[] scroll = new Vector2[Sections.Length];
+
+        /// <summary>Photo mode only: scroll the current page by this many pixels and open the range detail of an action.</summary>
+        public void PhotoScroll(float y) { scroll[section] = new Vector2(0, y); }
+        public void PhotoSelect(string action) { selAction = action ?? ""; }
         MenuStyle S;
         bool deadbandDirty;
         QuadSpec statSpec;

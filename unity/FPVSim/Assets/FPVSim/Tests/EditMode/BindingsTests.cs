@@ -444,6 +444,19 @@ namespace FPVSim.Tests
         }
 
         [Test]
+        public void FitSize_KeepsTheShape_AtMost1080p()
+        {
+            RecMath.FitSize(1440, 900, out int w, out int h);
+            Assert.AreEqual(1728, w); Assert.AreEqual(1080, h);
+            RecMath.FitSize(1920, 1080, out w, out h);
+            Assert.AreEqual(1920, w); Assert.AreEqual(1080, h);
+            RecMath.FitSize(3440, 1440, out w, out h);
+            Assert.AreEqual(1920, w); Assert.AreEqual(804, h);
+            RecMath.FitSize(2560, 1664, out w, out h);
+            Assert.LessOrEqual(w, 1920); Assert.AreEqual(1080, h); Assert.AreEqual(0, w % 2);
+        }
+
+        [Test]
         public void FrameIndex_SkipsDuplicatesAndNames()
         {
             Assert.AreEqual(0, RecMath.FrameIndex(0.0, 30));

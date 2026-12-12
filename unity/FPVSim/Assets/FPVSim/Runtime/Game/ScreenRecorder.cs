@@ -23,8 +23,7 @@ namespace FPVSim.Game
     }
 
     /// <summary>
-    /// Records what the pilot sees (the game picture with OSD, without the menu) into an H.264 MP4 at 1920 x 1080 (the window is
-    /// cropped to 16:9 and scaled): the frame is copied from the screen at the end of each frame into a render texture, read back
+    /// Records what the pilot sees (the game picture with OSD, without the menu) into an H.264 MP4 at up to 1920 x 1080 (the window is scaled to fit): the frame is copied from the screen at the end of each frame into a render texture, read back
     /// without stalling (AsyncGPUReadback) and handed to the macOS plugin FPVRecorder (AVAssetWriter). The file is written in a local
     /// staging folder and moved to the target folder when it is finished, so iCloud never sees a half-written file.
     /// Start and stop: action "Aufnahme" (key F9, radio switch or button), the menu, or -rectest. Off macOS the recorder reports it cannot record.
@@ -35,7 +34,7 @@ namespace FPVSim.Game
         {
 #if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
             const string Lib = "FPVRecorder";
-            [DllImport(Lib)] public static extern int FPVRec_Start([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int w, int h, int fps, int kbps);
+            [DllImport(Lib)] public static extern int FPVRec_Start([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int outW, int outH, int w, int h, int fps, int kbps);
             [DllImport(Lib)] public static extern int FPVRec_Push(IntPtr data, int w, int h, double pts);
             [DllImport(Lib)] public static extern int FPVRec_Stop(double endPts);
             [DllImport(Lib)] public static extern int FPVRec_Status();
@@ -48,7 +47,7 @@ namespace FPVSim.Game
             public const bool Supported = true;
 #else
             public const bool Supported = false;
-            public static int FPVRec_Start(string path, int w, int h, int fps, int kbps) => 0;
+            public static int FPVRec_Start(string path, int outW, int outH, int w, int h, int fps, int kbps) => 0;
             public static int FPVRec_Push(IntPtr data, int w, int h, double pts) => -1;
             public static int FPVRec_Stop(double endPts) => 0;
             public static int FPVRec_Status() => 0;
@@ -137,6 +136,9 @@ namespace FPVSim.Game
                 if (sim != null) sim.RecTestStep(t, secs);
                 yield return null;
             }
+            string badge = "";
+            try { badge = Native.FPVRec_OverlayVisible() == 1 ? "REC-Anzeige sichtbar" : "REC-Anzeige nicht sichtbar"; } catch (Exception) { }
+            Debug.Log("FPV Sim: Aufnahmetest: " + badge);
             End();
             while (Recording || Finishing) yield return null;
             long size = File.Exists(LastFile) ? new FileInfo(LastFile).Length : -1;
@@ -145,6 +147,7 @@ namespace FPVSim.Game
         }
 
         long frames;
+        int capW = RecMath.OutW, capH = RecMath.OutH;   // size of the frames handed to the plugin: the window's shape at the start, 1080 high
 
         IEnumerator BenchRec()
         {
@@ -180,7 +183,8 @@ namespace FPVSim.Game
                     stagePath = Path.Combine(RecPaths.Staging(Home()), name);
                 }
                 Directory.CreateDirectory(Path.GetDirectoryName(stagePath));
-                int r = Native.FPVRec_Start(stagePath, RecMath.OutW, RecMath.OutH, fps, RecMath.BitrateKbps(fps));
+                RecMath.FitSize(Screen.width, Screen.height, out capW, out capH);
+                int r = Native.FPVRec_Start(stagePath, RecMath.OutW, RecMath.OutH, capW, capH, fps, RecMath.BitrateKbps(fps));
                 if (r != 1) { Fail("Aufnahme nicht gestartet: " + NativeError()); return false; }
             }
             catch (Exception e) when (e is DllNotFoundException || e is EntryPointNotFoundException)
@@ -228,7 +232,7 @@ namespace FPVSim.Game
         {
             if (outRT == null)
             {
-                outRT = new RenderTexture(RecMath.OutW, RecMath.OutH, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default) { name = "Aufnahme 1080p", filterMode = FilterMode.Bilinear };
+                outRT = new RenderTexture(capW, capH, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default) { name = "Aufnahme 1080p", filterMode = FilterMode.Bilinear };
                 outRT.Create();
             }
         }
@@ -239,7 +243,7 @@ namespace FPVSim.Game
             if (outRT != null) { outRT.Release(); Destroy(outRT); outRT = null; }
         }
 
-        bool flip = !Flag("-recnoflip");
+        bool flip = Flag("-recflip");
 
         IEnumerator CaptureLoop()
         {
@@ -269,10 +273,8 @@ namespace FPVSim.Game
                 screenRT.Create();
             }
             ScreenCapture.CaptureScreenshotIntoRenderTexture(screenRT);
-            RecMath.CropToFill(w, h, out float x0, out float y0, out float cw, out float ch);
-            var scale = new Vector2(cw, flip ? -ch : ch);
-            var offset = new Vector2(x0, flip ? y0 + ch : y0);
-            Graphics.Blit(screenRT, outRT, scale, offset);
+            if (flip) Graphics.Blit(screenRT, outRT, new Vector2(1f, -1f), new Vector2(0f, 1f));
+            else Graphics.Blit(screenRT, outRT);
             pending++;
             lastPts = pts;
             AsyncGPUReadback.Request(outRT, 0, TextureFormat.BGRA32, req => OnReadback(req, pts));
@@ -283,10 +285,10 @@ namespace FPVSim.Game
             pending--;
             if (req.hasError || !nativeOk || !(Recording || Finishing)) return;
             var data = req.GetData<byte>();
-            if (data.Length < RecMath.OutW * RecMath.OutH * 4) return;
+            if (data.Length < capW * capH * 4) return;
             try
             {
-                int r = Native.FPVRec_Push((IntPtr)NativeArrayUnsafeUtility.GetUnsafeReadOnlyPtr(data), RecMath.OutW, RecMath.OutH, pts);
+                int r = Native.FPVRec_Push((IntPtr)NativeArrayUnsafeUtility.GetUnsafeReadOnlyPtr(data), capW, capH, pts);
                 if (r == 1) frames++; else if (r == 0) Dropped++;
             }
             catch (Exception e) { Debug.LogWarning("FPV Sim: Aufnahme-Plugin: " + e.Message); nativeOk = false; }

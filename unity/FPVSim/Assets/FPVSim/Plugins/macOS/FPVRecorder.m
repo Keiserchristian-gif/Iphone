@@ -1,7 +1,7 @@
 // FPV Koblenz: screen recorder plugin for macOS (H.264 in an MP4 through AVAssetWriter, which uses VideoToolbox's
 // hardware encoder on Apple silicon) and a small "REC" badge in a window of its own, which the recording does not contain.
 // Built with tools/build_recorder.sh into FPVRecorder.bundle (the file Unity loads). C interface, called from ScreenRecorder.cs.
-//   FPVRec_Start(path, w, h, fps, kbps)  1 = running
+//   FPVRec_Start(path, outW, outH, srcW, srcH, fps, kbps)  1 = running; frames of srcW x srcH are fitted into outW x outH (bars, no stretching)
 //   FPVRec_Push(bgra, w, h, pts)         1 = written, 0 = encoder busy (frame dropped), -1 = error
 //   FPVRec_Stop(endPts)                  finishes the file in the background; poll FPVRec_Status
 //   FPVRec_Status                        0 idle, 1 recording, 2 finishing, 3 finished, 4 failed
@@ -25,7 +25,7 @@ static const int kTimescale = 90000;
 
 static void SetError(NSString *s) { gError = s ?: @""; }
 
-EXPORT int FPVRec_Start(const char *path, int w, int h, int fps, int kbps)
+EXPORT int FPVRec_Start(const char *path, int outW, int outH, int w, int h, int fps, int kbps)
 {
     @autoreleasepool {
         if (gStatus == 1 || gStatus == 2) { SetError(@"Aufnahme läuft schon"); return 0; }
@@ -44,7 +44,7 @@ EXPORT int FPVRec_Start(const char *path, int w, int h, int fps, int kbps)
             AVVideoExpectedSourceFrameRateKey: @(fps),
             AVVideoAllowFrameReorderingKey: @NO,
         };
-        NSDictionary *settings = @{ AVVideoCodecKey: AVVideoCodecTypeH264, AVVideoWidthKey: @(w), AVVideoHeightKey: @(h), AVVideoCompressionPropertiesKey: props };
+        NSDictionary *settings = @{ AVVideoCodecKey: AVVideoCodecTypeH264, AVVideoWidthKey: @(outW), AVVideoHeightKey: @(outH), AVVideoScalingModeKey: AVVideoScalingModeResizeAspect, AVVideoCompressionPropertiesKey: props };
         gInput = [AVAssetWriterInput assetWriterInputWithMediaType:AVMediaTypeVideo outputSettings:settings];
         gInput.expectsMediaDataInRealTime = YES;
         NSDictionary *src = @{ (id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA), (id)kCVPixelBufferWidthKey: @(w), (id)kCVPixelBufferHeightKey: @(h) };

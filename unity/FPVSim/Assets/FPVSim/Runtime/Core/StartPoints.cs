@@ -187,6 +187,16 @@ namespace FPVSim.Core
             x0 = (1f - w) * 0.5f; y0 = (1f - h) * 0.5f;
         }
 
+        /// <summary>Size of the frames handed to the encoder: the window's shape, at most 1920 x 1080 (the encoder fits them into 1920 x 1080 with bars).</summary>
+        public static void FitSize(int srcW, int srcH, out int w, out int h)
+        {
+            float a = srcW / (float)Math.Max(1, srcH);
+            if (a >= OutW / (float)OutH) { w = OutW; h = Even(OutW / a); }
+            else { h = OutH; w = Even(OutH * a); }
+        }
+
+        static int Even(float v) => Math.Max(2, (int)Math.Round(v / 2.0) * 2);
+
         /// <summary>Index of the video frame a point in time belongs to; frames with the same index as the last one are skipped.</summary>
         public static long FrameIndex(double elapsedSeconds, int fps) => (long)Math.Floor(elapsedSeconds * fps + 1e-6);
 

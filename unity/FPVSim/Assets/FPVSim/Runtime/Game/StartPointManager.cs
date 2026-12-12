@@ -181,7 +181,7 @@ namespace FPVSim.Game
             float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 4f);
             var old = GUI.color;
             GUI.color = new Color(MenuStyle.Accent.r, MenuStyle.Accent.g, MenuStyle.Accent.b, 0.85f * pulse);
-            float arm = 14f, gap = 5f, th = 2f;
+            float arm = 20f, gap = 6f, th = 3f;
             GUI.DrawTexture(new Rect(x - arm - gap, y - th / 2, arm, th), s.WhiteTex);
             GUI.DrawTexture(new Rect(x + gap, y - th / 2, arm, th), s.WhiteTex);
             GUI.DrawTexture(new Rect(x - th / 2, y - arm - gap, th, arm), s.WhiteTex);
@@ -189,7 +189,7 @@ namespace FPVSim.Game
             GUI.color = new Color(MenuStyle.Accent.r, MenuStyle.Accent.g, MenuStyle.Accent.b, 0.45f * pulse);
             if (ty < y - 4f) GUI.DrawTexture(new Rect(x - 0.5f, ty, 1f, y - ty - arm - gap), s.WhiteTex);   // thin line up, so it is found from afar
             GUI.color = old;
-            if (label == null) label = new GUIStyle(GUI.skin.label) { fontSize = 14, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            if (label == null) label = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
             label.normal.textColor = new Color(0, 0, 0, 0.8f);
             GUI.Label(new Rect(x + arm + gap + 7, y - 11, 320, 22), markerName, label);
             label.normal.textColor = Color.white;

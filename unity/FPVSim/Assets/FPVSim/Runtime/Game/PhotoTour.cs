@@ -54,7 +54,7 @@ namespace FPVSim.Game
             // along dir (from the front, a little above), lift the height of the aim point above the frame
             public string drone; public float yaw, dist, lift; public Vector3 dir; public bool damaged;
             public string menu;   // null = no menu; else the menu is open on the section with this name
-            public string toast, marker; public Vector3 markerAt; public bool badge, demo;   // a message, a start point marker, the REC badge, demo bindings in the radio
+            public string toast, marker; public Vector3 markerAt; public bool badge, demo; public float scroll; public string select;   // a message, a start point marker, the REC badge, demo bindings in the radio
             public View(string n, Vector3 p, Vector3 l, float f, bool aboveGround) : this() { name = n; pos = p; look = l; hfov = f; agl = aboveGround; }
         }
 
@@ -202,6 +202,9 @@ namespace FPVSim.Game
             new View("menu_startpunkte", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Startpunkte" },
             new View("menu_belegung", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Belegung", demo = true },
             new View("menu_aufnahme", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Aufnahme" },
+            new View("menu_aufnahme_unten", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Aufnahme", scroll = 900f },
+            new View("menu_belegung_detail", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Belegung", demo = true, select = "record", scroll = 380f },
+            new View("menu_belegung_unten", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { menu = "Belegung", demo = true, scroll = 1500f },
             new View("startpunkt_marker", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { marker = "Eigener Punkt 1", markerAt = new Vector3(4f, 0f, 14f) },
             new View("rec_anzeige", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { badge = true },
             new View("neustart_toast", new Vector3(0f, 1.6f, -8f), new Vector3(0f, 2f, 30f), 100, false) { toast = "NEUSTART: Startpunkt 2  Rheinufer" },
@@ -263,7 +266,7 @@ namespace FPVSim.Game
                 var terrain = Terrain.activeTerrain;
                 if (sim0 != null)
                 {
-                    sim0.PhotoMenu(v.menu);
+                    sim0.PhotoMenu(v.menu, v.scroll, v.select);
                     sim0.PhotoRecBadge(v.badge);
                     if (v.marker != null)
                     {

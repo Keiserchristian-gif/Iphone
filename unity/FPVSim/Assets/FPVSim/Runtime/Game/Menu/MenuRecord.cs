@@ -94,7 +94,7 @@ namespace FPVSim.Game
                 GUILayout.Space(6);
                 GUILayout.BeginHorizontal(GUILayout.Height(34));
                 GUI.SetNextControlName("recpath");
-                pathText = GUILayout.TextField(pathText, 400, S.Input, GUILayout.Height(32), GUILayout.ExpandWidth(true));
+                pathText = GUILayout.TextField(pathText, 400, S.Input, GUILayout.Height(32), GUILayout.Width(520));
                 GUILayout.Space(8);
                 if (GUILayout.Button("Übernehmen", S.Button, GUILayout.Width(110), GUILayout.Height(32)))
                 {

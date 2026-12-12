@@ -135,17 +135,17 @@ namespace FPVSim.Game
             string key = RadioInput.Keys.Get(a.id);
             bool conflict = (hasB && radio.Profile.binds.ConflictsOf(a.id).Count > 0) || RadioInput.Keys.ConflictsOf(a.id).Count > 0;
 
-            GUILayout.BeginHorizontal(GUILayout.Height(52));
-            GUILayout.BeginVertical(GUILayout.Width(206), GUILayout.Height(52));
+            GUILayout.BeginHorizontal(GUILayout.Height(58));
+            GUILayout.BeginVertical(GUILayout.Width(206), GUILayout.Height(58));
             GUILayout.FlexibleSpace();
             GUILayout.Label(a.label, conflict ? S.ActionLabelWarn : S.ActionLabel, GUILayout.Height(20));
             string sub = hasB ? Mode(b) : "";
             if (hasB && a.id == Actions.Record && radio.Eval.Waiting(a.id)) sub = "Schalter steht auf an: erst aus, dann an";
-            GUILayout.Label(sub, S.ActionSub, GUILayout.Height(16));
+            GUILayout.Label(sub, S.ActionSub, GUILayout.Height(20));
             GUILayout.FlexibleSpace();
             GUILayout.EndVertical();
 
-            GUILayout.BeginVertical(GUILayout.Height(52)); GUILayout.FlexibleSpace(); GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical(GUILayout.Height(58)); GUILayout.FlexibleSpace(); GUILayout.BeginHorizontal();
             string ftxt = learnF ? "Betätigen … " + radio.LearnSecondsLeft.ToString("0") : hasB ? b.path : "Funke lernen";
             if (GUILayout.Button(ftxt, learnF ? S.CellLearn : hasB ? S.CellSet : S.CellEmpty, GUILayout.Height(30), GUILayout.Width(hasB && !learnF ? 104 : 136)))
             {
@@ -158,7 +158,7 @@ namespace FPVSim.Game
             GUILayout.EndHorizontal(); GUILayout.FlexibleSpace(); GUILayout.EndVertical();
             GUILayout.Space(8);
 
-            GUILayout.BeginVertical(GUILayout.Height(52)); GUILayout.FlexibleSpace(); GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical(GUILayout.Height(58)); GUILayout.FlexibleSpace(); GUILayout.BeginHorizontal();
             bool def = RadioInput.Keys.IsDefault(a.id);
             string ktxt = learnK ? "Taste …" : key.Length > 0 ? RadioInput.KeyLabel(key) : "Taste lernen";
             if (GUILayout.Button(ktxt, learnK ? S.CellLearn : key.Length > 0 ? S.CellSet : S.CellEmpty, GUILayout.Height(30), GUILayout.Width(key.Length > 0 && !learnK ? 74 : 104)))
@@ -176,14 +176,14 @@ namespace FPVSim.Game
             GUILayout.EndHorizontal(); GUILayout.FlexibleSpace(); GUILayout.EndVertical();
             GUILayout.Space(8);
 
-            GUILayout.BeginVertical(GUILayout.Height(52)); GUILayout.FlexibleSpace();
+            GUILayout.BeginVertical(GUILayout.Height(58)); GUILayout.FlexibleSpace();
             GUI.enabled = hasB;
             if (GUILayout.Button("Bereich", selAction == a.id && hasB ? S.SegOn : S.SmallButton, GUILayout.Width(64), GUILayout.Height(30))) selAction = selAction == a.id ? "" : a.id;
             GUI.enabled = true;
             GUILayout.FlexibleSpace(); GUILayout.EndVertical();
             GUILayout.Space(8);
 
-            GUILayout.BeginVertical(GUILayout.Height(52)); GUILayout.FlexibleSpace();
+            GUILayout.BeginVertical(GUILayout.Height(58)); GUILayout.FlexibleSpace();
             GUILayout.Label(GUIContent.none, ActionOn(a.id) ? S.DotOn : S.DotOff, GUILayout.Width(18), GUILayout.Height(18));
             GUILayout.FlexibleSpace(); GUILayout.EndVertical();
             GUILayout.EndHorizontal();

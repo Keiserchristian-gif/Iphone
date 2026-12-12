@@ -25,7 +25,7 @@ namespace FPVSim.Game
                     GUILayout.Label((l.active + 1) + " von " + l.Count, S.HintInline);
                 });
                 Divider();
-                Row("Hier", () =>
+                Row("Aktionen", () =>
                 {
                     if (GUILayout.Button("Hier setzen (" + setKey + ")", S.Button, GUILayout.Height(30), GUILayout.ExpandWidth(true))) setStartHere();
                     GUILayout.Space(6);
@@ -49,7 +49,7 @@ namespace FPVSim.Game
                         var e = Event.current;
                         bool enter = e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
                         bool esc = e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape;
-                        renameText = GUILayout.TextField(renameText, 40, S.Input, GUILayout.Height(32), GUILayout.ExpandWidth(true));
+                        renameText = GUILayout.TextField(renameText, 40, S.Input, GUILayout.Height(32), GUILayout.Width(380));
                         if (GUI.GetNameOfFocusedControl() != "rename" && e.type == EventType.Repaint && renamingFresh) { GUI.FocusControl("rename"); renamingFresh = false; }
                         GUILayout.FlexibleSpace(); GUILayout.EndVertical();
                         GUILayout.Space(8);
@@ -89,6 +89,7 @@ namespace FPVSim.Game
                 if (confirmReset) { resetAllStarts(); confirmReset = false; renaming = -1; } else confirmReset = true;
             }
             GUILayout.EndHorizontal();
+            GUILayout.Space(6);
             GUILayout.Label("Der gewählte Punkt ist im Spiel als Fadenkreuz markiert. Mit den Tasten , und . wählst du ihn auch ohne Menü.", S.Hint);
         }
 
