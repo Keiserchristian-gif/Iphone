@@ -5,13 +5,17 @@ scene({id: 'loop', b0: 'L1', b1: 'L1', title: ['VIER TORE', 'EINE SCHLEIFE'], in
   const tk = makeTrack(g);
   const gl = tk.g; gl.setAttribute('class', 'glow');
   const t0 = s.t0;
-  const tw = [W('L1', 'vier') - 0.3, 0, 0, 0];
-  // Drohne fliegt eine Runde durch die Tore
-  const f0 = 0.0;
-  go(t0 + 0.1, t0 + 0.85, ptAt(tk.pts, f0), {arc: 40});
-  const tl0 = t0 + 0.85, tl1 = be('L1') + 0.55;
-  fly(tl0, tl1, u => ptAt(tk.pts, f0 + u), E.io);
-  tk.frs.forEach((fr, i) => { const tg = tl0 + (tl1 - tl0) * E.io(((fr - f0) + 1) % 1); tw[i] = tg; ev(tg, 'tick'); });
+  const tw = [0, 0, 0, 0];
+  // Drohne wartet vor Tor 1, fliegt bei "vier" durch Tor 1 und weiter bis Tor 4 (bei/nach "Toren")
+  const f0 = 0.0, tV = W('L1', 'vier', -0.1), tl0 = t0 + 0.85, tG4 = Math.min(tV + 0.82, s.t1 - 0.4), tl1 = be('L1') + 0.55;
+  go(t0 + 0.1, tl0, ptAt(tk.pts, f0), {arc: 40});
+  const fk = [[tl0, f0], [tV - 0.02, tk.frs[0] - 0.012], [tG4, tk.frs[3]], [Math.max(tl1, tG4 + 0.6), tk.frs[3] + 0.12]];
+  const fr0 = t => { if (t <= fk[0][0]) return fk[0][1]; for (let i = 1; i < fk.length; i++) if (t <= fk[i][0]) return lerp(fk[i - 1][1], fk[i][1], (t - fk[i - 1][0]) / (fk[i][0] - fk[i - 1][0])); return fk[fk.length - 1][1]; };
+  const frT = t => { let a = 0; for (let k = -2; k <= 2; k++) a += fr0(t + k * 0.04); return a / 5; };   // geglaettet
+  fly(tl0, fk[3][0], u => ptAt(tk.pts, frT(tl0 + u * (fk[3][0] - tl0))), E.lin);
+  tk.frs.forEach((fr, i) => { let tg = tl0; while (tg < fk[3][0] && frT(tg) < fr) tg += 0.005; tw[i] = tg; ev(tg, 'tick'); });
+  CHECKS.push({id: 'loop#tor1', scene: 'loop', t: tV + 0.1, tc: tw[0], el: tk.gates[0].gg, w: ['L1', 'vier']});
+  CHECKS.push({id: 'loop#tor4', scene: 'loop', t: tw[3] - 0.1, tc: tw[3], el: tk.gates[3].gg, w: ['L1', 'Toren']});
   ev(t0 + 0.3, 'pop');
   return (t, lt) => {
     D(tk.tr, E.out(prog(lt, 0.1, 1.0))); O(tk.dashes, prog(lt, 0.5, 0.6)); O(tk.halo, prog(lt, 0.2, 0.5));
@@ -37,7 +41,7 @@ scene({id: 'einsatz1', b0: 'E1', b1: 'E1', title: ['SCHRITT 1', 'DER EINSATZ'], 
   const lab = chip(g, 270, 640, 'der pilot');
   const meL = chip(g, 420, 430, 'ich: claude, ki');
   const tI = W('E1', 'Ich');
-  go(s.t0, s.t0 + 0.6, [415, 508], {arc: -40});
+  cues('einsatz1', [{t: tI, at: [415, 482], el: meL, dep: s.t0, w: ['E1', 'Ich'], arc: -40}], {start: s.t0, end: be('E1') + 0.3});
   dfx(W('E1', 'bin') - 0.05, 'pop'); dfx(W('E1', 'KI'), 'spin');
   ev(s.t0 + 0.3, 'pop'); ev(W('E1', 'bin'), 'pop', 0.7);
   return (t, lt) => {
@@ -58,7 +62,14 @@ scene({id: 'auftrag', b0: 'E2', b1: 'E2', title: ['DER AUFTRAG', 'AN MICH'], ini
   const cur = rect(g, 0, 0, 12, 26, 2, 'fw', {}); cur.style.display = '';
   const total = lines.join('').length;
   const a = B.E2.start, b = B.E2.end - 0.1;
-  go(s.t0 + 0.1, s.t0 + 0.8, [430, 600], {arc: 30}); go(a + 1.2, a + 2.0, [395, 400], {arc: 30});
+  const rowB = i => [135, 374 + i * 44 - 28, 300, 38], rowAt = i => [472, 374 + i * 44 - 10];
+  const wi = k => W('E2', k);
+  cues('auftrag', [
+    {t: wi('Auftrag'), at: [472, 300], box: [105, 262, 330, 60], w: ['E2', 'Auftrag'], dep: s.t0},
+    {t: wi('Simulator'), at: rowAt(0), box: rowB(0), w: ['E2', 'Simulator']},
+    {t: wi('dem'), at: rowAt(1), box: rowB(1), w: ['E2', 'dem']},
+    {t: wi('Koblenz'), at: rowAt(2), box: rowB(2), w: ['E2', 'Koblenz']},
+    {t: wi('wiedererkennt'), at: rowAt(3), box: rowB(3), w: ['E2', 'wiedererkennt']}], {start: s.t0, end: be('E2') + 0.3});
   ev(s.t0 + 0.3, 'pop');
   const ws = B.E2.words; lines.forEach((l, i) => ev(ws[[0, 3, 5, 7][i]].s, 'tick', 0.5));
   return (t, lt) => {
@@ -75,8 +86,8 @@ scene({id: 'auftrag', b0: 'E2', b1: 'E2', title: ['DER AUFTRAG', 'AN MICH'], ini
 }});
 
 scene({id: 'einsatz3', b0: 'E3', b1: 'E3', title: ['DER EINSATZ', '3 DINGE'], init(g, s) {
-  const rows = [['DER PILOT', 'eine figur zum mitfiebern', 0], ['SEINE STADT', 'es steht etwas auf dem spiel', W('E3', 'Stadt') - 0.1],
-                ['NULL BUDGET', 'der druck', W('E3', 'Budget') - 0.15]];
+  const rows = [['DER PILOT', 'eine figur zum mitfiebern', 0], ['SEINE STADT', 'es steht etwas auf dem spiel', W('E3', 'Stadt') - 0.12],
+                ['NULL BUDGET', 'der druck', W('E3', 'Budget') - 0.12]];
   const ys = [320, 440, 560];
   const R = rows.map((r, i) => {
     const gr = G(g); const gl = G(gr, {class: 'glow'});
@@ -88,9 +99,12 @@ scene({id: 'einsatz3', b0: 'E3', b1: 'E3', title: ['DER EINSATZ', '3 DINGE'], in
     return {gr, c, ic, num, lb, cp, t: Math.max(r[2], s.t0 + 0.2 + i * 0.0)};
   });
   R[0].t = s.t0 + 0.25;
-  go(s.t0, s.t0 + 0.6, [450, ys[0]], {arc: -30});
-  go(R[1].t, R[1].t + 0.6, [450, ys[1]], {arc: 25}); go(R[2].t, R[2].t + 0.6, [450, ys[2]], {arc: 25});
-  R.forEach((r, i) => { dfx(r.t + 0.5, 'pop'); ev(r.t, 'pop'); });
+  const rb = i => [60, ys[i] - 42, 400, 84];
+  cues('einsatz3', [
+    {t: s.t0 + 0.1, at: [492, ys[0]], box: rb(0), w: ['E3', '(Szenenstart; Seine/Stadt nur 0,2 s auseinander)'], dep: s.t0},
+    {t: W('E3', 'Stadt'), at: [492, ys[1]], box: rb(1), w: ['E3', 'Stadt']},
+    {t: W('E3', 'Budget'), at: [492, ys[2]], box: rb(2), w: ['E3', 'Budget']}], {start: s.t0, end: be('E3') + 0.3});
+  R.forEach((r, i) => { dfx(Math.max(r.t + 0.3, s.t0 + 0.8), 'pop'); ev(r.t, 'pop'); });
   return (t, lt) => {
     R.forEach((r, i) => {
       const a = E.out(prog(t, r.t, 0.5)); const act = t >= r.t && (i === 2 || t < R[i + 1].t) ? 1 : 0;
@@ -114,10 +128,14 @@ scene({id: 'frage', b0: 'Q1', b1: 'Q2', title: ['SCHRITT 2', 'DIE GROSSE FRAGE']
   const q = G(g, {class: 'glow'}); const qm = questionMark(q, 190);
   const lens = G(g, {class: 'glow'}); const lc = circ(lens, 0, 0, 34, 'ln fd', {}); lc.setAttribute('fill', 'rgba(255,255,255,.10)'); line(lens, 24, 24, 54, 54, 'ln'); const lensi = circ(lens, 0, 0, 25, 'l3', {});
   const tQ1 = s.t0, tAlt = W('Q1', 'Altstadt'), tErk = W('Q2', 'wirklich');
-  go(s.t0 + 0.1, s.t0 + 0.8, [370, 560], {arc: 30});
-  go(tAlt, tAlt + 0.7, [330, 330], {arc: -40});
   const lp = u => [lerp(150, 252, u), lerp(540, 360, u) + 14 * Math.sin(u * 6.28)];
-  fly(tErk, be('Q2') + 0.2, u => { const p = lp(u); return [p[0] + 36, p[1] + 38]; }, E.io);
+  const tL0 = tErk + 0.3, tL1 = be('Q2') + 0.3;
+  cues('frage', [
+    {t: s.t0 + 0.1, at: [324, 548], box: [118, 272, 168, 318], w: ['Q1', '(Szenenstart; Aber kann KI dicht)'], dep: s.t0},
+    {t: W('Q1', 'KI'), at: [336, 336], el: qm, w: ['Q1', 'KI']},
+    {t: tAlt, at: [244, 436], el: pin, w: ['Q1', 'Altstadt']},
+    {t: tErk, at: [lp(0)[0] + 36, lp(0)[1] + 38], el: lens, w: ['Q2', 'wirklich']}], {start: s.t0});
+  fly(tL0, tL1, u => { const p = lp(E.io(u)); return [p[0] + 36, p[1] + 38]; }, E.lin);
   ev(s.t0 + 0.3, 'pop'); ev(tAlt, 'tick'); ev(tErk, 'pop');
   return (t, lt) => {
     D(ph, E.out(prog(lt, 0.1, 0.8))); O(notch, prog(lt, 0.6, 0.3)); D(scr, prog(lt, 0.5, 0.6)); D(ring, prog(lt, 0.2, 0.9)); ring.style.opacity = 0.6;
@@ -126,7 +144,7 @@ scene({id: 'frage', b0: 'Q1', b1: 'Q2', title: ['SCHRITT 2', 'DIE GROSSE FRAGE']
     const pk = spring(t, tAlt + 0.2, 14, 0.5); T(pin, 202, 430 - 4 * Math.sin(t * 3), pk * 0.95);
     const qk = spring(t, s.t0 + 1.0, 12, 0.45) + 0.08 * Math.sin((t - s.t0) * 4) * prog(t, tErk, 0.5);
     T(q, 395, 395, 0.35 + 0.65 * qk + 0.1 * prog(t, tErk, 0.6), 8 * Math.sin((t - s.t0) * 2.4));
-    const u = E.io(prog(t, tErk, be('Q2') + 0.2 - tErk)); const p = lp(u);
+    const u = E.io(prog(t, tL0, tL1 - tL0)); const p = lp(u);
     T(lens, p[0], p[1], spring(t, tErk - 0.2, 14, 0.6));
   };
 }});

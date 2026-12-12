@@ -11,9 +11,9 @@ scene({id: 'funke', b0: 'N1', b1: 'N1', title: ['SCHRITT 4', 'DER NEUE HAKEN'], 
   const rings = [0, 1, 2].map(() => path(g, 'M0 0', 'l2', {}));
   const dg = [0, 1, 2].map(i => el('path', {class: 'l2', fill: 'none'}, g));
   const tN = W('N1', 'Simulator'), tQ = W('N1', 'Quad');
-  go(s.t0 + 0.1, s.t0 + 0.8, [270, 330], {arc: -30});
-  fly(tN, be('N1') + 0.4, u => [270 + 30 * Math.sin(u * 7), 330 + 14 * Math.cos(u * 5)], E.io);
-  dscale(s.t0, s.t0 + 0.6, 1.5);
+  dscale(s.t0, s.t0 + 0.6, 1.15);
+  cues('funke', [{t: W('N1', 'Doch'), at: [270, 396], el: body, w: ['N1', 'Doch'], dep: s.t0},
+                 {t: tQ, at: [462, 338], el: cap, w: ['N1', 'Quad'], arc: -30}], {start: s.t0, end: be('N1') + 0.3});
   dfx(tQ, 'pop'); ev(s.t0 + 0.3, 'pop'); ev(tN, 'tick'); ev(tQ, 'tick');
   const stick = t => [[Math.sin(t * 2.3) * 16, Math.cos(t * 1.9) * 13], [Math.sin(t * 1.4 + 1) * 18, Math.cos(t * 2.7) * 12]];
   const sh = t => stick(t)[1];
@@ -68,7 +68,8 @@ scene({id: 'neu', b0: 'N5a', b1: 'N5b', title: ['DIE SCHLEIFE', 'STARTET NEU'], 
   fly(ta, tb, u => ptAt(tk.pts, f0 + (1.0 - f0 + tk.frs[0]) * u), E.io);   // von Tor 3 ueber Tor 4 zurueck durch Tor 1
   const tg1 = ta + (tb - ta) * 0.97;
   ev(t0 + 0.3, 'pop'); ev(tb, 'chime', 0.6); ev(tQ + 0.2, 'pop');
-  go(tb, be('N5b') + 0.3, [tk.gates[0].p[0] + 60, tk.gates[0].p[1] + tk.dy + 50], {arc: -20});
+  cues('neu', [{t: tStadt, at: [280, 522], box: [150, 395, 260, 90], w: ['N5b', 'Stadt']}], {start: tb, end: be('N5b') + 0.3});
+  CHECKS.push({id: 'neu#welche', scene: 'neu', t: tQ, tc: tQ + 0.1, el: tk.gates[0].gg, w: ['N5b', 'Welche']});
   const flashT = [ta + 0.05, ta + (tb - ta) * 0.55, tb];
   return (t, lt) => {
     D(tk.tr, E.out(prog(lt, 0.05, 0.6))); O(tk.dashes, prog(lt, 0.2, 0.5)); O(tk.halo, 1);

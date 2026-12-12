@@ -217,6 +217,16 @@ window.render = render;
 window.EVENTS = EV; window.ATMO = ATMO; window.CLIPUSE = CLIPUSE; window.CLIPSRC = CLIPSRC;
 window.SCENES = scenes.map(s => ({id: s.id, t0: s.t0, t1: s.t1}));
 window.CHAPTERS = chapters;
+// Pruefung Drohne/Ziel (drone_check.js): Abstand Drohnenmitte zur Zielbox (css-px)
+window.CHECKS = CHECKS;
+window.droneMeasure = (t, c) => {
+  render(t); const d = dBody.getBoundingClientRect(); const cx = d.left + d.width / 2, cy = d.top + d.height / 2;
+  let r = null; if (c.el) { const b = c.el.getBoundingClientRect(); r = {l: b.left, t: b.top, r: b.right, b: b.bottom}; }
+  else if (c.box) r = {l: c.box[0], t: c.box[1], r: c.box[0] + c.box[2], b: c.box[1] + c.box[3]};
+  if (!r) return null;
+  const dx = Math.max(r.l - cx, 0, cx - r.r), dy = Math.max(r.t - cy, 0, cy - r.b);
+  return {dist: Math.hypot(dx, dy), cx, cy, rect: r};
+};
 window.ready = (async () => {
   await document.fonts.ready; await document.fonts.load('800 40px Mont'); await document.fonts.load('700 14px Mono');
   // Rauschen fuer die Koernung

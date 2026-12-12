@@ -26,7 +26,8 @@ scene({id: 'finte1', b0: 'F1', b1: 'F1', title: ['SCHRITT 3', 'DIE FINTE'], init
   const fc = fakeCity(g, ax + cw / 2, cy0 + 200, 0.95, 'dash');
   const cap = chip(g, ax + cw / 2, cy0 + 272, 'erfundene stadt');
   const tE = W('F1', 'erwartest'), tF = W('F1', 'erfundene');
-  go(s.t0 + 0.1, s.t0 + 0.8, [ax + cw / 2 + 30, 560], {arc: 30}); go(tF, tF + 0.6, [ax + cw / 2 + 10, cy0 - 38], {arc: -20});
+  cues('finte1', [{t: tE, at: [ax + cw / 2, cy0 - 36], box: [ax, cy0, cw, ch], w: ['F1', 'erwartest'], dep: s.t0},
+                  {t: tF, at: [ax + cw / 2, cy0 + 322], el: cap, w: ['F1', 'erfundene']}], {start: s.t0, end: be('F1') + 0.3});
   ev(s.t0 + 0.3, 'pop'); ev(s.t0 + 0.55, 'pop', 0.7); ev(tF, 'tick');
   return (t, lt) => {
     D(cA, E.out(prog(lt, 0.1, 0.7))); D(cB, E.out(prog(lt, 0.25, 0.7))); O(fA, prog(lt, 0.4, 0.4)); O(fB, prog(lt, 0.5, 0.4));
@@ -68,8 +69,8 @@ scene({id: 'ebenen', b0: 'F3', b1: 'F3', title: ['ECHTE DATEN', 'VIER EBENEN'], 
     layers[i] = {L, dia, c, ld, lb, t: W('F3', words[i], -0.12)};
     ev(layers[i].t + 0.1, 'pop');
   }
-  go(s.t0 + 0.1, layers[0].t, [488, 250], {arc: 30});
-  go(layers[1].t, layers[1].t + 0.5, [48, 330], {arc: -30}); go(layers[2].t, layers[2].t + 0.5, [488, 420], {arc: 30}); go(layers[3].t, layers[3].t + 0.5, [48, 612], {arc: -30});
+  const dAt = [[440, ys[0] - 44], [96, ys[1] - 44], [440, ys[2] - 44], [82, ys[3] - 44]];
+  cues('ebenen', layers.map((l, i) => ({t: W('F3', words[i]), at: dAt[i], el: l.lb, w: ['F3', words[i]], dep: i ? undefined : s.t0})), {start: s.t0, end: be('F3') + 0.3});
   layers.forEach(l => dfx(l.t + 0.5, 'pop'));
   return (t, lt) => {
     layers.forEach((l, i) => {

@@ -38,9 +38,9 @@ scene({id: 'hook1', b0: 'H1', b1: 'H2', title: ['STELL DIR VOR', 'DEINE STADT'],
   const pill = fsPill(g, 'ingame: koblenz, deutsches eck');
   dscale(0, 0.5, 0.85);
   go(0.05, 0.9, [486, 250], {from: [640, 170], arc: -50});
-  fly(0.9, tHeil + 0.1, u => [486 + 8 * Math.sin(u * 5), 250 + 300 * E.io(u)], E.lin);
-  go(tHeil + 0.1, tHeil + 0.7, [470, 600], {arc: 20});
+  fly(0.9, tHeil - 0.2, u => [486 + 8 * Math.sin(u * 5), 250 + 300 * E.io(u)], E.lin);
   const check = G(g); const chk = G(check); circ(chk, 0, 0, 17, 'ln fd', {}); const ck = checkIcon(chk);
+  cues('hook1', [{t: tHeil, at: [492, 640], box: [423, 623, 34, 34], w: ['H2', 'heil'], dep: tHeil - 0.2}], {start: 0.9, end: s.t1});
   dfx(tHeil - 0.15, 'spin'); dfx(tHeil + 0.05, 'pop');
   ev(0.3, 'pop'); ev(tD, 'tick', 0.6); ev(tHeil, 'tick'); ev(tEnd - 0.2, 'whip');
   atmo(0.2, s.t1, 'wind', 0.8); atmo(1.0, s.t1, 'water', 0.7);
@@ -60,9 +60,9 @@ scene({id: 'hook2', b0: 'H3', b1: 'H3', title: ['DER WUNSCH', 'EINES PILOTEN'], 
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
   const tP = W('H3', 'FPV'), tM = W('H3', 'mir');
   dscale(s.t0 - 0.2, s.t0 + 0.4, 1.0);
-  go(s.t0 + 0.2, tP, [440, 620], {arc: 20});
-  fly(tP, tM + 0.6, u => ptAt(per, 0.62 + u * 0.8), E.io);
-  go(tM + 0.6, tM + 1.1, [400, 640], {arc: 20});
+  cues('hook2', [{t: W('H3', 'Das'), at: [452, 246], box: [R.x, R.y, R.w, R.h], w: ['H3', 'Das'], dep: s.t0},
+                 {t: tP, at: [372, 600], el: pg, w: ['H3', 'FPV']},
+                 {t: tM, at: [452, 246], box: [R.x, R.y, R.w, R.h], w: ['H3', 'mir']}], {start: s.t0, end: s.t1});
   ev(s.t0 + 0.3, 'pop'); ev(tP, 'pop');
   atmo(s.t0 + 0.5, s.t1, 'prop_whoop', 0.8);
   return (t, lt) => {
@@ -90,10 +90,12 @@ scene({id: 'finte2', b0: 'F2', b1: 'F2', title: ['A ERWARTET', 'B BEKOMMEN'], in
   const cv = clipView(g, [{use: 'gel', t0: s.t0 + 1.1, ss: 0.5, speed: 0.55}], R.r);
   const pill = igPill(g, R.x + R.w / 2, R.y + R.h - 26, 'gelände aus amtlichen daten');
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
-  const tFl = s.t0 + 0.5, tG = tFl + 0.7;
+  const tFl = Math.max(s.t0 + 0.4, W('F2', 'bekommst') - 0.1), tG = Math.max(tFl + 0.7, W('F2', 'Vermessungsdaten') - 0.1);
   const dx0 = ax + cw / 2 + 20, dx1 = bx + cw / 2 - 10, dy = cy0 + 280;
-  go(s.t0 + 0.05, tFl, [dx0, dy], {arc: 0}); fly(tFl, tFl + 0.7, u => [lerp(dx0, dx1, u), dy + 50 * Math.sin(Math.PI * u)], E.io);
-  fly(tG, s.t1 - 0.1, u => ptAt(per, 0.45 + u * 0.5), E.io);
+  const pl = cues('finte2', [{t: W('F2', 'bekommst'), at: [bx + cw / 2, cy0 + ch + 34], box: [bx, cy0, cw, ch], w: ['F2', 'bekommst'], dep: s.t0},
+                 {t: W('F2', 'amtliche'), at: [bx + cw / 2, cy0 + ch + 34], box: [bx, cy0, cw, ch], w: ['F2', 'amtliche']},
+                 {t: W('F2', 'Vermessungsdaten'), at: ptAt(per, 0.45), box: [R.x, R.y, R.w, R.h], w: ['F2', 'Vermessungsdaten']}], {start: s.t0});
+  fly(pl[2].arr, s.t1 - 0.1, u => ptAt(per, 0.45 + u * 0.5), E.io);
   dfx(tFl + 0.7, 'pop'); ev(tFl + 0.3, 'chime'); ev(s.t0 + 0.1, 'tick', 0.5); ev(tG + 0.1, 'pop');
   return (t, lt) => {
     const f = prog(t, tFl, 0.55); const k = E.io(f);
@@ -117,7 +119,9 @@ scene({id: 'haus', b0: 'F4', b1: 'F4', title: ['HAUS FÜR HAUS', 'AM ECHTEN PLAT
                           {use: 'city', t0: tP, ss: ss0 + (tP - (s.t0 + 0.1)) * sp, speed: sp, fade: 0.55, cam: push(s.t0, s.t1, 1.05, 1.12)}], R.r);
   const p1 = igPill(g, R.x + 70, R.y + R.h - 28, 'rohbau'), p2 = igPill(g, R.x + 70, R.y + R.h - 28, 'fertig');
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
-  fly(s.t0 + 0.05, s.t1 - 0.1, u => ptAt(per, 0.88 + u * 0.7), E.io);
+  const ph = cues('haus', [{t: W('F4', 'Haus'), at: [R.x + 70, R.y + R.h + 22], el: p1, w: ['F4', 'Haus'], dep: s.t0},
+                 {t: W('F4', 'echten'), at: [R.x + R.w - 44, R.y + 36], box: [R.x, R.y, R.w, R.h], w: ['F4', 'echten']}], {start: s.t0});
+  fly(ph[1].arr, s.t1 - 0.1, u => [R.x + R.w - 44 - 6 * Math.sin(u * 4), R.y + 36 + 330 * E.io(u)], E.lin);
   ev(s.t0 + 0.3, 'pop'); ev(tP + 0.1, 'chime', 0.5);
   atmo(s.t0, s.t1, 'wind', 0.7);
   return (t, lt) => {
@@ -170,12 +174,14 @@ scene({id: 'werte', b0: 'N2', b1: 'N2', title: ['DEIN QUAD', 'DEINE WERTE'], ini
   const cv = clipView(g, [{use: 'wr', t0: s.t0 + 0.1, ss: 0.0, speed: 0.85, cam: camR},
                           {use: 'wp', t0: tP, ss: 0.2, speed: 0.85, fade: 0.2, cam: camP},
                           {use: 'wr', t0: tG, ss: 1.4, speed: 0.85, fade: 0.2, cam: camR}], R.r);
-  const chips = [['RATES', 100, s.t0 + 0.3, tP], ['PIDs', 250, tP, tG], ['GASKURVE', 400, tG, s.t1]].map(([n, x, a, b]) => ({g: labelPill(g, x + 20, R.y + R.h - 26, n, 14), a, b}));
+  const chips = [['RATES', 100, s.t0 + 0.3, tP], ['PIDs', 250, tP, tG], ['GASKURVE', 400, tG, s.t1]].map(([n, x, a, b]) => ({g: labelPill(g, x + 20, R.y + R.h - 26, n, 14), a, b, x: x + 20}));
   const pill = igPill(g, R.x + 62, R.y - 16, 'werkstatt');
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
   dscale(s.t0 - 0.1, s.t0 + 0.4, 0.8);
-  go(s.t0 + 0.05, s.t0 + 0.7, [70, 692], {arc: 30});
-  fly(s.t0 + 0.7, s.t1 - 0.1, u => [70 + 400 * E.io(u) + 6 * Math.sin(u * 9), 692 + 5 * Math.sin(u * 7)], E.lin);
+  cues('werte', [{t: W('N2', 'Rates'), at: [chips[0].x, 692], el: chips[0].g, w: ['N2', 'Rates'], dep: s.t0},
+                 {t: W('N2', 'PIDs'), at: [chips[1].x, 692], el: chips[1].g, w: ['N2', 'PIDs']},
+                 {t: W('N2', 'Gaskurve'), at: [chips[2].x, 692], el: chips[2].g, w: ['N2', 'Gaskurve']},
+                 {t: tB, at: [456, R.y - 14], box: [R.x, R.y, R.w, R.h], w: ['N2', 'Betaflight']}], {start: s.t0, end: s.t1});
   ev(s.t0 + 0.3, 'pop'); ev(tP, 'pop'); ev(tG, 'pop'); ev(tB, 'chime', 0.5);
   dfx(tB, 'spin');
   return (t, lt) => {
@@ -194,13 +200,14 @@ scene({id: 'import', b0: 'N3', b1: 'N3', title: ['DEIN SETUP', 'PER EINFÜGEN'],
   const tag = labelPill(g, 270, R.y + 40, 'setup per einfügen', 14);
   const ok = G(g); circ(ok, 0, 0, 22, 'ln fd', {}); const okk = checkIcon(ok, 'ln'); okk.style.stroke = '#ff6a2b';
   const per = rrPath(R.x, R.y, R.w, R.h, R.r, 22);
-  go(s.t0 + 0.05, s.t0 + 0.6, [470, 692], {arc: 20});
-  fly(s.t0 + 0.6, s.t1 - 0.1, u => [470 - 380 * E.io(u) + 6 * Math.sin(u * 9), 692 + 5 * Math.sin(u * 7)], E.lin);
-  ev(s.t0 + 0.3, 'pop'); ev(tE, 'tick'); ev(tF + 0.4, 'chime', 0.6);
+  const tSet = W('N3', 'Setup');
+  cues('import', [{t: tSet, at: [398, R.y + 46], el: tag, w: ['N3', 'Setup'], dep: s.t0},
+                  {t: tF, at: [466, R.y + 80], el: ok, w: ['N3', 'Einfügen']}], {start: s.t0, end: s.t1});
+  ev(s.t0 + 0.3, 'pop'); ev(tE, 'tick'); ev(tF + 0.1, 'chime', 0.6);
   return (t, lt) => {
     const e = E.out(prog(lt, 0.0, 0.55)); const r = popRect(R, e);
     cv.set(t, r[0], r[1], r[2], r[3], R.r, e, prog(lt, 0, 0.6)); O(pill, prog(lt, 0.5, 0.3));
-    O(tag, prog(t, tE, 0.3)); const ks = spring(t, tF + 0.35, 14, 0.5); T(ok, R.x + R.w - 14, R.y + 22, ks); D(okk, prog(t, tF + 0.45, 0.3));
+    O(tag, prog(t, tSet, 0.3)); const ks = spring(t, tF - 0.1, 14, 0.5); T(ok, R.x + R.w - 14, R.y + 22, ks); D(okk, prog(t, tF + 0.05, 0.3));
   };
 }});
 
@@ -244,16 +251,16 @@ scene({id: 'ende1', b0: 'S1', b1: 'S2', title: ['FPV KOBLENZ', 'DAS ERGEBNIS'], 
   const gl = G(g, {class: 'glow'});
   const card = rect(gl, 100, 256, 340, 388, 26, 'ln'); const cf = rect(g, 100, 256, 340, 388, 26, 'fs', {}); cf.style.display = ''; cf.setAttribute('fill', 'rgba(6,7,10,.7)');
   const hd = txt(g, 270, 304, 'FPV KOBLENZ', 'mont', 25); const hl = line(g, 140, 322, 400, 322, 'l3');
-  const items = [['Echte', 'ECHTE KARTE'], ['deine', 'DEINE FUNKE'], ['Tag', 'TAG UND NACHT'], ['dein', 'DEIN SETUP']].map((it, i) => {
+  const items = [['Echte', 'ECHTE KARTE'], ['deine', 'DEINE FUNKE'], ['Tag', 'TAG UND NACHT'], ['=dein', 'DEIN SETUP']].map((it, i) => {
     const y = 372 + i * 54; const gr = G(g); const c = circ(G(gr, {class: 'glow'}), 140, y, 15, 'ln', {}); const ck = G(gr); T(ck, 140, y, 1); const kk = checkIcon(ck, 'ln'); kk.style.stroke = '#ff6a2b';
     const lb = txt(gr, 172, y + 8, it[1], 'mont', 21, 'start');
     return {gr, c, kk, lb, t: W('S1', it[0], -0.05)}; });
   const btn = G(g); const bglow = G(btn, {class: 'glow'}); rect(bglow, 128, 568, 284, 54, 27, 'ln', {}); const bf = rect(btn, 128, 568, 284, 54, 27, 'fw', {}); bf.style.fill = '#e9eaee';
   const b1 = txt(btn, 270, 590, 'GEBAUT VON EINER KI,', 'mont', 14); b1.style.fill = '#0d0e11'; const b2 = txt(btn, 270, 608, 'GEFLOGEN VON DIR.', 'mont', 14); b2.style.fill = '#0d0e11';
   const src = txt(g, 270, 672, 'Daten: LVermGeo RLP, OpenStreetMap', 'mono', 12);
-  go(s.t0 + 0.1, s.t0 + 0.8, [470, 340], {arc: -30});
-  items.forEach((it, i) => { go(it.t, it.t + 0.45, [470, 372 + i * 54], {arc: 10}); dfx(it.t + 0.4, 'pop'); ev(it.t + 0.15, 'pop'); });
-  go(tS2 - 0.1, tS2 + 0.7, [484, 612], {arc: 20});
+  cues('ende1', items.map((it, i) => ({t: it.t + 0.05, at: [466, 372 + i * 54], box: [112, 372 + i * 54 - 22, 316, 44], w: ['S1', ['Echte', 'deine', 'Tag', '=dein'][i]], dep: i ? undefined : s.t0})).concat([
+                 {t: W('S2', 'Gebaut'), at: [452, 596], el: btn, w: ['S2', 'Gebaut']}]), {start: s.t0, end: TOTAL});
+  items.forEach((it, i) => { dfx(it.t + 0.4, 'pop'); ev(it.t + 0.15, 'pop'); });
   ev(s.t0 + 0.2, 'pop'); ev(tS2, 'chime', 0.5);
   atmo(s.t0, TOTAL, 'night', 0.6);
   return (t, lt) => {
@@ -271,8 +278,8 @@ scene({id: 'ende2', b0: 'S3', b1: 'S3', title: ['SPEICHER DIR', 'DAS VIDEO'], in
   const star = G(g, {class: 'glow'}); const plus = path(star, 'M-14 0 H14 M0 -14 V14', 'ln'); plus.style.stroke = '#ff6a2b';
   const sp = [0, 1, 2, 3, 4, 5].map(i => { const a = i * 1.047 + 0.3; return path(g, `M${Math.cos(a) * 34} ${Math.sin(a) * 34} L${Math.cos(a) * 50} ${Math.sin(a) * 50}`, 'l2', {}); });
   const src = txt(g, 270, 672, 'Daten: LVermGeo RLP, OpenStreetMap', 'mono', 12);
-  go(s.t0 + 0.05, s.t0 + 0.8, [330, 252], {arc: -30});
-  fly(s.t0 + 0.8, be('S3') + 0.9, u => [330 + 14 * Math.sin(u * 4), 252 - 12 * Math.sin(u * 6)], E.lin);
+  cues('ende2', [{t: W('S3', 'Speicher'), at: [364, 300], box: [215, 270, 110, 300], w: ['S3', 'Speicher'], dep: s.t0},
+                 {t: W('S3', 'Video'), at: [322, 400], el: plus, w: ['S3', 'Video']}], {start: s.t0, end: be('S3') + 0.9});
   ev(s.t0 + 0.3, 'pop'); ev(s.t0 + 0.7, 'chime', 0.8); dfx(s.t0 + 0.7, 'spin');
   return (t, lt) => {
     D(bm, E.out(prog(lt, 0.1, 0.8))); O(bf, prog(lt, 0.5, 0.4));

@@ -152,13 +152,13 @@ def main():
     write_wav(raw, mix)
     # Lautheit: zweistufig mit loudnorm (Messung, dann lineare Anwendung)
     ff = ffmpeg_exe()
-    m = subprocess.run([ff, "-hide_banner", "-nostats", "-i", str(raw), "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
+    m = subprocess.run([ff, "-hide_banner", "-nostats", "-i", str(raw), "-af", "loudnorm=I=-14:TP=-1.9:LRA=11:print_format=json", "-f", "null", "-"],
                        capture_output=True, text=True).stderr
     js = json.loads(m[m.rindex("{"): m.rindex("}") + 1])
-    flt = ("loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true"
+    flt = ("loudnorm=I=-14:TP=-1.9:LRA=11:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true"
            % (js["input_i"], js["input_tp"], js["input_lra"], js["input_thresh"], js["target_offset"]))
     out = WORK / "audio_story.wav"
-    subprocess.run([ff, "-hide_banner", "-y", "-i", str(raw), "-af", flt + ",alimiter=limit=0.84:level=false", "-ar", "48000", "-c:a", "pcm_s24le", str(out)], check=True, capture_output=True)
+    subprocess.run([ff, "-hide_banner", "-y", "-i", str(raw), "-af", flt + ",alimiter=limit=0.79:level=false", "-ar", "48000", "-c:a", "pcm_s24le", str(out)], check=True, capture_output=True)
     subprocess.run([ff, "-hide_banner", "-y", "-i", str(out), "-c:a", "aac", "-b:a", "256k", str(WORK / "audio_ingame.m4a")], check=True, capture_output=True)
     print("gemessen vorher:", js["input_i"], "LUFS, TP", js["input_tp"])
 

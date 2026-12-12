@@ -103,9 +103,43 @@ def word_times(x, sr, words):
     return starts, ends
 
 
+def process_v3(x, sr_native, pitch_semitones, target_lufs):
+    """Wie fv.process (tools/film bleibt unveraendert), aber fuer Verstaendlichkeit: Hochpass 80 Hz, Praesenz
+    +2,5 dB bei 3,2 kHz plus +1,5 dB bei 4 kHz, leichter De-Esser (6-9 kHz), sanfter Kompressor."""
+    from common import hp, peaking, resample, fade
+    ratio = 2 ** (pitch_semitones / 12.0)
+    if pitch_semitones:
+        x = signal.resample(x, int(len(x) / ratio))
+    x = resample(x, sr_native, SR)
+    x = fv.trim(x, SR)
+    x = fv.sosf(hp(80, 2), x)
+    for stage in (fv.low_shelf(160, 1.5), peaking(3200, 2.5, 0.9), peaking(4200, 1.5, 1.0), peaking(250, -1.5, 1.0), fv.high_shelf(9000, -2.0)):
+        x = fv.sosf(stage, x)
+    # De-Esser: Band 6,2-9 kHz, wenn die Huellkurve ueber der Schwelle liegt, um bis zu 6 dB absenken
+    sos = signal.butter(2, [6200, 9000], btype="band", fs=SR, output="sos")
+    band = signal.sosfilt(sos, x)
+    env = signal.sosfilt(signal.butter(1, 60, fs=SR, output="sos"), np.abs(band))
+    thr = 0.012
+    g = np.clip(thr / np.maximum(env, 1e-9), 0.5, 1.0)
+    x = x - band * (1 - g)
+    x = fv.compress(x, SR, thr_db=-28.0, ratio=2.2)
+    ir = fv.make_reverb_ir(rt60=0.45, predelay=0.012, damp_hz=5000, lowcut=200, seed=7, stereo=False, early=False)[:, 0]
+    wet = signal.fftconvolve(x, ir)[:len(x) + int(0.35 * SR)]
+    dry = np.concatenate([x, np.zeros(len(wet) - len(x))])
+    y = dry + 0.08 * wet                     # etwas weniger Raum als vorher: klarer
+    y = fade(y, 0.012, 0.18)
+    y = y * 10 ** ((target_lufs - lufs(y)) / 20)
+    thr2, ceil = 0.355, 0.56
+    ay = np.abs(y)
+    y = np.where(ay > thr2, np.sign(y) * (thr2 + (ceil - thr2) * np.tanh((ay - thr2) / (ceil - thr2))), y)
+    return y
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--length", type=float, default=0.93)
+    ap.add_argument("--length", type=float, default=1.08)
+    ap.add_argument("--noise", type=float, default=0.45)
+    ap.add_argument("--noisew", type=float, default=0.6)
     ap.add_argument("--gapscale", type=float, default=0.85)
     ap.add_argument("--lead", type=float, default=0.75, help="Stille vor dem ersten Beat (Titel baut sich auf)")
     ap.add_argument("--pitch", type=float, default=-0.8)
@@ -116,8 +150,8 @@ def main():
     comp = 2 ** (a.pitch / 12.0)
     clips = []
     for b in BEATS:
-        raw, srn = fv.synth_segments(voice, b["speak"], a.length * comp, 0.5, 0.6)
-        y = fv.process(raw, srn, a.pitch, a.target)
+        raw, srn = fv.synth_segments(voice, b["speak"], a.length * comp, a.noise, a.noisew)
+        y = process_v3(raw, srn, a.pitch, a.target)
         # Beginn/Ende der Sprache (nicht der Nachhallfahne)
         act = np.where(np.abs(y) > 10 ** (-42 / 20))[0]
         s0, s1 = int(act[0]), int(act[-1])

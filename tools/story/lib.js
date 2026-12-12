@@ -29,8 +29,9 @@ function spring(t, t0, w = 15, z = 0.5) {
   return 1 - Math.exp(-z * w * x) * (Math.cos(wd * x) + z * w / wd * Math.sin(wd * x));
 }
 const bs = id => B[id].start, be = id => B[id].end;
-function W(id, pre, off = 0) {   // Startzeit des Worts, das mit "pre" beginnt
-  const w = B[id].words.find(x => x.w.toLowerCase().replace(/[^a-zäöüß0-9-]/g, '').startsWith(pre.toLowerCase()));
+function W(id, pre, off = 0) {   // Startzeit des Worts, das mit "pre" beginnt ("=wort": genau dieses Wort)
+  const ex = pre[0] === '='; if (ex) pre = pre.slice(1);
+  const w = B[id].words.find(x => { const a = x.w.toLowerCase().replace(/[^a-zäöüß0-9-]/g, ''); return ex ? a === pre.toLowerCase() : a.startsWith(pre.toLowerCase()); });
   if (!w) throw new Error('Wort nicht gefunden ' + id + ' ' + pre);
   return w.s + off;
 }
@@ -110,6 +111,30 @@ function go(t0, t1, to, o = {}) {   // gerade/gebogene Fahrt von der letzten Pos
 function fly(t0, t1, f, ease) { DSEG.push({t0, t1, f, ease}); }
 function dscale(t0, t1, s) { DSCALE.push({t0, t1, s}); }
 function dfx(t, type) { DFX.push({t, type}); }
+
+// ---- Drohnen-Cues (v3): Drohne fliegt zum gerade gesprochenen Element ----
+// list: [{t: Wortzeit, at:[x,y] Drohnenposition, el|box: Zielelement (Pruefung), w:[beat,wort], dur, dep}]
+// Abflug ~0,2 s VOR dem Schluesselwort, Ankunft <= ~0,3 s danach, danach Schweben bis zum naechsten Abflug.
+const CHECKS = [];
+function cues(sid, list, o = {}) {
+  let pos = o.from || dend(), free = o.start != null ? o.start : -1e9;
+  const plan = list.map(c => {
+    const dist = Math.hypot(c.at[0] - pos[0], c.at[1] - pos[1]);
+    const dur = c.dur || clamp(dist / 900, 0.3, 0.5);
+    const dep = Math.max(c.dep != null ? c.dep : c.t - 0.2, free);
+    const p = {c, from: pos, dep, arr: dep + dur}; pos = c.at; free = p.arr + 0.04; return p;
+  });
+  plan.forEach((p, i) => {
+    const c = p.c, to = c.at;
+    go(p.dep, p.arr, to, {from: p.from, arc: c.arc != null ? c.arc : 18 * (i % 2 ? 1 : -1), ease: c.ease});
+    const end = i + 1 < plan.length ? plan[i + 1].dep : (o.end != null ? o.end : p.arr + 1.0);
+    if (end > p.arr + 0.02) { const cyc = Math.max(1, Math.round((end - p.arr) * 0.8));
+      fly(p.arr, end, u => [to[0] + 3 * Math.sin(2 * Math.PI * cyc * u), to[1] + 2.5 * (Math.cos(2 * Math.PI * cyc * u) - 1)], E.lin); }
+    CHECKS.push({id: sid + '#' + i, scene: sid, t: c.t, tc: i + 1 < plan.length ? Math.min(c.t + 0.35, plan[i + 1].dep + 0.05) : c.t + 0.35, el: c.el || null, box: c.box || null, w: c.w || null, arr: p.arr, dep: p.dep});
+  });
+  return plan;
+}
+
 
 const ATMO = [];                  // Atmo-Betten {t0,t1,type,gain}
 function atmo(t0, t1, type, gain = 1) { ATMO.push({t0: +t0.toFixed(2), t1: +t1.toFixed(2), type, gain}); }
