@@ -807,3 +807,15 @@ Wird laufend ergänzt. Ausgangsstand `684a19f` (Code und Daten `b1d6679`, Fotos 
 - Kameraplaner `Runtime/Game/KinoPlan.cs` (`-kinoplan 1 -kino <Auftrag>`): je Trickfenster feste, Boden- und Gimbal-Kameras aus Kandidatengittern (ca. 2000 feste je Fenster), harte Filter (freie Kugel gegen echte Collider, nicht im Laub, 1,2 m zur Bahn, Verdeckung, Whoop 150-300 px mit Brennweitennachfuehrung, Zoomhub hoechstens 3,2:1), Wertung 0-100, Testbilder (3 Zeitpunkte) fuer die besten 8, Ausgabe fertige Shots `plan_top.txt`. Auftraege: `tools/film/gen_plan_whoop3.py`. Neue Pfadoptionen `opt tracklag`, `opt trackframe` (Nachlauf, Bildlage) in `Runtime/Core/KinoPath.cs`, getestet (CoreTests 140/140).
 - Bildqualitaet je Clip (`<Id>.json` Feld `qualitaet`, Reihen je Bild in `<Id>.je_frame.json`): Unschaerfe, Teilbildschritt, Teilbildanzahl, Whoop-Breite/Lage, Horizont, Nick, Whoop-Sichtbarkeit nach Bildpixeln (Karosserieblau), Geister-Kennzahl, Warnungen; Modellwerte (Kronen-Ellipsoide) nur als `hinweise_modell`. `kino_encode.py encode <Ordner> <shots_dir> [Ausgabe-Id]`.
 - Gerendert nach `film/shots_cine/W_*_v3` (feste Kamera `fest`, Bodenkamera `boden`): P2 splitS/rolle/dive/powerloop/kettenluecke/frontflip, P1 dive. 40 bis 110 s Renderzeit je Clip (1,5 bis 3,5 s Clip). Planer 1 bis 2 s je Fenster.
+
+## Agent Spielplätze, 12.12.2026 (Stand `03e3025`)
+- 26 Plätze statt 2: P1, P2, P3, P5 bis P27 (P4 Forum Mittelrhein ist innen, nicht gebaut). 115 Geräte: osm 25, luftbild 74, geschaetzt 16, foto 0
+  (Commons-API antwortete 429, keine Netzfotos verwendet). Liste `docs/spielplaetze/LISTE.md`, Karte `docs/spielplaetze/karte.png`.
+- Neue Gerätetypen in `Runtime/Game/PlaygroundGeoKit.cs` (Registry `PlayItems.Types`, je Typ Bau, Radius, Baumfreigabe), 42 Typen.
+- Startpunkte „Spielplatz <Ort>“ (`Runtime/Core/PlaygroundStarts.cs`, generiert), StartPoints DefaultsVersion 2 mit Ergänzung alter Dateien.
+- Hindernisdateien `tools/film/whoop_line/out/hindernisse_P3,P5..P27.json`; Fotoansichten `sp_<Id>_whoop/_hoch`.
+- Fotorunden sp1 bis sp3: Böden folgen dem höchsten Gelände in 0,75 m (Gras stach durch Beton/Sand), Übersichtskamera sucht freie Sicht
+  (Gebäude, Kronen), P21-Tor aus dem Wald auf die offene Wiese, P3-Übersicht von Hand.
+- Unity 230/230 (`logs/test_sp3.xml`), Kern 159/159. Szene: 26 Plätze, 87 702 Dreiecke Geräte und Zäune, Böden etwa 30 000.
+- fps (Hoch, 1440x900, 60 s, `logs/bench_sp2.txt`): Spielplatz-App 136,1 / 1%-Low 90,4; Build/work zum Vergleich 96,4 / 64,5
+  (anderer Code-Stand, kein sauberer Vorher-Wert; Benchmark-Route führt nicht an allen Plätzen vorbei).

@@ -16,7 +16,8 @@ Zuletzt geändert: Agent Spielplätze, 12.12.2026
 - Gerätetypen in `Runtime/Game/PlaygroundGeo.cs` (Registry `PlayItems.Types`) und `PlaygroundGeoKit.cs` (42 Typen); je Platz ein Mesh, LODGroup 400 m.
 - Startpunkte „Spielplatz <Ort>“ aus `Runtime/Core/PlaygroundStarts.cs` (generiert), StartPoints DefaultsVersion 2 ergänzt alte Dateien.
 - Fotoansichten `sp_<Id>_whoop` / `sp_<Id>_hoch` (PhotoTour), Hindernisse `tools/film/whoop_line/out/hindernisse_<Id>.json`.
-- Testversion `Build/spielplaetze/FPV Sim Koblenz.app`; Mac-Zyklus `tmp/sp/cycle_sp.sh <tag>` und `tmp/sp/job_sp2.sh`.
+- Testversion `Build/spielplaetze/FPV Sim Koblenz.app` (Stand a0a7885), Fotos `photos_sp3`; Unity-Tests 230/230 (`logs/test_sp3.xml`,
+  mit `FPVSIM_CITYDATA=work/data/citydata`, sonst liest der Datentest die alte Kopie `FPV-Sim/data/citydata` nicht mehr, sondern ignoriert). Zyklus `tmp/sp/job_sp3.sh`.
 
 ## Reiterstandbild und Sockel, Runde 2 (Agent Denkmal, 11.12.2026; Details `docs/agenten/DENKMAL.md`, Fotos `docs/agenten/REFERENZ.md` dk_00 bis dk_22)
 - Figur: Generator `Editor/DenkmalFigur*.cs` (Vorschau `tools/denkmalpreview`), zwei Detailstufen per LODGroup (Bronzegruppe 102 988 und 29 844 Dreiecke), raues Fell
