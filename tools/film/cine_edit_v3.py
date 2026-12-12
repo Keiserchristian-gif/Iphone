@@ -89,7 +89,7 @@ EDL = [
     W("W09", "slow", 8.0, 4, ramp=SLOWMO, prop=("slow",), zoom=ZOOM_FPV, trick="Powerloop, zweite Haelfte, Zeitlupe (FPV)"),
     W("W10", "p2fpv", 15.65, 2, prop=FPVP(1.3, 1.5), zoom=ZOOM_FPV, trick="Anflug Frontflip (FPV)"),
     W("W11", "fx_p2front", 16.40, 3, prop=("chase",), trick="Frontflip (feste Kamera)"),
-    W("W12", "fx_p1back", 14.11, 3, prop=("chase",), trick="Backflip (feste Kamera)"),
+    W("W12", "fx_p1dive", 18.10, 3, prop=("chase",), trick="Dive Linie 1 (feste Kamera, Wiese/Weg)"),
     W("W13", "p1fpv", 17.08, 4, prop=FPVP(1.4, 1.1), zoom=ZOOM_FPV, trick="Dive an der Rutsche (FPV)"),
     W("W14", "fx_p2ketteb", 20.00, 2, prop=("chase",), trick="Durchflug Kettenluecke (Bodenkamera, Himmel)"),
     W("W15", "p2fpv", 22.11, 2, tr=("streak", 10), prop=FPVP(0.9, 0.75), zoom=ZOOM_FPV, trick="Stall (FPV)"),
