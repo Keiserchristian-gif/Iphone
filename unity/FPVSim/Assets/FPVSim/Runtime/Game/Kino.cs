@@ -656,6 +656,9 @@ namespace FPVSim.Game
                     var ar = new List<float>(); foreach (var x in roll) ar.Add(Mathf.Abs(x));
                     sb.Append($"  \"horizont_rollung_grad\": {{\"mittel_abs\": {F(Mean(ar))}, \"max_abs\": {F(Pct(ar, 1f))}}}, \"kamera_nick_grad\": {Stat(pitch)},\n");
                 }
+                // per frame (for the checks of the encoder: ghosting is only judged on the frames that really blur, the whoop's blue where it should be)
+                string Arr(List<float> v, string fmt) { var sa = new StringBuilder("["); for (int i = 0; i < v.Count; i++) { if (i > 0) sa.Append(","); sa.Append(v[i].ToString(fmt, CultureInfo.InvariantCulture)); } return sa.ToString() + "]"; }
+                sb.Append($"  \"je_frame\": {{\"unschaerfe_px\": {Arr(shift, "F0")}, \"teilbilder\": {Arr(subs, "F0")}, \"whoop_x\": {Arr(offX, "F3")}, \"whoop_y\": {Arr(offY, "F3")}, \"whoop_px\": {Arr(px, "F0")}}},\n");
                 sb.Append("  \"warnungen\": [" + (warn.Count > 0 ? "\"" + string.Join("\", \"", warn) + "\"" : "") + "]\n}\n");
                 return sb.ToString();
             }
