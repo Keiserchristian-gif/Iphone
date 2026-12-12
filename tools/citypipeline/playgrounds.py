@@ -411,6 +411,47 @@ def starts_and_checks(result, spec, nodes, ways, cd):
     trees = json.load(open(os.path.join(cd, 'features.json')))['trees']
     details = spec.get('playgrounds', {})
 
+    # building heights (buildings.json, LoD2 centres) for the footprints, 15 m where none lies inside
+    bheight = [15.0] * len(buildings)
+    if btree is not None:
+        for b in json.load(open(os.path.join(cd, 'buildings.json'))):
+            q = Point(b['x'], b['z'])
+            for i in btree.query(q):
+                if buildings[i].contains(q):
+                    bheight[i] = max(bheight[i] if bheight[i] != 15.0 else 0.0, float(b.get('height') or 15.0))
+
+    def blocked(px, pz, py):
+        """1 when the point (height py above the ground) lies in a building or a tree crown."""
+        q = Point(px, pz)
+        if btree is not None and any(buildings[i].contains(q) and py < bheight[i] + 1.0 for i in btree.query(q)):
+            return 1
+        for t in trees:
+            if abs(t[0] - px) > 7 or abs(t[2] - pz) > 7:
+                continue
+            crown = max(2.0, min(6.0, 0.3 * t[3]))
+            if math.hypot(t[0] - px, t[2] - pz) < crown and 2.0 < py < t[3] + 1.0:
+                return 1
+        return 0
+
+    def overview(tx, tz, size, a0):
+        """Camera of the oblique overview: the azimuth (and of two pitches the lower) from which the sight line to the
+        playground's centre passes the fewest building and tree-crown samples (first photo tour: crowns and roofs in view)."""
+        best = None
+        for pitch, (back, h) in enumerate(((0.45 * size + 5.0, 0.55 * size + 14.0), (0.3 * size + 4.0, 0.8 * size + 22.0))):
+            for k in range(24):
+                a = a0 + k * math.pi / 12.0
+                cx, cz = tx - math.sin(a) * back, tz - math.cos(a) * back
+                hits = 0
+                for s in range(1, 25):
+                    f = s / 25.0
+                    hits += blocked(cx + (tx - cx) * f, cz + (tz - cz) * f, h + (0.5 - h) * f)
+                hits += 3 * blocked(cx, cz, h)
+                turn = abs(((k + 12) % 24) - 12) / 12.0
+                score = hits + 0.5 * turn + 1.5 * pitch
+                if best is None or score < best[0]:
+                    best = (score, cx, cz, h)
+        return best[1], best[2], best[3]
+
     def in_building(x, z, pad=0.0):
         if btree is None:
             return False
@@ -497,10 +538,17 @@ def starts_and_checks(result, spec, nodes, ways, cd):
             dx, dz = tx - sx, tz - sz
             L = math.hypot(dx, dz) or 1.0
             ux, uz = dx / L, dz / L
-            back = 0.55 * size + 4.0
+            # whoop view: at the item centroid, unless that is empty ground between two goals (P21 in the first tour):
+            # then at the nearest item at least 4 m from the start
+            wx, wz = tx, tz
+            if items and min(math.hypot(i['x'] - tx, i['z'] - tz) for i in items) > 0.3 * size:
+                far = [i for i in items if math.hypot(i['x'] - sx, i['z'] - sz) >= 4.0] or items
+                n = min(far, key=lambda i: math.hypot(i['x'] - sx, i['z'] - sz))
+                wx, wz = n['x'], n['z']
+            hx, hz, hh = overview(tx, tz, size, math.atan2(ux, uz))
             r['views'] = {
-                'whoop': [round(sx, 2), round(sz, 2), 0.8, round(tx, 2), round(tz, 2), 0.7, 90],
-                'hoch': [round(tx - ux * back, 2), round(tz - uz * back, 2), round(0.45 * size + 6.0, 1), round(tx, 2), round(tz, 2), 0.5, 70],
+                'whoop': [round(sx, 2), round(sz, 2), 0.8, round(wx, 2), round(wz, 2), 0.7, 90],
+                'hoch': [round(hx, 2), round(hz, 2), round(hh, 1), round(tx, 2), round(tz, 2), 0.5, 70],
             }
 
 

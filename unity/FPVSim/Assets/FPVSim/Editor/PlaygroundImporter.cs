@@ -139,7 +139,7 @@ namespace FPVSim.EditorTools
                 for (int i = 0; i < n; i++)
                 {
                     float x = fl.v[i * 2], z = fl.v[i * 2 + 1];
-                    GroundProbe.SurfaceHeight(x, z, false, out float y);
+                    float y = FloorY(x, z);
                     verts.Add(new Vector3(x, y + lift, z)); uv.Add(new Vector2(x, z)); nrm.Add(Vector3.up);
                 }
                 var tl = new List<int>(fl.t.Length);
@@ -166,6 +166,25 @@ namespace FPVSim.EditorTools
             mr.sharedMaterials = subMats.ToArray();
             mr.shadowCastingMode = ShadowCastingMode.Off;
             go.isStatic = true;
+        }
+
+        /// <summary>
+        /// Floor height at a vertex: the highest ground within half a floor cell (0.75 m), at most 0.25 m above the
+        /// vertex itself. The floor cells (1.5 m) are coarser than the terrain, whose bumps would otherwise poke
+        /// through the flat triangles (grass veins on the skate park P20 in the first photo tour).
+        /// </summary>
+        static float FloorY(float x, float z)
+        {
+            GroundProbe.SurfaceHeight(x, z, false, out float y0);
+            float y = y0;
+            const float r = 0.75f;
+            for (int k = 0; k < 8; k++)
+            {
+                float a = k * Mathf.PI / 4f;
+                GroundProbe.SurfaceHeight(x + r * Mathf.Cos(a), z + r * Mathf.Sin(a), false, out float yk);
+                if (yk > y) y = yk;
+            }
+            return Mathf.Min(y, y0 + 0.25f);
         }
 
         // ------------------------------------------------------------------ equipment
