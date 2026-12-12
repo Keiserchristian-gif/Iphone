@@ -3,6 +3,7 @@
 
   kino_encode.py sheet  <frames_dir> <out.jpg> [n=6] [cols=3]    contact sheet of n pictures spread over the clip
   kino_encode.py encode <frames_dir> <shots_dir> [out_id]               <id>.mp4 (libx264 crf 14, yuv420p, 30 fps, BT.709), <id>.json, READY
+  kino_encode.py rejson <frames_dir> <shots_dir> [out_id]        the same without video (json only)
   kino_encode.py sheetmp4 <file.mp4> <out.jpg> [n] [cols]        the same for an encoded clip
   kino_encode.py s10 <shots_dir>                                 S10_werkstatt: stills in shots_dir/S10_werkstatt (from Kino's
                                                                  werkstatt_*.png / osd_*.png) -> one 4 s zoom clip per page and
@@ -134,7 +135,7 @@ def image_checks(d, q, fps, handle):
     return out, warn
 
 
-def encode(d, shots_dir, out_id=None):
+def encode(d, shots_dir, out_id=None, video=True):
     cid = os.path.basename(os.path.normpath(d))      # the id the frames were rendered under (meta files carry it)
     meta_path = os.path.join(d, cid + ".render.json")
     meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
@@ -142,7 +143,7 @@ def encode(d, shots_dir, out_id=None):
     os.makedirs(out_dir, exist_ok=True)
     mp4 = os.path.join(out_dir, name + ".mp4")
     fps = meta.get("fps", 30)
-    run(["-framerate", str(fps), "-i", os.path.join(d, "%05d.png"),
+    if video: run(["-framerate", str(fps), "-i", os.path.join(d, "%05d.png"),
          "-vf", "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p",
          "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p",
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-r", str(fps),
@@ -236,6 +237,8 @@ if __name__ == "__main__":
         sheet_mp4(a[1], a[2], int(a[3]) if len(a) > 3 else 6, int(a[4]) if len(a) > 4 else 3)
     elif a[0] == "s10":
         s10(a[1])
+    elif a[0] == "rejson":      # rebuild only the json (quality + picture checks) of an already encoded clip, no ffmpeg
+        encode(a[1], a[2], a[3] if len(a) > 3 else None, video=False)
     elif a[0] == "encode":
         encode(a[1], a[2], a[3] if len(a) > 3 else None)
     else:
