@@ -398,9 +398,9 @@
    "items": [
     {
      "type": "slide",
-     "x": -659.2,
-     "z": 138.2,
-     "yaw": 90,
+     "x": -659.0,
+     "z": 138.0,
+     "yaw": 110,
      "source": "luftbild",
      "yaw_source": "luftbild",
      "note": "light chute about 3 m long running east in the aerial image",
@@ -409,74 +409,9 @@
      ]
     },
     {
-     "type": "stump",
-     "x": -653.2,
-     "z": 137.6,
-     "yaw": 0,
-     "source": "luftbild",
-     "yaw_source": "luftbild",
-     "note": "",
-     "a": [
-      0.35,
-      0.18
-     ]
-    },
-    {
-     "type": "stump",
-     "x": -651.6,
-     "z": 137.9,
-     "yaw": 0,
-     "source": "luftbild",
-     "yaw_source": "luftbild",
-     "note": "",
-     "a": [
-      0.35,
-      0.18
-     ]
-    },
-    {
-     "type": "stump",
-     "x": -653.4,
-     "z": 135.4,
-     "yaw": 0,
-     "source": "luftbild",
-     "yaw_source": "luftbild",
-     "note": "",
-     "a": [
-      0.35,
-      0.18
-     ]
-    },
-    {
-     "type": "stump",
-     "x": -651.4,
-     "z": 135.2,
-     "yaw": 0,
-     "source": "luftbild",
-     "yaw_source": "luftbild",
-     "note": "",
-     "a": [
-      0.35,
-      0.18
-     ]
-    },
-    {
-     "type": "stump",
-     "x": -649.9,
-     "z": 136.6,
-     "yaw": 0,
-     "source": "luftbild",
-     "yaw_source": "luftbild",
-     "note": "",
-     "a": [
-      0.35,
-      0.18
-     ]
-    },
-    {
      "type": "balance",
-     "x": -678.0,
-     "z": 141.0,
+     "x": -684.5,
+     "z": 141.7,
      "yaw": 90,
      "source": "luftbild",
      "yaw_source": "luftbild",
@@ -488,8 +423,8 @@
     },
     {
      "type": "springy",
-     "x": -674.5,
-     "z": 134.5,
+     "x": -677.0,
+     "z": 135.0,
      "yaw": 0,
      "source": "luftbild",
      "yaw_source": "geschaetzt",
@@ -509,6 +444,58 @@
      "a": [
       0
      ]
+    },
+    {
+     "type": "stump",
+     "x": -653.9,
+     "z": 137.6,
+     "yaw": 0,
+     "a": [
+      0.35,
+      0.18
+     ],
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "round top in the sand (stepping post)"
+    },
+    {
+     "type": "stump",
+     "x": -652.0,
+     "z": 137.2,
+     "yaw": 0,
+     "a": [
+      0.35,
+      0.18
+     ],
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "round top in the sand (stepping post)"
+    },
+    {
+     "type": "stump",
+     "x": -653.6,
+     "z": 135.5,
+     "yaw": 0,
+     "a": [
+      0.35,
+      0.18
+     ],
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "round top in the sand (stepping post)"
+    },
+    {
+     "type": "stump",
+     "x": -652.2,
+     "z": 135.3,
+     "yaw": 0,
+     "a": [
+      0.35,
+      0.18
+     ],
+     "source": "luftbild",
+     "yaw_source": "luftbild",
+     "note": "round top in the sand (stepping post)"
     }
    ]
   },

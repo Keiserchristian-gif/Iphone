@@ -14,7 +14,7 @@ Modell (`Runtime/Game/PlaygroundGeo.cs`, `PlaygroundGeoKit.cs`), Maße nach übl
 | P2 | Spielplatz Peter-Altmeier-Ufer | way/75535807 | 1454 | 1 Federwippe (o1); 1 Sandkasten (o1); 1 Schaukel (o1); 1 Rutsche (o1) | Erde 1312, Sand 142 | -376.9, -213.0, 198° | Boden geschätzt: Erde, Sand; Richtung geschätzt bei 4; Zaun 1 Stück (staketen) |
 | P3 | Spielplatz Zentralplatz (Spielzone) | relation/19789302 | 307 | 6 Balancierbalken (o6); 2 Federbrett (o2) | Kunstrasen 307 | -683.8, -663.1, 276° | Richtung geschätzt bei 8 |
 | P5 | Spielplatz Schloss / Neustadt | way/151702462 | 505 | 2 Sonnensegel (l2); 1 Bodentrampolin (l1); 1 Kletterkuppel (l1) | Gummi rot 505 | -454.0, -902.8, 354° | – |
-| P6 | Spielplatz Neuendorfer Straße | way/1275202719 | 1650 | 1 Rutsche (l1); 5 Stumpf (l5); 1 Balancierbalken (l1); 2 Federwippe (l2) | Rasen 1155, Sand 494 | -645.4, 140.3, 265° | Richtung geschätzt bei 2; Zaun 3 Stück (staketen) |
+| P6 | Spielplatz Neuendorfer Straße | way/1275202719 | 1650 | 1 Rutsche (l1); 1 Balancierbalken (l1); 2 Federwippe (l2); 4 Stumpf (l4) | Rasen 1155, Sand 494 | -661.7, 122.6, 358° | Richtung geschätzt bei 2; Zaun 3 Stück (staketen) |
 | P7 | Spielplatz Brenderweg | way/1225121546 | 615 | 1 Schaukel (g1); 1 Sandkasten (g1) | Erde 505, Sand 110 | -610.8, 343.3, 64° | Geräte geschätzt: Sandkasten, Schaukel; Boden geschätzt: Erde, Sand; Richtung geschätzt bei 2 |
 | P8 | Spielplatz Douquéstraße | way/34967497 | 655 | 1 Spielkombination (l1); 1 Federwippe (l1) | Erde 564, Sand 92 | -997.7, 320.5, 106° | Boden geschätzt: Erde; Richtung geschätzt bei 2 |
 | P9 | Spielplatz Douquéstraße (klein) | way/131684602 | 125 | 1 Sandkasten (l1); 1 Spielhaus (l1) | Sand 125 | -902.6, 375.7, 116° | Richtung geschätzt bei 1 |
@@ -37,8 +37,8 @@ Modell (`Runtime/Game/PlaygroundGeo.cs`, `PlaygroundGeoKit.cs`), Maße nach übl
 | P26 | Basketballkorb Neuendorfer Straße | node/11361168506 | 64 | 1 Basketballkorb (o1) | Asphalt 64 | -596.6, 397.5, 167° | Boden geschätzt: Asphalt; Richtung geschätzt bei 1 |
 | P27 | Tischtennis Rheinanlagen | node/12688346200 | 49 | 1 Tischtennis (o1) | Pflaster 49 | -292.0, -227.9, 309° | Boden geschätzt: Pflaster; Richtung geschätzt bei 1 |
 
-**Summe:** 26 Plätze, 116 Geräte: 31 Stumpf, 12 Federwippe, 8 Balancierbalken, 6 Rutsche, 6 Sandkasten, 5 Schaukel, 4 Sandbeet, 4 Holzstamm, 4 Tor, 3 Tischtennis, 3 Bank, 3 Basketballkorb, 2 Pfosten, 2 Federbrett, 2 Sonnensegel, 2 Spielkombination, 2 Spielhaus, 2 Quarterpipe, 2 Sprechrohr, 1 Becken, 1 Ringsitz, 1 Bodentrampolin, 1 Kletterkuppel, 1 Klettergerüst, 1 Karussell, 1 Spielturm, 1 Nestschaukel, 1 Wippe, 1 Funbox, 1 Rail, 1 Calisthenics, 1 Klangspiel.
-Quellen der Geräte: osm 25, luftbild 75, foto 0, geschaetzt 16.
+**Summe:** 26 Plätze, 115 Geräte: 30 Stumpf, 12 Federwippe, 8 Balancierbalken, 6 Rutsche, 6 Sandkasten, 5 Schaukel, 4 Sandbeet, 4 Holzstamm, 4 Tor, 3 Tischtennis, 3 Bank, 3 Basketballkorb, 2 Pfosten, 2 Federbrett, 2 Sonnensegel, 2 Spielkombination, 2 Spielhaus, 2 Quarterpipe, 2 Sprechrohr, 1 Becken, 1 Ringsitz, 1 Bodentrampolin, 1 Kletterkuppel, 1 Klettergerüst, 1 Karussell, 1 Spielturm, 1 Nestschaukel, 1 Wippe, 1 Funbox, 1 Rail, 1 Calisthenics, 1 Klangspiel.
+Quellen der Geräte: osm 25, luftbild 74, foto 0, geschaetzt 16.
 
 Nicht gebaut: P4 Forum Mittelrhein (Spielecke im Untergeschoss des Einkaufszentrums, `level=-1`, innen);
 die Trittpfosten an der Löhrstraße (zwei OSM-Punkte, zu klein), der Fitnessparcours am Kartenrand (nichts zu sehen),
