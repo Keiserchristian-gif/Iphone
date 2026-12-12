@@ -133,6 +133,9 @@ namespace FPVSim.Game
         static Preset Current()
         {
             var p = Presets[Level];
+            // photos and film are drawn offline, frame by frame: there Hoch keeps the former, slower settings
+            // (4x MSAA, four cascades, tree shadows to 260 m), so their pictures stay exactly as before
+            if (Level == 2 && (PhotoTour.Requested || Kino.Requested)) { p.msaa = 4; p.cascades = 4; p.treeShadow = 260f; }
             // test switches for measuring what each effect costs: -dbgMsaa n, -dbgSmaa 0|1, -dbgSsao 0|1, -dbgAoHalf 0|1, -dbgHaze 0|1
             if (DebugArg("-dbgMsaa") > 0) p.msaa = DebugArg("-dbgMsaa");
             if (DebugArg("-dbgSmaa") >= 0) p.smaa = DebugArg("-dbgSmaa") > 0;
