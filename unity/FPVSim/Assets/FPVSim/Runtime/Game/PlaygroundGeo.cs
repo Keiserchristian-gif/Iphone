@@ -73,6 +73,7 @@ namespace FPVSim.Game
         public string[] furniture;          // OSM benches, bins ... inside, drawn by the street furniture (listed here for the record)
     }
 
+    [Serializable]
     public sealed class PlayRing { public float[] p; }
 
     /// <summary>A collision primitive in world space (PlayMesh.Obs): box (c, half, axes ux uy uz), capsule (a, b, r) or upright cylinder (c, r, y0, y1).</summary>

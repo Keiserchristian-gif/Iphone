@@ -265,7 +265,7 @@ namespace FPVSim.EditorTools
 
         // ------------------------------------------------------------------ materials
 
-        /// <summary>Play sand (Ground101, ambientCG CC0): the scan is a light cream, so the tint brings it down to a natural tan (linear albedo about 0.30 0.23 0.14).</summary>
+        /// <summary>Play sand (Ground101, ambientCG CC0): the scan is a light cream, the tint takes it to a natural pale beige (about 0.75 0.67 0.52 as seen).</summary>
         internal static readonly Color SandTint = new Color(0.84f, 0.80f, 0.74f);
 
         static Material[] PlayMaterials(string gen)
