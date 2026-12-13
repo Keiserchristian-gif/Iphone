@@ -310,10 +310,20 @@ namespace FPVSim.Game
 
             int ShapeIndex(MapCategory c) { int i = Array.IndexOf(Shapes, c.shape); return i < 0 ? 0 : i; }
 
+            /// <summary>
+            /// Turns everything drawn next around a point of the current group. Inside BeginGroup the turn must go round
+            /// the point seen from the window (group origin added), or the turned thing lands somewhere else, outside the
+            /// map, unclipped (arrows, route lines and labels of the map were drawn beside the menu).
+            /// </summary>
+            static void RotAround(float angle, Vector2 pivot)
+            {
+                GUIUtility.RotateAroundPivot(angle, pivot + GUIUtility.GUIToScreenPoint(Vector2.zero));
+            }
+
             void DrawGlyph(Vector2 c, float size, MapCategory cat, float rotate = 0f)
             {
                 var old = GUI.color; var mat = GUI.matrix;
-                if (rotate != 0f) GUIUtility.RotateAroundPivot(rotate, c);
+                if (rotate != 0f) RotAround(rotate, c);
                 var rect = new Rect(c.x - size * 0.5f, c.y - size * 0.5f, size, size);
                 int k = ShapeIndex(cat);
                 GUI.color = Color.white; GUI.DrawTexture(rect, glyphOutline[k]);
@@ -608,7 +618,7 @@ namespace FPVSim.Game
                 if (len < 0.5f) return;
                 if (Mathf.Max(a.x, b.x) < -20 || Mathf.Min(a.x, b.x) > view.viewW + 20 || Mathf.Max(a.y, b.y) < -20 || Mathf.Min(a.y, b.y) > view.viewH + 20) return;
                 var old = GUI.color; var mat = GUI.matrix;
-                GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, a);
+                RotAround(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, a);
                 GUI.color = c;
                 GUI.DrawTexture(new Rect(a.x, a.y - width * 0.5f, len, width), S.WhiteTex);
                 GUI.color = old; GUI.matrix = mat;
@@ -727,7 +737,7 @@ namespace FPVSim.Game
                     if (Overlaps(bb)) continue;
                     taken.Add(bb);
                     var r = new Rect(sx - tw * 0.5f, sy - th * 0.5f, tw, th);
-                    GUIUtility.RotateAroundPivot(l.angle, new Vector2(sx, sy));
+                    RotAround(l.angle, new Vector2(sx, sy));
                     Color fg, halo;
                     if (l.kind == "wasser") { fg = dark ? new Color(0.65f, 0.82f, 1f) : new Color(0.12f, 0.36f, 0.62f); halo = dark ? new Color(0, 0, 0, 0.8f) : new Color(0.84f, 0.92f, 0.98f, 0.9f); }
                     else if (l.kind == "park") { fg = dark ? new Color(0.7f, 0.9f, 0.7f) : new Color(0.17f, 0.42f, 0.17f); halo = dark ? new Color(0, 0, 0, 0.8f) : new Color(1, 1, 1, 0.85f); }
@@ -751,7 +761,7 @@ namespace FPVSim.Game
                 if (inside)
                 {
                     float pulse = 1f + 0.10f * Mathf.Sin(Time.unscaledTime * 4f);
-                    GUIUtility.RotateAroundPivot(p.yaw, new Vector2(sx, sy));
+                    RotAround(p.yaw, new Vector2(sx, sy));
                     float s = 24f * pulse;
                     var rect = new Rect(sx - s * 0.5f, sy - s * 0.5f, s, s);
                     GUI.color = Color.white; GUI.DrawTexture(rect, arrowOutline);
@@ -767,7 +777,7 @@ namespace FPVSim.Game
                     var dir = new Vector2(sx, sy) - c; dir.Normalize();
                     float k = Mathf.Min((local.width * 0.5f - 16f) / Mathf.Max(0.001f, Mathf.Abs(dir.x)), (local.height * 0.5f - 16f) / Mathf.Max(0.001f, Mathf.Abs(dir.y)));
                     var pos = c + dir * k;
-                    GUIUtility.RotateAroundPivot(Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg, pos);
+                    RotAround(Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg, pos);
                     var rect = new Rect(pos.x - 9f, pos.y - 9f, 18f, 18f);
                     GUI.color = Color.white; GUI.DrawTexture(rect, arrowOutline);
                     GUI.color = new Color(1f, 0.93f, 0.2f, 1f); GUI.DrawTexture(rect, arrowFill);
@@ -1153,7 +1163,7 @@ namespace FPVSim.Game
                     view.WorldToScreen(g.x, g.z, out float sx, out float sy);
                     float len = Mathf.Max(8f, g.len * view.Ppm * 2f);
                     var mat = GUI.matrix;
-                    GUIUtility.RotateAroundPivot(g.yaw, new Vector2(sx, sy));
+                    RotAround(g.yaw, new Vector2(sx, sy));
                     GUI.color = new Color(0.04f, 0.05f, 0.07f, 0.9f); GUI.DrawTexture(new Rect(sx - len * 0.5f - 1f, sy - 3f, len + 2f, 6f), S.WhiteTex);
                     GUI.color = g.c; GUI.DrawTexture(new Rect(sx - len * 0.5f, sy - 2f, len, 4f), S.WhiteTex);
                     GUI.matrix = mat;
