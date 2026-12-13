@@ -1,0 +1,18 @@
+{
+ "nutzer1": {
+  "silhouette_iou": 0.693,
+  "kamera_kosten": 17.72
+ },
+ "nutzer2": {
+  "silhouette_iou": 0.495,
+  "kamera_kosten": 36.64
+ },
+ "nutzer3": {
+  "silhouette_iou": 0.657,
+  "kamera_kosten": 11.37
+ },
+ "nutzer4": {
+  "silhouette_iou": 0.549,
+  "kamera_kosten": 11.39
+ }
+}

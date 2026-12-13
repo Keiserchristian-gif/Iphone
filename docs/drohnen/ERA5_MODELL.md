@@ -107,7 +107,7 @@ Schnittkante 1024², Motor-Decal 8192 x 1442, O4-Aufdrucke 2048², Platinen 2048
 | LOD3 | 9 480 | 0,4 % |
 
 Texturen im Spiel: Carbon 2048² (Albedo, Normal, Maske), Motorglocke 4096 x 1024 (Albedo mit Schrift, Maske), Rest 512..2048,
-Mipmaps, Anisotropie 4, URP/Lit, GPU-Instancing an. FBX 31 MB, GLB 36 MB, Master-Blend 57 MB. Der Unity-Import läuft über den gemeinsamen Lader
+Mipmaps, Anisotropie 4, URP/Lit, GPU-Instancing an. FBX 33 MB (trianguliert), GLB 36 MB, Master-Blend 57 MB. Der Unity-Import läuft über den gemeinsamen Lader
 der Blender-Drohnen (`BlenderDroneModel`, `DroneRig.Blender.cs`, `Editor/BlenderDroneAssets.cs`), der jetzt bis zu vier
 LOD-Stufen, mitdrehende `_Hub`-Teile und unsichtbare `Collider*` kennt. Ein eigenes `.prefab` gibt es nicht: Das FBX ist das
 Modell-Prefab, `DroneRig` setzt es zur Laufzeit zusammen (Ecken, Schaden, Propeller-Unschärfe, Kamera). Fehlt das Modell oder

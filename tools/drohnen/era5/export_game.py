@@ -483,7 +483,7 @@ def export(model, out_dir, unity_dir):
                              # wie Air65 II: ohne bake_space_transform (das Einbacken drehte Kinder von Empties anders als Wurzelteile);
                              # Unity backt die Achsen beim Import (bakeAxisConversion), die Achsmarken richten den Rest aus.
                              bake_space_transform=False, apply_unit_scale=True, apply_scale_options='FBX_SCALE_UNITS',
-                             mesh_smooth_type='OFF', use_tspace=True, add_leaf_bones=False, path_mode='STRIP', embed_textures=False,
+                             mesh_smooth_type='OFF', use_tspace=True, use_triangles=True, add_leaf_bones=False, path_mode='STRIP', embed_textures=False,
                              use_mesh_modifiers=True, bake_anim=False)
     glb = os.path.join(out_dir, ID + '_game.glb')
     bpy.ops.export_scene.gltf(filepath=glb, use_selection=True, export_format='GLB', export_yup=True, export_apply=True,
