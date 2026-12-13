@@ -37,6 +37,7 @@ namespace FPVSim.EditorTools
         const float SlabW = 9.8f, SlabL = 13.0f, SlabH = 0.84f, StatueTop = 39.7f - (PedestalTop + SlabH);
         static readonly Vector2 FigShift = new Vector2(0.76f, -0.25f);
         static Vector3 figOrigin; static float figScale;
+        static Vector3[] bandQuad, friezeQuad;
         static MeshB figLod0, figLod1;
         const float FineDetail = 1.6f, CoarseDetail = 0.5f;
 
@@ -136,19 +137,24 @@ namespace FPVSim.EditorTools
                 Piece(0f, 8.85f, new Vector3(0.24f, 0.85f, 0.22f), 0f);
             }
 
-            // the carved inscription across the top of the wall (photo dk_09): a raised border and block letters of different widths
+            // the inscription band across the top of the wall (photos deutsches_eck_00, dk_09): a flat band of ashlar between
+            // two raised borders, leaning back with the wall; WILHELM DEM GROSSEN cut into it in tall outline letters (Inschrift.cs,
+            // a quad just in front of the band)
             {
                 float Fr(float y) => BlockHalf + Batter * Mathf.InverseLerp(WallTop, WallFoot, y) + 0.02f;
                 float yb = WallTop - 1.45f;
-                stone.Box(L(0f, yb + 0.72f, Fr(yb)), rot, new Vector3(19.6f, 0.12f, 0.12f));
-                stone.Box(L(0f, yb - 0.72f, Fr(yb)), rot, new Vector3(19.6f, 0.12f, 0.12f));
-                float xl = -9.2f;
-                for (int q = 0; xl < 8.6f; q++)
+                float lean = Mathf.Atan2(Batter, WallTop - WallFoot) * Mathf.Rad2Deg;
+                var tilt = rot * Quaternion.Euler(-lean, 0f, 0f);
+                stone.Box(L(0f, yb + 0.72f, Fr(yb + 0.72f) + 0.03f), tilt, new Vector3(19.8f, 0.12f, 0.16f));
+                stone.Box(L(0f, yb - 0.72f, Fr(yb - 0.72f) + 0.03f), tilt, new Vector3(19.8f, 0.12f, 0.16f));
+                stone.Box(L(0f, yb, Fr(yb) - 0.03f), tilt, new Vector3(19.6f, 1.32f, 0.12f));      // front at Fr + 0.03
+                const float hw = 9.8f, hh = 0.61f;
+                bandQuad = new[]
                 {
-                    float wq = 0.55f + 0.45f * Hash01(q, 41);
-                    if (Hash01(q, 5) > 0.17f) stone.Box(L(xl + wq * 0.5f, yb, Fr(yb)), rot, new Vector3(wq, 0.95f, 0.07f));
-                    xl += wq + 0.28f + 0.3f * Hash01(q, 9) * (Hash01(q, 17) > 0.8f ? 3f : 1f);
-                }
+                    // as read from the forecourt: left (the monument's +x) bottom, right bottom, right top, left top
+                    L(hw, yb - hh, Fr(yb - hh) + 0.032f), L(-hw, yb - hh, Fr(yb - hh) + 0.032f),
+                    L(-hw, yb + hh, Fr(yb + hh) + 0.032f), L(hw, yb + hh, Fr(yb + hh) + 0.032f),
+                };
             }
 
             // ---------------- three steps of ashlar on the bastion (photos deutsches_eck_00, _04)
@@ -190,6 +196,8 @@ namespace FPVSim.EditorTools
             dark.Box(L(0f, floor + 0.03f, 0f), rot, new Vector3(Wh - 2.8f, 0.06f, Lh - 2.8f));     // the floor inside the pillars
             // frieze, cornice in two courses
             stone.Box(L(0f, 21.85f, 0f), rot, new Vector3(Wh, 1.3f, Lh));
+            // NIMMER WIRD DAS REICH ZERSTÖRET / WENN IHR EINIG SEID UND TREU on the frieze's front, between the shields (photo deutsches_eck_00)
+            friezeQuad = new[] { L(3.7f, 21.33f, Lh * 0.5f + 0.003f), L(-3.7f, 21.33f, Lh * 0.5f + 0.003f), L(-3.7f, 22.37f, Lh * 0.5f + 0.003f), L(3.7f, 22.37f, Lh * 0.5f + 0.003f) };
             stone.Box(L(0f, 22.675f, 0f), rot, new Vector3(Wh + 0.7f, 0.35f, Lh + 0.7f));
             stone.Box(L(0f, 23.025f, 0f), rot, new Vector3(Wh + 1.4f, 0.35f, Lh + 1.4f));
             // attic with three small slots on every side
@@ -268,6 +276,7 @@ namespace FPVSim.EditorTools
                 DarkMaterial(folder)
             };
             FigureObject(go.transform, folder);
+            Lettering(go.transform, folder, rot);
             go.AddComponent<MeshCollider>().sharedMesh = colMesh;
             FigureColliders(go.transform, rot);
             Debug.Log($"FPV Sim: Denkmal am Deutschen Eck – {mesh.vertexCount} Ecken, {mesh.triangles.Length / 3} Dreiecke (Bronzegruppe {figLod0.t.Count / 3} und {figLod1.t.Count / 3} als Stufe 2, Maßstab {fs:F3})");
@@ -339,6 +348,37 @@ namespace FPVSim.EditorTools
             for (int i = 0; i < parts.Count; i++) mesh.SetTriangles(tris[i], i);
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
+        }
+
+        // ------------------------------------------------------------------ inscriptions
+
+        /// <summary>The two inscriptions as quads with their own cut-out material (Inschrift.cs), children of the monument.</summary>
+        static void Lettering(Transform parent, string folder, Quaternion rot)
+        {
+            // the quads' corners run as read (left, right along the bottom, then up); they face the forecourt
+            var fwd = rot * Vector3.forward;
+            void Quad(string name, Vector3[] q, Material mat)
+            {
+                var nrm = Vector3.Cross(q[1] - q[0], q[3] - q[0]).normalized;     // out of the wall, leaning back with it
+                if (Vector3.Dot(nrm, fwd) < 0f) nrm = -nrm;
+                var mesh = new Mesh { name = name };
+                mesh.SetVertices(new List<Vector3>(q));
+                mesh.SetNormals(new List<Vector3> { nrm, nrm, nrm, nrm });
+                mesh.SetUVs(0, new List<Vector2> { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) });
+                // Unity's front face: Cross(b - a, c - a) points outwards (towards the forecourt)
+                mesh.SetTriangles(Vector3.Dot(Vector3.Cross(q[1] - q[0], q[2] - q[0]), nrm) > 0f ? new[] { 0, 1, 2, 0, 2, 3 } : new[] { 0, 2, 1, 0, 3, 2 }, 0);
+                mesh.RecalculateBounds();
+                mesh.RecalculateTangents();
+                AssetDatabase.CreateAsset(mesh, $"{folder}/{name}.asset");
+                var go = new GameObject(name) { isStatic = true };
+                go.transform.SetParent(parent, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            Quad("Inschrift_Wilhelm", bandQuad, Inschrift.Band(folder));
+            Quad("Inschrift_Reich", friezeQuad, Inschrift.Frieze(folder));
         }
 
         // ------------------------------------------------------------------ statue
