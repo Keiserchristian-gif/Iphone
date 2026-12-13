@@ -266,7 +266,7 @@ namespace FPVSim.EditorTools
         // ------------------------------------------------------------------ materials
 
         /// <summary>Play sand (Ground101, ambientCG CC0): the scan is a light cream, so the tint brings it down to a natural tan (linear albedo about 0.30 0.23 0.14).</summary>
-        internal static readonly Color SandTint = new Color(0.38f, 0.35f, 0.31f);
+        internal static readonly Color SandTint = new Color(0.84f, 0.80f, 0.74f);
 
         static Material[] PlayMaterials(string gen)
         {
@@ -283,7 +283,7 @@ namespace FPVSim.EditorTools
             m[PlaySlot.Sand] = Mat(gen, "Spiel_Sand", SandTint, 0.04f, "Ground101");
             m[PlaySlot.Stone] = Mat(gen, "Spiel_Stein", new Color(0.50f, 0.49f, 0.46f), 0.2f, "Granite002A");
             m[PlaySlot.Pebble] = Mat(gen, "Spiel_Kiesel", new Color(0.58f, 0.56f, 0.52f), 0.25f, "Gravel022");
-            m[PlaySlot.Mound] = Mat(gen, "Spiel_Huegel", new Color(0.36f, 0.30f, 0.26f), 0.08f, "Ground101");
+            m[PlaySlot.Mound] = Mat(gen, "Spiel_Huegel", new Color(0.52f, 0.42f, 0.33f), 0.08f, "Ground101");
             m[PlaySlot.Chain] = Mat(gen, "Spiel_Kette", new Color(0.34f, 0.35f, 0.36f), 0.5f, null, 0.8f);
             m[PlaySlot.Basalt] = Mat(gen, "Wahrzeichen_Basalt", new Color(0.60f, 0.60f, 0.62f), 0.22f, "Granite002A");
             m[PlaySlot.Rope] = Mat(gen, "Spiel_Seil", new Color(0.62f, 0.52f, 0.36f), 0.15f);

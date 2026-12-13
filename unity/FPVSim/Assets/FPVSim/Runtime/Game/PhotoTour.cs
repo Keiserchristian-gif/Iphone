@@ -213,6 +213,11 @@ namespace FPVSim.Game
             // the Europabrücke (B9) over the Moselle, in the strip added in the west
             new View("europabruecke",  new Vector3(-1175, 8, 35),      new Vector3(-1305, 13, 80),  100, false),
             new View("europabruecke_deck", new Vector3(-1300, 17.6f, -120), new Vector3(-1300, 18.5f, 60), 100, false),
+            new View("europabruecke_oben", new Vector3(-1300, 32f, -110), new Vector3(-1300, 15f, 30), 80, false),   // lamps and their light on the deck, from above
+            new View("sand_kante_P6",  new Vector3(-668f, 1.2f, 136f), new Vector3(-653.6f, 0.2f, 136f), 70, true),   // P6 sand: timber edging, grain, from the side
+            new View("sand_nah_P6",    new Vector3(-660f, 2.6f, 146f), new Vector3(-665f, 0f, 152f), 70, true),      // P6 sand from 2.6 m
+            new View("autos_nacht",    new Vector3(-700f, 3.5f, -612f), new Vector3(-775f, 0.5f, -595f), 100, true),   // cars at the crossing: headlight beams at night
+            new View("autos_nacht_hoch", new Vector3(-690f, 14f, -600f), new Vector3(-740f, 0f, -600f), 90, true),
             new View("bruecke_rhein",  new Vector3(-60, 9f, -1080),   new Vector3(-170, 13, -1270), 100, false),
             // the country around the city (Umland): from high above the Eck, and low along the western edge
             new View("himmel_sonne",   new Vector3(-100, 60, 100),    new Vector3(300, 250, -470), 105, false),   // into the sun
