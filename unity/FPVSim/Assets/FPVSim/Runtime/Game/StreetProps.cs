@@ -89,6 +89,9 @@ namespace FPVSim.Game
             // -dbgBridge <n>: n times the bridge lamps' strength and floor (to see where their light falls)
             int bd = Quality.DebugArg("-dbgBridge"); float bm = bd > 0 ? bd : 1f;
             poolBridge = Nachtlicht.Pool(new Color(1.0f, 0.74f, 0.42f), 17f, 10f, 1.6f * bm, 0.035f, 0.16f * bm);
+            if (Application.isPlaying && Quality.DebugArg("-dbgBridge") > 0)
+                for (int i = 0; i < props.Length / 5; i++)
+                    if ((int)props[i * 5 + 4] == (int)Kind.LampBridge) Debug.Log("[Brueckenlampe] " + props[i * 5].ToString("F1") + " " + props[i * 5 + 1].ToString("F1") + " " + props[i * 5 + 2].ToString("F1"));
             if (Application.isPlaying)
             {
                 foreach (var m in materials) ShaderWarmup.Register(m, meshes[0], true);
