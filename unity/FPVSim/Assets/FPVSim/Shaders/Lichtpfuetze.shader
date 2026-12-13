@@ -78,7 +78,7 @@ Shader "FPVSim/Lichtpfuetze"
                 float3 p = ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
                 // the lamp hangs above the centre of the box (its foot is the centre)
                 float3 lamp = input.centreWS + float3(0, _LampHeight, 0);
-                if (_Floor > 20.0) return half4(saturate((p.y - input.centreWS.y + 12.0) / 24.0), saturate(1.0 - length(p.xz - input.centreWS.xz) / _Radius), 0, 1) * 0.6;   // TEST
+                if (_Floor > 20.0) return half4(saturate(p.y / 30.0), saturate(input.centreWS.y / 30.0), 0, 1) * 0.6;   // TEST
                 float3 d = p - lamp;
                 float dist = length(d);
                 float horizontal = length(d.xz);
