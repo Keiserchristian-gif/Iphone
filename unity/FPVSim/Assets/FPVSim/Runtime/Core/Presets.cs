@@ -332,8 +332,8 @@ namespace FPVSim.Core
                 rotorDrag = 3.5e-7f,
                 cameraTiltDeg = 20f,
                 cameraFovDeg = 110f,
-                cameraForward = 0.0235f,
-                cameraUp = 0.0175f,
+                cameraForward = 0.0153f,                    // at the lens of the Blender model (tools/drohnen/air65ii, docs/drohnen/AIR65_MODELL.md)
+                cameraUp = 0.0268f,
                 propGuards = true,
                 crashSpeed = 99f,
                 bounciness = 0.45f,
