@@ -209,6 +209,7 @@ half FacadeDisplay(float2 p, int kind, float cx, float seed, out half3 col)
 }
 
 float _Night;     // global, set by Look: 0 day, 1 night
+float _FPVNoRunoff;   // global, 1 switches the run-off streaks below the sills off (-noFacadeDetail, FacadeDetail.cs)
 
 // Night: which windows are lit and with what light. Shops mostly, flats about four in ten; warm lamp light, now and
 // then the blue flicker of a television. Returns the colour of the light (black = dark window).
@@ -399,7 +400,7 @@ void FacadeSurface(float2 uv, inout SurfaceData sd)
         float fade = saturate(1.0 - dy / len); fade *= fade;
         float onWall = (_SpecColor.x > 0.01 && flA >= 0.0 && flA <= topRow && dy > 0.02) ? 1.0 : 0.0;
         half runoff = onWall * across * ends * fade * (0.35 + 0.65 * saturate(sk * 1.6 - 0.3)) * (0.35 + 0.65 * rh.z);
-        tone *= 1.0 - runoff * 0.40 * w;
+        tone *= 1.0 - runoff * 0.40 * w * (1.0 - _FPVNoRunoff);
     }
     sd.albedo *= tone * dirt;
     sd.smoothness *= lerp(1.0, 0.6 + 0.8 * fine.g, wall);

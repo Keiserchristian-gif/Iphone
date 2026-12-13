@@ -19,6 +19,12 @@ namespace FPVSim.EditorTools
         public const float Gauge = 4.2f;          // half the distance between the two tracks, m
         public const float CabinDrop = 5.0f;      // cabin floor below the rope, m (photo seilbahn_07: the hanger is about as long as the cabin is high)
         public const int Cabins = 18;
+        public const float HingeOut = 0.62f, HingeDown = 0.30f;   // the cabin's joint under the carriage (tools/seilbahn/gondel.py)
+        public const float TrackHalf = 0.30f;     // half the distance between the two track ropes of a track
+        public const float RopeRadius = 0.027f;   // track ropes 54 mm (seilbahn-koblenz.de)
+        public const float HaulRadius = 0.024f, HaulDrop = 0.45f;   // haul rope (48 mm, estimated) under the track's middle
+        public const float RopeCollider = 0.06f;
+        const float BullwheelDrop = 0.80f;        // in the stations the haul rope runs lower, round the bullwheel's rim  // capsule round each rope: a little thicker than the rope, no wider
         const float StationLength = 34f;          // rope length inside a station, from the bullwheel to the entry
         const float Clearance = 6f;               // cabin floor above the terrain at least, m
         const float Sample = 6f;                  // m between rope points on the spans
@@ -119,18 +125,20 @@ namespace FPVSim.EditorTools
             StationBuilding(steel, shell, concrete, gravel, panel, dark, P(m - 1), Flat(P(m - 2) - P(m - 1)), p[m - 1].ground, Ground, false);
             for (int i = 1; i < m - 1; i++) Tower(steel, concrete, P(i), u, r, p[i].ground);
 
-            var rope = new Denkmal.MeshB();
+            // the ropes: two track ropes per track, the haul rope under their middle round the whole loop; round tubes
+            // with smooth normals, so they stay round from close by
+            var rope = new Denkmal.MeshB(); var haulRope = new Denkmal.MeshB();
             foreach (float side in new[] { -1f, 1f })
-                foreach (float off in new[] { -0.3f, 0.3f })
+                foreach (float off in new[] { -TrackHalf, TrackHalf })
                 {
                     var pts = new List<Vector3>();
                     foreach (var q in line) pts.Add(q + r * (side * Gauge + off));
-                    Tube(rope, pts, 0.035f);
+                    RopeTube(rope, pts, RopeRadius, 12);
                 }
             var haul = new List<Vector3>();
-            foreach (var q in loop) haul.Add(q + Vector3.down * 0.45f);
+            for (int i = 0; i < loop.Count; i++) haul.Add(loop[i] + Vector3.down * (station[i] ? BullwheelDrop : HaulDrop));
             haul.Add(haul[0]);
-            Tube(rope, haul, 0.025f);
+            RopeTube(haulRope, haul, HaulRadius, 10);
 
             var root = new GameObject("Rheinseilbahn");
             var mats = Materials(folder);
@@ -141,52 +149,65 @@ namespace FPVSim.EditorTools
             go.AddComponent<MeshRenderer>().sharedMaterials = new[] { mats.steel, mats.shell, mats.concrete, mats.gravel, mats.panel, mats.cabinDark };
             go.AddComponent<MeshCollider>().sharedMesh = bau;
 
-            var ropeMesh = ToMesh("SeilbahnSeile", folder, rope);
+            var ropeMesh = ToMesh("SeilbahnSeile", folder, rope, haulRope);
             var rg = new GameObject("Seile"); rg.isStatic = true;
             rg.transform.SetParent(root.transform, false);
             rg.AddComponent<MeshFilter>().sharedMesh = ropeMesh;
-            var rr = rg.AddComponent<MeshRenderer>(); rr.sharedMaterial = mats.rope;
+            var rr = rg.AddComponent<MeshRenderer>(); rr.sharedMaterials = new[] { mats.rope, mats.haul };
             rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            // thin capsules round each track, so a drone that hits the ropes crashes
+            // a thin capsule round every rope on the line (track ropes and haul rope), 12 m each: a drone that
+            // touches a rope crashes, one that passes between them does not
             foreach (float side in new[] { -1f, 1f })
-                for (int i = 0; i + 1 < line.Count; i += 4)
-                {
-                    var a = line[i] + r * side * Gauge; var b = line[Mathf.Min(i + 4, line.Count - 1)] + r * side * Gauge;
-                    var cg = new GameObject("Seil"); cg.isStatic = true;
-                    cg.transform.SetParent(rg.transform, false);
-                    cg.transform.SetPositionAndRotation((a + b) * 0.5f, Quaternion.FromToRotation(Vector3.up, b - a));
-                    var cc = cg.AddComponent<CapsuleCollider>();
-                    cc.direction = 1; cc.radius = 0.4f; cc.height = (b - a).magnitude + 0.8f;
-                }
+                foreach (float off in new[] { -TrackHalf, TrackHalf, 0f })
+                    for (int i = 0; i + 1 < line.Count; i += 2)
+                    {
+                        var drop = off == 0f ? Vector3.down * HaulDrop : Vector3.zero;
+                        var a = line[i] + r * (side * Gauge + off) + drop;
+                        var b = line[Mathf.Min(i + 2, line.Count - 1)] + r * (side * Gauge + off) + drop;
+                        var cg = new GameObject(off == 0f ? "Zugseil" : "Tragseil"); cg.isStatic = true;
+                        cg.transform.SetParent(rg.transform, false);
+                        cg.transform.SetPositionAndRotation((a + b) * 0.5f, Quaternion.FromToRotation(Vector3.up, b - a));
+                        var cc = cg.AddComponent<CapsuleCollider>();
+                        cc.direction = 1; cc.radius = RopeCollider; cc.height = (b - a).magnitude + 2f * RopeCollider;
+                    }
 
-            // ---------------- cabins
-            var cabinMesh = CabinMesh(folder);
+            // ---------------- cabins: the model from Blender (tools/seilbahn), three levels of detail, colliders that
+            // follow its outline (the body as a convex hull, the hanger in three thin boxes, the carriage one box)
             var gondeln = root.AddComponent<Gondeln>();
             gondeln.loop = loop.ToArray();
             gondeln.inStation = station.ToArray();
+            gondeln.hingeOut = HingeOut; gondeln.hingeDown = HingeDown;
             gondeln.cabins = new Rigidbody[Cabins];
+            gondeln.carriages = new Transform[Cabins];
+            var model = CabinModel.Load(folder);
+            Mesh oldCabin = model == null ? CabinMesh(folder) : null;
+            if (model == null) Debug.LogWarning("FPV Sim: Seilbahnmodell fehlt (" + SeilbahnAssets.Fbx + "), einfache Kabinen");
+            else { gondeln.glowMats = model.glowMats; gondeln.glowColors = model.glowColors; }
             for (int i = 0; i < Cabins; i++)
             {
                 var c = new GameObject($"Kabine {i + 1}");
                 c.transform.SetParent(root.transform, false);
-                c.AddComponent<MeshFilter>().sharedMesh = cabinMesh;
-                c.AddComponent<MeshRenderer>().sharedMaterials = new[] { mats.cabin, mats.glass, mats.steel, mats.cabinDark };
-                var bc = c.AddComponent<BoxCollider>();
-                bc.center = new Vector3(0f, -(CabinDrop - 1.35f), 0f); bc.size = new Vector3(2.6f, 2.7f, 4.0f);
-                var hb = c.AddComponent<BoxCollider>();
-                float hang = CabinDrop - 2.6f;          // the hanger, from the carriage down to the cabin's roof
-                hb.center = new Vector3(0f, 0.1f - hang * 0.5f, 0f); hb.size = new Vector3(0.4f, hang + 0.2f, 4.6f);
+                var lw = new GameObject("Laufwerk");
+                lw.transform.SetParent(c.transform, false);
+                lw.transform.localPosition = new Vector3(-HingeOut, HingeDown, 0f);
+                gondeln.carriages[i] = lw.transform;
+                if (model != null) model.Dress(c, lw, i + 1);
+                else
+                {
+                    var old = new GameObject("Kabine");
+                    old.transform.SetParent(c.transform, false);
+                    old.transform.localPosition = new Vector3(-HingeOut, HingeDown, 0f);
+                    old.AddComponent<MeshFilter>().sharedMesh = oldCabin;
+                    old.AddComponent<MeshRenderer>().sharedMaterials = new[] { mats.cabin, mats.glass, mats.steel, mats.cabinDark };
+                    var bc = c.AddComponent<BoxCollider>();
+                    bc.center = new Vector3(0f, -(CabinDrop - HingeDown - 1.3f), 0f); bc.size = new Vector3(2.6f, 2.6f, 4.0f);
+                }
                 var rb = c.AddComponent<Rigidbody>();
                 rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.Interpolate;
                 gondeln.cabins[i] = rb;
             }
             gondeln.Prepare();
-            for (int i = 0; i < Cabins; i++)
-            {
-                gondeln.Sample(gondeln.Period * i / Cabins, out var pos, out var d);
-                d.y = 0f;
-                gondeln.cabins[i].transform.SetPositionAndRotation(pos, Quaternion.LookRotation(d.sqrMagnitude > 1e-6f ? d : u));
-            }
+            gondeln.PlaceAt(0f);
             Debug.Log($"FPV Sim: Rheinseilbahn – {loop.Count} Bahnpunkte, {Cabins} Kabinen, Umlauf {gondeln.Period:F0} s, " +
                       $"Kabinenboden mindestens {minClear:F1} m über Gelände");
             return root;
@@ -430,18 +451,62 @@ namespace FPVSim.EditorTools
                         steel.Cone(foot + Vector3.up * 0.25f, At(along + o, skirt, side * (FlatAt(Mirror(along + o)) * WideAt(Mirror(along + o)) - 0.5f)), 0.16f, 0.13f, 14);
                 }
 
-            // guide rails along each track, hung under the roof and ending with it; the bullwheel at the back, let
-            // into the underside above the carriages
+            // rails under the carriages' wheels (at the track ropes' places), hung from posts on the inner side of each
+            // track: every 3.3 m a post comes down from the soffit, a cross piece runs under the track below the grip,
+            // and two struts carry the rails; round the back they follow the turn. The bullwheel at the back: a grooved
+            // rim on eight spokes round a hub that rises into the drive housing let into the soffit (photo seilbahn_06).
             foreach (float side in new[] { -Gauge, Gauge })
             {
-                float za = -StationLength - 0.25f, zb = Mouth;
-                foreach (float o in new[] { -0.45f, 0.45f })
-                    steel.Box(At((za + zb) * 0.5f, rope - 0.05f, side + o), q, new Vector3(0.2f, 0.3f, zb - za));
-                for (int i = 0; i <= 8; i++)
-                    foreach (float o in new[] { -0.9f, 0.9f })
-                        steel.Box(At(Mathf.Lerp(-8f, -StationLength - 0.4f, i / 8f), (rope + skirt) * 0.5f, side + o), q, new Vector3(0.12f, skirt - rope, 0.12f));
+                float sg = Mathf.Sign(side), za = -StationLength, zb = Mouth, low = rope - 0.62f;
+                foreach (float o in new[] { -TrackHalf, TrackHalf })
+                    steel.Box(At((za + zb) * 0.5f, rope - RopeRadius - 0.07f, side + o), q, new Vector3(0.09f, 0.14f, zb - za));
+                for (int i = 0; i <= 9; i++)
+                {
+                    float al = Mathf.Lerp(-6f, -StationLength + 0.5f, i / 9f);
+                    steel.Box(At(al, (skirt + low) * 0.5f, side - sg * 0.9f), q, new Vector3(0.12f, skirt - low, 0.12f));
+                    steel.Box(At(al, low, side - sg * 0.3f), q, new Vector3(1.32f, 0.10f, 0.10f));
+                    foreach (float o in new[] { -TrackHalf, TrackHalf })
+                        steel.Box(At(al, (low + rope - 0.14f) * 0.5f, side + o), q, new Vector3(0.06f, rope - 0.14f - low, 0.06f));
+                }
             }
-            dark.Cylinder(new Vector3(back.x, rope + 0.56f, back.z), Gauge + 0.35f, SoffitUp - 0.5f, 32);
+            // round the back: the rails follow the turn, carried like on the straight from posts on the inner side
+            Vector3 Turn(float a, float rad, float y) { var w = back + right * (rad * Mathf.Cos(a)) - toLine * (rad * Mathf.Sin(a)); w.y = y; return w; }
+            foreach (float rad in new[] { Gauge - TrackHalf, Gauge + TrackHalf })
+            {
+                const int n = 32;
+                float y = rope - RopeRadius - 0.07f;
+                for (int k = 0; k < n; k++)
+                {
+                    Vector3 a0 = Turn(Mathf.PI * k / n, rad, y), a1 = Turn(Mathf.PI * (k + 1) / n, rad, y);
+                    steel.Box((a0 + a1) * 0.5f, Quaternion.LookRotation(a1 - a0), new Vector3(0.09f, 0.14f, (a1 - a0).magnitude + 0.01f));
+                }
+            }
+            for (int k = 1; k < 6; k++)
+            {
+                float a = Mathf.PI * k / 6f, low = rope - 0.62f;
+                var radial = Quaternion.LookRotation(Turn(a, 1f, 0f) - Turn(a, 0f, 0f));
+                var post = Turn(a, Gauge - 0.9f, (skirt + low) * 0.5f);
+                steel.Box(post, radial, new Vector3(0.12f, skirt - low, 0.12f));
+                steel.Box(Turn(a, Gauge - 0.3f, low), radial, new Vector3(0.10f, 0.10f, 1.32f));
+                foreach (float o in new[] { -TrackHalf, TrackHalf })
+                    steel.Box(Turn(a, Gauge + o, (low + rope - 0.14f) * 0.5f), radial, new Vector3(0.06f, rope - 0.14f - low, 0.06f));
+            }
+            {
+                float wy = rope - BullwheelDrop;
+                var hub = new Vector3(back.x, wy, back.z);
+                var rim = new List<Vector2> { new Vector2(Gauge - 0.30f, -0.08f), new Vector2(Gauge - 0.02f, -0.10f), new Vector2(Gauge + 0.03f, -0.07f),
+                                              new Vector2(Gauge + 0.03f, -0.035f), new Vector2(Gauge - 0.01f, 0f), new Vector2(Gauge + 0.03f, 0.035f),
+                                              new Vector2(Gauge + 0.03f, 0.07f), new Vector2(Gauge - 0.02f, 0.10f), new Vector2(Gauge - 0.30f, 0.08f) };
+                Lathe(steel, hub, rim, 96, true);
+                for (int k = 0; k < 8; k++)
+                {
+                    float a = Mathf.PI * 2f * (k + 0.5f) / 8f;
+                    var d = right * Mathf.Cos(a) + toLine * Mathf.Sin(a);
+                    steel.Cone(hub + d * 0.45f, hub + d * (Gauge - 0.3f), 0.09f, 0.07f, 10);
+                }
+                dark.Cylinder(hub + Vector3.down * 0.2f, 0.5f, skirt - wy + 0.2f, 32);
+            }
+            dark.Cylinder(new Vector3(back.x, rope + SoffitUp - 0.02f, back.z), Gauge + 0.35f, 0.08f, 48);   // the drive housing's disc, flush with the soffit: the carriages run under it
 
             // steel fences along the platform's edge (posts, two rails, upright bars): closed round the back, open at
             // the end towards the line where the cabins leave, with a gate's width left free on either long side
@@ -587,31 +652,65 @@ namespace FPVSim.EditorTools
             }
             foreach (float side in new[] { -1f, 1f })
             {
-                // under either end a frame of tubes outside the carriage, and the two rope shoes of the track on it
-                var c = axis + r * side * Gauge;
+                // the rope shoes of a track hang from the inner side only (3S): the cabins' hangers pass outside the
+                // shoes, the carriage runs over them. At either end of the shoes a hanger of two tubes comes down from
+                // the arm's lower chords inside the track, carries a cross beam under the track well below the haul
+                // rope, and posts from that beam hold the two shoes under the track ropes.
+                Vector3 X(float across, float along, float y) { var s0 = axis + r * (side * (Gauge + across)) + u * along; s0.y = y; return s0; }
+                float beamLow = rope - 0.70f;
                 foreach (float a in new[] { -2.2f, 2.2f })
                 {
-                    Vector3 Shoe(float o) { var s = c + r * o + u * a; s.y = rope - 0.45f; return s; }
-                    foreach (float o in new[] { -0.95f, 0.95f })
-                        steel.Cone(Shoe(o), Low(side * Gauge + o, Mathf.Sign(a)), 0.07f, 0.07f, 8);
-                    // ties in to the shoes; the middle stays free for the cabins' hangers
-                    foreach (float o in new[] { -1f, 1f })
-                        steel.Cone(Shoe(o * 0.95f), Shoe(o * 0.3f), 0.07f, 0.07f, 8);
+                    float sg = Mathf.Sign(a);
+                    foreach (float da in new[] { -0.25f, 0.25f })
+                        steel.Cone(X(-0.95f, a + da, beamLow), Low(side * (Gauge - 0.95f), sg) + u * da, 0.065f, 0.065f, 10);
+                    steel.Capsule(X(-1.05f, a, beamLow), X(0.42f, a, beamLow), 0.075f, 0.075f, 10);
+                    foreach (float o in new[] { -TrackHalf, TrackHalf })
+                        steel.Cone(X(o, a, beamLow), X(o, a, rope - 0.24f), 0.055f, 0.055f, 10);
                 }
-                foreach (float o in new[] { -0.95f, 0.95f })
+                // crossed braces between the two hangers, in the inner plane
+                steel.Cone(X(-0.95f, -2.2f, beamLow), Low(side * (Gauge - 0.95f), 1f), 0.04f, 0.04f, 8);
+                steel.Cone(X(-0.95f, 2.2f, beamLow), Low(side * (Gauge - 0.95f), -1f), 0.04f, 0.04f, 8);
+                steel.Cone(X(-0.95f, -2.2f, beamLow), X(-0.95f, 2.2f, beamLow), 0.05f, 0.05f, 8);
+                // the shoes: a curved steel beam under each track rope, its top just under the rope
+                foreach (float o in new[] { -TrackHalf, TrackHalf })
                 {
-                    // crossed braces in the frame's two long sides
-                    Vector3 Foot(float a) { var s = c + r * o + u * a; s.y = rope - 0.45f; return s; }
-                    steel.Cone(Foot(-2.2f), Low(side * Gauge + o, 1f), 0.04f, 0.04f, 6);
-                    steel.Cone(Foot(2.2f), Low(side * Gauge + o, -1f), 0.04f, 0.04f, 6);
-                    steel.Cone(Foot(-2.2f), Foot(2.2f), 0.06f, 0.06f, 8);
-                }
-                foreach (float o in new[] { -0.3f, 0.3f })
-                {
-                    var s = c + r * o;
-                    steel.Box(new Vector3(s.x, rope - 0.2f, s.z), q, new Vector3(0.18f, 0.22f, 6.5f));
+                    const int n = 12;
+                    for (int k = 0; k < n; k++)
+                    {
+                        float a0 = Mathf.Lerp(-3.3f, 3.3f, (float)k / n), a1 = Mathf.Lerp(-3.3f, 3.3f, (k + 1f) / n);
+                        float y0 = rope - RopeRadius - 0.09f - 0.012f * a0 * a0, y1 = rope - RopeRadius - 0.09f - 0.012f * a1 * a1;
+                        var p0 = X(o, a0, y0); var p1 = X(o, a1, y1);
+                        steel.Box((p0 + p1) * 0.5f, Quaternion.LookRotation(p1 - p0), new Vector3(0.14f, 0.18f, (p1 - p0).magnitude + 0.01f));
+                    }
                 }
             }
+        }
+
+        /// <summary>A body of revolution round the upright axis through c: profile (radius, height), closed round the profile if asked.</summary>
+        static void Lathe(Denkmal.MeshB mb, Vector3 c, List<Vector2> prof, int seg, bool closeProfile)
+        {
+            int np = prof.Count, start = mb.v.Count;
+            for (int k = 0; k <= seg; k++)
+            {
+                float a = Mathf.PI * 2f * k / seg;
+                var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                for (int j = 0; j < np; j++)
+                {
+                    var pr = prof[j];
+                    var tan = prof[(j + 1) % np] - prof[(j - 1 + np) % np];
+                    var n2 = new Vector2(tan.y, -tan.x).normalized;      // outwards for a profile running round counter-clockwise in (r, y)
+                    mb.v.Add(c + d * pr.x + Vector3.up * pr.y);
+                    mb.n.Add((d * n2.x + Vector3.up * n2.y).normalized);
+                    mb.uv.Add(new Vector2(a * pr.x, pr.y));
+                }
+            }
+            int jj = closeProfile ? np : np - 1;
+            for (int k = 0; k < seg; k++)
+                for (int j = 0; j < jj; j++)
+                {
+                    int i0 = start + k * np + j, i1 = start + (k + 1) * np + j, i2 = start + (k + 1) * np + (j + 1) % np, i3 = start + k * np + (j + 1) % np;
+                    Face(mb, i0, i1, i2, i3, mb.n[i0] + mb.n[i2]);
+                }
         }
 
         /// <summary>Round tube along a polyline.</summary>
@@ -619,6 +718,40 @@ namespace FPVSim.EditorTools
         {
             for (int i = 0; i + 1 < pts.Count; i++)
                 if ((pts[i + 1] - pts[i]).sqrMagnitude > 1e-4f) mb.Cone(pts[i], pts[i + 1], radius, radius, 6);
+        }
+
+        /// <summary>
+        /// A rope as one smooth tube along a polyline: rings carried along by parallel transport (no twist), normals
+        /// straight out from the axis, so it shades round from close by; uv x along the rope in metres, y round it.
+        /// </summary>
+        static void RopeTube(Denkmal.MeshB mb, List<Vector3> pts, float radius, int sides)
+        {
+            var p = new List<Vector3>();
+            foreach (var q in pts) if (p.Count == 0 || (q - p[p.Count - 1]).sqrMagnitude > 1e-4f) p.Add(q);
+            if (p.Count < 2) return;
+            var t0 = (p[1] - p[0]).normalized;
+            var nrm = Vector3.Cross(t0, Mathf.Abs(t0.y) < 0.95f ? Vector3.up : Vector3.right).normalized;
+            int start = mb.v.Count, ring = sides + 1;
+            float along = 0f;
+            for (int i = 0; i < p.Count; i++)
+            {
+                var t = (p[Mathf.Min(i + 1, p.Count - 1)] - p[Mathf.Max(i - 1, 0)]).normalized;
+                nrm = (nrm - t * Vector3.Dot(nrm, t)).normalized;
+                var bin = Vector3.Cross(t, nrm);
+                for (int k = 0; k <= sides; k++)
+                {
+                    float a = Mathf.PI * 2f * k / sides;
+                    var d = nrm * Mathf.Cos(a) + bin * Mathf.Sin(a);
+                    mb.v.Add(p[i] + d * radius); mb.n.Add(d); mb.uv.Add(new Vector2(along, (float)k / sides));
+                }
+                if (i + 1 < p.Count) along += Vector3.Distance(p[i], p[i + 1]);
+            }
+            for (int i = 0; i + 1 < p.Count; i++)
+                for (int k = 0; k < sides; k++)
+                {
+                    int i0 = start + i * ring + k, i1 = i0 + ring, i2 = i1 + 1, i3 = i0 + 1;
+                    Face(mb, i0, i1, i2, i3, mb.n[i0] + mb.n[i2]);
+                }
         }
 
         /// <summary>
@@ -729,7 +862,37 @@ namespace FPVSim.EditorTools
             return mesh;
         }
 
-        struct Mats { public Material steel, glass, concrete, rope, cabin, cabinDark, shell, gravel, panel; }
+        /// <summary>
+        /// The haul rope's six strands as a normal map: one strand per tile, laid diagonally; the rope's uv (x along
+        /// in metres, y once round) is tiled so that a strand turns once round the rope in 0.32 m (lay length, about
+        /// 6.5 times the diameter, estimated).
+        /// </summary>
+        static Material RopeStrands(Material m, string folder)
+        {
+            const int N = 64; const float Lay = 0.32f;
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true, true) { name = "Seilbahn_Litzen", wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+            var px = new Color[N * N];
+            float H(float x, float y) { float f = Mathf.Repeat(y - x, 1f) * 2f - 1f; return Mathf.Sqrt(Mathf.Max(0f, 1f - f * f)); }
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float u = (x + 0.5f) / N, v = (y + 0.5f) / N, e = 1f / N;
+                    float dx = (H(u + e, v) - H(u - e, v)) * 0.35f, dy = (H(u, v + e) - H(u, v - e)) * 0.35f;
+                    var n = new Vector3(-dx, -dy, 1f).normalized;
+                    px[y * N + x] = new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f);
+                }
+            tex.SetPixels(px); tex.Apply(true, false);
+            AssetDatabase.CreateAsset(tex, $"{folder}/Seilbahn_Litzen.asset");
+            m.SetTexture("_BumpMap", tex);
+            m.SetTextureScale("_BumpMap", new Vector2(6f / Lay, 6f));
+            m.SetTextureScale("_BaseMap", new Vector2(6f / Lay, 6f));
+            m.SetFloat("_BumpScale", 1f);
+            m.EnableKeyword("_NORMALMAP");
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        struct Mats { public Material steel, glass, concrete, rope, haul, cabin, cabinDark, shell, gravel, panel; }
 
         static Mats Materials(string folder)
         {
@@ -763,7 +926,10 @@ namespace FPVSim.EditorTools
                 // the panels in the roof's face: perforated sheets of a warm grey-brown (the scan SheetMetal004's holes
                 // in the brushed steel of Metal009, 0.21 linear; the tint lifts red by 1.5 and lowers blue to 0.8)
                 panel = Make("Seilbahn_Paneel", new Color(1.19f, 1.08f, 0.91f), 0.30f, 0.3f, "SheetMetal004", 0.8f),
-                rope = Make("Seilbahn_Seil", new Color(0.16f, 0.16f, 0.17f), 0.5f, 0.6f),
+                // track ropes: full locked coil, smooth and dark with a metal sheen; the haul rope: stranded, a little
+                // lighter and rougher (the strands as a normal map along the rope, uv x in metres)
+                rope = Make("Seilbahn_Seil", new Color(0.20f, 0.20f, 0.21f), 0.62f, 0.85f),
+                haul = RopeStrands(Make("Seilbahn_Zugseil", new Color(0.30f, 0.30f, 0.31f), 0.45f, 0.8f), folder),
                 // the cabins: silver lower body, black roof and window posts
                 cabin = Make("Seilbahn_Kabine", new Color(0.66f, 0.67f, 0.69f), 0.62f, 0.6f),
                 cabinDark = Make("Seilbahn_KabineDunkel", new Color(0.035f, 0.035f, 0.04f), 0.55f, 0.2f),

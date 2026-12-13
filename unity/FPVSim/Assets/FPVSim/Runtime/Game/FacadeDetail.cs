@@ -531,6 +531,8 @@ namespace FPVSim.Game
 
         void Awake()
         {
+            // the run-off streaks below the sills (FacadeInput.hlsl) belong to this work too: off with the details
+            Shader.SetGlobalFloat("_FPVNoRunoff", Disabled ? 1f : 0f);
             if (Disabled || !Init()) enabled = false;
         }
 

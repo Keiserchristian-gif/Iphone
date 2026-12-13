@@ -1,0 +1,413 @@
+{
+ "lodHeights": [
+  0.22,
+  0.045,
+  0.0012
+ ],
+ "hingeOut": 0.62,
+ "hingeDown": 0.3,
+ "trackHalf": 0.3,
+ "haulZ": -0.45,
+ "ropeRadius": 0.027,
+ "haulRadius": 0.024,
+ "cabinDrop": 5.0,
+ "cabin": {
+  "halfWidth": 1.3,
+  "halfLength": 2.05,
+  "height": 2.58,
+  "bottom": -4.7
+ },
+ "hanger": [
+  [
+   0.0,
+   0.0,
+   -0.06
+  ],
+  [
+   0.05,
+   0.0,
+   -0.3
+  ],
+  [
+   0.3,
+   0.0,
+   -0.62
+  ],
+  [
+   0.58,
+   0.0,
+   -0.95
+  ],
+  [
+   0.7,
+   0.0,
+   -1.3
+  ],
+  [
+   0.7,
+   0.0,
+   -1.62
+  ],
+  [
+   0.58,
+   0.0,
+   -1.88
+  ],
+  [
+   0.3,
+   0.0,
+   -2.04
+  ],
+  [
+   0.0,
+   0.0,
+   -2.08
+  ]
+ ],
+ "triangles": {
+  "Kabine_L0": 54192,
+  "Laufwerk_L0": 19552,
+  "Kabine_L1": 6554,
+  "Laufwerk_L1": 4280,
+  "Kabine_L2": 664,
+  "Laufwerk_L2": 792
+ },
+ "materials": [
+  {
+   "name": "Lack",
+   "color": [
+    0.86,
+    0.85,
+    0.8
+   ],
+   "smooth": 0.78,
+   "metal": 0.0,
+   "alpha": 1.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Rahmen",
+   "color": [
+    0.045,
+    0.047,
+    0.05
+   ],
+   "smooth": 0.62,
+   "metal": 0.0,
+   "alpha": 1.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Dach",
+   "color": [
+    0.55,
+    0.56,
+    0.58
+   ],
+   "smooth": 0.55,
+   "metal": 0.55,
+   "alpha": 1.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Unterboden",
+   "color": [
+    0.3,
+    0.31,
+    0.32
+   ],
+   "smooth": 0.4,
+   "metal": 0.45,
+   "alpha": 1.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Glas",
+   "color": [
+    0.13,
+    0.15,
+    0.16
+   ],
+   "smooth": 0.95,
+   "metal": 0.0,
+   "alpha": 0.42,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Gummi",
+   "color": [
+    0.02,
+    0.02,
+    0.022
+   ],
+   "smooth": 0.25,
+   "metal": 0.0,
+   "alpha": 1.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Innen",
+   "color": [
+    0.7,
+    0.71,
+    0.72
+   ],
+   "smooth": 0.35,
+   "metal": 0.0,
+   "alpha": 1.0,
+   "emission": [
+    0.42,
+    0.4,
+    0.36
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Boden",
+   "color": [
+    0.16,
+    0.16,
+    0.17
+   ],
+   "smooth": 0.2,
+   "metal": 0.0,
+   "alpha": 1.0,
+   "emission": [
+    0.07,
+    0.065,
+    0.06
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Sitz",
+   "color": [
+    0.23,
+    0.25,
+    0.27
+   ],
+   "smooth": 0.45,
+   "metal": 0.0,
+   "alpha": 1.0,
+   "emission": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Edelstahl",
+   "color": [
+    0.78,
+    0.78,
+    0.79
+   ],
+   "smooth": 0.8,
+   "metal": 1.0,
+   "alpha": 1.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Licht",
+   "color": [
+    0.93,
+    0.93,
+    0.9
+   ],
+   "smooth": 0.5,
+   "metal": 0.0,
+   "alpha": 1.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    4.0,
+    3.5,
+    2.8
+   ]
+  },
+  {
+   "name": "Gehaenge",
+   "color": [
+    0.6,
+    0.61,
+    0.63
+   ],
+   "smooth": 0.5,
+   "metal": 0.6,
+   "alpha": 1.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Stahl",
+   "color": [
+    0.58,
+    0.59,
+    0.6
+   ],
+   "smooth": 0.42,
+   "metal": 0.7,
+   "alpha": 1.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Dunkel",
+   "color": [
+    0.12,
+    0.125,
+    0.13
+   ],
+   "smooth": 0.45,
+   "metal": 0.5,
+   "alpha": 1.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Rolle",
+   "color": [
+    0.04,
+    0.04,
+    0.045
+   ],
+   "smooth": 0.3,
+   "metal": 0.0,
+   "alpha": 1.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Schrift",
+   "color": [
+    0.92,
+    0.92,
+    0.92
+   ],
+   "smooth": 0.5,
+   "metal": 0.0,
+   "alpha": 1.0,
+   "emission": [
+    0,
+    0,
+    0
+   ],
+   "lamp": [
+    0,
+    0,
+    0
+   ]
+  }
+ ]
+}
