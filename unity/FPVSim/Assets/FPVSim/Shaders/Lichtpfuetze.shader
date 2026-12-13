@@ -13,6 +13,7 @@ Shader "FPVSim/Lichtpfuetze"
         _Strength("Strength", Float) = 1
         _Falloff("Falloff with the squared distance", Float) = 0.06
         _Floor("Light on black (what a lit surface gets even when it is dark)", Float) = 0.045
+        _Plane("1 = light the horizontal plane through the foot of the lamp (bridge decks do not show in the depth image)", Float) = 0
     }
 
     SubShader
@@ -44,6 +45,7 @@ Shader "FPVSim/Lichtpfuetze"
                 float _Strength;
                 float _Falloff;
                 float _Floor;
+                float _Plane;
             CBUFFER_END
             float _Night;
 
@@ -53,6 +55,7 @@ Shader "FPVSim/Lichtpfuetze"
                 float4 positionCS : SV_POSITION;
                 float4 screenPos : TEXCOORD0;
                 float3 centreWS : TEXCOORD1;
+                float3 posWS : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -65,6 +68,7 @@ Shader "FPVSim/Lichtpfuetze"
                 o.positionCS = TransformWorldToHClip(positionWS);
                 o.screenPos = ComputeScreenPos(o.positionCS);
                 o.centreWS = TransformObjectToWorld(float3(0, 0, 0));
+                o.posWS = positionWS;
                 return o;
             }
 
@@ -74,11 +78,27 @@ Shader "FPVSim/Lichtpfuetze"
                 if (_Night < 0.5) return 0;
                 float2 uv = input.screenPos.xy / input.screenPos.w;
                 float raw = SampleSceneDepth(uv);
-                if (raw <= 0.0001) return 0;                                   // sky
-                float3 p = ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
+                float3 p;
+                if (_Plane > 0.5)
+                {
+                    // the horizontal plane through the lamp's foot, where the ray through this pixel meets it (the deck)
+                    float3 cam = _WorldSpaceCameraPos;
+                    float3 dir = input.posWS - cam;
+                    float h = cam.y - input.centreWS.y;
+                    if (h <= 0.05 || dir.y >= -1e-4) return 0;                 // under the plane, or looking up
+                    float t = -h / dir.y;
+                    if (t <= 0.0 || t > 1.0) return 0;                          // the plane is not inside the box on this ray
+                    p = cam + dir * t;
+                    float hitEye = dot(p - cam, -UNITY_MATRIX_V[2].xyz);
+                    if (raw > 0.0001 && LinearEyeDepth(raw, _ZBufferParams) < hitEye - 0.4) return 0;   // something stands in front
+                }
+                else
+                {
+                    if (raw <= 0.0001) return 0;                               // sky
+                    p = ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
+                }
                 // the lamp hangs above the centre of the box (its foot is the centre)
                 float3 lamp = input.centreWS + float3(0, _LampHeight, 0);
-                if (_Floor > 20.0) return half4(saturate(p.y / 30.0), saturate(input.centreWS.y / 30.0), 0, 1) * 0.6;   // TEST
                 float3 d = p - lamp;
                 float dist = length(d);
                 float horizontal = length(d.xz);

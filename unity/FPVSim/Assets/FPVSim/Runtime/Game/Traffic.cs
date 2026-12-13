@@ -874,14 +874,14 @@ namespace FPVSim.Game
                 if (c.hidden) continue;
                 var d = c.pos - cp;
                 if (d.x * d.x + d.z * d.z > BeamDistance * BeamDistance) continue;
-                var f = c.fwd; f.y = 0f;
+                var f = c.fwd;
                 if (f.sqrMagnitude < 0.01f) continue;
                 f.Normalize();
-                var centre = c.pos + f * (c.halfLen + BeamLength * 0.5f - 0.5f);
-                centre.y = c.pos.y + BeamHeight * 0.5f - 0.2f;
-                var b = new Bounds(centre, new Vector3(BeamLength, BeamHeight + 2f, BeamLength));
+                var rot = Quaternion.LookRotation(f, Vector3.up);   // follows the road's slope
+                var centre = c.pos + f * (c.halfLen + BeamLength * 0.5f - 0.5f) + rot * Vector3.up * (BeamHeight * 0.5f - 0.2f);
+                var b = new Bounds(centre, new Vector3(BeamLength, BeamLength, BeamLength));
                 if (!GeometryUtility.TestPlanesAABB(beamPlanes, b)) continue;
-                beams.Add(Matrix4x4.TRS(centre, Quaternion.LookRotation(f, Vector3.up), new Vector3(BeamWidth, BeamHeight, BeamLength)));
+                beams.Add(Matrix4x4.TRS(centre, rot, new Vector3(BeamWidth, BeamHeight, BeamLength)));
             }
             if (beams.Count == 0) return;
             var rp = new RenderParams(beam)

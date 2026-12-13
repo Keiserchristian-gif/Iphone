@@ -55,7 +55,8 @@ Shader "FPVSim/Scheinwerfer"
                 float3 centreWS : TEXCOORD1;
                 float3 axisX : TEXCOORD2;     // box side, world, length = width
                 float3 axisZ : TEXCOORD3;     // box front, world, length = length
-                float height : TEXCOORD4;
+                float3 axisY : TEXCOORD4;     // box up, world, length = height
+                float3 posWS : TEXCOORD5;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -70,7 +71,8 @@ Shader "FPVSim/Scheinwerfer"
                 o.centreWS = TransformObjectToWorld(float3(0, 0, 0));
                 o.axisX = TransformObjectToWorldDir(float3(1, 0, 0), false);
                 o.axisZ = TransformObjectToWorldDir(float3(0, 0, 1), false);
-                o.height = length(TransformObjectToWorldDir(float3(0, 1, 0), false));
+                o.axisY = TransformObjectToWorldDir(float3(0, 1, 0), false);
+                o.posWS = positionWS;
                 return o;
             }
 
@@ -80,8 +82,22 @@ Shader "FPVSim/Scheinwerfer"
                 if (_Night < 0.5) return 0;
                 float2 uv = input.screenPos.xy / input.screenPos.w;
                 float raw = SampleSceneDepth(uv);
-                if (raw <= 0.0001) return 0;                                   // sky
-                float3 p = ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP);
+                // the plane of the road: parallel to the box's floor, 0.25 m above its bottom. The ray through this pixel meets
+                // it inside the box; the depth image only tells whether something stands in front (roads and decks may not
+                // show in it, so it is not used to find the point itself).
+                float height = length(input.axisY);
+                float3 up = input.axisY / height;
+                float3 cam = _WorldSpaceCameraPos;
+                float3 q0 = input.centreWS + up * (0.25 - height * 0.5);
+                float3 dir = input.posWS - cam;
+                float h = dot(cam - q0, up);
+                float dn = dot(dir, up);
+                if (h <= 0.05 || dn >= -1e-4) return 0;                        // under the road, or looking up
+                float t = -h / dn;
+                if (t <= 0.0 || t > 1.0) return 0;
+                float3 p = cam + dir * t;
+                float hitEye = dot(p - cam, -UNITY_MATRIX_V[2].xyz);
+                if (raw > 0.0001 && LinearEyeDepth(raw, _ZBufferParams) < hitEye - 0.4) return 0;   // something stands in front
                 float3 d = p - input.centreWS;
                 float width = length(input.axisX), len = length(input.axisZ);
                 float lx = dot(d, input.axisX) / (width * width);              // -0.5 .. 0.5 across
@@ -93,9 +109,7 @@ Shader "FPVSim/Scheinwerfer"
                 float across = saturate(1.0 - side / half_);
                 across = across * across * (3.0 - 2.0 * across);               // soft edge
                 float along = saturate(f * 0.5 + 0.15) * pow(saturate(1.0 - f / len), 1.5);
-                float yRel = p.y - (input.centreWS.y - input.height * 0.5);    // metres over the road
-                float vert = saturate(1.0 - yRel / _Reach);
-                float lit = across * along * vert * _Strength;
+                float lit = across * along * _Strength;
                 half3 base = SampleSceneColor(uv);
                 half3 add = (base * 5.0 + _Floor) * _LightColor.rgb * lit;
                 return half4(add, 1);
