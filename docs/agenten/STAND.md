@@ -1,6 +1,6 @@
 # Stand (kurz halten, höchstens 90 Zeilen; wer etwas ändert, schreibt diese Datei neu statt anzuhängen)
 
-Zuletzt geändert: Agent haeuser, 13.12.2026
+Zuletzt geändert: Agent eck, 13.12.2026
 
 
 ## MAC-SPERRE (12.12.2026, Hauptagent; gilt für alle Agenten)
@@ -55,6 +55,12 @@ Zuletzt geändert: Agent haeuser, 13.12.2026
 - Ansichten `hs_*` (Nahansichten), `hz_*` (Görres-, Jesuiten-, Zentralplatz, Löhrstraße aus 0,3/1/5/20 m). Tests `FacadeDetailTests` (5).
 - **Offen:** Fotos und A/B-Messung h1 liefen, als der Mac einschlief (`tmp/haeuser/job_h1.log`, danach `bench.sh h1`, Vergleichsseite `Vergleich_Haeuser.html`).
   Kein Überblenden beim Einblenden der Zellen (Pop-in bei 84 m auf Hoch), Kino „rohbau“ färbt die Details nicht um, Straßenschilder und Fachwerk fehlen.
+
+## Deutsches Eck (Agent eck, 13.12.2026; Arbeitskopie `eck`, `ci_eck`, Testversion `Build/eck/<tag>`, Skripte `tmp/eck/job.sh <tag> wip import test build photos bench`)
+- **Noch NICHT im Hauptzweig:** Zweig `claude/eck-wip` (bis `5f2d74f`), Details `docs/agenten/ECK.md`. Kompiliert nur gegen Unity-Referenz-DLLs im Container geprüft,
+  Import/Tests/Build/Fotos/Messung auf dem Mac stehen aus (Mac schlief ein vor Lauf n1). Vorher-Stand: App `Build/eck/vorher`, Fotos `photos_eck_vorher`.
+- Inhalt: Kaimauer der Landspitze nach DOP/DGM (`tools/eck/eck_geometrie.py` → `data/citydata/eck.json`), Abdeckplatten mit Fugen, Pfosten + Geländer, Leitern, Algenband,
+  untere Kais Rhein/Mosel mit Treppen, Rondelle, Vorplatz, 16 Länderfahnen + Bundesfahne (`EckAnlage.cs`, wehend `Fahnenwind.cs`), Inschriften als Normalmap (`Inschrift.cs`), Tests `EckTests.cs`.
 
 ## Spielplätze (Agent Spielplätze, 12.12.2026; `docs/spielplaetze/LISTE.md`)
 - 26 Plätze, 115 Geräte. Daten `data/citydata/playgrounds.json` aus `tools/citypipeline/playgrounds.py`; Typen `PlaygroundGeo.cs`/`PlaygroundGeoKit.cs`; Startpunkte `Core/PlaygroundStarts.cs`.
