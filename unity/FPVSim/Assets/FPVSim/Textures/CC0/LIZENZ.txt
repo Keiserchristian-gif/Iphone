@@ -13,6 +13,8 @@ PavingStones151   Bogenpflaster auf Plätzen
 Granite002A       Bordsteine
 Granite005A       Naturstein der Balduinbrücke
 Concrete034       Beton (Brücken, Pfeiler)
+Concrete012       Sandstein und heller Putzstein der Fassadendetails (Fenstergewände, Gesimse, Bänder, Eckquader; FacadeDetail.cs),
+                  1K-JPG von ambientCG, CC0 1.0, mit Qualität 85 neu kodiert; Granite002A dunkel getönt für Sockel und Stufen aus Basalt
 Bricks008         Quadermauerwerk der Kaimauern an Rhein und Mosel (surface=quay) und des Kaiser-Wilhelm-Denkmals
 Gravel022         Schotter und Kieswege, Gleisbett, Kies auf Flachdächern
 Gravel028         Heller, feiner Kies: Vorplatz am Deutschen Eck (surface=plaza); 2048 px, weil der Scan 6 m misst
