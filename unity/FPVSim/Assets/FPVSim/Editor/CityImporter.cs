@@ -104,6 +104,7 @@ namespace FPVSim.EditorTools
             BuildBuildings(dir, city, ortho);
             Denkmal.Build(Gen);                // Kaiser-Wilhelm-Denkmal at the Deutsches Eck, see Denkmal.cs
             StreetImporter.Build(dir, Gen);  // streets, pavements, markings, bridges, street furniture
+            EckAnlage.Build(dir, Gen);       // the Deutsches Eck's quay, bastions, forecourt, flags (EckAnlage.cs, data/citydata/eck.json)
             PlaygroundImporter.Build(dir, Gen);   // playgrounds: floors, equipment with colliders, fences (PlaygroundImporter.cs)
             TrafficImporter.Build(dir, Gen); // car traffic ("Verkehr"), see TrafficImporter.cs
             SeilbahnBuilder.Build(dir, Gen, terrain);   // Rheinseilbahn to the Festung Ehrenbreitstein

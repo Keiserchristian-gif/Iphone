@@ -71,7 +71,12 @@ namespace FPVSim.EditorTools
             // Evenly light (photos: nearly white, a touch warm, no darker bands): little of the large variation, and the
             // tint lifts the scan's grey-brown (linear 0.25, 0.23, 0.20) to a light limestone (0.38, 0.36, 0.32). More
             // than that is plain white in sunlight, without grain.
-            { "plaza",    new Surface { tex = "Gravel028", tile = 3.4f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.50f, 1.54f, 1.64f), mix = true, macro = 0.15f, gloss = 0.2f, bump = 0.4f } },
+            // Round 3 (eck): a touch less white and more of the large variation and grain, so the gravel reads as gravel with
+            // trodden, lighter and darker stretches, not as a smooth white sheet (photos deutsches_eck_01, _02: light grey, mottled)
+            { "plaza",    new Surface { tex = "Gravel028", tile = 3.4f, smooth = 0.08f, mean = 0.26f, tint = new Color(1.32f, 1.33f, 1.36f), mix = true, macro = 0.45f, gloss = 0.2f, bump = 0.75f } },
+            // the Deutsches Eck's quay walls at the water line (EckAnlage.cs): the same ashlar, wet, dark and green with algae
+            { "eck_algen", new Surface { tex = "Bricks008", tile = 2.4f, smooth = 0.42f, mean = 0.27f, tint = new Color(0.30f, 0.33f, 0.24f),
+                                        macro = 1.2f, gloss = 0.8f, meshUv = true } },
             // mown lawns (streets.py, lawn_surface): the terrain's grass scan, going over into the drier, mossy meadow
             { "lawn",     new Surface { tex = "Grass004", tile = 2.1f, smooth = 0.08f, mean = 0.136f, tint = new Color(1.0f, 1.01f, 0.96f),
                                         mix = true, worn = "Ground037", wornTile = 3.1f, wornAmount = 0.7f, wornMean = 0.21f, macro = 1.0f, gloss = 0.2f } },

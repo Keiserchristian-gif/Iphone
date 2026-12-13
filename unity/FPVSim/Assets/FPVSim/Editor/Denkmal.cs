@@ -271,8 +271,7 @@ namespace FPVSim.EditorTools
             go.AddComponent<MeshCollider>().sharedMesh = colMesh;
             FigureColliders(go.transform, rot);
             Debug.Log($"FPV Sim: Denkmal am Deutschen Eck – {mesh.vertexCount} Ecken, {mesh.triangles.Length / 3} Dreiecke (Bronzegruppe {figLod0.t.Count / 3} und {figLod1.t.Count / 3} als Stufe 2, Maßstab {fs:F3})");
-
-            Flags(folder);
+            // the flags, the quay, the round bastions and the forecourt round it: EckAnlage.cs (after the streets)
         }
 
         /// <summary>
@@ -323,7 +322,7 @@ namespace FPVSim.EditorTools
             return (h & 0xFFFFFF) / (float)0x1000000;
         }
 
-        static void Combine(Mesh mesh, IList<MeshB> parts)
+        internal static void Combine(Mesh mesh, IList<MeshB> parts)
         {
             var verts = new List<Vector3>(); var nrm = new List<Vector3>(); var uv = new List<Vector2>();
             var tris = new List<List<int>>();
@@ -340,78 +339,6 @@ namespace FPVSim.EditorTools
             for (int i = 0; i < parts.Count; i++) mesh.SetTriangles(tris[i], i);
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
-        }
-
-        // ------------------------------------------------------------------ flags
-
-        // plain colours of a flag's stripes, top to bottom (indices into Palette); no arms, no lettering
-        static readonly Color[] Palette =
-        {
-            new Color(0.03f, 0.03f, 0.03f), new Color(0.72f, 0.05f, 0.05f), new Color(0.95f, 0.72f, 0.05f), new Color(0.90f, 0.90f, 0.88f),
-            new Color(0.05f, 0.22f, 0.60f), new Color(0.05f, 0.42f, 0.16f), new Color(0.80f, 0.81f, 0.82f), new Color(0.35f, 0.36f, 0.38f)
-        };
-        static readonly int[][] Stripes =
-        {
-            new[] { 0, 1, 2 }, new[] { 0, 2 }, new[] { 3, 4 }, new[] { 1, 3, 1 }, new[] { 1, 3 }, new[] { 3, 1 },
-            new[] { 4, 3, 1 }, new[] { 5, 3, 1 }, new[] { 3, 5 }, new[] { 2, 0 }, new[] { 4, 2, 1 }, new[] { 0, 1, 2 }
-        };
-
-        /// <summary>
-        /// The rows of flag poles along both edges of the forecourt and one at the tip (aerial image: a pole about
-        /// every 7 m, on the light ground a few metres inside the quay's edge; photo deutsches_eck_01). Poles of 11 m, cloth 3 x 1.8 m in the wind.
-        /// </summary>
-        static void Flags(string folder)
-        {
-            var m = new MeshB();
-            var feet = new List<Vector3>();
-            for (int i = 0; i < 8; i++) feet.Add(Vector3.Lerp(new Vector3(2.0f, 0f, -13f), new Vector3(15.0f, 0f, 39f), i / 7f));      // Rhine side
-            for (int i = 0; i < 8; i++) feet.Add(Vector3.Lerp(new Vector3(-38.9f, 0f, 12.2f), new Vector3(7.1f, 0f, 44.0f), i / 7f));  // Mosel side
-            feet.Add(new Vector3(12f, 0f, 45.5f));                                                                                  // the tip
-            var wind = new Vector3(0.83f, 0f, 0.56f); var side = new Vector3(-0.56f, 0f, 0.83f);
-            const float poleH = 11f, len = 3.0f, hgt = 1.8f;
-            Vector2 Cell(int i) => new Vector2((i + 0.5f) / Palette.Length, 0.5f);
-
-            var go = new GameObject("Deutsches Eck – Fahnen");
-            go.isStatic = true;
-            for (int f = 0; f < feet.Count; f++)
-            {
-                var foot = feet[f] + Vector3.up * Plaza;
-                int b = m.v.Count;
-                m.Cone(foot + Vector3.down * 1.5f, foot + Vector3.up * poleH, 0.075f, 0.05f, 10);
-                m.Ellipsoid(foot + Vector3.up * poleH, Quaternion.identity, Vector3.one * 0.09f, 8, 6);
-                m.Paint(b, Cell(6));
-                var col = go.AddComponent<CapsuleCollider>();
-                col.center = foot + Vector3.up * poleH * 0.5f; col.radius = 0.08f; col.height = poleH; col.direction = 1;
-
-                var stripes = f == feet.Count - 1 ? Stripes[0] : Stripes[f % Stripes.Length];
-                float phase = f * 1.7f, top = poleH - 0.15f;
-                const int segs = 10;
-                Vector3 P(float u, float w)      // u along the cloth, w down from its top edge
-                {
-                    float wave = Mathf.Sin(u * 7.5f + phase) * 0.16f * Mathf.Sqrt(u) + Mathf.Sin(u * 3.1f + phase * 0.6f) * 0.10f * u;
-                    return foot + Vector3.up * (top - w * hgt - 0.28f * u * u) + wind * (0.06f + u * len * 0.96f) + side * wave;
-                }
-                for (int s = 0; s < stripes.Length; s++)
-                    for (int k = 0; k < segs; k++)
-                    {
-                        float u0 = (float)k / segs, u1 = (k + 1f) / segs, w0 = (float)s / stripes.Length, w1 = (s + 1f) / stripes.Length;
-                        m.Quad2(P(u0, w0), P(u1, w0), P(u1, w1), P(u0, w1), Cell(stripes[s]));
-                    }
-            }
-            var mesh = new Mesh { name = "Fahnen" };
-            Combine(mesh, new[] { m });
-            AssetDatabase.CreateAsset(mesh, folder + "/FahnenMesh.asset");
-
-            var tex = new Texture2D(Palette.Length, 1, TextureFormat.RGBA32, false) { name = "FahnenFarben", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            tex.SetPixels(Palette); tex.Apply();
-            AssetDatabase.CreateAsset(tex, folder + "/FahnenFarben.asset");
-            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Fahnen" };
-            mat.SetTexture("_BaseMap", tex);
-            mat.SetColor("_BaseColor", Color.white);
-            mat.SetFloat("_Smoothness", 0.25f);
-            AssetDatabase.CreateAsset(mat, folder + "/Fahnen.mat");
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
         // ------------------------------------------------------------------ statue
