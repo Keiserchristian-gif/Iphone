@@ -417,7 +417,7 @@ def build_prop_nut(mats, name='PropNut'):
 
 def build_motor(mats, key='M', bell_step=0.07):
     """Gibt (root, rotor) zurueck: root (Empty im Sockelboden, Motor-lokal) mit Stator-Teilen; rotor = drehende Gruppe."""
-    root = L.empty('MEPS_SZ2207_' + key)
+    root = L.empty('Motor2207_' + key)
     stat = L.empty('Motor_Stator_' + key, root)
     rot = L.empty('Motor_Bell_' + key, root)
     build_base(mats, stat)

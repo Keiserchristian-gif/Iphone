@@ -79,7 +79,7 @@ namespace FPVSim.Tests
             var lg = model.GetComponentInChildren<LODGroup>();
             Assert.IsNotNull(lg, "LODGroup");
             Assert.AreEqual(4, lg.lodCount, "LOD0 bis LOD3");
-            Assert.That(rig.TriangleCount, Is.InRange(250000, 450000), "LOD0-Dreiecke");
+            Assert.That(rig.TriangleCount, Is.InRange(150000, 260000), "LOD0-Dreiecke (Ziel 150 000 bis 250 000)");
             // without props: 2 x 77 mm motor offsets plus skids (186.6 mm), length from the camera skid to the antenna tips (225.9 mm);
             // lowest point on the origin's underside
             var b = LocalBounds(model);
@@ -104,7 +104,7 @@ namespace FPVSim.Tests
             }
             Assert.AreEqual(4, hubs, "vier Glocken");
             int stators = 0;
-            foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("MEPS_SZ2207_") && t.name.EndsWith("_L0")) stators++;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("Motor2207_") && t.name.EndsWith("_L0")) stators++;
             Assert.AreEqual(4, stators, "vier feste Statoren");
         }
 

@@ -2,11 +2,11 @@
 
 python make_textures.py   -> out/textures/*.png
 
-* battery_albedo.png  (4096 x 4096): Akkufolie LAVA (Unterseite mit LAVA/320mAh/LiHV, Oberseite, Seiten), Endkappe mit BETAFPV
+* battery_albedo.png  (4096 x 4096): Akkufolie, eigene Grafik (Verlauf, Wabenbaender, Blitzlinien, '1S 320mAh 3.8V HV'), Endkappe ohne Schrift
 * battery_normal.png  (2048 x 2048): dezente Falten der Schrumpffolie
 * pcb_albedo.png / pcb_mr.png (4096 x 2048): Ober- und Unterseite der Flugsteuerung (Loetstopp, Goldpads, Bestueckungsdruck)
 * campcb_albedo.png / campcb_mr.png (1024 x 1024): Kameraplatine
-* motor_bell_albedo.png / motor_bell_mr.png (2048 x 512): Glockenmantel mit Beschriftung 0702 / 25000KV / Freestyle
+* motor_bell_albedo.png / motor_bell_mr.png (2048 x 512): Glockenmantel mit neutraler Beschriftung 0702 / 25000KV und eigener Strichmarke
 * propblur.png (512 x 512): Unschaerfescheibe fuer schnell drehende Propeller
 Metall/Rauheit-Karten: R = Metallic, G = Rauheit (Blender); fuer Unity wird daraus im Import Metallic + Glaette (A) gemacht.
 """
@@ -78,12 +78,11 @@ def battery():
     img = Image.new('RGB', (W, 4096), (10, 10, 11))
     face = lambda k: (int(b[k][0] * ppm), int(b[k][1] * ppm))  # noqa: E731
 
-    # ---- Unterseite (zum Boden): LAVA-Druck
+    # ---- Unterseite (zum Boden): eigene Grafik, keine Marke
     y0, y1 = face(0)
     pad = int(1.3 * ppm)                 # Rundung der Kanten mitbedrucken
     fy0, fy1 = max(0, y0 - pad), y1 + pad
     fh = fy1 - fy0
-    f = Image.new('RGB', (W, fh))
     a = np.zeros((fh, W, 3), np.float32)
     xx, yy = np.meshgrid(np.arange(W), np.arange(fh))
     # Verlauf: gelb (hinten unten) -> neongruen (vorn oben)
@@ -93,52 +92,51 @@ def battery():
     a[:] = (c0[None, None] * (1 - t[..., None]) + c1[None, None] * t[..., None])
     f = Image.fromarray((a * 255).astype(np.uint8))
     d = ImageDraw.Draw(f, 'RGBA')
-    # Zielflaggen-Muster in zwei schraegen Baendern (dunkelgrau/schwarz und gruen), wie auf der Folie
-    cell = int(1.55 * ppm)
+    # Wabenmuster in zwei schraegen Baendern (Sechsecke, dunkel mit gruenen Einzelwaben)
+    cell = 1.05 * ppm
     rnd = random.Random(7)
 
     def band(xc, slope, width):
-        for gx in range(-40, 40):
-            for gy in range(-6, 6):
-                cx = xc + gx * cell * 0.5 + gy * cell * 0.5
-                cy = fh * 0.5 + (gy * cell * 0.5 - gx * cell * 0.5)
-                if abs((cy - fh * 0.5) - slope * (cx - xc)) > width or cx < -cell or cx > W + cell:
+        hx = cell * math.sqrt(3)
+        for gy in range(-14, 15):
+            for gx in range(-60, 60):
+                cx = xc + gx * hx + (hx / 2 if gy % 2 else 0)
+                cy = fh * 0.5 + gy * cell * 1.5
+                if abs((cy - fh * 0.5) - slope * (cx - xc)) > width or cx < -hx or cx > W + hx or cy < -cell or cy > fh + cell:
                     continue
-                k = (gx + gy) % 2
-                col = (28, 30, 28, 235) if k == 0 else (60, 170, 40, 210)
-                if rnd.random() < 0.12:
+                r = rnd.random()
+                if r < 0.18:
                     continue
-                poly = [(cx, cy - cell * 0.5), (cx + cell * 0.5, cy), (cx, cy + cell * 0.5), (cx - cell * 0.5, cy)]
+                col = (60, 170, 40, 215) if r > 0.82 else (26, 28, 26, 230)
+                poly = [(cx + cell * 0.86 * math.cos(math.radians(30 + 60 * j)), cy + cell * 0.86 * math.sin(math.radians(30 + 60 * j))) for j in range(6)]
                 d.polygon(poly, fill=col)
-    band(W * 0.18, -0.9, fh * 0.55)
-    band(W * 0.62, 1.1, fh * 0.45)
-    band(W * 0.95, -1.0, fh * 0.35)
-    # oberer Rand: dunkles Band mit Rautenkante
+    band(W * 0.40, -1.6, fh * 0.50)
+    band(W * 0.97, 1.4, fh * 0.40)
+    # oberer Rand: dunkles Band
     d.rectangle([0, 0, W, int(fh * 0.07)], fill=(22, 24, 22, 255))
-    # weisse Blitzlinien
-    for (sx, sy, n) in ((W * 0.08, fh * 0.15, 9), (W * 0.47, fh * 0.05, 8), (W * 0.70, fh * 0.9, 7)):
+    # weisse Blitzstreifen (Zickzack)
+    for (sx, sy, n) in ((W * 0.07, fh * 0.22, 7), (W * 0.40, fh * 0.10, 6), (W * 0.74, fh * 0.86, 6)):
         p = [(sx, sy)]
         for k in range(n):
-            p.append((p[-1][0] + rnd.uniform(60, 140), p[-1][1] + rnd.uniform(-90, 110)))
+            p.append((p[-1][0] + rnd.uniform(70, 130), p[-1][1] + (110 if k % 2 == 0 else -80) * rnd.uniform(0.7, 1.1)))
         d.line(p, fill=(255, 255, 255, 230), width=7, joint='curve')
-    # LAVA: gelb, kursiv, schwarzer Rand, aussen weiss
-    hL = int(fh * 0.72)
-    lava = text_layer((W, fh * 2), 'LAVA', heavy(hL), (250, 236, 30, 255), stroke=int(hL * 0.075), stroke_fill=(15, 15, 15, 255), shear=0.28)
-    halo = text_layer((W, fh * 2), 'LAVA', heavy(hL), (255, 255, 255, 255), stroke=int(hL * 0.12), stroke_fill=(255, 255, 255, 255), shear=0.28)
+    # grosse Kennzahl '1S' (gelb, kursiv, schwarzer Rand, weisser Hof) und Werte daneben
+    h1 = int(fh * 0.70)
+    one = text_layer((W, fh * 2), '1S', heavy(h1), (250, 236, 30, 255), stroke=int(h1 * 0.075), stroke_fill=(15, 15, 15, 255), shear=0.24)
+    halo = text_layer((W, fh * 2), '1S', heavy(h1), (255, 255, 255, 255), stroke=int(h1 * 0.12), stroke_fill=(255, 255, 255, 255), shear=0.24)
     lx = int(W * 0.50)
-    ly = int((fh - lava.size[1]) * 0.5)
-    f.paste(halo, (lx - (halo.size[0] - lava.size[0]) // 2, ly - (halo.size[1] - lava.size[1]) // 2), halo)
-    f.paste(lava, (lx, ly), lava)
-    # 320 mAh 75C
+    ly = int((fh - one.size[1]) * 0.5)
+    f.paste(halo, (lx - (halo.size[0] - one.size[0]) // 2, ly - (halo.size[1] - one.size[1]) // 2), halo)
+    f.paste(one, (lx, ly), one)
     h3 = int(fh * 0.46)
     n320 = text_layer((W, fh * 2), '320', heavy(h3), (250, 236, 30, 255), stroke=int(h3 * 0.09), stroke_fill=(15, 15, 15, 255), shear=0.18)
     f.paste(n320, (int(W * 0.035), int(fh * 0.12)), n320)
     x75 = int(W * 0.035) + n320.size[0] + 10
-    c75 = text_layer((W, fh), '75C', heavy(int(h3 * 0.42)), (15, 15, 15, 255), shear=0.18)
-    f.paste(c75, (x75, int(fh * 0.13)), c75)
-    mah = text_layer((W, fh), 'mAh', bold(int(h3 * 0.30)), (15, 15, 15, 255), shear=0.18)
-    f.paste(mah, (x75, int(fh * 0.13) + c75.size[1] + 12), mah)
-    spec = text_layer((W, fh), 'LiHV  3.8V  1.22Wh', bold(int(fh * 0.17)), (18, 18, 18, 255), shear=0.10)
+    mah = text_layer((W, fh), 'mAh', bold(int(h3 * 0.36)), (15, 15, 15, 255), shear=0.18)
+    f.paste(mah, (x75, int(fh * 0.20)), mah)
+    hv = text_layer((W, fh), '3.8V HV', heavy(int(h3 * 0.40)), (15, 15, 15, 255), shear=0.18)
+    f.paste(hv, (lx + one.size[0] + int(W * 0.02), int(fh * 0.30)), hv)
+    spec = text_layer((W, fh), 'LiHV  1.22Wh', bold(int(fh * 0.17)), (18, 18, 18, 255), shear=0.10)
     f.paste(spec, (int(W * 0.04), int(fh * 0.70)), spec)
     img.paste(f, (0, fy0))
 
@@ -148,12 +146,12 @@ def battery():
     fh = fy1 - fy0
     g = Image.new('RGB', (W, fh), (20, 21, 20))
     d = ImageDraw.Draw(g, 'RGBA')
-    for k in range(0, W, cell):
-        d.polygon([(k, 0), (k + cell, 0), (k + cell * 0.5 + fh * 0.4, fh), (k - cell * 0.5 + fh * 0.4, fh)], fill=(70, 175, 40, 255) if (k // cell) % 2 else (22, 24, 22, 255))
+    for k in range(0, W, int(cell * 1.5)):
+        d.polygon([(k, 0), (k + int(cell * 1.5), 0), (k + cell * 0.75 + fh * 0.4, fh), (k - cell * 0.75 + fh * 0.4, fh)], fill=(70, 175, 40, 255) if (k // int(cell * 1.5)) % 2 else (22, 24, 22, 255))
     d.rectangle([int(W * 0.06), int(fh * 0.18), int(W * 0.94), int(fh * 0.82)], fill=(235, 238, 230, 255))
-    tl = text_layer((W, fh), 'LAVA  1S 320mAh 75C  LiHV 3.8V', bold(int(fh * 0.24)), (20, 20, 20, 255))
+    tl = text_layer((W, fh), '1S 320mAh 3.8V HV  LiHV', bold(int(fh * 0.24)), (20, 20, 20, 255))
     g.paste(tl, (int(W * 0.09), int(fh * 0.24)), tl)
-    t2 = text_layer((W, fh), 'BETAFPV   BT2.0   1.22Wh   Made in China', regular(int(fh * 0.14)), (40, 40, 40, 255))
+    t2 = text_layer((W, fh), '1.22Wh   Nicht kurzschliessen   Nicht durchstechen', regular(int(fh * 0.14)), (40, 40, 40, 255))
     g.paste(t2, (int(W * 0.09), int(fh * 0.58)), t2)
     img.paste(g, (0, fy0))
 
@@ -172,10 +170,9 @@ def battery():
     ch = int(cap_l * ppm)
     cw = int(capw * ppm)
     d.rectangle([0, cy0, W, 4096], fill=(12, 12, 13))
-    bt = text_layer((2400, 800), 'BETAFPV', bold(int(ch * 0.42)), (60, 200, 70, 255))
-    sc = cw * 0.80 / bt.size[0]
-    bt = bt.resize((int(bt.size[0] * sc), int(bt.size[1] * sc)), Image.LANCZOS)
-    img.paste(bt, (int(cw * 0.10), cy0 + int(ch * 0.55 - bt.size[1] / 2)), bt)
+    # Kappe ohne Schrift: zwei feine Griffrillen
+    for k in (0.42, 0.58):
+        d.rectangle([int(cw * 0.12), cy0 + int(ch * k) - 4, int(cw * 0.88), cy0 + int(ch * k) + 4], fill=(30, 30, 32))
     img = img.filter(ImageFilter.GaussianBlur(0.6))
     img.save(os.path.join(OUT, 'battery_albedo.png'), optimize=True)
 
@@ -294,14 +291,15 @@ def pcb():
     d.rectangle([x - s * 0.28, y - s, x + s * 0.28, y + s], fill=SILK)
     x, y = P(11.1, 4.0, 'top')
     d.rectangle([x - s, y - s * 0.28, x + s, y + s * 0.28], fill=SILK)
-    # Logo: offenes Dreieck mit Strich (Linienzug)
+    # kein Logo: an seiner Stelle ein Bestueckungsrahmen mit Pin-1-Punkt
     cx, cy = P(6.8, 4.0, 'top')
-    q = 1.2 * ppm
-    d.line([(cx - q, cy + q * 0.9), (cx, cy - q), (cx + q, cy + q * 0.9), (cx + q * 0.1, cy + q * 0.3)], fill=SILK, width=int(0.18 * ppm), joint='curve')
+    q = 1.0 * ppm
+    d.rectangle([cx - q, cy - q, cx + q, cy + q], outline=SILK, width=int(0.12 * ppm))
+    d.ellipse([cx - q * 0.75, cy - q * 0.75, cx - q * 0.45, cy - q * 0.45], fill=SILK)
     for (u, w) in ((9.6, 3.0), (9.6, 2.2), (5.0, -0.8), (-0.6, 6.6)):
         rect(u, w, 0.9, 0.5, 'top', SILK)
     fnt = bold(int(0.75 * ppm))
-    for txt, u, w, rot in (('Matrix 1S 5IN1 II', -3.0, -12.2, 0), ('BETAFPV', 1.5, 12.6, 0), ('M1', 12.4, -12.0, 90), ('ELRS', -5.0, -10.4, 0),
+    for txt, u, w, rot in (('FC 1S 5IN1', -3.0, -12.2, 0), ('FC-1S V2.1', 1.5, 12.6, 0), ('M1', 12.4, -12.0, 90), ('ELRS', -5.0, -10.4, 0),
                            ('VTX', 0.8, -1.4, 0), ('BOOT', -11.4, 9.6, 90)):
         t = text_layer((1200, 300), txt, fnt, SILK + (255,), rotate=rot)
         x, y = P(u, w, 'top')
@@ -339,7 +337,7 @@ def campcb():
         x = 300 + k * 140
         d.ellipse([x - 48, 70, x + 48, 166], fill=GOLD)
         dm.ellipse([x - 48, 70, x + 48, 166], fill=(255, 55, 0))
-    t = text_layer((1400, 300), '9463JAP2E4-250829', regular(60), SILK + (255,), rotate=90)
+    t = text_layer((1400, 300), 'CM65-HD 2508', regular(60), SILK + (255,), rotate=90)
     img.paste(t, (N - 160, 260), t)
     for (x, y) in ((200, 520), (260, 520), (200, 640), (420, 700), (520, 380)):
         d.rectangle([x, y, x + 50, y + 26], fill=(150, 120, 70))
@@ -363,13 +361,18 @@ def bell():
     ink = (52, 70, 95, 255)          # gelasert, dunkel blaugrau
     t1 = text_layer((3000, 900), '0702', heavy(330), ink, shear=0.2)
     t2 = text_layer((3000, 900), '25000KV', bold(150), ink, shear=0.2)
-    t3 = text_layer((3000, 900), 'Freestyle', heavy(260), (0, 0, 0, 0), stroke=10, stroke_fill=ink, shear=0.28)
+    # eigene Marke statt Schriftzug: drei schraege Balken (Umriss), wie auf der grossen Drohne
+    t3 = Image.new('RGBA', (700, 420), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(t3)
+    for k in range(3):
+        x0 = 40 + k * 190
+        dd.polygon([(x0 + 120, 30), (x0 + 220, 30), (x0 + 100, 390), (x0, 390)], outline=ink, width=14)
     x = 120
     img.paste(t1, (x, int(H * 0.5 - t1.size[1] * 0.62)), t1)
     img.paste(t2, (x + 30, int(H * 0.5 + t1.size[1] * 0.42)), t2)
-    img.paste(t3, (1060, int(H * 0.5 - t3.size[1] / 2)), t3)
+    img.paste(t3, (1160, int(H * 0.5 - t3.size[1] / 2)), t3)
     for t, (px, py) in ((t1, (x, int(H * 0.5 - t1.size[1] * 0.62))), (t2, (x + 30, int(H * 0.5 + t1.size[1] * 0.42))),
-                        (t3, (1060, int(H * 0.5 - t3.size[1] / 2)))):
+                        (t3, (1160, int(H * 0.5 - t3.size[1] / 2)))):
         m = t.split()[3]
         dm.bitmap((px, py), m, fill=(150, 120, 0))
     img.save(os.path.join(OUT, 'motor_bell_albedo.png'), optimize=True)

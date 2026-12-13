@@ -3,9 +3,8 @@ ausgeschnitten). Ausgabe: out/textures/*.png (nicht eingecheckt; reproduzierbar 
 
 Aufruf:  python make_textures.py [--scale 0.5]   (--scale verkleinert alles fuer schnelle Proben)
 
-Schriftzuege (Wunsch des Nutzers fuer dieses Modell: Originalbeschriftungen von MEPS und DJI) sind nachgezeichnete Vektor-
-formen bzw. Systemschriften (Inter, DejaVu) in Anlehnung an die Produktbilder. Vor einer Veroeffentlichung entfernen
-(Markenzeichen Dritter), siehe docs/drohnen/ERA5_MODELL.md.
+Aufdrucke sind neutral (keine Marken, Logos oder Produktnamen Dritter): Motor "2207 · 1750KV" mit eigener Strichmarke,
+Videosender "HD VTX" mit Kenndaten, Akku nur mit Zellzahl und Kapazitaet (docs/drohnen/NAMEN.md).
 """
 import math
 import os
@@ -73,49 +72,61 @@ def noise(H, W, r, rng=RNG):
     return (n - n.mean()) / (n.std() + 1e-9)
 
 
-# ------------------------------------------------------------------ Carbon (Leinwand-Optik 3K, wie auf den Rahmenfotos)
+# ------------------------------------------------------------------ Carbon (3K-Koeper 2/2, wie auf den Rahmenfotos)
+
+TOW_MM = 1.5            # Rovingbreite 3K (Sichtlage der Platten): 1,5 mm
+TILE_MM = 12.0          # Kachel: 8 Rovings = zwei Rapporte der Koeperbindung 2/2 (e5frame.uv_carbon rechnet mit TILE_MM)
+
 
 def carbon():
-    """Kachel 16 x 16 mm (8 Rovings je 2 mm), 128 px/mm bei 2048 px. Albedo schwarz/anthrazit mit Faserstreifen, Hoehe aus der
-    Wellung der Rovings, Rauheit (Klarlack, leicht matt). Kachelbar."""
+    """Kachel 12 x 12 mm, 3K-Koeper 2/2 (jeder Roving geht ueber zwei, unter zwei, je Reihe um einen versetzt: Treppen in der
+    Diagonale), 1,5 mm Roving, 2048 px = 171 px/mm. Albedo fast schwarz mit Faserstreifen in Rovingrichtung (Anisotropie: der
+    Glanz laeuft laengs der Fasern, Maske A je Richtung verschieden), Hoehe aus Wellung und Einzelfasern, Klarlack."""
     N = px(2048)
-    tows = 8
-    t = N // tows
+    tows = int(round(TILE_MM / TOW_MM))
+    t = N / tows
     y, x = np.mgrid[0:N, 0:N].astype(np.float32)
     cx = (x % t) / t
     cy = (y % t) / t
-    ix = (x // t).astype(int)
-    iy = (y // t).astype(int)
-    warp_up = ((ix + iy) % 2 == 0)                         # Leinwandbindung: Kette oben auf jedem zweiten Feld
-    # Faserstreifen: feine Linien entlang der Roving-Richtung
-    fib_x = noise(N, N, 0.6) * 0.5 + noise(N, N, 2.0) * 0.5
-    fib_x = blur_wrap(fib_x, 0)
-    fibers_h = np.sin((y / N * tows * 2 * math.pi) * 7.0 + noise(N, N, 6) * 1.5) * 0.15
-    fibers_v = np.sin((x / N * tows * 2 * math.pi) * 7.0 + noise(N, N, 6) * 1.5) * 0.15
-    streak_h = blur_wrap(RNG.standard_normal((N, N)), 0.8)
-    streak_h = np.real(np.fft.ifft2(np.fft.fft2(streak_h) * np.exp(-((np.fft.fftfreq(N)[None, :] * 40) ** 2))))   # lang in x
-    streak_v = blur_wrap(RNG.standard_normal((N, N)), 0.8)
-    streak_v = np.real(np.fft.ifft2(np.fft.fft2(streak_v) * np.exp(-((np.fft.fftfreq(N)[:, None] * 40) ** 2))))   # lang in y
-    streak_h /= streak_h.std() + 1e-9
-    streak_v /= streak_v.std() + 1e-9
-    # Rovinghoehe: Linse quer zur Faser, Senke an den Kreuzungen
-    bulge_h = np.sin(np.pi * cy) ** 0.6 * (0.55 + 0.45 * np.sin(np.pi * cx))
-    bulge_v = np.sin(np.pi * cx) ** 0.6 * (0.55 + 0.45 * np.sin(np.pi * cy))
-    h = np.where(warp_up, bulge_h, bulge_v)
-    h = h + np.where(warp_up, fibers_h + streak_h * 0.04, fibers_v + streak_v * 0.04)
-    h = blur_wrap(h, 1.2)
-    # Helligkeit: Rovings reflektieren je nach Richtung verschieden (Anisotropie der Fasern) -> Schachbrett schwarz/anthrazit
-    base = np.where(warp_up, 0.050, 0.095)
-    tone = base + np.where(warp_up, streak_h, streak_v) * 0.010 + (h - h.mean()) * 0.02
-    edge = np.minimum(np.minimum(cx, 1 - cx), np.minimum(cy, 1 - cy))
-    tone = tone * (0.75 + 0.25 * np.clip(edge * 12, 0, 1))      # dunkle Fugen zwischen den Rovings
+    ix = np.floor(x / t).astype(int)
+    iy = np.floor(y / t).astype(int)
+    warp_up = ((ix + iy) % 4) < 2                       # Kette (laeuft in y) oben auf zwei von vier Feldern, je Reihe versetzt
+    # Lage im Flottierabschnitt (0..1 ueber zwei Felder): fuer die Kette in y, fuer den Schuss in x
+    fw = ((((ix + iy) % 4) + cy) / 2.0) % 1.0
+    ff = ((((ix + iy - 2) % 4) + cx) / 2.0) % 1.0
+    # Einzelfaserbuendel: feine Riefen laengs der Rovingrichtung (in Kette: laengs y -> Variation ueber x)
+    def stria(coord, n_per_tow, seed):
+        rng = np.random.default_rng(seed)
+        ph = rng.uniform(0, 2 * math.pi, tows + 1)
+        k = np.floor(coord / t).astype(int)
+        return np.sin(coord / t * n_per_tow * 2 * math.pi + ph[k % (tows + 1)]) * 0.5 + 0.5
+    str_w = 0.65 * stria(x, 11, 1) + 0.35 * stria(x, 27, 2)
+    str_f = 0.65 * stria(y, 11, 3) + 0.35 * stria(y, 27, 4)
+    long_w = blur_wrap(RNG.standard_normal((N, N)), 0.7)
+    long_w = np.real(np.fft.ifft2(np.fft.fft2(long_w) * np.exp(-((np.fft.fftfreq(N)[:, None] * 30) ** 2))))
+    long_f = blur_wrap(RNG.standard_normal((N, N)), 0.7)
+    long_f = np.real(np.fft.ifft2(np.fft.fft2(long_f) * np.exp(-((np.fft.fftfreq(N)[None, :] * 30) ** 2))))
+    long_w /= long_w.std() + 1e-9
+    long_f /= long_f.std() + 1e-9
+    # Rovingquerschnitt flach-linsenfoermig, ueber die Flottierung gewoelbt, an den Bindungspunkten abtauchend
+    lens_w = np.sin(np.pi * np.clip(cx, 0, 1)) ** 0.45
+    lens_f = np.sin(np.pi * np.clip(cy, 0, 1)) ** 0.45
+    h_w = lens_w * (0.55 + 0.45 * np.sin(np.pi * fw) ** 0.7) + 0.06 * str_w + 0.03 * long_w
+    h_f = lens_f * (0.55 + 0.45 * np.sin(np.pi * ff) ** 0.7) + 0.06 * str_f + 0.03 * long_f
+    h = np.where(warp_up, h_w, h_f)
+    h = blur_wrap(h, 0.9)
+    edge = np.where(warp_up, np.minimum(cx, 1 - cx), np.minimum(cy, 1 - cy))
+    # Helligkeit: unter Klarlack fast schwarz; die zwei Richtungen spiegeln verschieden (diffus wenig Unterschied)
+    tone = np.where(warp_up, 0.040, 0.058) + np.where(warp_up, str_w, str_f) * 0.010 + np.where(warp_up, long_w, long_f) * 0.004
+    tone = tone * (0.70 + 0.30 * np.clip(edge * 9, 0, 1))      # dunkle Fugen zwischen den Rovings
     alb = np.stack([tone * 0.98, tone, tone * 1.06], -1)
     save(to8(np.clip(alb, 0, 1) ** (1 / 2.2)), 'carbon_albedo.png')
-    save(normal_from_height((h - h.min()) / (np.ptp(h) + 1e-9), 3.0), 'carbon_normal.png')
-    rough = 0.34 + 0.06 * noise(N, N, 3) + np.where(warp_up, 0.0, 0.05) + 0.08 * (1 - np.clip(edge * 10, 0, 1))
+    save(normal_from_height((h - h.min()) / (np.ptp(h) + 1e-9), 4.5), 'carbon_normal.png')
+    rough = 0.30 + np.where(warp_up, 0.0, 0.08) + 0.03 * noise(N, N, 3) + 0.10 * (1 - np.clip(edge * 8, 0, 1))
     save(to8(np.clip(rough, 0, 1)), 'carbon_rough.png')
-    # Unity-Maske (R: metallic 0, G: AO 1, A: smoothness), siehe export_game.py
-    m = np.stack([np.zeros_like(rough), np.ones_like(rough), np.zeros_like(rough), 1 - np.clip(rough, 0, 1)], -1)
+    # Unity-Maske (R: metallic 0, G: AO, A: smoothness), siehe export_game.py; AO in den Fugen
+    ao = 0.75 + 0.25 * np.clip(edge * 8, 0, 1)
+    m = np.stack([np.zeros_like(rough), ao, np.zeros_like(rough), 1 - np.clip(rough, 0, 1)], -1)
     save(Image.fromarray(np.clip(m * 255, 0, 255).astype(np.uint8), 'RGBA'), 'carbon_mask.png')
 
 
@@ -197,42 +208,13 @@ def molded():
     save(normal_from_height((h - h.min()) / np.ptp(h), 1.2), 'grain_normal.png')
 
 
-# ------------------------------------------------------------------ Motor MEPS SZ2207 V2: Beschriftung der Glocke
-
-def meps_logo(d, x, y, h, fill):
-    """MEPS-Schriftzug nach dem Produktbild nachgezeichnet: kantige, leicht geneigte Buchstaben; M aus zwei Schraegbalken mit
-    Mittelspitze, E mit kurzem Mittelstrich, P mit offener Schale, S aus Schraegsegmenten. h = Versalhoehe in Pixeln."""
-    s = h / 10.0
-    sk = 0.18                                        # Neigung
-    w = 1.9 * s                                       # Strichstaerke
-
-    def P(px_, py_):
-        return (x + (px_ + (10 - py_) * sk) * s, y + py_ * s)
-
-    def poly(pts):
-        d.polygon([P(a, b) for a, b in pts], fill=fill)
-    # M
-    poly([(0, 10), (2.2, 0), (4.0, 0), (5.0, 4.2), (7.0, 0), (9.0, 0), (6.8, 10), (5.0, 10), (6.2, 4.8), (4.6, 7.8), (3.6, 7.8), (2.9, 4.8), (1.8, 10)])
-    ox = 10.6
-    # E
-    poly([(ox + 0.0, 10), (ox + 2.2, 0), (ox + 8.2, 0), (ox + 7.8, 1.9), (ox + 3.9, 1.9), (ox + 3.6, 4.0), (ox + 7.0, 4.0), (ox + 6.6, 5.9),
-          (ox + 3.2, 5.9), (ox + 2.8, 8.1), (ox + 6.9, 8.1), (ox + 6.5, 10)])
-    ox = 19.6
-    # P
-    poly([(ox + 0.0, 10), (ox + 2.2, 0), (ox + 7.8, 0), (ox + 9.2, 1.2), (ox + 8.4, 4.8), (ox + 6.6, 6.0), (ox + 3.0, 6.0), (ox + 2.1, 10)])
-    d.polygon([P(ox + 3.6, 4.1), P(ox + 4.1, 1.9), P(ox + 6.8, 1.9), P(ox + 7.0, 2.4), P(ox + 6.6, 3.7), P(ox + 6.1, 4.1)], fill=(0, 0, 0, 0))
-    ox = 29.6
-    # S
-    poly([(ox + 0.0, 10), (ox + 0.4, 8.1), (ox + 5.6, 8.1), (ox + 6.0, 6.0), (ox + 1.9, 6.0), (ox + 0.6, 4.8), (ox + 1.4, 1.2), (ox + 2.8, 0),
-          (ox + 9.4, 0), (ox + 9.0, 1.9), (ox + 3.9, 1.9), (ox + 3.5, 4.0), (ox + 7.4, 4.0), (ox + 8.8, 5.2), (ox + 8.0, 8.8), (ox + 6.6, 10)])
-    return x + 41 * s
-
+# ------------------------------------------------------------------ Motor 2207: neutrale Beschriftung der Glocke
 
 def bell_decal():
     """Abwicklung der Glockenwand (Umfang 90,9 mm x Hoehe 16 mm): 90 px/mm bei 8192 px Breite. Maske weiss = gelasertes,
     blankes Aluminium (graue Schrift), schwarz = gruene Eloxalschicht. u = 0 bei Winkel 0 (+X), gegen den Uhrzeigersinn.
-    Lage auf dem Motor (Produktbild): SZ2207 vorn unterhalb der Ringnut, rechts daneben ein II-Kasten, KV1750 und Pruefzeichen;
-    MEPS gegenueber."""
+    Neutral: vorn "2207" mit "1750KV" darunter, daneben eine eigene Strichmarke (drei schraege Balken); gegenueber nur die
+    Strichmarke. Keine Marke, kein Logo, keine Pruefzeichen."""
     W = px(8192)
     H = int(W * 16.0 / 90.89)
     ss = 2
@@ -241,46 +223,35 @@ def bell_decal():
     mm = W * ss / 90.89
     zf = lambda z: (16.0 - z) * mm          # noqa: E731  z in mm ueber der Glockenunterkante (Abwicklung beginnt dort)
     big = font(['InterDisplay-SemiBold.otf', 'Inter-SemiBold.otf', 'DejaVuSans-Bold.ttf'], 4.2 * mm)
-    # SZ2207: Mitte bei u = 0.25 (Winkel 90 Grad), Versalhoehe 3,05 mm, untere Kante 1,0 mm ueber der Glockenkante
-    txt = 'SZ2207'
-    lay = Image.new('L', (int(40 * mm), int(8 * mm)), 0)
-    ld = ImageDraw.Draw(lay)
-    ld.text((0, 0), txt, font=big, fill=255)
-    bb = lay.getbbox()
-    lay = lay.crop(bb)
-    capw = lay.width * (3.05 * mm / lay.height)
-    lay = lay.resize((int(capw * 1.22), int(3.05 * mm)), Image.LANCZOS)    # breiter: auf dem Produktbild ~15 mm Bogen
+
+    def word(txt, fnt, cap_mm, stretch=1.0):
+        lay = Image.new('L', (int(60 * mm), int(10 * mm)), 0)
+        ImageDraw.Draw(lay).text((0, 0), txt, font=fnt, fill=255)
+        lay = lay.crop(lay.getbbox())
+        return lay.resize((int(lay.width * (cap_mm * mm / lay.height) * stretch), int(cap_mm * mm)), Image.LANCZOS)
+
+    def marks(xc, zc, h_mm):
+        """Eigene Strichmarke: drei parallele, nach rechts geneigte Balken, der mittlere laenger."""
+        hh = h_mm * mm
+        for k, (dx, f) in enumerate(((-0.9, 0.75), (0.0, 1.0), (0.9, 0.75))):
+            x = xc + dx * mm
+            h2 = hh * f / 2
+            sk = 0.35 * hh * f
+            d.polygon([(x - 0.22 * mm - sk / 2, zc + h2), (x + 0.22 * mm - sk / 2, zc + h2), (x + 0.22 * mm + sk / 2, zc - h2),
+                       (x - 0.22 * mm + sk / 2, zc - h2)], fill=255)
+    num = word('2207', big, 3.05, 1.15)
     cx = 0.25 * W * ss
-    x0 = int(cx - lay.width * 0.78)
+    x0 = int(cx - num.width * 0.62)
     y0 = int(zf(2.9 + 3.05))
-    img.paste(255, (x0, y0), lay)
-    # II-Kasten + KV1750 (kursiv) und Pruefzeichen
-    xr = x0 + lay.width + int(0.45 * mm)
-    bx = int(1.05 * mm)
-    yt = y0 + int(0.05 * mm)
-    d.rectangle([xr, yt, xr + bx, yt + int(1.15 * mm)], fill=255)
-    d.rectangle([xr + int(0.28 * mm), yt + int(0.22 * mm), xr + int(0.40 * mm), yt + int(0.93 * mm)], fill=0)
-    d.rectangle([xr + int(0.62 * mm), yt + int(0.22 * mm), xr + int(0.74 * mm), yt + int(0.93 * mm)], fill=0)
-    small = font(['Inter-LightItalic.otf', 'Inter-Italic.otf', 'DejaVuSans-Oblique.ttf'], 1.55 * mm)
-    d.text((xr + bx + int(0.25 * mm), yt - int(0.30 * mm)), 'KV1750', font=small, fill=255)
-    tiny = font(['Inter-Regular.otf', 'DejaVuSans.ttf'], 0.95 * mm)
-    d.text((xr, yt + int(1.55 * mm)), 'FC CE', font=tiny, fill=255)
-    d.text((xr + int(2.6 * mm), yt + int(1.55 * mm)), 'RoHS ♻', font=font(['DejaVuSans.ttf'], 0.85 * mm), fill=255)
-    # MEPS gegenueber (u = 0.75), Hoehe 3,0 mm, mit (R)
-    hcap = 3.6 * mm
-    lw = 41 * hcap / 10
-    xm = 0.75 * W * ss - lw / 2
-    ym = zf(2.7 + 3.6)
-    tmp = Image.new('RGBA', img.size, (0, 0, 0, 0))
-    td = ImageDraw.Draw(tmp)
-    meps_logo(td, xm, ym, hcap, (255, 255, 255, 255))
-    a = np.asarray(tmp)[..., 3]
-    img = Image.fromarray(np.maximum(np.asarray(img), a))
+    img.paste(255, (x0, y0), num)
+    small = font(['Inter-Medium.otf', 'DejaVuSans.ttf'], 1.55 * mm)
+    kv = word('1750KV', small, 1.15)
+    xr = x0 + num.width + int(0.6 * mm)
+    img.paste(255, (xr, y0 + int(0.15 * mm)), kv)
+    marks(xr + kv.width * 0.5, y0 + int(2.25 * mm), 1.3)
+    # gegenueber: Strichmarke allein, groesser
     d = ImageDraw.Draw(img)
-    rr = 0.45 * mm
-    cxr, cyr = xm + lw + 0.5 * mm, ym + 0.1 * mm
-    d.ellipse([cxr - rr, cyr - rr, cxr + rr, cyr + rr], outline=255, width=max(1, int(0.07 * mm)))
-    d.text((cxr - rr * 0.55, cyr - rr * 0.9), 'R', font=font(['Inter-Bold.otf', 'DejaVuSans-Bold.ttf'], 0.6 * mm), fill=255)
+    marks(0.75 * W * ss, zf(2.9 + 1.6), 3.0)
     img = img.resize((W, H), Image.LANCZOS)
     save(img, 'motor_bell_decal.png')
 
@@ -295,46 +266,12 @@ def stator_windings():
     save(normal_from_height(h, 5.0), 'copper_normal.png')
 
 
-# ------------------------------------------------------------------ DJI O4 Air Unit Pro: Aufdrucke
+# ------------------------------------------------------------------ HD-Videosender und Kamera: neutrale Aufdrucke
 
-def dji_logo(d, x, y, h, fill):
-    """Kleinbuchstaben 'dji' wie im DJI-Logo nachgezeichnet: fette, geneigte Formen, d mit runder Schale und hohem Stamm,
-    j mit Unterlaenge nach links, i kurz; Punkte als Parallelogramme. h = Hoehe des Stamms von d."""
-    s = h / 10.0
-    sk = 0.22
-
-    def P(a, b):
-        return (x + (a + (10 - b) * sk) * s, y + b * s)
-    # d: Stamm
-    d.polygon([P(5.2, 0), P(7.4, 0), P(7.4, 10), P(5.2, 10)], fill=fill)
-    # d: Schale (Rechteck mit runder linker Seite)
-    for k in range(40):
-        a = math.pi / 2 + math.pi * k / 39
-        pass
-    pts = [P(5.6, 3.4)]
-    for k in range(25):
-        a = math.pi / 2 + math.pi * k / 24
-        pts.append(P(2.9 + 2.9 * math.cos(a), 6.7 - 3.3 * math.sin(a)))
-    pts.append(P(5.6, 10))
-    d.polygon(pts, fill=fill)
-    pts = []
-    for k in range(25):
-        a = math.pi / 2 + math.pi * k / 24
-        pts.append(P(3.2 + 1.2 * math.cos(a), 6.7 - 1.45 * math.sin(a)))
-    pts += [P(5.25, 8.15), P(5.25, 5.25)]
-    d.polygon(pts, fill=(0, 0, 0, 0))
-    # j: Stamm mit Unterlaenge
-    d.polygon([P(8.1, 3.4), P(10.3, 3.4), P(10.3, 11.0), P(9.2, 12.6), P(6.9, 12.6), P(7.3, 10.9), P(8.1, 10.9)], fill=fill)
-    d.polygon([P(8.1, 0.2), P(10.3, 0.2), P(10.3, 2.4), P(8.1, 2.4)], fill=fill)
-    # i
-    d.polygon([P(11.0, 3.4), P(13.2, 3.4), P(13.2, 10), P(11.0, 10)], fill=fill)
-    d.polygon([P(11.0, 0.2), P(13.2, 0.2), P(13.2, 2.4), P(11.0, 2.4)], fill=fill)
-
-
-def o4_labels():
-    """Atlas 2048 x 2048 (Maske weiss = Aufdruck): Feld A (oben links, 1024 px = 20 mm) Deckel der Air Unit: dji-Logo,
-    O4 AIR UNIT / PRO, USB-Symbol; Feld B (oben rechts) Kamera-Seite '1/1.3 F2.8'; Feld C (unten links) Antennenkappe 'dji';
-    Feld D (unten rechts) Seitenaufdruck 'ANTENNA' mit Pfeil."""
+def vtx_labels():
+    """Atlas 2048 x 2048 (Maske weiss = Aufdruck): Feld A (oben links, 1024 px = 20 mm) Deckel des Senders: eigenes Wellen-
+    zeichen, 'HD VTX', '5.8GHz  1080p', USB-Symbol; Feld B (oben rechts) Kamera-Seite '1/1.3 F2.8'; Feld C (unten links)
+    frei; Feld D (unten rechts) Seitenaufdruck 'ANTENNA' mit Pfeil."""
     N = px(2048)
     ss = 2
     img = Image.new('RGBA', (N * ss, N * ss), (0, 0, 0, 0))
@@ -342,15 +279,19 @@ def o4_labels():
     Q = N * ss // 2
     mm = Q / 20.0
     W = (255, 255, 255, 255)
-    # A: Deckel-Label (Mittelfeld 14 x 12 mm um die Mitte)
-    dji_logo(d, Q * 0.5 - 2.35 * mm, Q * 0.5 - 4.6 * mm, 3.4 * mm, W)
-    f1 = font(['Inter-SemiBold.otf', 'DejaVuSans-Bold.ttf'], 1.15 * mm)
-    for i, t in enumerate(['O4 AIR UNIT', 'PRO']):
-        bb = d.textbbox((0, 0), t, font=f1)
-        d.text((Q * 0.5 - (bb[2] - bb[0]) / 2, Q * 0.5 + 0.6 * mm + i * 1.45 * mm), t, font=f1, fill=W)
-    # USB-Symbol (Dreizack) rechts unten im Feld A
-    ux, uy = Q * 0.5 + 6.4 * mm, Q * 0.5 + 1.6 * mm
     lw = max(2, int(0.16 * mm))
+    # A: Deckel: Wellenzeichen (Punkt mit drei Boegen), darunter HD VTX / 5.8GHz 1080p
+    ox, oy = Q * 0.5 - 1.6 * mm, Q * 0.5 - 2.2 * mm
+    d.ellipse([ox - 0.45 * mm, oy - 0.45 * mm, ox + 0.45 * mm, oy + 0.45 * mm], fill=W)
+    for r in (1.2, 2.0, 2.8):
+        d.arc([ox - r * mm, oy - r * mm, ox + r * mm, oy + r * mm], -50, 50, fill=W, width=int(0.28 * mm))
+    f1 = font(['Inter-SemiBold.otf', 'DejaVuSans-Bold.ttf'], 1.55 * mm)
+    f1b = font(['Inter-Medium.otf', 'DejaVuSans.ttf'], 0.95 * mm)
+    for i, (t, f) in enumerate((('HD VTX', f1), ('5.8GHz  1080p', f1b))):
+        bb = d.textbbox((0, 0), t, font=f)
+        d.text((Q * 0.5 - (bb[2] - bb[0]) / 2, Q * 0.5 + 1.2 * mm + i * 1.9 * mm), t, font=f, fill=W)
+    # USB-Symbol (Dreizack) rechts im Feld A
+    ux, uy = Q * 0.5 + 6.4 * mm, Q * 0.5 + 1.6 * mm
     d.line([(ux, uy + 1.6 * mm), (ux, uy - 1.2 * mm)], fill=W, width=lw)
     d.polygon([(ux - 0.3 * mm, uy - 1.0 * mm), (ux + 0.3 * mm, uy - 1.0 * mm), (ux, uy - 1.5 * mm)], fill=W)
     d.line([(ux, uy + 0.9 * mm), (ux - 0.7 * mm, uy + 0.3 * mm), (ux - 0.7 * mm, uy - 0.2 * mm)], fill=W, width=lw)
@@ -362,15 +303,14 @@ def o4_labels():
     f2 = font(['Inter-Medium.otf', 'DejaVuSans.ttf'], 1.7 * mm)
     d.text((Q + Q * 0.5 - 2.2 * mm, Q * 0.5 - 2.4 * mm), '1/1.3', font=f2, fill=W)
     d.text((Q + Q * 0.5 - 2.2 * mm, Q * 0.5 - 0.2 * mm), 'F2.8', font=f2, fill=W)
-    # C: Antennenkappe (geprägtes 'dji', 5 mm hoch)
-    dji_logo(d, Q * 0.5 - 3.5 * mm, Q + Q * 0.5 - 2.5 * mm, 5.0 * mm, W)
+    # C: frei (frueher Antennenkappe; die Kappen sind jetzt glatt)
     # D: 'ANTENNA' mit Pfeil
     f3 = font(['Inter-Bold.otf', 'DejaVuSans-Bold.ttf'], 1.0 * mm)
     d.text((Q + Q * 0.5 - 4.0 * mm, Q + Q * 0.5 - 0.6 * mm), 'ANTENNA', font=f3, fill=W)
     d.polygon([(Q + Q * 0.5 + 1.0 * mm, Q + Q * 0.5 + 0.9 * mm), (Q + Q * 0.5 + 1.0 * mm, Q + Q * 0.5 + 1.7 * mm),
                (Q + Q * 0.5 + 1.6 * mm, Q + Q * 0.5 + 1.3 * mm)], fill=W)
     a = np.asarray(img.resize((N, N), Image.LANCZOS))[..., 3]
-    save(Image.fromarray(a), 'o4_labels.png')
+    save(Image.fromarray(a), 'vtx_labels.png')
 
 
 # ------------------------------------------------------------------ Akku 6S 1300 (neutrale Beispielbeschriftung)
@@ -496,7 +436,7 @@ def prop_blur():
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    jobs = [carbon, carbon_edge, lipo_pad, webbing, fdm_tpu, molded, bell_decal, stator_windings, o4_labels, battery_wrap,
+    jobs = [carbon, carbon_edge, lipo_pad, webbing, fdm_tpu, molded, bell_decal, stator_windings, vtx_labels, battery_wrap,
             lambda: pcb('pcb_fc', 'F7 FC'), lambda: pcb('pcb_esc', '60A 4IN1', True), prop_blur]
     only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
     for j in jobs:

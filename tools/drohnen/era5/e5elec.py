@@ -111,17 +111,17 @@ def set_uv(o, uvs):
 
 def o4_camera(mats, parent):
     """O4-Kamera (25,55 tief x 20 breit x 23,3 hoch): Gehaeuse, mehrstufiger Objektivring, gewoelbtes Glas, Seitenohren mit M2,
-    Aufdruck '1/1.3 F2.8' (Atlas o4_labels). Ursprung = Neigungsachse; Blick nach +Y."""
-    g = L.empty('DJI_O4_Camera', parent)
-    body = L.box('O4Cam_Body', (20.0, 18.5, 23.3), (0, -4.2, 0.0), mats['E5_O4Plastic'], g, bev=2.2, seg=4)
-    face = L.box('O4Cam_Face', (19.4, 3.0, 22.6), (0, 5.6, 0.0), mats['E5_O4Plastic'], g, bev=1.6, seg=4)
+    Aufdruck '1/1.3 F2.8' (Atlas vtx_labels). Ursprung = Neigungsachse; Blick nach +Y."""
+    g = L.empty('HD_Camera', parent)
+    body = L.box('HDCam_Body', (20.0, 18.5, 23.3), (0, -4.2, 0.0), mats['E5_CamPlastic'], g, bev=2.2, seg=4)
+    face = L.box('HDCam_Face', (19.4, 3.0, 22.6), (0, 5.6, 0.0), mats['E5_CamPlastic'], g, bev=1.6, seg=4)
     # Objektiv: mehrstufiger Ring (Lathe), Glas gewoelbt, innen Linsenbeschichtung
     prof = [(0.0, 0.0), (7.6, 0.0), (7.6, 0.6), (7.0, 1.2), (6.9, 2.8), (6.3, 3.3), (6.2, 4.6), (5.6, 5.0), (5.2, 5.2), (4.9, 5.0)]
-    ring = L.lathe('O4Cam_LensRing', prof, 128, mats['E5_LensBarrel'])
+    ring = L.lathe('HDCam_LensRing', prof, 128, mats['E5_LensBarrel'])
     L.smooth_by_angle(ring, 30)
-    glass = L.lathe('O4Cam_Glass', [(4.95, 4.95)] + [(4.95 * math.cos(t), 4.95 + 1.6 * math.sin(t)) for t in np.linspace(0.05, math.pi / 2, 12)],
+    glass = L.lathe('HDCam_Glass', [(4.95, 4.95)] + [(4.95 * math.cos(t), 4.95 + 1.6 * math.sin(t)) for t in np.linspace(0.05, math.pi / 2, 12)],
                     128, mats['E5_Glass'])
-    coat = L.lathe('O4Cam_Coat', [(4.6, 4.2)] + [(4.6 * math.cos(t), 4.2 + 1.2 * math.sin(t)) for t in np.linspace(0.05, math.pi / 2, 10)],
+    coat = L.lathe('HDCam_Coat', [(4.6, 4.2)] + [(4.6 * math.cos(t), 4.2 + 1.2 * math.sin(t)) for t in np.linspace(0.05, math.pi / 2, 10)],
                    96, mats['E5_LensCoat'])
     for o in (ring, glass, coat):
         o.data.transform(Matrix.Translation((0, 0, 7.1)))
@@ -129,69 +129,65 @@ def o4_camera(mats, parent):
         o.parent = g
     # Seitenohren mit M2-Schrauben (Neigungsachse x)
     for sx in (-1, 1):
-        ear = L.cyl('O4Cam_Ear', 3.0, 1.2, (sx * 10.4, 0.0, 0.0), n=48, mat=mats['E5_O4Plastic'], parent=g, axis='X', bev=0.3)
-        scr = L.cyl('O4Cam_Screw', 1.9, 1.0, (sx * 11.5, 0.0, 0.0), n=32, mat=mats['E5_ScrewBlack'], parent=g, axis='X', bev=0.3)
+        ear = L.cyl('HDCam_Ear', 3.0, 1.2, (sx * 10.4, 0.0, 0.0), n=48, mat=mats['E5_CamPlastic'], parent=g, axis='X', bev=0.3)
+        scr = L.cyl('HDCam_Screw', 1.9, 1.0, (sx * 11.5, 0.0, 0.0), n=32, mat=mats['E5_ScrewBlack'], parent=g, axis='X', bev=0.3)
     # Aufdruck seitlich (Decal-Flaeche mit Atlas-UV, Feld B)
-    lab = L.mesh_obj('O4Cam_Print', [(10.02, -9, -5), (10.02, 1, -5), (10.02, 1, 5), (10.02, -9, 5)], [(0, 1, 2, 3)], mats['E5_O4Label'], g, smooth=False)
+    lab = L.mesh_obj('HDCam_Print', [(10.02, -9, -5), (10.02, 1, -5), (10.02, 1, 5), (10.02, -9, 5)], [(0, 1, 2, 3)], mats['E5_PrintWhite'], g, smooth=False)
     set_uv(lab, [(0.625, 0.625), (0.875, 0.625), (0.875, 0.875), (0.625, 0.875)])       # Atlas Feld B
     # Kamerakabel (Koax) hinten
     path = np.array([(0, -13.4, -2.0), (0, -18, -3.0), (0, -24, -9.0), (2, -32, -12.0)])
-    L.sweep('O4Cam_Cable', L.resample(L.catmull(path, 10), 0.3), L.circle2(0.9, 16), mat=mats['E5_SiliconeBlack'], parent=g)
+    L.sweep('HDCam_Cable', L.resample(L.catmull(path, 10), 0.3), L.circle2(0.9, 16), mat=mats['E5_SiliconeBlack'], parent=g)
     return g
 
 
 def o4_air_unit(mats, parent, center):
     """Sendemodul 33,5 x 33,5 x 13: Metalldeckel mit Kuehlrippen, Eckaugen (25,5), USB-C, SD-Slot, zwei Antennenbuchsen, Label."""
     cx, cy, z0 = center
-    g = L.empty('DJI_O4_AirUnit', parent)
-    base = L.box('O4AU_Body', (33.5, 33.5, 7.0), (cx, cy, z0 + 3.5), mats['E5_O4Metal'], g, bev=1.8, seg=4)
-    top = L.box('O4AU_Top', (28.0, 28.0, 2.0), (cx, cy, z0 + 7.8), mats['E5_O4Metal'], g, bev=0.8, seg=3)
+    g = L.empty('HD_VTX', parent)
+    base = L.box('VTX_Body', (33.5, 33.5, 7.0), (cx, cy, z0 + 3.5), mats['E5_VTXMetal'], g, bev=1.8, seg=4)
+    top = L.box('VTX_Top', (28.0, 28.0, 2.0), (cx, cy, z0 + 7.8), mats['E5_VTXMetal'], g, bev=0.8, seg=3)
     fins = []
     for i in range(9):                                     # Kuehlrippen quer
         y = cy - 13.5 + i * 3.375
         for sx in (-1, 1):
-            fins.append(L.box('fin', (5.5, 1.2, 4.0), (cx + sx * 13.2, y, z0 + 9.0), mats['E5_O4Metal'], None, bev=0.35, seg=2))
-    L.join(fins, 'O4AU_Fins').parent = g
+            fins.append(L.box('fin', (5.5, 1.2, 4.0), (cx + sx * 13.2, y, z0 + 9.0), mats['E5_VTXMetal'], None, bev=0.35, seg=2))
+    L.join(fins, 'VTX_Fins').parent = g
     for sx in (-1, 1):
         for sy in (-1, 1):
-            L.cyl('O4AU_Boss', 2.6, 7.6, (cx + sx * 12.75, cy + sy * 12.75, z0 + 3.8), n=48, mat=mats['E5_O4Metal'], parent=g, bev=0.4)
+            L.cyl('VTX_Boss', 2.6, 7.6, (cx + sx * 12.75, cy + sy * 12.75, z0 + 3.8), n=48, mat=mats['E5_VTXMetal'], parent=g, bev=0.4)
     # Label (Atlas Feld A) auf dem Deckel
     s = 7.0
-    lab = L.mesh_obj('O4AU_Label', [(cx - s, cy - s, z0 + 8.82), (cx + s, cy - s, z0 + 8.82), (cx + s, cy + s, z0 + 8.82), (cx - s, cy + s, z0 + 8.82)],
-               [(0, 1, 2, 3)], mats['E5_O4Label'], g, smooth=False)
+    lab = L.mesh_obj('VTX_Label', [(cx - s, cy - s, z0 + 8.82), (cx + s, cy - s, z0 + 8.82), (cx + s, cy + s, z0 + 8.82), (cx - s, cy + s, z0 + 8.82)],
+               [(0, 1, 2, 3)], mats['E5_PrintWhite'], g, smooth=False)
     set_uv(lab, [(0.075, 0.575), (0.425, 0.575), (0.425, 0.925), (0.075, 0.925)])   # Atlas Feld A
     # USB-C (hinten links), SD-Slot, Antennenbuchsen (hinten), 3-in-1-Stecker (vorn)
-    L.box('O4AU_USBC', (9.0, 1.2, 3.4), (cx - 6.0, cy - 16.95, z0 + 3.4), mats['E5_SteelBrushed'], g, bev=0.5, seg=3)
-    L.box('O4AU_USBC_in', (7.6, 0.6, 2.2), (cx - 6.0, cy - 17.3, z0 + 3.4), mats['E5_Chip'], g, bev=0.3, seg=2)
-    L.box('O4AU_SD', (12.0, 0.8, 1.6), (cx + 7.0, cy - 16.95, z0 + 2.0), mats['E5_Chip'], g, bev=0.2, seg=1)
+    L.box('VTX_USBC', (9.0, 1.2, 3.4), (cx - 6.0, cy - 16.95, z0 + 3.4), mats['E5_SteelBrushed'], g, bev=0.5, seg=3)
+    L.box('VTX_USBC_in', (7.6, 0.6, 2.2), (cx - 6.0, cy - 17.3, z0 + 3.4), mats['E5_Chip'], g, bev=0.3, seg=2)
+    L.box('VTX_SD', (12.0, 0.8, 1.6), (cx + 7.0, cy - 16.95, z0 + 2.0), mats['E5_Chip'], g, bev=0.2, seg=1)
     for sx in (-1, 1):
-        L.cyl('O4AU_AntPort', 1.6, 2.2, (cx + sx * 9.0, cy - 16.0, z0 + 10.2), n=32, mat=mats['E5_Gold'], parent=g)
-    L.box('O4AU_Plug', (8.0, 2.4, 3.0), (cx, cy + 17.2, z0 + 2.8), mats['E5_ConnectorWhite'], g, bev=0.3, seg=2)
+        L.cyl('VTX_AntPort', 1.6, 2.2, (cx + sx * 9.0, cy - 16.0, z0 + 10.2), n=32, mat=mats['E5_Gold'], parent=g)
+    L.box('VTX_Plug', (8.0, 2.4, 3.0), (cx, cy + 17.2, z0 + 2.8), mats['E5_ConnectorWhite'], g, bev=0.3, seg=2)
     return g
 
 
-def o4_antenna(name, mats, base, tip_dir, length=110.0, via=None):
-    """Koax 110 mm (Kabel 1,8 mm) mit Antennenkappe (Durchmesser 12, 22 lang) und Knickschutz; base -> Richtung tip_dir."""
+def vtx_antenna(name, mats, base, socket, tip_dir, rod_len=50.0):
+    """Starre Videoantenne (eigene Form nach den Fotos): Koax vom VTX-Anschluss unter der Deckplatte nach hinten in den
+    Rohrstutzen des Halters, daraus ein schwarzer Schaft (3,4 mm) und am Ende eine glatte, unbeschriftete Kappe 11 x 20 mm."""
     d = np.asarray(tip_dir, float)
     d /= np.linalg.norm(d)
     b = np.asarray(base, float)
-    if via is None:
-        pts = np.array([b, b + d * 20 + np.array([0, 0, 2]), b + d * (length - 26)])
-    else:                                      # erst nach hinten zum Halter, dann in Richtung d
-        v = np.asarray(via, float)
-        pts = np.array([b, (b + v) / 2 + np.array([0, 0, -1.0]), v, v + d * max(20.0, length - 26 - np.linalg.norm(v - b))])
+    s0 = np.asarray(socket, float)
+    pts = np.array([b, b + np.array([0, -4.0, 1.2]), (b + s0 - d * 8.0) / 2 + np.array([0, 0, -1.5]), s0 - d * 8.0, s0 - d * 2.0])
     P = L.resample(L.catmull(pts, 10), 0.4)
     coax = L.sweep(name + '_Coax', P, L.circle2(0.95, 16), mat=mats['E5_SiliconeBlack'])
-    # sichtbarer Antennenschaft: schwarze Huelle 3,4 mm ueber dem Koax (wie am Original, Foto 1 und 3)
-    n0 = int(len(P) * 0.30)
-    sleeve = L.sweep(name + '_Sleeve', P[n0:], L.circle2(1.7, 24), mat=mats['E5_RubberBlack'], caps='round') if len(P) - n0 > 2 else None
-    boot = L.lathe(name + '_Boot', [(0.0, -6.0), (1.6, -6.0), (2.2, -1.0), (3.4, 0.0), (0.0, 0.0)], 48, mats['E5_RubberBlack'])
-    cap = L.lathe(name + '_Cap', [(0.0, 0.0), (4.6, 0.0), (6.0, 2.0), (6.1, 18.5), (5.2, 21.0), (3.0, 22.0), (0.0, 22.2)], 96, mats['E5_RubberBlack'])
+    R = L.resample(np.array([s0 - d * 2.0, s0 + d * rod_len]), 0.8)
+    rod = L.sweep(name + '_Sleeve', R, L.circle2(1.7, 24), mat=mats['E5_RubberBlack'], caps='flat')
+    cap = L.lathe(name + '_Cap', [(0.0, -1.0), (1.7, -1.0), (2.6, 0.0), (4.9, 1.4), (5.6, 3.4), (5.6, 16.6), (5.0, 19.0), (3.2, 20.2),
+                                  (0.0, 20.5)], 96, mats['E5_RubberBlack'])
     L.smooth_by_angle(cap, 40)
-    M = Matrix.Translation(tuple(P[-1])) @ Vector((0, 0, 1)).rotation_difference(Vector(tuple(d))).to_matrix().to_4x4()
-    for o in (boot, cap):
-        o.data.transform(M)
-    return L.join([x for x in (coax, sleeve, boot, cap) if x is not None], name)
+    M = Matrix.Translation(tuple(s0 + d * rod_len)) @ Vector((0, 0, 1)).rotation_difference(Vector(tuple(d))).to_matrix().to_4x4()
+    cap.data.transform(M)
+    return L.join([coax, rod, cap], name)
 
 
 # ------------------------------------------------------------------ Stack, Empfaenger
@@ -369,7 +365,7 @@ def strap(name, mats, y, width=14.0):
     W, H = BAT['W'], BAT['H']
     zt = F.Z_TP1 + 1.0 + H
     zb = F.Z_TP0 - 1.1
-    xs = 13.5
+    xs = 19.6           # Gurt laeuft um die Plattenkante (Deckplatte 38 mm breit, keine Schlitze)
     loop = [(-W / 2 - 0.9, F.Z_TP1 + 1.0), (-W / 2 - 0.9, zt - 2.5), (-W / 2 + 2.0, zt + 0.9), (W / 2 - 2.0, zt + 0.9), (W / 2 + 0.9, zt - 2.5),
             (W / 2 + 0.9, F.Z_TP1 + 1.0), (xs + 0.9, F.Z_TP1 + 0.4), (xs + 0.6, zb + 1.0), (xs - 1.0, zb), (-xs + 1.0, zb), (-xs - 0.6, zb + 1.0),
             (-xs - 0.9, F.Z_TP1 + 0.4)]

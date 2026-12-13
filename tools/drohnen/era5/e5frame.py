@@ -8,8 +8,8 @@ Lagen (Herstellerangaben Dicke, Reihenfolge laut Aufbauanleitung ERA_Assembly_Gu
   4 Abstandshalter 20 mm 7075      z 10,5 .. 30,5
   Deckplatte 2 mm (T700)           z 30,5 .. 32,5, darauf Akkupad 1 mm
 Umrisse der Platten und Arme: aus Produktfotos und den vier Nutzerfotos nachgezeichnet (geschaetzt, +-1,5 mm), Motorbild
-16x16, Stack 30,5, VTX 25,5 belegt. Gedruckte Teile (Kufen, Kamera-Einsaetze, Antennenhalter, Kabelhalter): Original-STL des
-Herstellers (Lizenz CC BY-NC-SA 4.0, Quelle/Namensnennung in docs/drohnen/ERA5_MODELL.md).
+16x16, Stack 30,5, VTX 25,5 belegt. Kamerakaefig, Kufen, Kamera-Einlagen und Antennenhalter sind eigene Konstruktionen
+(Form nach den Fotos, keine STL-Daten Dritter; die NC-lizenzierten Hersteller-STL wurden entfernt, docs/drohnen/ERA5_MODELL.md).
 """
 import math
 import os
@@ -20,7 +20,6 @@ from mathutils import Matrix
 import e5lib as L
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-STL_DIR = os.environ.get('ERA5_STL', os.path.join(HERE, 'stl'))
 
 MX, MY = 77.0, 81.5            # Motorachsen (halbe Abstaende), Diagonale 224,2 mm (Herstellerangabe 225 mm)
 ARM_LEN = 92.0                 # Motorachse bis Armende (aus Produktfoto Arm, Massstab Lochbild 16 mm)
@@ -31,7 +30,7 @@ Z_TP0, Z_TP1 = 30.5, 32.5
 KEYS = ('FL', 'FR', 'RL', 'RR')
 STACK_C = (0.0, 2.0)           # Mitte FC/ESC-Stack (30,5)
 VTX_C = (0.0, -47.0)           # Mitte O4 Air Unit (25,5)
-STANDOFFS = [(-16.5, -24.0), (16.5, -24.0), (-13.0, -70.0), (13.0, -70.0)]   # hinten 26 mm: Lochabstand des Original-Antennenhalters (STL)
+STANDOFFS = [(-16.5, -24.0), (16.5, -24.0), (-13.0, -70.0), (13.0, -70.0)]   # hinten 26 mm (aus Foto), tragen auch den Antennenhalter
 CAGE_Y0, CAGE_Y1 = 44.0, 77.0  # Kamerakaefig hinten/vorn
 
 
@@ -59,14 +58,17 @@ def to_frame(k, pts):
 # ------------------------------------------------------------------ 2D-Umrisse
 
 def arm_shape_local():
-    """Arm in eigenen Koordinaten (u quer, v laengs, v = 0 Armende, v = 92 Motorachse)."""
+    """Arm in eigenen Koordinaten (u quer, v laengs, v = 0 Armende, v = 92 Motorachse). Breit an der Wurzel (12,8 mm), zur
+    Motoraufnahme auf 8,6 mm verjuengt, vor dem Motor wieder breiter; zwei gefraeste Langloecher (Gewicht) im freien Teil,
+    Kabelbinderschlitz unter dem Kabelschutz."""
     from shapely.geometry import LineString, Point, Polygon
     from shapely.ops import unary_union
-    side = L.catmull(np.array([(4.1, 1.5), (5.4, 6.0), (6.1, 14.0), (5.6, 38.0), (4.8, 62.0), (4.6, 74.0), (5.6, 81.0)]), sub=10)
+    side = L.catmull(np.array([(4.4, 1.5), (5.8, 6.0), (6.4, 16.0), (6.0, 30.0), (5.2, 50.0), (4.4, 68.0), (4.3, 74.0), (5.4, 80.0),
+                               (6.6, 83.0)]), sub=10)
     left = side.copy()
     left[:, 0] *= -1
     body = Polygon(np.vstack([side, left[::-1]])).buffer(0.0)
-    tail = Point(0, 2.6).buffer(4.1, quad_segs=32)
+    tail = Point(0, 2.6).buffer(4.4, quad_segs=32)
     pad = Point(0, ARM_LEN).buffer(11.2, quad_segs=64)
     lobes = []
     for a in (-52, 0, 52):                                   # drei Nasen aussen (Schutz der Glocke)
@@ -82,8 +84,11 @@ def arm_shape_local():
     for j in range(4):                                       # Motorbild 16x16, 45 Grad zur Armachse
         a = math.radians(45 + 90 * j)
         holes.append(Point(8 * math.sin(a), ARM_LEN + 8 * math.cos(a)).buffer(1.6, quad_segs=24))
-    slot = LineString([(0, 26.0), (0, 31.0)]).buffer(1.6, quad_segs=16)   # Kabelbinder-/Gewichtsschlitz
-    s = s.difference(unary_union(holes + [slot]))
+    slot = LineString([(0, 30.0), (0, 35.0)]).buffer(1.6, quad_segs=16)   # Kabelbinderschlitz (unter dem Kabelschutz)
+    # Gewichtsaussparungen: zwei Langloecher, das innere breiter (Arm dort breiter), Steg dazwischen
+    pockets = [Polygon([(-1.9, 50.0), (1.9, 50.0), (1.5, 60.5), (-1.5, 60.5)]).buffer(0.9, quad_segs=12),
+               Polygon([(-1.4, 63.5), (1.4, 63.5), (1.1, 71.0), (-1.1, 71.0)]).buffer(0.8, quad_segs=12)]
+    s = s.difference(unary_union(holes + [slot] + pockets))
     return L.densify(s, 0.35)
 
 
@@ -145,20 +150,18 @@ def back_plate_shape():
 
 
 def top_plate_shape():
-    from shapely.geometry import LineString, Point, Polygon
+    """Deckplatte 38 x 124 mm ohne Gurtschlitze (die Gurte laufen um die Plattenkante, wie im Foto); hinten Dreiecksfenster:
+    ein grosses Mittelfenster (Spitze nach vorn) und zwei seitliche, dazwischen diagonale Stege zu den hinteren Schrauben."""
+    from shapely.geometry import Point, Polygon
     from shapely.ops import unary_union
     s = Polygon(L.rrect2(38.0, 124.0, 6.0, 10) + np.array([0, -14.0]))   # y -76 .. +48
-    cuts = []
+    cuts = [Polygon([(-7.2, -71.5), (7.2, -71.5), (0.0, -55.0)]).buffer(1.5, quad_segs=12)]
     for sx in (-1, 1):
-        cuts.append(Polygon([(sx * 2.2, -62.5), (sx * 12.5, -57.5), (sx * 12.5, -67.5)]).buffer(1.6, quad_segs=12))
-    cuts.append(Polygon([(-6.5, -55.5), (6.5, -55.5), (0, -60.5)]).buffer(1.4, quad_segs=12))
-    cuts.append(Polygon([(-6.0, -72.0), (6.0, -72.0), (0, -64.5)]).buffer(1.4, quad_segs=12))
-    for sx in (-1, 1):                                      # Gurtschlitze
-        for y in (12.0, -36.0):
-            cuts.append(LineString([(sx * 13.5, y - 6.0), (sx * 13.5, y + 6.0)]).buffer(1.6, quad_segs=12))
+        cuts.append(Polygon([(sx * 4.6, -51.0), (sx * 14.2, -51.0), (sx * 14.2, -63.0)]).buffer(1.5, quad_segs=12))
+        cuts.append(Polygon([(sx * 9.6, -73.2), (sx * 10.4, -66.0), (sx * 4.6, -73.2)]).buffer(0.9, quad_segs=10))
     for (x, y) in STANDOFFS + top_cage_holes():
         cuts.append(Point(x, y).buffer(1.65, quad_segs=24))
-    for (x, y) in ((-15.5, 30.0), (15.5, 30.0), (-15.5, -2.0), (15.5, -2.0), (-15.5, -48.0), (15.5, -48.0)):
+    for (x, y) in ((-15.5, 30.0), (15.5, 30.0), (-15.5, -2.0), (15.5, -2.0), (-15.5, -40.0), (15.5, -40.0)):
         cuts.append(Point(x, y).buffer(0.9, quad_segs=16))  # Gewichtsbohrungen (Foto: Lochreihe am Rand)
     s = s.difference(unary_union(cuts))
     if s.geom_type == 'MultiPolygon':
@@ -167,13 +170,19 @@ def top_plate_shape():
 
 
 def pad_shape():
-    """Akkupad: nach Herstellerbild zugeschnitten, ausserhalb der Ausschnitte, Schlitze und Bohrungen."""
-    from shapely.geometry import Polygon
+    """Akkupad bis 1,6 mm an den Rand (wie im Foto), vorn bis vor die Kaefigschrauben, hinten bis vor die Dreiecksfenster;
+    Aussparungen um die Schraubenkoepfe der vorderen Abstandshalter und um die Randbohrungen."""
+    from shapely.geometry import Point, Polygon, box
     from shapely.ops import unary_union
-    s = Polygon(L.rrect2(33.0, 92.0, 4.0, 8) + np.array([0, -6.0]))      # y -52 .. +40
     tp = top_plate_shape()
-    holes = unary_union([Polygon(h.coords).buffer(0.8) for h in tp.interiors])
-    return L.densify(s.difference(holes).buffer(-0.2), 0.35)
+    s = tp.buffer(-1.6, quad_segs=12).intersection(box(-30, -48.5, 30, 41.0))
+    s = Polygon(s.exterior) if s.geom_type == 'Polygon' else s
+    notch = [Point(x, y).buffer(3.6, quad_segs=24) for (x, y) in STANDOFFS + top_cage_holes()]
+    holes = unary_union([Polygon(h.coords).buffer(0.8) for h in tp.interiors] + notch)
+    s = s.difference(holes).buffer(-0.2).buffer(0.6, quad_segs=8).buffer(-0.6, quad_segs=8)
+    if s.geom_type == 'MultiPolygon':
+        s = max(s.geoms, key=lambda g: g.area)
+    return L.densify(s, 0.35)
 
 
 def interlock_shape():
@@ -224,7 +233,7 @@ def carbon_part(name, shape, z0, z1, mats, parent, edge_mat=None, bev=0.32):
 
 
 def uv_carbon(o):
-    """Plattenflaechen: Draufsicht-Projektion (Gewebe 16 mm Kachel); Kanten: u entlang des Umfangs, v = Hoehe (Lagen)."""
+    """Plattenflaechen: Draufsicht-Projektion (Koeper, 12-mm-Kachel wie make_textures.TILE_MM); Kanten: u entlang des Umfangs, v = Hoehe (Lagen)."""
     me = o.data
     if not me.uv_layers:
         me.uv_layers.new(name='UVMap')
@@ -234,7 +243,7 @@ def uv_carbon(o):
         for li in p.loop_indices:
             c = me.vertices[me.loops[li].vertex_index].co
             if abs(n.z) >= 0.55:
-                uv[li].uv = (c.x / 16.0, c.y / 16.0)
+                uv[li].uv = (c.x / 12.0, c.y / 12.0)
             else:
                 t = (c.x + c.y) if abs(n.x) < abs(n.y) else (c.y - c.x)
                 uv[li].uv = (t / 6.0, c.z / 2.0)
@@ -305,50 +314,56 @@ def standoff(name, mats, h=20.0):
     return o
 
 
+CAGE_HW = 15.0                 # halbe Aussenbreite des Kaefigs (vorher 17,0: schlanker)
+CAGE_PIVOT = (63.0, 17.0)      # Neigungsachse der Kamera (y, z), dort sitzen die TPU-Lager in runden Wangenloechern
+
+
 def cage_sdf_factory():
-    """Nylon-Kaefig O4 (Spritzguss): Seitenwangen mit zwei abgerundeten Fenstern und hinterem Dreieck, Bugbuegel, Kinnschutz,
-    Deckel mit Actioncam-Sockel (quadratische Tasche), hintere Ohren mit Einpressmuttern. Aus Produktbildern, Masse geschaetzt."""
+    """Eigener Kamerakaefig (Spritzguss-Nylon), Form nach den Fotos, nicht nach Herstellerdaten: schlank (30 mm breit), stark
+    gerundete Laengskanten und gewoelbtes Dach, vorn ein umlaufender Rahmen um die Kamera, hinten offen. Wangen mit rundem
+    Loch fuer das TPU-Lager an der Neigungsachse und einem schmalen Langfenster dahinter; Kinnschutz vorn unten, flacher Sockel
+    auf dem Dach, hintere Ohren auf die Deckplatte, unten plan mit fuenf Bohrungen."""
     y0, y1 = CAGE_Y0, CAGE_Y1
     yc = (y0 + y1) / 2
     zb, zt = Z_FP1, Z_TP0
+    zc = (zb + zt) / 2
+    hw = CAGE_HW
+    py, pz = CAGE_PIVOT
 
     def sdf(P):
-        outer = L.sd_box(P, (0, yc, (zb + zt) / 2), (17.0, (y1 - y0) / 2, (zt - zb) / 2), 3.2)
-        inner = L.sd_box(P, (0, yc + 1.0, (zb + zt) / 2 + 0.2), (13.3, (y1 - y0) / 2 + 3.0, (zt - zb) / 2 - 2.6), 2.0)
-        d = L.smax(outer, -inner, 0.8)
-        # Fenster in den Wangen (x-Richtung durchgehend)
+        box_o = L.sd_box(P, (0, yc, zc), (hw, (y1 - y0) / 2, (zt - zb) / 2), 5.0)
+        # Dach gewoelbt: Schnitt mit einem liegenden Zylinder (Achse y), Radius 24
+        arch = L.sd_cyl(P, (0, yc, zt - 24.0 + 0.4), 24.0, (y1 - y0) / 2 + 2.0, axis=1)
+        outer = L.smax(box_o, arch, 2.5)
+        inner = L.sd_box(P, (0, yc + 0.5, zc + 0.3), (hw - 1.7, (y1 - y0) / 2 + 4.0, (zt - zb) / 2 - 1.9), 3.6)
+        inner_arch = L.sd_cyl(P, (0, yc, zt - 24.0 + 0.4), 24.0 - 1.9, (y1 - y0) / 2 + 6.0, axis=1)
+        inner = L.smax(inner, inner_arch, 1.5)
+        d = L.smax(outer, -inner, 0.6)
+        # Rahmen vorn: Ring um die Kameraoeffnung
+        lip_o = L.smax(L.sd_box(P, (0, y1 - 1.1, zc), (hw, 1.1, (zt - zb) / 2), 5.0), arch, 2.5)
+        lip_i = L.sd_box(P, (0, y1 - 1.1, zc + 0.6), (hw - 3.6, 3.0, (zt - zb) / 2 - 3.6), 4.5)
+        d = L.smin(d, L.smax(lip_o, -lip_i, 0.4), 0.6)
         P2 = P.copy()
         P2[:, 0] = np.abs(P2[:, 0])
-        for (yy, zz) in ((60.5, 12.0), (60.5, 21.5)):
-            w = L.sd_box(P2, (15.0, yy, zz), (4.0, 3.1, 3.0), 1.4)
-            d = L.smax(d, -w, 0.5)
-        from shapely.geometry import Polygon
-        tri = Polygon([(47.5, 9.0), (53.5, 9.0), (47.5, 24.0)]).buffer(1.1)
-        wt = L.sd_poly_extrude(P2, tri, 12.0, 18.0, 0.3, plane=(1, 2, 0))
-        d = L.smax(d, -wt, 0.5)
-        # Kinnschutz vorn unten und Bugbuegel
-        chin = L.sd_box(P, (0, y1 - 1.5, zb + 2.6), (17.6, 3.2, 2.6), 1.6)
-        d = L.smin(d, chin, 0.8)
-        # Deckel: Actioncam-Sockel mit Tasche, M3-Bohrung davor
-        boss = L.sd_box(P, (0, 59.0, zt + 0.6), (9.0, 8.5, 2.6), 1.6)
-        d = L.smin(d, boss, 1.0)
-        pocket = L.sd_box(P, (0, 58.5, zt + 2.2), (5.0, 5.0, 2.4), 0.8)
-        d = L.smax(d, -pocket, 0.3)
-        hole = L.sd_cyl(P, (0, 70.0, zt), 1.6, 4.0)
-        d = L.smax(d, -hole, 0.2)
+        # Wangen: rundes Lagerloch an der Neigungsachse, schmales Langfenster dahinter
+        d = L.smax(d, -L.sd_cyl(P2, (hw, py, pz), 4.6, 4.0, axis=0), 0.4)
+        d = L.smax(d, -L.sd_box(P2, (hw, 51.5, 16.0), (4.0, 2.3, 6.2), 2.2), 0.5)
+        # Kinnschutz vorn unten (gerundeter Wulst)
+        chin = L.sd_box(P, (0, y1 - 2.2, zb + 2.4), (hw + 0.4, 3.0, 2.4), 2.2)
+        d = L.smin(d, chin, 1.0)
+        # Dachsockel (flach, Tasche fuer Halter), Bohrung davor
+        boss = L.sd_box(P, (0, 59.5, zt + 0.3), (8.4, 8.0, 2.2), 2.6)
+        d = L.smin(d, boss, 1.4)
+        d = L.smax(d, -L.sd_box(P, (0, 59.5, zt + 2.3), (4.6, 4.4, 1.6), 1.4), 0.3)
+        d = L.smax(d, -L.sd_cyl(P, (0, 70.5, zt), 1.6, 4.0), 0.2)
         # hintere Ohren mit Bohrung (Deckplatte)
         for sx in (-1, 1):
-            ear = L.sd_box(P, (sx * 13.5, 45.5, zt - 1.6), (3.4, 3.0, 1.6), 1.0)
-            d = L.smin(d, ear, 0.8)
-            eh = L.sd_cyl(P, (sx * 13.5, 45.5, zt - 1.5), 1.65, 3.0)
-            d = L.smax(d, -eh, 0.2)
-        # Kaefig sitzt auf der Platte: unten plan
-        d = np.maximum(d, zb - P[:, 2])
-        # Bohrungen unten (5x M3 von unten)
+            ear = L.sd_box(P, (sx * 13.5, 45.5, zt - 1.6), (3.2, 3.0, 1.6), 1.2)
+            d = L.smin(d, ear, 0.9)
+            d = L.smax(d, -L.sd_cyl(P, (sx * 13.5, 45.5, zt - 1.5), 1.65, 3.0), 0.2)
+        d = np.maximum(d, zb - P[:, 2])                    # unten plan auf der Bodenplatte
         for (x, y) in cage_holes():
             d = L.smax(d, -L.sd_cyl(P, (x, y, zb + 2.0), 1.3, 3.0), 0.15)
-        # Seitliche Kamera-Schraubloecher (M2, Neigungsachse)
-        d = L.smax(d, -L.sd_cyl(P, (0, 63.0, 17.0), 1.1, 20.0, axis=0), 0.15)
         return d
     return sdf
 
@@ -356,11 +371,69 @@ def cage_sdf_factory():
 def build_cage(mats, parent, step=0.14):
     from e5motor import sdf_slices
     sdf = cage_sdf_factory()
-    o = sdf_slices('Camera_Cage', sdf, (-19.5, CAGE_Y0 - 2.5, Z_FP1 - 0.3), (19.5, CAGE_Y1 + 3.5, Z_TP0 + 4.2), step, mats['E5_NylonBlack'], parent, 3)
+    o = sdf_slices('Camera_Cage', sdf, (-CAGE_HW - 2.5, CAGE_Y0 - 2.5, Z_FP1 - 0.3), (CAGE_HW + 2.5, CAGE_Y1 + 3.5, Z_TP0 + 4.2), step,
+                   mats['E5_NylonBlack'], parent, 3)
     L.decimate(o, target=160000)
     o.data.shade_smooth()
     L.uv_box(o, 0.25)
     return o
+
+
+def tpu_bearing(name, mats):
+    """Eigenes TPU-Lager fuer die Kameraneigung: Scheibe mit Bund, sitzt im runden Wangenloch, Senkung fuer die M2-Schraube.
+    Achse = x, Ursprung = Mitte der Wand aussen."""
+    o = L.lathe(name, [(1.1, -2.2), (4.4, -2.2), (4.4, 0.0), (5.6, 0.0), (5.9, 0.4), (5.9, 1.0), (5.5, 1.4), (2.3, 1.4),
+                       (1.9, 0.9), (1.1, 0.9)], 64, mats['E5_TPUBlack'], closed=True)
+    L.smooth_by_angle(o, 40)
+    L.uv_box(o, 0.25)
+    return o
+
+
+def skid(name, mats, h=8.5):
+    """Eigene TPU-Kufe unter der Motoraufnahme: Rosette aus Kern und fuenf runden Lappen (26 mm), oben plan am Arm, unten
+    verrundet; tiefe Senkungen fuer die vier Motorschrauben und das Mittelloch. Ursprung: Oberseite, Mitte; reicht bis z = -h."""
+    from e5motor import sdf_slices
+
+    def sdf(P):
+        d = L.sd_cyl(P, (0, 0, -h / 2), 9.2, h / 2, rr=1.6)
+        for j in range(5):
+            a = math.radians(90 + 72 * j + 36)
+            d = L.smin(d, L.sd_cyl(P, (8.6 * math.cos(a), 8.6 * math.sin(a), -h / 2), 4.6, h / 2, rr=1.6), 1.8)
+        d = np.maximum(d, P[:, 2])                     # oben plan
+        for j in range(4):
+            a = math.radians(45 + 90 * j)
+            d = L.smax(d, -L.sd_cyl(P, (8 * math.sin(a), 8 * math.cos(a), -h), 2.9, h - 1.2), 0.4)
+        d = L.smax(d, -L.sd_cyl(P, (0, 0, -h), 3.0, h - 2.0), 0.4)
+        return d
+    o = sdf_slices(name, sdf, (-15.0, -15.0, -h - 0.6), (15.0, 15.0, 0.6), 0.16, mats['E5_TPUBlack'], None, 2)
+    L.decimate(o, target=4000)
+    o.data.shade_smooth()
+    L.uv_box(o, 0.25)
+    return o
+
+
+def antenna_holder_sdf(sockets, d_vec, base_z):
+    """Eigener TPU-Antennenhalter auf der Deckplatte zwischen den hinteren Schrauben: flacher Steg mit zwei Schraubenaugen,
+    daraus zwei schraege Rohrstutzen (Antennenrichtung), weich verrundet."""
+    def sdf(P):
+        d = L.sd_box(P, (0, STANDOFFS[2][1] - 3.5, base_z + 1.4), (12.0, 2.6, 1.4), 1.2)
+        for (x, y) in STANDOFFS[2:]:
+            d = L.smin(d, L.sd_cyl(P, (x, y, base_z + 1.6), 4.0, 1.6, rr=0.8), 0.8)
+        for (s0, dv) in zip(sockets, d_vec):
+            a = np.asarray(s0, float) - np.asarray(dv, float) * 5.0
+            b = np.asarray(s0, float) + np.asarray(dv, float) * 12.0
+            d = L.smin(d, L.sd_capsule(P, a, b, 3.1), 2.2)
+            sx = np.sign(s0[0])
+            d = L.smin(d, L.sd_capsule(P, (sx * 13.0, STANDOFFS[2][1], base_z + 1.6), np.asarray(s0, float), 2.2), 1.8)
+        for (s0, dv) in zip(sockets, d_vec):
+            a = np.asarray(s0, float) - np.asarray(dv, float) * 2.0
+            b = a + np.asarray(dv, float) * 20.0
+            d = L.smax(d, -L.sd_capsule(P, a, b, 1.9), 0.3)
+        for (x, y) in STANDOFFS[2:]:
+            d = L.smax(d, -L.sd_cyl(P, (x, y, base_z + 1.6), 1.65, 3.0), 0.2)
+        # unten plan auf der Platte; hinter der Plattenkante (y < -76) duerfen die Stutzen tiefer reichen
+        return np.maximum(d, np.where(P[:, 1] > -76.5, base_z - P[:, 2], base_z - 3.5 - P[:, 2]))
+    return sdf
 
 
 def cable_protector(name, mats, length=46.0, w=11.4):
@@ -379,22 +452,6 @@ def cable_protector(name, mats, length=46.0, w=11.4):
     L.smooth_by_angle(o, 35)
     L.uv_box(o, 0.25)
     return o
-
-
-def stl_part(fname, name, mats, matname, M):
-    p = os.path.join(STL_DIR, fname)
-    if not os.path.exists(p):
-        print('STL fehlt:', p)
-        return None
-    o = L.import_stl(p, name, mats[matname], None, M)
-    L.smooth_by_angle(o, 32)
-    L.uv_box(o, 0.25)
-    return o
-
-
-def stl_bbox_center(o):
-    co = np.array([v.co[:] for v in o.data.vertices])
-    return co.min(0), co.max(0)
 
 
 def build_frame(mats, root):
@@ -461,41 +518,30 @@ def build_frame(mats, root):
     bpy_remove(cs)
     # Kaefig, Einsaetze
     G['Camera_Cage'] = build_cage(mats, root)
-    ins = stl_part('ERA_O4_TPU_Camera_Insert.STL', 'TPU_Insert', mats, 'E5_TPUBlack', None)
-    if ins is not None:
-        lo, hi = stl_bbox_center(ins)
-        c0 = (lo + hi) / 2
-        # 12 x 10,3 x 5: flache Seite (5 mm) nach aussen in die Fenster der Wangen
-        ins.data.transform(Matrix.Translation(-c0))
-        ins.data.transform(Matrix.Rotation(math.pi / 2, 4, 'Y'))
-        for sx in (-1, 1):
-            for (yy, zz) in ((60.5, 12.0), (60.5, 21.5)):
-                c = L.copy_obj(ins, 'TPU_Camera_Insert')
-                c.location = (sx * 14.6, yy, zz)
-                c.scale = (1, 0.52, 0.56)
-                c.parent = G['Camera_Cage']
-        bpy_remove(ins)
-    # Kufen unter den Motorpads (Original-STL, flache Seite an den Arm)
-    sk = stl_part('Skid.STL', 'Skid', mats, 'E5_NylonBlack', None)
-    if sk is not None:
-        lo, hi = stl_bbox_center(sk)
-        c0 = (lo + hi) / 2
-        sk.data.transform(Matrix.Rotation(math.pi, 4, 'Y') @ Matrix.Translation((-c0[0], -c0[1], -lo[2])))
-        for k in KEYS:
-            m = motor_xy(k)
-            ang = math.atan2(m[1], m[0])
-            c = L.copy_obj(sk, 'Skid_' + k)
-            c.location = (m[0], m[1], Z_ARM0)
-            c.rotation_euler = (0, 0, ang - math.pi / 2)
-            c.parent = G['Frame']
-        bpy_remove(sk)
+    tb = tpu_bearing('TPU_Camera_Bearing', mats)
+    for sx in (-1, 1):
+        c = L.copy_obj(tb, 'TPU_Camera_Bearing')
+        c.location = (sx * CAGE_HW, CAGE_PIVOT[0], CAGE_PIVOT[1])
+        c.rotation_euler = (0, sx * math.pi / 2, 0)      # Lathe-Achse z -> +-x (Bund aussen)
+        c.parent = G['Camera_Cage']
+    bpy_remove(tb)
+    # Kufen unter den Motoraufnahmen (eigene Rosette, oben plan am Arm)
+    sk = skid('Skid', mats)
+    for k in KEYS:
+        m = motor_xy(k)
+        ang = math.atan2(m[1], m[0])
+        c = L.copy_obj(sk, 'Skid_' + k)
+        c.location = (m[0], m[1], Z_ARM0)
+        c.rotation_euler = (0, 0, ang - math.pi / 2)
+        c.parent = G['Frame']
+    bpy_remove(sk)
     # Kabelschutz auf den Armen
-    cp = cable_protector('Cable_Protector', mats)
+    cp = cable_protector('Cable_Protector', mats, length=20.0)
     for k in KEYS:
         o, u, v = arm_frame(k)
         c = L.copy_obj(cp, 'Cable_Protector_' + k)
         M = Matrix(((u[0], v[0], 0, 0), (u[1], v[1], 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
-        c.matrix_world = Matrix.Translation((o[0] + v[0] * 33.0, o[1] + v[1] * 33.0, Z_ARM0)) @ M
+        c.matrix_world = Matrix.Translation((o[0] + v[0] * 24.0, o[1] + v[1] * 24.0, Z_ARM0)) @ M
         c.parent = G['Frame']
     bpy_remove(cp)
     return G

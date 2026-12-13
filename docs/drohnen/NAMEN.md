@@ -34,9 +34,13 @@ Gespeicherte Setups behalten alle Werte; beim Laden bekommen die Teile nur den n
 | Modell | vorher | jetzt |
 |---|---|---|
 | Whoop 65: Akku | LAVA-Schriftzug, Flaggenmuster, BETAFPV auf der Kappe, „BT2.0“ | eigene Grafik (Wabenmuster, Blitzstreifen), „1S 320mAh 3.8V HV“, Kappe ohne Schrift |
-| Whoop 65: Platine | „Matrix 1S 5IN1 II“, „BETAFPV“, Logo-Dreieck | „FC 1S 5IN1“, neutrale Bauteilnummer, kein Logo |
-| Whoop 65: Kameraplatine | Seriennummer der Originalkamera | neutrale Nummer |
-| Whoop 65: Motor | „0702 25000KV“, „Freestyle“-Schriftzug | „0702 · 25000KV“ |
+| Whoop 65: Platine | „Matrix 1S 5IN1 II“, „BETAFPV“, Logo-Dreieck | „FC 1S 5IN1“, „FC-1S V2.1“, Bestückungsrahmen statt Logo |
+| Whoop 65: Kameraplatine | Seriennummer der Originalkamera | „CM65-HD 2508“ (erfunden) |
+| Whoop 65: Motor | „0702 25000KV“, „Freestyle“-Schriftzug | „0702“ / „25000KV“ und eigene Strichmarke |
 | Freestyle 5" Neon: Motor | MEPS-Logo, „SZ2207“, „II KV1750“, Prüfzeichen | „2207 · 1750KV“ und Strichmarke |
 | Freestyle 5" Neon: Videosender, Kamera, Antennen | dji-Zeichen, „O4 AIR UNIT PRO“ | „HD VTX“, Kenndaten ohne Marke, glatte Antennenkappen |
-| Freestyle 5" Neon: Druckteile | STL-Ableitungen itsFPV (CC BY-NC-SA) | eigene Konstruktion (siehe ERA5_MODELL.md) |
+| Freestyle 5" Neon: Druckteile | STL-Ableitungen itsFPV (CC BY-NC-SA): Kufen, Kamera-Einlagen, Antennenhalter, Kabelhalter | eigene Konstruktion: Rosetten-Kufe, rundes TPU-Lager, Halter mit Rohrstutzen; Käfig neu (siehe ERA5_MODELL.md) |
+
+Knotennamen in den Spielmodellen sind ebenfalls neutral: Wurzel `Freestyle5` bzw. `Whoop65`, `Motor2207_XX`, `HD_Camera`,
+`HD_VTX`, `VTX_Antenna_X`. Ältere Commits enthalten die alten Aufdrucke und STL-Ableitungen noch (Git-Geschichte wird nicht
+umgeschrieben).

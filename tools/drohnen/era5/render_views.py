@@ -77,7 +77,7 @@ def spin_blur(rpm, shutter_s=1 / 120):
 def explode(on):
     """Explosionsansicht: Baugruppen entlang Z (und Motoren/Propeller nach aussen) versetzt."""
     off = {'Carbon_TopPlate': 70, 'LiPo_Pad': 70, 'Battery': 120, 'Battery_Straps': 120, 'FlightController': 38, 'ESC': 22,
-           'Receiver': 60, 'DJI_O4_AirUnit': 40, 'Antennas': 60, 'Camera_Cage': 16, 'FPV_Camera_Pivot': 45, 'Carbon_BottomPlate_Rear': 10,
+           'Receiver': 60, 'HD_VTX': 40, 'Antennas': 60, 'Camera_Cage': 16, 'FPV_Camera_Pivot': 45, 'Carbon_BottomPlate_Rear': 10,
            'Carbon_BottomPlate_Front': -25, 'Motor_Protectors': -40, 'Hardware': 0}
     for n, dz in off.items():
         o = bpy.data.objects.get(n)
@@ -89,7 +89,7 @@ def explode(on):
         elif 'z0' in o:
             o.location.z = o['z0']
     for k in ('FL', 'FR', 'RL', 'RR'):
-        for n, dz in (('MEPS_SZ2207_' + k, 18), ('Propeller_' + k, 52)):
+        for n, dz in (('Motor2207_' + k, 18), ('Propeller_' + k, 52)):
             o = bpy.data.objects.get(n)
             if o is None:
                 continue
@@ -141,9 +141,9 @@ def main():
         'iso_back': dict(loc=(-330, -430, 260), tgt=(0, -6, 28), lens=60),
         'exploded': dict(loc=(420, 520, 420), tgt=(0, -6, 60), lens=50, explode=True),
         'motor_macro': dict(loc=(150, 150, 70), tgt=(77, 81.5, 22), lens=100, hide=['Propeller_FR']),
-        'bell_top': dict(loc=(77, 81.5, 150), tgt=(77, 81.5, 25), lens=100, up='Y', keep=['MEPS_SZ2207_FR'], hide=[]),
-        'motor_bottom': dict(loc=(118, 60, -40), tgt=(77, 81.5, 14), lens=100, keep=['MEPS_SZ2207_FR']),
-        'windings': dict(loc=(110, 120, 45), tgt=(77, 81.5, 15), lens=120, keep=['MEPS_SZ2207_FR'], hide=['Motor_Bell_FR']),
+        'bell_top': dict(loc=(77, 81.5, 150), tgt=(77, 81.5, 25), lens=100, up='Y', keep=['Motor2207_FR'], hide=[]),
+        'motor_bottom': dict(loc=(118, 60, -40), tgt=(77, 81.5, 14), lens=100, keep=['Motor2207_FR']),
+        'windings': dict(loc=(110, 120, 45), tgt=(77, 81.5, 15), lens=120, keep=['Motor2207_FR'], hide=['Motor_Bell_FR']),
         'carbon_macro': dict(loc=(-96, -10, 40), tgt=(-50, -50, 6.5), lens=85),
         'camera_macro': dict(loc=(46, 150, 40), tgt=(0, 66, 18), lens=85),
         'flight_low': dict(loc=(330, 420, 300), tgt=(0, -6, 28), lens=60, rpm=3000),
