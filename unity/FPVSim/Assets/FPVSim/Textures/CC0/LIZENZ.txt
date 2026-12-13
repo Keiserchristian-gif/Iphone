@@ -32,6 +32,8 @@ Bark009           Rinde der Platanen (eine der vier Baumvarianten)
 Grass004          auch Rasenflächen aus OpenStreetMap (surface=lawn), zusammen mit Ground037
 
 Spielplätze (Editor/PlaygroundImporter.cs, PlaygroundGeo.cs), ambientCG, CC0 1.0, auf 1024 px verkleinert, Normalmaps OpenGL:
-Ground054         Spielsand der Spielplätze (Bodenfläche und Sandkasten, Fallschutz)
+Ground054         Spielsand der Spielplätze bis 13.12.2026 (ersetzt durch Ground101; die Dateien liegen noch, sind aber nicht mehr verwendet)
 Wood062           Verwittertes Holz: Balken, Pfosten, Sitzringe und Palisaden der Spielplätze
 Wood060           Dunkles Holz: Sitze und Leiterholme der Spielplätze
+Ground101         Spielsand der Spielplätze (Bodenfläche, Sandkasten, Fallschutz, Sandbeete): feiner heller Sand mit Körnung; 1K-JPG von ambientCG, CC0 1.0,
+                  Normalmap NormalGL; die Farbe wird im Material auf ein natürliches Sandbraun heruntergetönt (Editor/PlaygroundImporter.cs SandTint)

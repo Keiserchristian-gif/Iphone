@@ -45,6 +45,8 @@ namespace FPVSim.Game
         public string source;
         public float[] v;                   // x, z pairs
         public int[] t;                     // triangle indices into v (pairs), counter-clockwise seen from above
+        public string edge;                 // sand areas: "holz" (timber beams) or "stein" (kerb stones) along the outline, see PlayMesh.AddEdge; empty = none
+        public PlayRing[] rings;            // the outline of every piece of the floor (x, z pairs), where it has an edge
     }
 
     [Serializable]
@@ -573,6 +575,59 @@ namespace FPVSim.Game
         }
 
         /// <summary>A fence along a polyline: posts every 2.5 m, two rails, pickets and one collision panel per segment.</summary>
+        /// <summary>
+        /// A low border along the outline of a floor (sand areas): timber beams (about 14 cm wide, 12 cm above the sand, in pieces
+        /// of up to 1.4 m with slightly different heights) or kerb stones. It follows the ground and has no collider (a few
+        /// centimetres: the drone rolls over it). Each piece reaches a little into the next one, so the curve has no gaps.
+        /// </summary>
+        public void AddEdge(PlayFloor fl)
+        {
+            if (fl == null || fl.rings == null || string.IsNullOrEmpty(fl.edge)) return;
+            Frame(Vector3.zero, 0f, 1f);
+            Part = "Einfassung";
+            bool stone = fl.edge == "stein";
+            int slot = stone ? PlaySlot.Stone : PlaySlot.Wood;
+            float w = stone ? 0.17f : 0.14f, h = stone ? 0.13f : 0.12f, maxLen = stone ? 0.9f : 1.4f, sink = 0.04f;
+            Func<float, float, float> gy = GroundY ?? ((x, z) => 0f);
+            foreach (var ring in fl.rings)
+            {
+                if (ring == null || ring.p == null || ring.p.Length < 6) continue;
+                int n = ring.p.Length / 2;
+                // cumulative length of the closed ring
+                var cum = new float[n + 1];
+                for (int i = 0; i < n; i++)
+                {
+                    int j = (i + 1) % n;
+                    float dx = ring.p[j * 2] - ring.p[i * 2], dz = ring.p[j * 2 + 1] - ring.p[i * 2 + 1];
+                    cum[i + 1] = cum[i] + Mathf.Sqrt(dx * dx + dz * dz);
+                }
+                float total = cum[n];
+                if (total < 1.5f) continue;
+                int pieces = Mathf.Max(6, Mathf.CeilToInt(total / maxLen));
+                var pts = new Vector3[pieces];
+                int seg = 0;
+                for (int k = 0; k < pieces; k++)
+                {
+                    float s = total * k / pieces;
+                    while (seg < n - 1 && cum[seg + 1] < s) seg++;
+                    int j = (seg + 1) % n;
+                    float f = cum[seg + 1] > cum[seg] ? (s - cum[seg]) / (cum[seg + 1] - cum[seg]) : 0f;
+                    float x = Mathf.Lerp(ring.p[seg * 2], ring.p[j * 2], f), z = Mathf.Lerp(ring.p[seg * 2 + 1], ring.p[j * 2 + 1], f);
+                    pts[k] = new Vector3(x, gy(x, z), z);
+                }
+                for (int k = 0; k < pieces; k++)
+                {
+                    var a = pts[k]; var b = pts[(k + 1) % pieces];
+                    // height varies a little from piece to piece (and keeps overlapping tops from z-fighting)
+                    float hh = h + (((k * 37 + (int)(total * 10f)) % 5) - 2) * 0.007f;
+                    var d = b - a;
+                    var lift = Vector3.up * ((hh - sink) * 0.5f);
+                    var a2 = a - d * 0.03f + lift; var b2 = b + d * 0.03f + lift;      // 3 % of overlap at each end
+                    Beam(slot, a2, b2, w, hh + sink, false);
+                }
+            }
+        }
+
         public void AddFence(PlayFence f)
         {
             Frame(Vector3.zero, 0f, 1f);

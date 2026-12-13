@@ -25,7 +25,7 @@ Erzeugt mit `tools/citypipeline/export_unity.py` aus:
   Geräte-Knoten (playground=*), Zäune und Sandflächen aus © OpenStreetMap-Mitwirkende (ODbL); weitere Geräte, Beläge und
   Hügel sind von Hand aus dem Luftbild 25 cm (DOP20, dl-de/by-2-0) gelesen, jede Position trägt ein Feld `source`
   (osm | luftbild | foto | geschaetzt). Geräte-Modelle prozedural (Runtime/Game/PlaygroundGeo.cs), Sand und Holz von
-  ambientCG (Ground054, Wood060, Wood062), CC0 1.0. Vorlagenfotos wurden nur angesehen, nicht übernommen.
+  ambientCG (Ground101 Sand, Wood060, Wood062), CC0 1.0. Sandumrisse seit 13.12.2026 aus dem Luftbild nachgezeichnet (tools/citypipeline/sandshape.py), mit Einfassung. Vorlagenfotos wurden nur angesehen, nicht übernommen.
   Seit 12.12.2026 alle 26 Plätze der Karte (Liste und Karte: docs/spielplaetze/): OpenStreetMap-Stand 12.12.2026
   (api.openstreetmap.org/api/0.6/map, Kacheln), Luftbild DOP20 2025 (©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0) zum Lesen
   der Geräte und Beläge; Böden der neuen Plätze mit den vorhandenen CC0-Scans (Grass004, Ground003, Asphalt015,

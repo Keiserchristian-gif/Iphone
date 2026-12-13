@@ -107,10 +107,16 @@ def triangulate(geom, cell=CELL):
     return verts, tris
 
 
-def floor_record(kind, source, geom):
+def floor_record(kind, source, geom, edge=None):
+    """A floor as data. `edge` ('holz' timber beams, 'stein' kerb stones) adds the outline of every piece as `rings`: the importer
+    sets a low border along them (sand areas), see PlayMesh.AddEdge."""
     v, t = triangulate(geom)
-    return {'kind': kind, 'source': source, 'area': round(float(geom.area), 1),
-            'v': [c for p in v for c in p], 't': [i for tr in t for i in tr]}
+    rec = {'kind': kind, 'source': source, 'area': round(float(geom.area), 1),
+           'v': [c for p in v for c in p], 't': [i for tr in t for i in tr]}
+    if edge and edge != 'none':
+        rec['edge'] = edge
+        rec['rings'] = [{'p': [round(c, 2) for xy in list(pg.exterior.coords)[:-1] for c in xy]} for pg in pieces(geom) if pg.area >= 1.0]
+    return rec
 
 
 def long_axis_deg(poly):
@@ -317,8 +323,16 @@ def main(geo, cd, ortho=None, cs=None):
 
         # ---- floors: sub-areas first, the base surface is the rest of the outline
         subs = []
+        edges = {}
         for f in det.get('floors', []):
-            subs.append((f['kind'], f.get('source', 'luftbild'), floor_geom(f, nodes, wmap, poly).intersection(poly)))
+            geo = floor_geom(f, nodes, wmap, poly).intersection(poly)
+            if f['kind'] == 'sand' and 'osm_way' not in f and not geo.is_empty:
+                # a hand-read sand area gets a natural outline from the aerial image (sandshape.py) and a border
+                from sandshape import organic_sand
+                seed = int(round(geo.centroid.x * 31.7 + geo.centroid.y * 17.3))
+                geo = organic_sand(geo, seed, ortho).intersection(poly)
+                edges[len(subs)] = f.get('edge', 'holz')
+            subs.append((f['kind'], f.get('source', 'luftbild'), geo))
         if det.get('fall_sand'):
             # fall protection under slides, swings and riders (assumed; OpenStreetMap does not say), sand unless the spec names another
             pads = [Point(i['x'], i['z']).buffer(PlayRadius(i) + det['fall_sand'], 20) for i in rec['items']
@@ -333,14 +347,14 @@ def main(geo, cd, ortho=None, cs=None):
             above = unary_union([h for _, _, h in subs[k + 1:]]) if k + 1 < len(subs) else None
             g2 = g.difference(above) if above is not None else g
             if not g2.is_empty:
-                cut.append((kind, src, g2))
+                cut.append((kind, src, g2, edges.get(k)))
         if base:
             rest = poly.difference(taken) if taken is not None else poly
             if not rest.is_empty:
-                cut.insert(0, (base['kind'], base.get('source', 'osm'), rest))
-        for kind, src, g in cut:
+                cut.insert(0, (base['kind'], base.get('source', 'osm'), rest, None))
+        for kind, src, g, edge in cut:
             if g.area >= 0.5:
-                rec['floors'].append(floor_record(kind, src, g))
+                rec['floors'].append(floor_record(kind, src, g, edge))
 
         # ---- fences: OSM barrier ways along the outline (only the parts within 0.8 m of it), and fences drawn by hand
         edge = poly.boundary.buffer(0.8)

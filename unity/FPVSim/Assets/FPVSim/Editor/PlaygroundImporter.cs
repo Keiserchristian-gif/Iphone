@@ -201,6 +201,7 @@ namespace FPVSim.EditorTools
                     list.Add(it.type + " " + it.source);
                 }
             if (g.fences != null) foreach (var f in g.fences) if (f.p != null && f.p.Length >= 4) pm.AddFence(f);
+            if (g.floors != null) foreach (var fl in g.floors) if (!string.IsNullOrEmpty(fl.edge)) pm.AddEdge(fl);     // borders of the sand areas
             tag.items = g.items != null ? g.items.Length : 0; tag.itemList = list.ToArray();
             if (pm.V.Count == 0) return 0;
 
@@ -264,6 +265,9 @@ namespace FPVSim.EditorTools
 
         // ------------------------------------------------------------------ materials
 
+        /// <summary>Play sand (Ground101, ambientCG CC0): the scan is a light cream, so the tint brings it down to a natural tan (linear albedo about 0.30 0.23 0.14).</summary>
+        internal static readonly Color SandTint = new Color(0.38f, 0.35f, 0.31f);
+
         static Material[] PlayMaterials(string gen)
         {
             var m = new Material[PlaySlot.Count];
@@ -276,10 +280,10 @@ namespace FPVSim.EditorTools
             m[PlaySlot.Yellow] = Mat(gen, "Spiel_Gelb", new Color(0.93f, 0.72f, 0.08f), 0.35f);
             m[PlaySlot.Green] = Mat(gen, "Spiel_Gruen", new Color(0.12f, 0.46f, 0.20f), 0.35f);
             m[PlaySlot.Rubber] = Mat(gen, "Spiel_Gummi", new Color(0.10f, 0.10f, 0.11f), 0.2f);
-            m[PlaySlot.Sand] = Mat(gen, "Spiel_Sand", new Color(1.28f, 1.32f, 1.39f), 0.04f, "Ground054");
+            m[PlaySlot.Sand] = Mat(gen, "Spiel_Sand", SandTint, 0.04f, "Ground101");
             m[PlaySlot.Stone] = Mat(gen, "Spiel_Stein", new Color(0.50f, 0.49f, 0.46f), 0.2f, "Granite002A");
             m[PlaySlot.Pebble] = Mat(gen, "Spiel_Kiesel", new Color(0.58f, 0.56f, 0.52f), 0.25f, "Gravel022");
-            m[PlaySlot.Mound] = Mat(gen, "Spiel_Huegel", new Color(0.96f, 0.76f, 0.70f), 0.08f, "Ground054");
+            m[PlaySlot.Mound] = Mat(gen, "Spiel_Huegel", new Color(0.36f, 0.30f, 0.26f), 0.08f, "Ground101");
             m[PlaySlot.Chain] = Mat(gen, "Spiel_Kette", new Color(0.34f, 0.35f, 0.36f), 0.5f, null, 0.8f);
             m[PlaySlot.Basalt] = Mat(gen, "Wahrzeichen_Basalt", new Color(0.60f, 0.60f, 0.62f), 0.22f, "Granite002A");
             m[PlaySlot.Rope] = Mat(gen, "Spiel_Seil", new Color(0.62f, 0.52f, 0.36f), 0.15f);
