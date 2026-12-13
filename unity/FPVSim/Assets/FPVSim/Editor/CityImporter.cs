@@ -461,6 +461,12 @@ namespace FPVSim.EditorTools
             File.WriteAllText(Path.Combine(Gen, "building_check.txt"), res.ToString() + "\n");
             if (res.openBuildings > 0 || res.invertedFaces > 0) Debug.LogWarning("FPV Sim: Gebäudeprüfung: " + res);
             else Debug.Log("FPV Sim: Gebäudeprüfung: " + res);
+
+            // window surrounds, sills, shutters, doors, cornices, plinths ... as geometry near the camera (Agent haeuser)
+            var subStyle = new string[defs.Length];
+            for (int i = 0; i < defs.Length; i++) if (defs[i].kind == "facade") subStyle[i] = defs[i].style;
+            FacadeDetailImport.Build(meshes, subStyle, roofSub, Array.FindIndex(defs, d => d.kind == "roof_flat"), p => terrain.SampleHeight(p) + terrain.transform.position.y, root, Gen, out var fst);
+            Debug.Log("FPV Sim: Fassadendetails – " + fst);
         }
 
         // metres the roof scans cover: 8 slate scales of 25 cm across, 22 flat tiles of 16 cm across

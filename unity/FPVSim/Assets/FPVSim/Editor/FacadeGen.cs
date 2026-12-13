@@ -72,6 +72,35 @@ namespace FPVSim.EditorTools
             return Styles[0];
         }
 
+        /// <summary>
+        /// The random layout of a style's texture: per window (index floor * bays + bay) how dark the glass is and the
+        /// number that decides on a flower box; per ground floor bay 0 shop window, 1 door, 2 plain window. Shared with
+        /// FacadeDetailImport, so the geometry finds the painted openings.
+        /// </summary>
+        public static void Layout(Style s, out float[] winTone, out float[] winCurtain, out int[] shopKind)
+        {
+            var rnd = new System.Random(s.seed * 7919);
+            // per window variation: how dark the glass is, and (from the second number) whether a flower box stands on
+            // the sill. Curtains and roller shutters are added per window by the shader (FacadeInput.hlsl).
+            int floors = Mathf.CeilToInt((HeightM - s.groundH) / s.floorH) + 1;
+            winTone = new float[s.bays * floors];
+            winCurtain = new float[s.bays * floors];
+            for (int i = 0; i < winTone.Length; i++)
+            {
+                winTone[i] = 0.75f + 0.5f * (float)rnd.NextDouble();
+                winCurtain[i] = rnd.NextDouble() < 0.45 ? 0.25f + 0.35f * (float)rnd.NextDouble() : 0f;
+            }
+            shopKind = new int[s.bays];   // 0 shop window, 1 door, 2 plain window
+            for (int b = 0; b < s.bays; b++) shopKind[b] = b == s.bays / 2 ? 1 : (rnd.NextDouble() < 0.7 ? 0 : 2);
+        }
+
+        /// <summary>The highest floor (0 = first upper floor) that still has windows in the 32 m texture.</summary>
+        public static int TopFloorRow(Style s) => Mathf.FloorToInt((HeightM - 1.5f - s.groundH) / s.floorH);
+
+        /// <summary>True if the window has a flower box painted on its sill (see the painter).</summary>
+        public static bool HasFlowers(Style s, float[] winCurtain, int wi) =>
+            s.flowers > 0f && (winCurtain[wi] - 0.25f) / 0.35f > 1f - s.flowers / 0.45f;
+
         /// <summary>Albedo and normal map of a style, created once in the folder and loaded afterwards.</summary>
         public static void Textures(Style s, string folder, out Texture2D albedo, out Texture2D normal, out Texture2D depth)
         {
@@ -83,21 +112,9 @@ namespace FPVSim.EditorTools
 
             var col = new Color32[W * H];
             var height = new float[W * H];
-            var rnd = new System.Random(s.seed * 7919);
             float bayW = WidthM / s.bays;
-            // per window variation: how dark the glass is, and (from the second number) whether a flower box stands on
-            // the sill. Curtains and roller shutters are added per window by the shader (FacadeInput.hlsl).
-            int floors = Mathf.CeilToInt((HeightM - s.groundH) / s.floorH) + 1;
-            var winTone = new float[s.bays * floors];
-            var winCurtain = new float[s.bays * floors];
-            for (int i = 0; i < winTone.Length; i++)
-            {
-                winTone[i] = 0.75f + 0.5f * (float)rnd.NextDouble();
-                winCurtain[i] = rnd.NextDouble() < 0.45 ? 0.25f + 0.35f * (float)rnd.NextDouble() : 0f;
-            }
-            var shopKind = new int[s.bays];   // 0 shop window, 1 door, 2 plain window
-            for (int b = 0; b < s.bays; b++) shopKind[b] = b == s.bays / 2 ? 1 : (rnd.NextDouble() < 0.7 ? 0 : 2);
-            int topFloorRow = Mathf.FloorToInt((HeightM - 1.5f - s.groundH) / s.floorH);
+            Layout(s, out var winTone, out var winCurtain, out var shopKind);
+            int topFloorRow = TopFloorRow(s);
 
             if (s.kind == 1) PaintChurch(s, col, height);
             else if (s.kind == 2) PaintRubble(s, col, height);
