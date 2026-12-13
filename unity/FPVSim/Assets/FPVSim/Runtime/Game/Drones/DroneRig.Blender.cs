@@ -76,9 +76,12 @@ namespace FPVSim.Game
                 r.lightProbeUsage = LightProbeUsage.BlendProbes;
             }
 
-            // facing: the lens must be in front (+z); a model exported the wrong way round is turned once, with a warning
+            // axes: FBX exporters and importers disagree about axis conversion, so the model carries markers 5 cm up (Axis_Up), forward
+            // (Axis_Front) and right (Axis_Right) of its origin; the instance is turned (and mirrored if needed) until they point that way
+            AlignAxes(inst.transform);
+            // without markers: the lens must be in front (+z); a model exported the wrong way round is turned once, with a warning
             var lens = FindNode(inst.transform, bdef.lensNode);
-            if (lens != null && root.InverseTransformPoint(lens.position).z < 0f)
+            if (FindNode(inst.transform, "Axis_Up") == null && lens != null && root.InverseTransformPoint(lens.position).z < 0f)
             {
                 inst.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * inst.transform.localRotation;
                 Debug.LogWarning("FPV Sim: Blender-Modell " + spec.id + " zeigt nach hinten, um 180 Grad gedreht");
@@ -140,9 +143,28 @@ namespace FPVSim.Game
                 UpdateCameraTilt();
             }
 
-            BuildLods(inst);
+            BuildLods(holder);
             blurBlock = new MaterialPropertyBlock();
             return true;
+        }
+
+        void AlignAxes(Transform inst)
+        {
+            Transform up = FindNode(inst, "Axis_Up"), fw = FindNode(inst, "Axis_Front"), rt = FindNode(inst, "Axis_Right");
+            if (up == null || fw == null) return;
+            var parent = inst.parent;
+            Vector3 o = parent.InverseTransformPoint(inst.position);
+            Vector3 u = (parent.InverseTransformPoint(up.position) - o).normalized;
+            Vector3 f = (parent.InverseTransformPoint(fw.position) - o).normalized;
+            inst.localRotation = Quaternion.Inverse(Quaternion.LookRotation(f, u)) * inst.localRotation;
+            if (rt != null && parent.InverseTransformPoint(rt.position).x - parent.InverseTransformPoint(inst.position).x < 0f)
+            {
+                var mirror = new GameObject("Mirror").transform;   // mirrored on import: put the right side back on the right
+                mirror.gameObject.layer = layer;
+                mirror.SetParent(parent, false);
+                mirror.localScale = new Vector3(-1f, 1f, 1f);
+                inst.SetParent(mirror, false);
+            }
         }
 
         void SetupCorner(int i, Transform prop, Transform modelRoot, Transform holder)
@@ -227,12 +249,12 @@ namespace FPVSim.Game
         }
 
         /// <summary>One LODGroup over the whole model: meshes named *_L0/_L1/_L2 go into their level, unmarked ones into every level.</summary>
-        void BuildLods(GameObject inst)
+        void BuildLods(Transform holder)
         {
             var levels = new List<Renderer>[3] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
             bool any = false;
             int tris0 = 0;
-            foreach (var r in inst.transform.parent.GetComponentsInChildren<Renderer>(true))
+            foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
             {
                 var lm = LodSuffix.Match(r.gameObject.name);
                 int lvl = lm.Success ? Mathf.Clamp(int.Parse(lm.Groups[1].Value), 0, 2) : -1;
@@ -245,7 +267,7 @@ namespace FPVSim.Game
             }
             TriangleCount = tris0;
             if (!any) return;
-            var lg = inst.transform.parent.gameObject.AddComponent<LODGroup>();
+            var lg = holder.gameObject.AddComponent<LODGroup>();
             var h = bdef.lodHeights != null && bdef.lodHeights.Length >= 3 ? bdef.lodHeights : new[] { 0.16f, 0.045f, 0.004f };
             lg.SetLODs(new[]
             {

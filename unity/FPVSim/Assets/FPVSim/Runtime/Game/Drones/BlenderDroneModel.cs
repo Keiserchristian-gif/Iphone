@@ -18,6 +18,8 @@ namespace FPVSim.Game
     ///  * Guard_XX* / GuardStub_XX*  whole guard and the broken stub left behind (whoops/cinewhoops: LoseGuard).
     ///  * Cracks*              shown after a hard hit.   Battery*  hidden for the photo tour's bare-frame views (DroneRig.PhotoNoPack).
     ///  * cameraNode           group that tilts with the camera angle, origin at the hinge; lensNode marks the lens (FPV view).
+    ///  * Axis_Up / Axis_Front / Axis_Right   empties 5 cm up, forward, right of the origin; the model is turned (and mirrored) to match,
+    ///                         so the FBX axis settings of the exporter do not matter.
     ///  * mesh suffix _L0/_L1/_L2   levels for one LODGroup (Unity's own _LOD0 suffix is avoided on purpose: it would build nested groups).
     /// Materials are looked up by the FBX material name: Resources/Drones/&lt;id&gt;/Materials/&lt;name&gt;.mat (made by the editor before a build,
     /// so the shader variants end up in the app) or made at runtime from the table below.
