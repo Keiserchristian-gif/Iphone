@@ -220,6 +220,11 @@ namespace FPVSim.Core
             new GlockenOrt { name = "Festungskirche Ehrenbreitstein", x = 547f, z = -80f, tonHz = 247f, versatz = 9.7f, klangIndex = 3 },
         };
 
+        /// <summary>Schlagton der vier synthetisierten Glocken (glocke_0 bis glocke_3, tools/umgebungsklang/synth.py, BELL_HZ). Tonhoehe je Kirche = tonHz / Grund.</summary>
+        public static readonly float[] GlockenGrundHz = { 196f, 233f, 175f, 262f };
+        /// <summary>Halbe Breite der Fluesse (aus der Wassermaske, grob), damit der Abstand zum Ufer statt zur Flussmitte zaehlt.</summary>
+        public const float RheinHalbBreite = 130f, MoselHalbBreite = 55f;
+
         public static readonly Platz[] Plaetze =
         {
             new Platz { name = "Deutsches Eck", x = 0f, z = 20f, radius = 70f },
@@ -328,6 +333,61 @@ namespace FPVSim.Core
             float spatz = hoehe > 4f ? 1.5f : 0.4f;
             float zilp = (monat >= 3 && monat <= 9) ? 1.2f : 0f;
             return new[] { amsel, meise, rot, taube, kraehe, moewe, spatz, zilp };
+        }
+    }
+}
+
+namespace FPVSim.Core
+{
+    /// <summary>Linienzug aus (x, z)-Paaren mit Bogenlaenge: naechster Punkt samt Bogenlaengen-Parameter, Punkt bei Parameter s. Fuer Fluesse (Schiffe fahren darauf) und Seile.</summary>
+    public sealed class Linie
+    {
+        readonly float[] pts; readonly float[] cum;
+        public float Laenge { get; }
+
+        public Linie(float[] punkte)
+        {
+            pts = punkte; int n = punkte.Length / 2;
+            cum = new float[n];
+            for (int i = 1; i < n; i++)
+            {
+                float dx = pts[2 * i] - pts[2 * i - 2], dz = pts[2 * i + 1] - pts[2 * i - 1];
+                cum[i] = cum[i - 1] + (float)Math.Sqrt(dx * dx + dz * dz);
+            }
+            Laenge = n > 0 ? cum[n - 1] : 0f;
+        }
+
+        public int Punkte => pts.Length / 2;
+
+        /// <summary>Punkt bei Bogenlaenge s (auf 0 bis Laenge begrenzt).</summary>
+        public void Bei(float s, out float x, out float z)
+        {
+            int n = Punkte;
+            if (n == 0) { x = z = 0f; return; }
+            if (n == 1 || s <= 0f) { x = pts[0]; z = pts[1]; return; }
+            if (s >= Laenge) { x = pts[2 * n - 2]; z = pts[2 * n - 1]; return; }
+            int i = 1; while (i < n - 1 && cum[i] < s) i++;
+            float seg = cum[i] - cum[i - 1], t = seg < 1e-6f ? 0f : (s - cum[i - 1]) / seg;
+            x = pts[2 * i - 2] + (pts[2 * i] - pts[2 * i - 2]) * t; z = pts[2 * i - 1] + (pts[2 * i + 1] - pts[2 * i - 1]) * t;
+        }
+
+        /// <summary>Naechster Punkt auf der Linie zu (px, pz): Abstand, Bogenlaenge s und Punkt (qx, qz).</summary>
+        public float Naechster(float px, float pz, out float s, out float qx, out float qz)
+        {
+            s = 0f; qx = px; qz = pz;
+            int n = Punkte; if (n == 0) return float.PositiveInfinity;
+            if (n == 1) { qx = pts[0]; qz = pts[1]; float ddx = px - qx, ddz = pz - qz; return (float)Math.Sqrt(ddx * ddx + ddz * ddz); }
+            float best = float.PositiveInfinity;
+            for (int i = 0; i + 1 < n; i++)
+            {
+                float ax = pts[2 * i], az = pts[2 * i + 1], bx = pts[2 * i + 2], bz = pts[2 * i + 3];
+                float dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+                float t = l2 < 1e-6f ? 0f : Math.Max(0f, Math.Min(1f, ((px - ax) * dx + (pz - az) * dz) / l2));
+                float cx = ax + dx * t, cz = az + dz * t, ex = px - cx, ez = pz - cz;
+                float d = (float)Math.Sqrt(ex * ex + ez * ez);
+                if (d < best) { best = d; qx = cx; qz = cz; s = cum[i] + (float)Math.Sqrt(l2) * t; }
+            }
+            return best;
         }
     }
 }

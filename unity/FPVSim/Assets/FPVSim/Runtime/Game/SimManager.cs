@@ -77,6 +77,11 @@ namespace FPVSim.Game
             Look.Setup(cam);
             Look.RefreshAmbient();
             Quality.Init();
+            if (!fixedStart)     // Benchmark, Fototour und Kino ohne Tageszeit und Umgebungsklang (Messungen bleiben gleich)
+            {
+                try { TageszeitSteuerung.Erzeugen(gameObject); Umgebung.Erzeugen(gameObject, cam.transform); }
+                catch (System.Exception e) { Debug.LogWarning("Tageszeit/Umgebung: " + e.Message); }
+            }
             rig = cam.gameObject.GetComponent<CameraRig>();
             if (rig == null) rig = cam.gameObject.AddComponent<CameraRig>();
             rig.cam = cam;

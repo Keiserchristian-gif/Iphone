@@ -591,5 +591,23 @@ namespace FPVSim.Tests
             for (int i = 0; i < 6000; i++) if (q.Schritt(0.1, 0f, -20f, false, 5, false, out _)) still++;
             Assert.AreEqual(0, still);
         }
+
+        [Test]
+        public void Klang_Linie_Bogenlaenge()
+        {
+            var l = new Linie(new float[] { 0, 0, 100, 0, 100, 100 });
+            Assert.AreEqual(200f, l.Laenge, 1e-4f);
+            l.Bei(50f, out float x, out float z); Assert.AreEqual(50f, x, 1e-4f); Assert.AreEqual(0f, z, 1e-4f);
+            l.Bei(150f, out x, out z); Assert.AreEqual(100f, x, 1e-4f); Assert.AreEqual(50f, z, 1e-4f);
+            l.Bei(-5f, out x, out z); Assert.AreEqual(0f, x); l.Bei(999f, out x, out z); Assert.AreEqual(100f, z);
+            float d = l.Naechster(130f, 50f, out float s, out float qx, out float qz);
+            Assert.AreEqual(30f, d, 1e-4f); Assert.AreEqual(150f, s, 1e-3f); Assert.AreEqual(100f, qx, 1e-4f);
+            // der Rhein ist als Linie lang und durchgehend
+            var rhein = new Linie(KlangDaten.RheinLinie);
+            Assert.Greater(rhein.Laenge, 2000f);
+            d = rhein.Naechster(0f, 20f, out s, out _, out _);
+            Assert.Less(d, 200f);
+            rhein.Bei(s, out x, out z); Assert.AreEqual(KlangDaten.RheinLinie.Length > 0, true);
+        }
     }
 }

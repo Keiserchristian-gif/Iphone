@@ -29,7 +29,7 @@ namespace FPVSim.Game
         /// <summary>A text field of the menu has the keyboard: hotkeys rest (read by SimManager).</summary>
         public bool TextEditing { get; private set; }
 
-        static readonly string[] Sections = { "Karte", "Fliegen", "Startpunkte", "Schaden", "Grafik", "Kamera", "Funke", "Belegung", "Aufnahme", "Anzeige", "Hilfe" };
+        static readonly string[] Sections = { "Karte", "Fliegen", "Startpunkte", "Schaden", "Grafik", "Tageszeit", "Kamera", "Funke", "Belegung", "Aufnahme", "Anzeige", "Hilfe" };
         public static int IndexOf(string name) => Array.IndexOf(Sections, name);
         const float W = 1000f, H = 640f, SideW = 214f, BodyH = 452f;
         public int section = 1;    // the sidebar's chosen section (the photo mode opens the menu on one); the menu opens on "Fliegen"
@@ -77,6 +77,7 @@ namespace FPVSim.Game
                     case "Startpunkte": SecStartPoints(); break;
                     case "Schaden": SecDamage(); break;
                     case "Grafik": SecGraphics(); break;
+                    case "Tageszeit": SecTageszeit(); break;
                     case "Kamera": SecCamera(); break;
                     case "Funke": SecRadio(); break;
                     case "Belegung": SecBindings(); break;
@@ -130,6 +131,7 @@ namespace FPVSim.Game
             "Wo die Drohne startet: Orte der Karte, eigene Punkte, Neustart.",
             "Ob Aufprälle Folgen haben: Props brechen, der Rahmen reißt.",
             "Bildqualität, Bildrate und Anzeige der Frames pro Sekunde.",
+            "Sonnenstand von Koblenz mit Uhrzeit und Zeitraffer, Wetter und Lautstärke der Umgebungsgeräusche.",
             "Kamerawinkel, Sichtfeld und das Videosignal der Brille.",
             "Live-Monitor der Sticks und Schalter, Einrichten der Funke.",
             "Jede Aktion auf einen Schalter oder Taster der Funke und auf eine Taste legen.",
