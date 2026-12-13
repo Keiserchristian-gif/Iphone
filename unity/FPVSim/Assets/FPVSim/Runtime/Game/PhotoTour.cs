@@ -82,6 +82,7 @@ namespace FPVSim.Game
             // looks at gAim, both in the cabin's own axes (origin at the carriage, x right, y up, z along its way)
             public bool gondel; public Vector3 gCam, gAim;
             public string toast, marker; public Vector3 markerAt; public bool badge, demo; public float scroll; public string select;   // a message, a start point marker, the REC badge, demo bindings in the radio
+            public bool hit;      // y (and the aim's y) above the first surface hit straight down (paving, quay, steps), not the terrain; near plane 1 cm
             public View(string n, Vector3 p, Vector3 l, float f, bool aboveGround) : this() { name = n; pos = p; look = l; hfov = f; agl = aboveGround; }
         }
 
@@ -162,6 +163,27 @@ namespace FPVSim.Game
             new View("dk_genius_3m",   new Vector3(-56.8f, 34.3f, -49.9f), new Vector3(-56.3f, 34f, -52.8f),  60, false),    // 3 m from the genius's face
             new View("dk_reiter_3m",   new Vector3(-51.9f, 37.8f, -56.3f), new Vector3(-54.8f, 37.4f, -56.4f), 60, false),   // 3 m from the emperor's face
             new View("dk_nacht",       new Vector3(-21.8f, 30f, -45.7f),  new Vector3(-55.2f, 33f, -56.4f),  45, false),    // with -night
+            // Deutsches Eck, round 3 (docs/agenten/ECK.md): the same place from 5 cm to 150 m above the paving (y above the surface hit below),
+            // then the edges, the round bastions, the flags, the lower quays, the inscriptions and the relief
+            new View("eck_h005",       new Vector3(6f, 0.05f, 28f),   new Vector3(-40f, 0.6f, -30f),  90, false) { hit = true },
+            new View("eck_h030",       new Vector3(6f, 0.3f, 28f),    new Vector3(-40f, 1.5f, -30f),  90, false) { hit = true },
+            new View("eck_h1",         new Vector3(6f, 1f, 28f),      new Vector3(-45f, 4f, -40f),    90, false) { hit = true },
+            new View("eck_h5",         new Vector3(8f, 5f, 30f),      new Vector3(-45f, 6f, -45f),    85, false) { hit = true },
+            new View("eck_h20",        new Vector3(25f, 20f, 58f),    new Vector3(-30f, 0f, -35f),    80, false) { hit = true },
+            new View("eck_h50",        new Vector3(55f, 50f, 85f),    new Vector3(-30f, 0f, -35f),    75, false) { hit = true },
+            new View("eck_h100",       new Vector3(95f, 100f, 125f),  new Vector3(-30f, 0f, -35f),    70, false) { hit = true },
+            new View("eck_h150",       new Vector3(125f, 150f, 160f), new Vector3(-30f, 0f, -35f),    65, false) { hit = true },
+            new View("eck_kante_5cm",  new Vector3(12.6f, 0.05f, 14f), new Vector3(17.5f, 0.4f, 36f), 90, false) { hit = true },   // along the Rhine edge, whoop on the paving
+            new View("eck_gelaender",  new Vector3(-12f, 0.9f, 29.5f), new Vector3(2f, 1.0f, 40.5f),  75, false) { hit = true },   // posts and railing on the Moselle edge
+            new View("eck_spitze_nah", new Vector3(6f, 1.6f, 36f),    new Vector3(16f, 0.5f, 46f),    85, false) { hit = true },   // the round tip
+            new View("eck_rondell",    new Vector3(-6f, 1.6f, -12f),  new Vector3(-0.6f, 2.5f, -23.6f), 70, false) { hit = true },  // a round bastion on the Rhine side
+            new View("eck_fahnen",     new Vector3(-2f, 1.7f, 20f),   new Vector3(-30f, 8f, 18f),     80, false) { hit = true },   // the flags along the Moselle
+            new View("eck_vom_wasser", new Vector3(-30f, 2.5f, 46f),  new Vector3(-28f, 3.5f, 16f),   85, false),                  // the Moselle quay from the water
+            new View("eck_mosel_unten", new Vector3(-62f, 1.6f, 9f),  new Vector3(-45f, 3.0f, 9f),    80, false) { hit = true },   // the lower Moselle quay and its round bastion
+            new View("eck_rhein_unten", new Vector3(26f, 2.6f, -45f), new Vector3(6f, 3.5f, -30f),    85, false),                  // the lower Rhine quay from the water
+            new View("dk_inschrift",   new Vector3(-48.6f, 21.8f, -46.2f), new Vector3(-50.9f, 21.8f, -49.45f), 70, false),         // the hall's inscription from 4 m
+            new View("dk_wilhelm",     new Vector3(-43.4f, 12.2f, -39.3f), new Vector3(-47.7f, 11.6f, -44.9f), 75, false),          // WILHELM DER GROSSE from 7 m
+            new View("dk_relief_nah",  new Vector3(-45.2f, 9.6f, -41.6f), new Vector3(-47.9f, 9.8f, -45.4f), 70, false),            // the eagle and the serpents from 4.5 m
             // low flights through the Altstadt: lanes, squares, crossings, car parks, landmarks
             new View("gasse_firmung",  new Vector3(-468.5f, 2.5f, -453.9f), new Vector3(-585, 3, -424),  100, true),
             new View("gasse_gemuese",  new Vector3(-752, 2.5f, -352), new Vector3(-735, 3, -292),  100, true),
@@ -518,7 +540,11 @@ namespace FPVSim.Game
                     quad.transform.SetPositionAndRotation(mp + Vector3.up * 12f, mr);
                     quad.Body.isKinematic = true;
                 }
-                if (v.agl && terrain != null)
+                if (v.hit && Physics.Raycast(new Vector3(pos.x, 400f, pos.z), Vector3.down, out var gh, 800f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    pos.y += gh.point.y; look.y += gh.point.y;
+                }
+                else if (v.agl && terrain != null)
                 {
                     float g = terrain.SampleHeight(pos) + terrain.transform.position.y;
                     pos.y += g; look.y += g;
@@ -550,7 +576,7 @@ namespace FPVSim.Game
                 var camData = cam.GetUniversalAdditionalCameraData();
                 if (camData != null) camData.renderPostProcessing = !v.plain;   // plain white behind: no tonemapping or vignette, so white stays white
                 cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos, Vector3.up));
-                cam.nearClipPlane = v.fpv ? 0.01f : 0.05f;
+                cam.nearClipPlane = v.fpv || v.hit ? 0.01f : 0.05f;
                 cam.farClipPlane = 7000f;
                 if (dir != null)
                 {
