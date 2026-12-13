@@ -26,6 +26,10 @@ namespace FPVSim.Game
             public float spinDir;           // +1 clockwise seen from above, -1 counter-clockwise
             public int dirIdx;              // 0 clockwise, 1 counter-clockwise
             public bool broken;
+            public Vector3 spinAxis = Vector3.up;   // in the prop's own space (Blender models: whatever axis points up)
+            public GameObject propWhole, propBroken; // Blender models swap objects instead of meshes
+            public Renderer[] blur;                 // Blender models: motion blur disc
+            public Color blurColor;
         }
 
         // Impact speeds (m/s) from which guards come off. Props that cannot break (ducted) never read crashSpeed,
@@ -83,6 +87,7 @@ namespace FPVSim.Game
         public static DroneRig Create(QuadController q, Transform modelRoot)
         {
             var rig = new DroneRig(q, modelRoot);
+            if (rig.TryBuildBlender()) return rig;      // a model from Blender (Resources/Drones/<id>), see DroneRig.Blender.cs
             rig.BuildPropMeshes();
             switch (rig.kind)
             {
@@ -231,13 +236,21 @@ namespace FPVSim.Game
                 if (br != c.broken)
                 {
                     c.broken = br;
-                    c.propFilter.sharedMesh = propMesh[c.dirIdx, br ? 1 : 0];
+                    if (c.propBroken != null)
+                    {
+                        c.propBroken.SetActive(br);
+                        if (c.propWhole != null) c.propWhole.SetActive(!br);
+                    }
+                    else if (c.propFilter != null) c.propFilter.sharedMesh = propMesh[c.dirIdx, br ? 1 : 0];
                 }
                 // visual spin capped to avoid stroboscopic nonsense; a prop in turtle mode runs the other way
                 float sign = dyn.Reversed[i] ? -1f : 1f;
-                float deg = Mathf.Min(dyn.RpmOf(i) * 6f * dt, 57f) * c.spinDir * sign;
-                c.spin.Rotate(0f, deg, 0f, Space.Self);
+                float rpm = dyn.RpmOf(i);
+                float deg = Mathf.Min(rpm * 6f * dt, 57f) * c.spinDir * sign;
+                c.spin.Rotate(c.spinAxis, deg, Space.Self);
+                if (c.blur != null) UpdateBlur(c, rpm, br);
             }
+            if (FromBlender) UpdateCameraTilt();
         }
 
         /// <summary>The quad was put back on the start: flight time restarts, props are whole again, or it jumped.</summary>
