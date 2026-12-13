@@ -24,7 +24,7 @@ namespace FPVSim.Game
         /// <summary>Lautstaerke der Umgebung 0 bis 1 (Menue "Tageszeit", Regler "Umgebung").</summary>
         public static float Volume
         {
-            get => Mathf.Clamp01(PlayerPrefs.GetFloat(KVolume, 0.7f));
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(KVolume, 0.6f));
             set => PlayerPrefs.SetFloat(KVolume, Mathf.Clamp01(value));
         }
         /// <summary>Wie laut die Drohne gerade ist (0 bis 1); der Drohnenton setzt das, die Kulisse tritt dann bis zu 30 Prozent zurueck.</summary>

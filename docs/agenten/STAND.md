@@ -1,6 +1,6 @@
 # Stand (kurz halten, höchstens 90 Zeilen; wer etwas ändert, schreibt diese Datei neu statt anzuhängen)
 
-Zuletzt geändert: Agent eck, 13.12.2026
+Zuletzt geändert: Agent tagzeit, 13.12.2026
 
 
 ## MAC-SPERRE (12.12.2026, Hauptagent; gilt für alle Agenten)
@@ -63,23 +63,24 @@ Zuletzt geändert: Agent eck, 13.12.2026
   untere Kais Rhein/Mosel mit Treppen, Rondelle, Vorplatz, 16 Länderfahnen + Bundesfahne (`EckAnlage.cs`, wehend `Fahnenwind.cs`), Inschriften als Normalmap (`Inschrift.cs`), Tests `EckTests.cs`.
 
 ## Spielplätze (Agent Spielplätze, 12.12.2026; `docs/spielplaetze/LISTE.md`)
-- 26 Plätze, 115 Geräte. Daten `data/citydata/playgrounds.json` aus `tools/citypipeline/playgrounds.py`; Typen `PlaygroundGeo.cs`/`PlaygroundGeoKit.cs`; Startpunkte `Core/PlaygroundStarts.cs`.
-- Ansichten `sp_<Id>_whoop`/`_hoch`; Tests mit `FPVSIM_CITYDATA=<kopie>/data/citydata`.
+- 26 Plätze, 115 Geräte. Daten `data/citydata/playgrounds.json` aus `tools/citypipeline/playgrounds.py`; Typen `PlaygroundGeo.cs`/`PlaygroundGeoKit.cs`; Startpunkte `Core/PlaygroundStarts.cs`. Ansichten `sp_<Id>_whoop`/`_hoch`; Tests mit `FPVSIM_CITYDATA=<kopie>/data/citydata`.
 
 ## Karte im Menü (Agent Karte, 12.12.2026; Details PROTOKOLL.md)
-- Seite **Karte**, Taste **P**; `Game/Menu/MenuMap.cs`, `Core/MapModel.cs`, Bilder `Textures/Karte/Resources`, Neuerzeugung `tools/citypipeline/minimap.py`, `karte_data.py`.
-- „Dorthin starten“ über `StartPointManager.Resolve` und `QuadController.ResetTo`. Ansichten `karte_*`.
+- Seite **Karte**, Taste **P**; `Game/Menu/MenuMap.cs`, `Core/MapModel.cs`, Bilder `Textures/Karte/Resources`, Neuerzeugung `tools/citypipeline/minimap.py`, `karte_data.py`. „Dorthin starten“ über `StartPointManager.Resolve` und `QuadController.ResetTo`. Ansichten `karte_*`.
 
 ## Denkmal, Block 1, Abschluss (kurz; Details `DENKMAL.md`, `BLOCK1.md`, `PROTOKOLL.md`)
-- Reiterstandbild ca. 140 000 Dreiecke, Gesichter/Mantel hinten noch grob. Block 1: Spielplätze P1/P2, Kastorbrunnen.
-- Hauptapp `Build/` = Stand `44dc96e` (117/68 fps Hoch 1440x900, 4K 88/61); Editor des Nutzers offen lassen (Prozess 89112), dann fps „belastet“.
+- Reiterstandbild ca. 140 000 Dreiecke, Gesichter/Mantel hinten noch grob. Block 1: Spielplätze P1/P2, Kastorbrunnen. Hauptapp `Build/` = Stand `44dc96e` (117/68 fps Hoch 1440x900, 4K 88/61); Editor des Nutzers offen lassen (Prozess 89112), dann fps „belastet“.
 - Vor fps-Messung `ps -axo pid,pcpu,comm | sort -k2 -nr | head` (Spotlight). Nie `work/unity/FPVSim` mit `--delete` nach `ci` spiegeln.
 - Pipeline `streets.py <geo> data/citydata` rund 4 Minuten (danach `git checkout data/citydata/features.json`), dann `bruecke_lampen.py`.
 - Echte Fotos `docs/agenten/REFERENZ.md`. Reihenfolge (Nutzer): erst die Karte, dann die Drohnen.
 
+## Tageszeit, Wetter, Umgebungsklang (Agent tagzeit, 13.12.2026; nur Container, Details `docs/agenten/TAGZEIT.md`)
+- Kern (getestet, Kern 242 Tests): `Core/Sonnenstand.cs` (NOAA/Meeus, MEZ/MESZ, gegen ephem), `Tageszeit.cs` (9 Phasen, `LichtWerte`), `Wetter.cs` (8 Zustände, Übergänge, Nässe/Pfützen mit Gedächtnis), `Klang.cs` + `KlangDaten.cs` (Mischregeln, Orte).
+- Unity, nur per Roslyn geprüft (0 Fehler), **nicht in Unity gelaufen**: `TageszeitSteuerung.cs` (aus; Menü „Tageszeit“; ruft `Look.SetSun` per Reflexion), `Umgebung.cs` (3D-Quellen, Hallzonen, Regler „Umgebung“), `Resources/Umgebung` (63 .ogg, 7,7 MB, `tools/umgebungsklang/synth.py`).
+- Mac-Lauf: Kompilieren, `Tests/EditMode` (TagzeitTests laufen auch in `unity/CoreTests`), Menü „Tageszeit“ einschalten, Klang abhören (Lautstärken, Hall, Zonen sind geschätzt). Aus: `-noAmbient`.
+
 ## Offene Mängel (Auszug, volle Tabelle in PROTOKOLL.md)
-- R2-02/R7-01 Seilbahn: Paneelfarbe, Schalenwölbung, Untersicht Bergstation, Talstation Deck/Rampe (frei endende Pfosten ersetzt, ungeprüft). R1-02 Kai (Böschung, Stufen, Geländer). R1-03 Kerbe Fahrbahnrand.
-- R1-04 Reiter/Treppen, R1-08 Auslagen, R1-11 Tore, R2-03 Pflaster über Buckeln, R5-03 Importlöcher Gebäude 1652, R1-18 Balduinbrücke einfarbig.
+- R2-02/R7-01 Seilbahn: Paneelfarbe, Schalenwölbung, Untersicht Bergstation, Talstation Deck/Rampe (frei endende Pfosten ersetzt, ungeprüft). R1-02 Kai (Böschung, Stufen, Geländer). R1-03 Kerbe Fahrbahnrand. R1-04 Reiter/Treppen, R1-08 Auslagen, R1-11 Tore, R2-03 Pflaster über Buckeln, R5-03 Importlöcher Gebäude 1652, R1-18 Balduinbrücke einfarbig.
 
 ## Nächste Schritte
 1. Seilbahn-Reste, dann Kai (`quay.py`), R2-03, R1-03, R1-11. 2. Reiter, Auslagen, Testwiese, kleine Mängel.
