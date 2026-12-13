@@ -509,7 +509,7 @@ namespace FPVSim.Game
             public readonly List<int> items = new List<int>();
             public Bounds bounds;
             public bool built, near;
-            public int tris;
+            public int tris, verts;
             public GameObject go; public Mesh mesh; public MeshRenderer mr;
         }
 
@@ -526,6 +526,17 @@ namespace FPVSim.Game
         /// <summary>Cells with a mesh right now (tests, statistics).</summary>
         public int ActiveCells => active.Count;
         public int BuiltTriangles { get; private set; }
+        int builtVerts, maxTris, maxVerts, maxCells, builds;
+        double buildMs, maxBuildMs;
+
+        void OnApplicationQuit()
+        {
+            if (!ready) return;
+            // vertex: position, normal, tangent, uv = 48 bytes; indices 2 bytes (16 bit) each
+            float mb = (maxVerts * 48f + maxTris * 6f) / (1024f * 1024f);
+            Debug.Log($"FPV Sim: Fassadendetails – höchstens {maxCells} Zellen, {maxTris} Dreiecke, {maxVerts} Ecken (~{mb:F1} MB Meshdaten); " +
+                      $"{builds} Zellen gebaut, im Mittel {(builds > 0 ? buildMs / builds : 0):F2} ms, längste {maxBuildMs:F2} ms");
+        }
 
         static int Key(int x, int z) => ((x + 32768) << 16) | ((z + 32768) & 0xffff);
 
@@ -644,6 +655,14 @@ namespace FPVSim.Game
 
         void Build(Cell c)
         {
+            double t0 = watch.Elapsed.TotalMilliseconds;
+            BuildCell(c);
+            double dt = watch.Elapsed.TotalMilliseconds - t0;
+            builds++; buildMs += dt; maxBuildMs = Math.Max(maxBuildMs, dt);
+        }
+
+        void BuildCell(Cell c)
+        {
             var B = buffers;
             B.Clear();
             foreach (int i in c.items) Emit(B, walls[items[i].wall], items[i]);
@@ -685,6 +704,11 @@ namespace FPVSim.Game
             c.go = go; c.mesh = mesh; c.mr = mr;
             c.tris = B.Triangles;
             BuiltTriangles += c.tris;
+            builtVerts += B.V.Count;
+            maxTris = Mathf.Max(maxTris, BuiltTriangles);
+            maxVerts = Mathf.Max(maxVerts, builtVerts);
+            maxCells = Mathf.Max(maxCells, active.Count);
+            c.verts = B.V.Count;
         }
 
         void Release(Cell c)
@@ -692,6 +716,7 @@ namespace FPVSim.Game
             c.built = false;
             if (c.go == null) return;
             BuiltTriangles -= c.tris; c.tris = 0;
+            builtVerts -= c.verts; c.verts = 0;
             c.go.SetActive(false);
             pool.Push((c.go, c.mesh, c.mr));
             c.go = null; c.mesh = null; c.mr = null;
