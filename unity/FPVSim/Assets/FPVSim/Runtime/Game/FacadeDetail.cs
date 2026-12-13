@@ -533,8 +533,13 @@ namespace FPVSim.Game
         {
             // the run-off streaks below the sills (FacadeInput.hlsl) belong to this work too: off with the details
             Shader.SetGlobalFloat("_FPVNoRunoff", Disabled ? 1f : 0f);
+            Shader.SetGlobalFloat(MppId, 0f);
             if (Disabled || !Init()) enabled = false;
         }
+
+        static readonly int MppId = Shader.PropertyToID("_FPVFacadeDetailMpp");
+
+        void OnDisable() => Shader.SetGlobalFloat(MppId, 0f);
 
         /// <summary>Reads the data and sorts the items into cells (Awake; tests call it in edit mode).</summary>
         public bool Init()
@@ -579,6 +584,11 @@ namespace FPVSim.Game
             var cam = Camera.main;
             if (cam == null) return;
             Stream(cam.transform.position, false);
+            // the facade shader stops raising its painted relief where the geometry stands (FacadeInput.hlsl): the
+            // wall's metres per pixel at the edge of the near cells, seen square on
+            float rn = nearRadius * Mathf.Max(0.3f, QualitySettings.lodBias);
+            float h = Mathf.Max(1, cam.pixelHeight);
+            Shader.SetGlobalFloat(MppId, rn * 2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / h);
         }
 
         /// <summary>Builds and drops cells for a camera at p; all at once after a jump or when forced.</summary>

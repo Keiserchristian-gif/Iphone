@@ -31,6 +31,13 @@
 #undef InitializeStandardLitSurfaceData
 
 static half g_FacadeDepth = 0;
+static half g_FacadeFlat = 0;   // how far the depth map was lifted (see _FPVFacadeDetailMpp)
+// global, set by FacadeDetail.cs: the wall's footprint of one pixel (m) up to which window surrounds, cornices and
+// bands stand out of the wall as real geometry. Closer than that the painted relief is not raised by the parallax
+// (the plaster is the wall surface, the openings go back from it), so it matches the geometry; 0 = no geometry.
+float _FPVFacadeDetailMpp;
+// depth of the plaster in the depth map (FacadeGen: (0.62 - 0.5) / 0.42)
+#define FACADE_PLASTER_DEPTH 0.286
 static half3 g_FacadeViewTS = half3(0, 0, 1);   // towards the camera; x along the wall, y up, z out of the wall
 
 void ApplyPerPixelDisplacement(half3 viewDirTS, inout float2 uv)
@@ -43,9 +50,11 @@ void ApplyPerPixelDisplacement(half3 viewDirTS, inout float2 uv)
     // wall covered by one pixel, in metres
     float mpp = max(length(dx * metresPerUv), length(dy * metresPerUv));
     float fade = saturate(2.0 - mpp / 0.04);
+    float flatD = FACADE_PLASTER_DEPTH * saturate((_FPVFacadeDetailMpp - mpp) / max(0.25 * _FPVFacadeDetailMpp, 1e-4));
+    g_FacadeFlat = flatD;
     if (fade <= 0.0)
     {
-        g_FacadeDepth = SAMPLE_TEXTURE2D_GRAD(_ParallaxMap, sampler_ParallaxMap, uv, dx, dy).r;
+        g_FacadeDepth = max(SAMPLE_TEXTURE2D_GRAD(_ParallaxMap, sampler_ParallaxMap, uv, dx, dy).r - flatD, 0.0);
         return;
     }
     // uv change when the ray goes the full depth into the wall
@@ -53,14 +62,14 @@ void ApplyPerPixelDisplacement(half3 viewDirTS, inout float2 uv)
     const int Steps = 12;
     float stepD = 1.0 / Steps;
     float d = 0.0;
-    float h = SAMPLE_TEXTURE2D_GRAD(_ParallaxMap, sampler_ParallaxMap, uv, dx, dy).r;
+    float h = max(SAMPLE_TEXTURE2D_GRAD(_ParallaxMap, sampler_ParallaxMap, uv, dx, dy).r - flatD, 0.0);
     float prevD = 0.0, prevH = h;
     [loop] for (int i = 0; i < Steps; i++)
     {
         if (d >= h) break;
         prevD = d; prevH = h;
         d += stepD;
-        h = SAMPLE_TEXTURE2D_GRAD(_ParallaxMap, sampler_ParallaxMap, uv + duv * d, dx, dy).r;
+        h = max(SAMPLE_TEXTURE2D_GRAD(_ParallaxMap, sampler_ParallaxMap, uv + duv * d, dx, dy).r - flatD, 0.0);
     }
     // where the ray crossed the depth map between the last two steps
     float before = prevH - prevD, after = h - d;
@@ -507,7 +516,7 @@ inline void InitializeStandardLitSurfaceData(float2 uv, out SurfaceData outSurfa
     LitInitializeStandardLitSurfaceData(uv, outSurfaceData);
 #if defined(_PARALLAXMAP)
     // deep in a window reveal less light reaches
-    half ao = 1.0 - 0.5 * saturate((g_FacadeDepth - 0.3) / 0.7);
+    half ao = 1.0 - 0.5 * saturate((g_FacadeDepth + g_FacadeFlat - 0.3) / 0.7);
     outSurfaceData.occlusion *= ao;
     outSurfaceData.albedo *= lerp(1.0, ao, 0.6);
     FacadeSurface(uv, outSurfaceData);
