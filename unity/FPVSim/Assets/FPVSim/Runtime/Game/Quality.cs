@@ -441,6 +441,15 @@ namespace FPVSim.Game
             taaCam = taa ? cam : null;
         }
 
+        /// <summary>For tests and reports: the camera's edge smoothing and, under TAA, the share of the past frames and the sharpening.</summary>
+        public static (string mode, float blend, float sharpen) CameraSmoothing(Camera cam)
+        {
+            var data = cam != null ? cam.GetUniversalAdditionalCameraData() : null;
+            if (data == null) return ("-", 0f, 0f);
+            var t = data.taaSettings;
+            return (data.antialiasing.ToString(), t.baseBlendFactor, t.contrastAdaptiveSharpening);
+        }
+
         // Temporal smoothing in flight: the more the camera moves, the less of the old frames goes into the new one,
         // so a fast pass or a flick of the yaw stays sharp instead of smearing (URP's TAA itself keeps the same share
         // of the past at any speed). Still: 88 % of the past (smooth, calm edges); at 90 deg/s or 15 m/s: 72 %.

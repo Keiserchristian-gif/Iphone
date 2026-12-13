@@ -1,7 +1,6 @@
 using FPVSim.Game;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 namespace FPVSim.Tests
 {
@@ -42,10 +41,10 @@ namespace FPVSim.Tests
             {
                 var cam = go.AddComponent<Camera>();
                 Quality.ApplyCamera(cam);
-                var data = cam.GetUniversalAdditionalCameraData();
-                Assert.AreEqual(AntialiasingMode.TemporalAntiAliasing, data.antialiasing);
-                Assert.That(data.taaSettings.baseBlendFactor, Is.InRange(0.7f, 0.95f));
-                Assert.That(data.taaSettings.contrastAdaptiveSharpening, Is.GreaterThan(0f));
+                var (mode, blend, sharpen) = Quality.CameraSmoothing(cam);
+                Assert.AreEqual("TemporalAntiAliasing", mode);
+                Assert.That(blend, Is.InRange(0.7f, 0.95f));
+                Assert.That(sharpen, Is.GreaterThan(0f));
             }
             finally { Object.DestroyImmediate(go); }
         }
