@@ -317,7 +317,9 @@ namespace FPVSim.Game
             /// </summary>
             internal static void RotAround(float angle, Vector2 pivot)
             {
-                GUIUtility.RotateAroundPivot(angle, pivot + GUIUtility.GUIToScreenPoint(Vector2.zero));
+                // GUIToScreenPoint gives window pixels (menu scale included); the turn needs the origin in the menu's own units
+                var origin = GUI.matrix.inverse.MultiplyPoint3x4(GUIUtility.GUIToScreenPoint(Vector2.zero));
+                GUIUtility.RotateAroundPivot(angle, pivot + new Vector2(origin.x, origin.y));
             }
 
             void DrawGlyph(Vector2 c, float size, MapCategory cat, float rotate = 0f)
