@@ -196,6 +196,17 @@ namespace FPVSim.Game
             new View("florin",         new Vector3(-591.6f, 2.5f, -311.6f), new Vector3(-650, 16, -282), 100, true),
             new View("schloss",        new Vector3(-480, 5f, -980),   new Vector3(-340, 12, -1030), 100, true),
             new View("alte_burg",      new Vector3(-830, 10f, -195),  new Vector3(-873, 8, -236),  100, true),
+            // houses up close (Agent haeuser): 3 to 10 m from a facade at whoop height, at the squares of the old town and the Rhine
+            new View("hs_florinsmarkt", new Vector3(-657.1f, 6.9f, -235.2f), new Vector3(-660.4f, 9.9f, -227.8f), 80, false),   // Schöffenhaus, Florinsmarkt
+            new View("hs_schoeffen_3m", new Vector3(-659.2f, 7.4f, -231.1f), new Vector3(-660.4f, 10.4f, -227.8f), 80, false),   // the same from 3 m
+            new View("hs_dreikoenig", new Vector3(-588.1f, 8.9f, -317.7f), new Vector3(-597.2f, 11.7f, -320.2f), 80, false),     // Dreikönigenhaus, Kornpfortstraße
+            new View("hs_kraemer", new Vector3(-617.8f, 8.0f, -296.7f), new Vector3(-610.5f, 11.0f, -293.4f), 80, false),        // Krämerzunfthaus
+            new View("hs_zum_kaufhaus", new Vector3(-607.3f, 6.7f, -224.8f), new Vector3(-600.7f, 10.7f, -226.2f), 80, false),   // Zum Alten Kaufhaus
+            new View("hs_muenzplatz", new Vector3(-835.4f, 15.3f, -333.5f), new Vector3(-829.3f, 17.8f, -340.7f), 80, false),    // Alte Münze, Münzplatz
+            new View("hs_jesuitenplatz", new Vector3(-555.7f, 13.1f, -530.8f), new Vector3(-557.9f, 15.9f, -520.2f), 80, false), // Rathaus, Jesuitenplatz
+            new View("hs_drouven", new Vector3(-758.5f, 12.8f, -448.8f), new Vector3(-765.9f, 15.8f, -452.0f), 80, false),       // Drouvensches Haus, An der Liebfrauenkirche
+            new View("hs_stadtkommandantur", new Vector3(-808.1f, 14.1f, -443.3f), new Vector3(-801.4f, 17.1f, -436.7f), 80, false), // Am Plan
+            new View("hs_rheinufer", new Vector3(-171.7f, 7.4f, -598.5f), new Vector3(-160.4f, 10.9f, -592.6f), 80, false),      // Koblenzer Hof, Rheinufer
             // the quay walls from just above the water (the rivers' surface lies at about 2.4 m)
             new View("kaimauer_eck",   new Vector3(12, 4.2f, 8),      new Vector3(-8, 3.2f, -2),    80, false),
             new View("kaimauer_mosel", new Vector3(-835, 4.5f, -195), new Vector3(-860, 3.5f, -228), 80, false),
