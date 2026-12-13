@@ -43,6 +43,9 @@ namespace FPVSim.Tests
                 var r = mf.GetComponent<Renderer>();
                 if (mf.sharedMesh == null || r == null || !r.enabled || n.Contains("_Blur") || n.Contains("_Broken")) continue;
                 if (n.EndsWith("_L1") || n.EndsWith("_L2") || n.EndsWith("_L3")) continue;
+                bool prop = false;                          // spinning props: their rotated mesh bounds would overstate the size
+                for (var a = mf.transform; a != null && a != root; a = a.parent) prop |= a.name.StartsWith("Propeller_");
+                if (prop) continue;
                 var mb = mf.sharedMesh.bounds;
                 var M = root.worldToLocalMatrix * mf.transform.localToWorldMatrix;
                 for (int k = 0; k < 8; k++)
@@ -77,10 +80,11 @@ namespace FPVSim.Tests
             Assert.IsNotNull(lg, "LODGroup");
             Assert.AreEqual(4, lg.lodCount, "LOD0 bis LOD3");
             Assert.That(rig.TriangleCount, Is.InRange(250000, 450000), "LOD0-Dreiecke");
-            // 77 / 81.5 mm motor offsets (224 mm diagonal) plus 129.5 mm props; lowest point on the origin's underside
+            // without props: 2 x 77 mm motor offsets plus skids (186.6 mm), length from the camera skid to the antenna tips (225.9 mm);
+            // lowest point on the origin's underside
             var b = LocalBounds(model);
-            Assert.That(b.size.x, Is.InRange(0.275f, 0.290f), "Breite ueber die Propeller");
-            Assert.That(b.size.z, Is.InRange(0.285f, 0.300f), "Laenge ueber die Propeller");
+            Assert.That(b.size.x, Is.InRange(0.180f, 0.195f), "Breite ohne Propeller");
+            Assert.That(b.size.z, Is.InRange(0.215f, 0.235f), "Laenge ohne Propeller");
             Assert.That(b.min.y, Is.EqualTo(-0.2f * spec.frame.height).Within(0.0005f), "Unterkante");
             int corners = 0;
             foreach (Transform t in model.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("Corner ")) corners++;

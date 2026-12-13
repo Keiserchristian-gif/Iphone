@@ -445,6 +445,17 @@ def textures(unity_dir, out_dir):
     rgba[..., 3] = lab
     Image.fromarray(rgba, 'RGBA').save(os.path.join(dst, 'o4_labels_rgba.png'), optimize=True)
     Image.open(os.path.join(tex, 'prop_blur_1.png')).save(os.path.join(dst, 'prop_blur_1.png'), optimize=True)
+    # alle in der Materialtabelle genannten Texturen muessen im Modellordner liegen
+    mj = os.path.join(dst, ID + '_model.json')
+    if os.path.exists(mj):
+        for m in json.load(open(mj))['materials']:
+            for t in (m.get('albedo'), m.get('normal'), m.get('mask')):
+                if t and not os.path.exists(os.path.join(dst, t)):
+                    im = Image.open(os.path.join(tex, t))
+                    if max(im.size) > 2048:
+                        im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
+                    im.save(os.path.join(dst, t), optimize=True)
+                    print('Textur nachkopiert:', t)
 
 
 def export(model, out_dir, unity_dir):
