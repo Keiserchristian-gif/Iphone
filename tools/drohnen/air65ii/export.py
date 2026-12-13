@@ -180,7 +180,10 @@ def material_table():
         tr = bool(g.get('transparent'))
         row = dict(name=name, color=[round(float(x), 4) for x in list(g['color'])[:3]] + [float(g.get('alpha', 1.0))],
                    smooth=float(g.get('smooth', 0.5)), metal=float(g.get('metal', 0.0)), transparent=tr,
-                   twoSided=name in ('A65_PropBlur',), receiveShadows=not name.startswith('A65_Prop'),
+                   twoSided=name in ('A65_PropBlur',),
+                   # keine empfangenen Schatten: das 8-cm-Modell beschattet sich in der Schattenkaskade der Stadt selbst (Akne, Rahmen
+                   # und Kanzel fast schwarz gesprenkelt, Spielfotos 13.12.); Schattenwurf auf den Boden bleibt
+                   receiveShadows=False,
                    queue=0 if tr else 2600, albedo=g.get('tex') or '', normal=g.get('tex_n') or '',
                    mask=(g.get('tex_mr') or '').replace('_mr.png', '_mask.png'), normalScale=0.6, emission=[])
         if name == 'A65_PropBlur':
