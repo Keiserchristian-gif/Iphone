@@ -25,7 +25,8 @@ namespace FPVSim.Game
         public const int MatSandstone = 0, MatWhite = 1, MatBasalt = 2, MatAtlas = 3, MatCount = 4;
 
         // item types
-        public const byte TWindow = 1, TDoor = 2, TShop = 3, TPlinth = 4, TCornice = 5, TBand = 6, TFlatBand = 7, TQuoin = 8;
+        public const byte TWindow = 1, TDoor = 2, TShop = 3, TPlinth = 4, TCornice = 5, TBand = 6, TFlatBand = 7, TQuoin = 8,
+                          TRoofWindow = 9, TAntenna = 10, TDish = 11, TRoofUnit = 12;
 
         // window flags
         public const int FShutters = 1, FLintel = 2, FFlower = 4, FFrame = 8, FMetalSill = 16, FPlain = 32, FShutterGrey = 64, FNoSill = 128;
@@ -46,6 +47,8 @@ namespace FPVSim.Game
         public static readonly Vector4 AtlasAwningBeige = new Vector4(0.01f, 0.01f, 0.24f, 0.24f);
         public static readonly Vector4 AtlasAwningBlue = new Vector4(0.26f, 0.01f, 0.49f, 0.24f);
         public static readonly Vector4 AtlasWood = new Vector4(0.51f, 0.01f, 0.74f, 0.24f);
+        public static readonly Vector4 AtlasRoofWindow = new Vector4(0.765f, 0.125f, 0.995f, 0.24f);
+        public static readonly Vector4 AtlasGrille = new Vector4(0.765f, 0.01f, 0.995f, 0.115f);
 
         public const float NearCell = 32f, FarCell = 64f;
 
@@ -65,10 +68,14 @@ namespace FPVSim.Game
 
         // ---------------------------------------------------------------------------------------- data
 
+        /// <summary>
+        /// The frame of a wall (or a roof plane): P(u, v, d) = o + e u k + s v + n d. Facades: s = up, u and v the
+        /// facade texture's metres. Roof planes: e along the eaves, s up the slope, n out of the roof, k = 1.
+        /// </summary>
         public struct Wall
         {
-            public Vector3 o, e, n;   // o: world point of texture (0, 0); e: unit along u; n: outward normal
-            public float k;           // metres of wall per metre of texture along u
+            public Vector3 o, e, n, s;   // o: world point of (0, 0); e: unit along u; n: outward normal; s: unit along v
+            public float k;              // metres of wall per metre of texture along u
         }
 
         public struct Item
@@ -83,12 +90,13 @@ namespace FPVSim.Game
         public static void Write(BinaryWriter w, IList<Wall> walls, IList<Item> items)
         {
             w.Write(0x44565046);   // "FPVD"
-            w.Write(1);
+            w.Write(2);
             w.Write(walls.Count); w.Write(items.Count);
             foreach (var x in walls)
             {
                 w.Write(x.o.x); w.Write(x.o.y); w.Write(x.o.z);
-                w.Write(x.e.x); w.Write(x.e.z); w.Write(x.n.x); w.Write(x.n.z); w.Write(x.k);
+                w.Write(x.e.x); w.Write(x.e.z); w.Write(x.n.x); w.Write(x.n.y); w.Write(x.n.z);
+                w.Write(x.s.x); w.Write(x.s.y); w.Write(x.s.z); w.Write(x.k);
             }
             foreach (var it in items)
             {
@@ -102,15 +110,16 @@ namespace FPVSim.Game
             walls = new Wall[0]; items = new Item[0];
             if (bytes == null || bytes.Length < 16) return false;
             using var r = new BinaryReader(new MemoryStream(bytes));
-            if (r.ReadInt32() != 0x44565046 || r.ReadInt32() != 1) return false;
+            if (r.ReadInt32() != 0x44565046 || r.ReadInt32() != 2) return false;
             int nw = r.ReadInt32(), ni = r.ReadInt32();
             walls = new Wall[nw]; items = new Item[ni];
             for (int i = 0; i < nw; i++)
             {
                 var o = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
                 var e = new Vector3(r.ReadSingle(), 0f, r.ReadSingle());
-                var n = new Vector3(r.ReadSingle(), 0f, r.ReadSingle());
-                walls[i] = new Wall { o = o, e = e, n = n, k = r.ReadSingle() };
+                var n = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                var sv = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                walls[i] = new Wall { o = o, e = e, n = n, s = sv, k = r.ReadSingle() };
             }
             for (int i = 0; i < ni; i++)
                 items[i] = new Item
@@ -126,6 +135,7 @@ namespace FPVSim.Game
         /// <summary>World position of an item (for its cell).</summary>
         public static Vector3 Position(in Wall w, in Item it)
         {
+            if (it.type >= TRoofWindow) return w.o + w.e * (it.a * w.k) + w.s * it.b;
             float u = it.type == TPlinth || it.type == TCornice || it.type == TBand || it.type == TFlatBand ? (it.a + it.b) * 0.5f : it.a;
             return w.o + w.e * (u * w.k);
         }
@@ -171,7 +181,23 @@ namespace FPVSim.Game
             else { I.Add(b); I.Add(b + 2); I.Add(b + 1); I.Add(b); I.Add(b + 3); I.Add(b + 2); }
         }
 
-        static Vector3 P(in Wall w, float u, float v, float d) => w.o + w.e * (u * w.k) + new Vector3(0f, v, 0f) + w.n * d;
+        /// <summary>One triangle with its own vertex normals (the dish), wound to face along nf.</summary>
+        static void Tri(Buffers B, int mat, Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Vector3 nf, Vector2 t)
+        {
+            int i = B.V.Count;
+            var tu = Vector3.Cross(nf, Mathf.Abs(nf.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+            var tan = new Vector4(tu.x, tu.y, tu.z, 1f);
+            B.V.Add(a); B.V.Add(b); B.V.Add(c); B.N.Add(na); B.N.Add(nb); B.N.Add(nc);
+            B.T.Add(tan); B.T.Add(tan); B.T.Add(tan); B.UV.Add(t); B.UV.Add(t); B.UV.Add(t);
+            var I = B.I[mat];
+            if (Vector3.Dot(Vector3.Cross(b - a, c - a), nf) >= 0f) { I.Add(i); I.Add(i + 1); I.Add(i + 2); }
+            else { I.Add(i); I.Add(i + 2); I.Add(i + 1); }
+        }
+
+        /// <summary>An upright frame at p (for masts and arms standing on a roof).</summary>
+        static Wall Upright(Vector3 p) => new Wall { o = p, e = Vector3.right, n = Vector3.forward, s = Vector3.up, k = 1f };
+
+        static Vector3 P(in Wall w, float u, float v, float d) => w.o + w.e * (u * w.k) + w.s * v + w.n * d;
 
         static Vector2 A(Vector4 r, float x, float y) => new Vector2(Mathf.Lerp(r.x, r.z, x), Mathf.Lerp(r.y, r.w, y));
 
@@ -183,7 +209,7 @@ namespace FPVSim.Game
         static void Box(Buffers B, int mat, in Wall w, float u0, float u1, float v0, float v1, float d0, float d1, int faces, Vector4 r = default)
         {
             if (u1 <= u0 || v1 <= v0 || d1 <= d0) return;
-            Vector3 up = Vector3.up;
+            Vector3 up = w.s;
             float s0 = u0 * w.k, s1 = u1 * w.k;   // metres along the wall
             bool atlas = mat == MatAtlas;
             if ((faces & Front) != 0)
@@ -244,7 +270,7 @@ namespace FPVSim.Game
                      new Vector2(uo0 * k, vo0), new Vector2(ui0 * k, vi0), new Vector2(ui1 * k, vi1), new Vector2(uo1 * k, vo1));
                 // outer and inner faces (normals radial, flat per segment)
                 float am = (a0 + a1) * 0.5f;
-                Vector3 radial = (w.e * (Mathf.Cos(am) / k) + Vector3.up * (Mathf.Sin(am) / sy)).normalized;
+                Vector3 radial = (w.e * (Mathf.Cos(am) / k) + w.s * (Mathf.Sin(am) / sy)).normalized;
                 Quad(B, mat, P(w, uo0, vo0, 0f), P(w, uo0, vo0, d), P(w, uo1, vo1, d), P(w, uo1, vo1, 0f), radial,
                      new Vector2(0f, a0 * ro * k), new Vector2(d, a0 * ro * k), new Vector2(d, a1 * ro * k), new Vector2(0f, a1 * ro * k));
                 Quad(B, mat, P(w, ui0, vi0, d), P(w, ui0, vi0, 0f), P(w, ui1, vi1, 0f), P(w, ui1, vi1, d), -radial,
@@ -318,7 +344,12 @@ namespace FPVSim.Game
                     if ((fl & FStep) != 0)
                         Box(B, MatBasalt, w, c - 0.75f, c + 0.75f, g - 0.3f, g + 0.14f, -0.01f, 0.34f, Front | Top | Left | Right);
                     if ((fl & FNumber) != 0)
+                    {
                         Box(B, MatAtlas, w, nu, nu + 0.16f * ik, 1.78f, 1.94f, -0.01f, 0.014f, All, AtlasNumber);
+                        // the bell plate on the other side of the door
+                        float bu = 2f * c - nu;
+                        Box(B, MatAtlas, w, bu - 0.08f * ik, bu, 1.22f, 1.46f, -0.01f, 0.018f, All, AtlasMetal);
+                    }
                     break;
                 }
                 case TShop:
@@ -376,6 +407,73 @@ namespace FPVSim.Game
                     float u0 = it.a - ((fl & FExtStart) != 0 ? ext : 0f), u1 = it.b + ((fl & FExtEnd) != 0 ? ext : 0f);
                     int f = Front | Top | Bottom | ((fl & FCapStart) != 0 ? Left : 0) | ((fl & FCapEnd) != 0 ? Right : 0);
                     Box(B, mat, w, u0, u1, it.c, it.c + it.d, -0.01f, d, f);
+                    break;
+                }
+                case TRoofWindow:
+                {
+                    // a roof window lying in the slope: frame and glass stand 9 cm out of the roof
+                    float c = it.a, v0 = it.b, hw = it.c * 0.5f;
+                    Box(B, MatAtlas, w, c - hw, c + hw, v0, v0 + it.d, -0.04f, 0.09f, All, AtlasRoofWindow);
+                    break;
+                }
+                case TAntenna:
+                {
+                    // a TV aerial on the ridge: mast with one or two Yagi booms
+                    var t = Upright(w.o + w.e * it.a + w.s * it.b);
+                    float h = it.c;
+                    Box(B, MatAtlas, t, -0.022f, 0.022f, -0.35f, h, -0.022f, 0.022f, All, AtlasMetal);
+                    int booms = it.f > 0.5f ? 2 : 1;
+                    float rot = it.g;   // direction of the booms: rotate the frame about the mast
+                    var tr = t; tr.e = new Vector3(Mathf.Cos(rot), 0f, Mathf.Sin(rot)); tr.n = new Vector3(-Mathf.Sin(rot), 0f, Mathf.Cos(rot));
+                    for (int bm = 0; bm < booms; bm++)
+                    {
+                        float bv = h - 0.25f - bm * 0.6f;
+                        Box(B, MatAtlas, tr, -0.012f, 0.012f, bv - 0.024f, bv, -0.75f, 0.75f, All, AtlasMetal);
+                        for (int j = 0; j < 7; j++)
+                        {
+                            float dj = -0.66f + j * 0.22f, hl = 0.30f - j * 0.025f;
+                            Box(B, MatAtlas, tr, -hl, hl, bv - 0.016f, bv - 0.006f, dj - 0.006f, dj + 0.006f, Front | Top | Bottom, AtlasMetal);
+                        }
+                    }
+                    break;
+                }
+                case TDish:
+                {
+                    // a satellite dish on a short arm, facing south-south-east and 30 degrees up (Astra 19.2 E)
+                    var basePt = P(w, it.a, it.b, 0f);
+                    var t = Upright(basePt);
+                    Box(B, MatAtlas, t, -0.02f, 0.02f, -0.05f, 0.62f, -0.02f, 0.02f, All, AtlasMetal);
+                    var dir = new Vector3(0.15f, 0.50f, -0.85f).normalized;
+                    var c0 = basePt + Vector3.up * 0.62f + dir * 0.04f;
+                    var ax = Vector3.Cross(dir, Vector3.up).normalized; var ay = Vector3.Cross(ax, dir);
+                    const int Seg = 14; const float R = 0.38f, Dp = 0.07f;
+                    var mid = new Vector2(Mathf.Lerp(AtlasMetal.x, AtlasMetal.z, 0.5f), Mathf.Lerp(AtlasMetal.y, AtlasMetal.w, 0.5f));
+                    var cBack = c0 - dir * Dp;
+                    for (int i = 0; i < Seg; i++)
+                    {
+                        float a0 = Mathf.PI * 2f * i / Seg, a1 = Mathf.PI * 2f * (i + 1) / Seg;
+                        Vector3 r0 = ax * Mathf.Cos(a0) + ay * Mathf.Sin(a0), r1 = ax * Mathf.Cos(a1) + ay * Mathf.Sin(a1);
+                        Vector3 p0 = c0 + r0 * R, p1 = c0 + r1 * R;
+                        Vector3 n0 = (dir + r0 * 0.35f).normalized, n1 = (dir + r1 * 0.35f).normalized;
+                        Tri(B, MatAtlas, cBack, p0, p1, dir, n0, n1, dir, mid);
+                        Tri(B, MatAtlas, cBack, p1, p0, -dir, -(dir - r1 * 0.35f).normalized, -(dir - r0 * 0.35f).normalized, -dir, mid);
+                    }
+                    // the feed arm and the LNB in front of the dish
+                    var lnb = c0 + dir * 0.42f - ay * 0.05f;
+                    var tl = Upright(lnb);
+                    Box(B, MatAtlas, tl, -0.03f, 0.03f, -0.03f, 0.03f, -0.05f, 0.05f, All, AtlasMetal);
+                    var start = c0 - ay * (R - 0.02f);
+                    var an = (lnb - start).normalized;
+                    var arm = new Wall { o = start, e = ax, n = an, s = Vector3.Cross(an, ax).normalized, k = 1f };
+                    Box(B, MatAtlas, arm, -0.012f, 0.012f, -0.012f, 0.012f, 0f, (lnb - start).magnitude, All, AtlasMetal);
+                    break;
+                }
+                case TRoofUnit:
+                {
+                    // an air conditioning or ventilation unit on a flat roof: grille on top, metal sides
+                    float c = it.a, v0 = it.b, hw = it.c * 0.5f, depth = it.d, h = it.f;
+                    Box(B, MatAtlas, w, c - hw, c + hw, v0, v0 + depth, -0.05f, h, Front, AtlasGrille);
+                    Box(B, MatAtlas, w, c - hw, c + hw, v0, v0 + depth, -0.05f, h, Left | Right | Top | Bottom, AtlasMetal);
                     break;
                 }
                 case TQuoin:

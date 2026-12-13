@@ -83,6 +83,64 @@ namespace FPVSim.Tests
                 }
         }
 
+        /// <summary>A house with a 40 degree slope facing south (10 m along the eaves, 6 m up the slope) and a flat roof of 20 x 20 m.</summary>
+        static Mesh Roofs(int building)
+        {
+            var m = new Mesh();
+            float c = Mathf.Cos(40f * Mathf.Deg2Rad) * 6f, h = Mathf.Sin(40f * Mathf.Deg2Rad) * 6f;
+            var v = new List<Vector3>
+            {
+                new Vector3(0, 10, 0), new Vector3(10, 10, 0), new Vector3(10, 10 + h, c), new Vector3(0, 10 + h, c),
+                new Vector3(30, 12, 0), new Vector3(50, 12, 0), new Vector3(50, 12, 20), new Vector3(30, 12, 20),
+            };
+            m.SetVertices(v);
+            var n = new List<Vector3>();
+            var slope = Vector3.Cross(v[2] - v[1], v[0] - v[1]).normalized;
+            if (slope.y < 0f) slope = -slope;
+            for (int i = 0; i < 4; i++) n.Add(slope);
+            for (int i = 0; i < 4; i++) n.Add(Vector3.up);
+            m.SetNormals(n);
+            var id = new Vector2(building, 1);
+            m.SetUVs(BuildingCheck.UvChannel, new List<Vector2> { id, id, id, id, id, id, id, id });
+            m.subMeshCount = 2;
+            m.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
+            m.SetTriangles(new[] { 4, 6, 5, 4, 7, 6 }, 1);
+            return m;
+        }
+
+        [Test]
+        public void Roofs_GetWindowsAerialsDishesAndUnits_OnTheRoof()
+        {
+            var st = new FacadeDetailImport.Stats();
+            int checkedVerts = 0;
+            for (int b = 0; b < 120; b++)
+            {
+                var walls = new List<FacadeDetail.Wall>(); var items = new List<FacadeDetail.Item>();
+                FacadeDetailImport.RoofItems(Roofs(b), 0, 1, walls, items, st);
+                foreach (var it in items)
+                {
+                    var B = new FacadeDetail.Buffers();
+                    var w = walls[it.wall];
+                    FacadeDetail.Emit(B, w, it);
+                    Assert.Greater(B.Triangles, 0);
+                    if (it.type != FacadeDetail.TRoofWindow && it.type != FacadeDetail.TRoofUnit) continue;
+                    // lies on its plane: never more than 5 cm under it, inside the roof's outline
+                    foreach (var p in B.V)
+                    {
+                        Assert.GreaterOrEqual(Vector3.Dot(p - w.o, w.n), -0.05f, "Teil steckt im Dach");
+                        bool onSlope = p.x > 0.2f && p.x < 9.8f, onFlat = p.x > 30.2f && p.x < 49.8f && p.z > 0.2f && p.z < 19.8f;
+                        Assert.IsTrue(onSlope || onFlat, $"Teil ragt über das Dach hinaus: {p}");
+                        checkedVerts++;
+                    }
+                }
+            }
+            Assert.Greater(st.roofWindows, 20, st.ToString());
+            Assert.Greater(st.antennas, 2, st.ToString());
+            Assert.Greater(st.dishes, 1, st.ToString());
+            Assert.Greater(st.roofUnits, 20, st.ToString());
+            Assert.Greater(checkedVerts, 100);
+        }
+
         [Test]
         public void ChurchWall_GetsNoDetails()
         {

@@ -465,7 +465,7 @@ namespace FPVSim.EditorTools
             // window surrounds, sills, shutters, doors, cornices, plinths ... as geometry near the camera (Agent haeuser)
             var subStyle = new string[defs.Length];
             for (int i = 0; i < defs.Length; i++) if (defs[i].kind == "facade") subStyle[i] = defs[i].style;
-            FacadeDetailImport.Build(meshes, subStyle, p => terrain.SampleHeight(p) + terrain.transform.position.y, root, Gen, out var fst);
+            FacadeDetailImport.Build(meshes, subStyle, roofSub, Array.FindIndex(defs, d => d.kind == "roof_flat"), p => terrain.SampleHeight(p) + terrain.transform.position.y, root, Gen, out var fst);
             Debug.Log("FPV Sim: Fassadendetails – " + fst);
         }
 

@@ -381,6 +381,26 @@ void FacadeSurface(float2 uv, inout SurfaceData sd)
     tone *= 1.0 - saturate(streak * 1.6 - 0.6) * stain * 0.30 * w;
     half splash = exp(-max(m.y, 0.0) / 0.5) * (0.5 + stain);
     half3 dirt = lerp(half3(1.0, 1.0, 1.0), half3(0.60, 0.56, 0.50), saturate(splash * 0.75 * w));
+
+    // run-off below the sills of the upper windows (Agent haeuser): rain gathers on the sill and runs down the plaster
+    // in grey streaks, most at the sill's ends; every window its own length and strength
+    {
+        float rel = m.y - floor0 - _SpecColor.z;            // metres above the sill of the first upper floor
+        float flA = floor(rel / floorH) + 1.0;              // the floor whose sill is next above this point
+        float dy = flA * floorH - rel;                      // metres below that sill
+        float topRow = floor((30.5 - (floor0 - 0.35)) / floorH);
+        float qx = (frac(m.x / bayW) - 0.5) * bayW;
+        float hwR = max(_SpecColor.x, 0.1) * 0.5 + 0.08;
+        half3 rh = FacadeHash3(float2(floor(m.x / bayW), flA) + seed + 307.0);
+        half sk = SAMPLE_TEXTURE2D(_DetailAlbedoMap, sampler_DetailAlbedoMap, float2(m.x * 0.45, m.y * 0.04 + rh.y * 7.0)).a;
+        float len = 0.45 + 1.4 * rh.x;
+        float across = 1.0 - smoothstep(hwR - 0.05, hwR + 0.07, abs(qx));
+        float ends = 0.5 + 0.5 * smoothstep(hwR - 0.40, hwR - 0.06, abs(qx));
+        float fade = saturate(1.0 - dy / len); fade *= fade;
+        float onWall = (_SpecColor.x > 0.01 && flA >= 0.0 && flA <= topRow && dy > 0.02) ? 1.0 : 0.0;
+        half runoff = onWall * across * ends * fade * (0.35 + 0.65 * saturate(sk * 1.6 - 0.3)) * (0.35 + 0.65 * rh.z);
+        tone *= 1.0 - runoff * 0.40 * w;
+    }
     sd.albedo *= tone * dirt;
     sd.smoothness *= lerp(1.0, 0.6 + 0.8 * fine.g, wall);
 

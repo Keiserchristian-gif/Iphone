@@ -29,9 +29,12 @@ namespace FPVSim.EditorTools
         public sealed class Stats
         {
             public int walls, skipped, windows, shutters, flowers, doors, shops, awnings, runs, quoins, items;
+            public int roofPlanes, roofWindows, antennas, dishes, roofUnits;
             public override string ToString() =>
-                $"Wände {walls} (ohne Zuordnung {skipped}), Fenster {windows} (Läden {shutters}, Blumenkästen {flowers}), " +
-                $"Türen {doors}, Läden/Schaufenster {shops} (Markisen {awnings}), Sockel/Gesimse/Bänder {runs}, Eckquader {quoins}, Einträge {items}";
+                $"Wände {walls} (ohne Zuordnung {skipped}), Fenster {windows} (Fensterläden {shutters}, Blumenkästen {flowers}), " +
+                $"Türen {doors}, Schaufenster {shops} (Markisen {awnings}), Sockel/Gesimse/Bänder {runs}, Eckquader {quoins}, " +
+                $"Dachflächen {roofPlanes} (Dachfenster {roofWindows}, Antennen {antennas}, Satellitenschüsseln {dishes}, " +
+                $"Klima-/Lüftungsgeräte {roofUnits}), Einträge {items}";
         }
 
         const float Eps = 0.004f;
@@ -283,7 +286,7 @@ namespace FPVSim.EditorTools
                 if (outItems.Count > before)
                 {
                     w.index = wi;
-                    outWalls.Add(new FacadeDetail.Wall { o = w.O, e = w.E, n = w.N, k = w.k });
+                    outWalls.Add(new FacadeDetail.Wall { o = w.O, e = w.E, n = w.N, s = Vector3.up, k = w.k });
                 }
             }
         }
@@ -333,7 +336,7 @@ namespace FPVSim.EditorTools
                 if (kind == 1)
                 {
                     float top = 2.62f;
-                    if (!RectInside(w, c - 0.76f, c + 0.95f, 0.05f, top + 0.24f)) continue;
+                    if (!RectInside(w, c - 0.85f, c + 0.95f, 0.05f, top + 0.24f)) continue;
                     doors.Add(c);
                     int fl = FacadeDetail.FNumber | (s.arches ? FacadeDetail.FArch : 0);
                     var foot = World(w, c, 0f) + w.N * 0.4f;
@@ -443,13 +446,200 @@ namespace FPVSim.EditorTools
             }
         }
 
+        // ------------------------------------------------------------------------------------------ roofs
+
+        sealed class Plane
+        {
+            public int building; public Vector3 n, O, E, S; public float area;
+            public readonly List<Vector3> pts = new List<Vector3>();   // three per triangle (world)
+            public readonly List<Vector2> uv = new List<Vector2>();    // the same in the plane's (u, v)
+            public float u0 = float.MaxValue, u1 = float.MinValue, v0 = float.MaxValue, v1 = float.MinValue;
+        }
+
+        /// <summary>
+        /// Things on the roofs of one tile: roof windows in the slopes, a TV aerial on some ridges, a satellite dish
+        /// on some slopes facing south, air conditioning and ventilation units on flat roofs. They keep clear of the
+        /// dormers, chimneys and eaves of the house (the attachments of the pipeline) and of the roof's edges.
+        /// </summary>
+        public static void RoofItems(Mesh mesh, int roofSub, int flatSub, List<FacadeDetail.Wall> outWalls, List<FacadeDetail.Item> outItems, Stats st)
+        {
+            var pos = mesh.vertices;
+            var ids = new List<Vector2>();
+            mesh.GetUVs(BuildingCheck.UvChannel, ids);
+            if (ids.Count != pos.Length) return;
+            var att = new Dictionary<int, List<Vector3>>();   // points on the attachments: corners, edge middles, centres
+            var planes = new Dictionary<(int, int, int, int, int), Plane>();
+            for (int sm = 0; sm < mesh.subMeshCount; sm++)
+            {
+                var tris = mesh.GetTriangles(sm);
+                for (int t = 0; t < tris.Length; t += 3)
+                {
+                    var id = ids[tris[t]];
+                    int bid = (int)id.x;
+                    Vector3 a = pos[tris[t]], b = pos[tris[t + 1]], c = pos[tris[t + 2]];
+                    if (id.y > BuildingCheck.KindDetail - 0.5f)
+                    {
+                        if (!att.TryGetValue(bid, out var l)) att[bid] = l = new List<Vector3>();
+                        l.Add(a); l.Add(b); l.Add(c); l.Add((a + b) * 0.5f); l.Add((b + c) * 0.5f); l.Add((c + a) * 0.5f); l.Add((a + b + c) / 3f);
+                        continue;
+                    }
+                    if (sm != roofSub && sm != flatSub) continue;
+                    var cr = Vector3.Cross(b - a, c - a);
+                    float ar = cr.magnitude * 0.5f;
+                    if (ar < 1e-4f) continue;
+                    var n = cr.normalized;
+                    if (n.y < 0f) n = -n;
+                    if (n.y < 0.3f) continue;
+                    var key = (bid, Mathf.RoundToInt(n.x * 25f), Mathf.RoundToInt(n.y * 25f), Mathf.RoundToInt(n.z * 25f), Mathf.RoundToInt(Vector3.Dot(n, a) * 3f));
+                    if (!planes.TryGetValue(key, out var pl)) planes[key] = pl = new Plane { building = bid, n = n, O = a };
+                    pl.area += ar;
+                    pl.pts.Add(a); pl.pts.Add(b); pl.pts.Add(c);
+                }
+            }
+            var antennaDone = new HashSet<int>();
+            var dishDone = new HashSet<int>();
+            var unitArea = new Dictionary<int, float>();
+            foreach (var pl in planes.Values)
+            {
+                if (pl.area < 10f) continue;
+                bool flat = pl.n.y > 0.97f;
+                if (!flat && pl.n.y > 0.95f) continue;
+                var n = flat ? Vector3.up : pl.n;
+                var e = flat ? Vector3.right : Vector3.Cross(Vector3.up, n).normalized;
+                var sdir = Vector3.Cross(n, e).normalized;
+                if (!flat && sdir.y < 0f) { e = -e; sdir = -sdir; }
+                pl.n = n; pl.E = e; pl.S = sdir;
+                foreach (var p in pl.pts)
+                {
+                    var q = new Vector2(Vector3.Dot(p - pl.O, e), Vector3.Dot(p - pl.O, sdir));
+                    pl.uv.Add(q);
+                    pl.u0 = Mathf.Min(pl.u0, q.x); pl.u1 = Mathf.Max(pl.u1, q.x);
+                    pl.v0 = Mathf.Min(pl.v0, q.y); pl.v1 = Mathf.Max(pl.v1, q.y);
+                }
+                int b = pl.building;
+                att.TryGetValue(b, out var obst);
+                var placed = new List<Vector4>();   // u0, v0, u1, v1 of what stands on this plane
+                int wi = outWalls.Count;
+                int before = outItems.Count;
+                if (flat)
+                {
+                    // units on flat roofs: in a row through the middle of the roof, clear of the parapet
+                    if (Hash(b, 51) > 0.55f || pl.area < 50f) continue;
+                    unitArea.TryGetValue(b, out float done);
+                    if (done > 0f) continue;
+                    unitArea[b] = pl.area;
+                    int want = 1 + (pl.area > 200f ? 1 : 0) + (pl.area > 500f ? 1 : 0) + (pl.area > 1200f ? 1 : 0);
+                    float um = (pl.u0 + pl.u1) * 0.5f, vm = (pl.v0 + pl.v1) * 0.5f;
+                    for (int i = 0; i < 40 && placed.Count < want; i++)
+                    {
+                        float du = ((i % 8) - 3.5f) * 1.7f, dv = ((i / 8) - 2f) * 1.6f;
+                        float hu = 0.5f + 0.3f * Hash(b, i, 52), d = 0.6f + 0.3f * Hash(b, i, 53);
+                        var r = new Vector4(um + du - hu, vm + dv, um + du + hu, vm + dv + d);
+                        if (!Free(pl, r, 0.9f, obst, placed)) continue;
+                        placed.Add(r);
+                        outItems.Add(new FacadeDetail.Item { wall = wi, type = FacadeDetail.TRoofUnit, mat = FacadeDetail.MatAtlas,
+                            a = (r.x + r.z) * 0.5f, b = r.y, c = r.z - r.x, d = r.w - r.y, f = 0.6f + 0.5f * Hash(b, i, 54) });
+                        st.roofUnits++;
+                    }
+                }
+                else
+                {
+                    // roof windows: on about half of the houses, one or two per slope, low in the middle
+                    if (Hash(b, 40) < 0.5f)
+                    {
+                        int want = pl.area > 70f && Hash(b, 42) < 0.6f ? 2 : 1;
+                        float span = pl.v1 - pl.v0;
+                        for (int i = 0; i < 60 && placed.Count < want; i++)
+                        {
+                            float frac = 0.22f + 0.05f * (i / 12);
+                            float du = ((i % 12) / 2) * 0.7f * ((i & 1) == 0 ? 1f : -1f);
+                            float um = (pl.u0 + pl.u1) * 0.5f + du + (Hash(b, 44) - 0.5f) * 2f;
+                            bool big = Hash(b, 45) < 0.3f;
+                            float hw = big ? 0.57f : 0.39f, len = big ? 1.40f : 1.18f;
+                            var r = new Vector4(um - hw, pl.v0 + span * frac, um + hw, pl.v0 + span * frac + len);
+                            if (!Free(pl, r, 0.5f, obst, placed, 1.2f)) continue;
+                            placed.Add(r);
+                            outItems.Add(new FacadeDetail.Item { wall = wi, type = FacadeDetail.TRoofWindow, mat = FacadeDetail.MatAtlas,
+                                a = um, b = r.y, c = hw * 2f, d = len });
+                            st.roofWindows++;
+                        }
+                    }
+                    // a satellite dish on a slope facing south (z is north)
+                    if (!dishDone.Contains(b) && pl.n.z < -0.25f && Hash(b, 43) < 0.08f)
+                    {
+                        float span = pl.v1 - pl.v0;
+                        for (int i = 0; i < 20; i++)
+                        {
+                            float uu = pl.u0 + 1.2f + i * 0.6f, vv = pl.v0 + span * 0.35f;
+                            var r = new Vector4(uu - 0.45f, vv - 0.45f, uu + 0.45f, vv + 0.45f);
+                            if (!Free(pl, r, 0.3f, obst, placed)) continue;
+                            placed.Add(r);
+                            dishDone.Add(b);
+                            outItems.Add(new FacadeDetail.Item { wall = wi, type = FacadeDetail.TDish, mat = FacadeDetail.MatAtlas, a = uu, b = vv });
+                            st.dishes++;
+                            break;
+                        }
+                    }
+                }
+                if (outItems.Count > before)
+                {
+                    outWalls.Add(new FacadeDetail.Wall { o = pl.O, e = pl.E, n = pl.n, s = pl.S, k = 1f });
+                    st.roofPlanes++;
+                }
+                // a TV aerial on the ridge of some houses (one per house): at the top edge of the slope, a little in
+                if (!flat && !antennaDone.Contains(b) && Hash(b, 47) < 0.09f && pl.area > 25f)
+                {
+                    float best = float.MinValue; Vector3 top = default;
+                    foreach (var p in pl.pts) if (p.y > best) { best = p.y; top = p; }
+                    float um = (pl.u0 + pl.u1) * 0.5f, ut = Vector3.Dot(top - pl.O, pl.E);
+                    var pt = top + pl.E * Mathf.Clamp(um - ut, -1.5f, 1.5f);
+                    antennaDone.Add(b);
+                    int aw = outWalls.Count;
+                    outWalls.Add(new FacadeDetail.Wall { o = pt, e = Vector3.right, n = Vector3.forward, s = Vector3.up, k = 1f });
+                    outItems.Add(new FacadeDetail.Item { wall = aw, type = FacadeDetail.TAntenna, mat = FacadeDetail.MatAtlas,
+                        c = 2.2f + 1.2f * Hash(b, 48), f = Hash(b, 49), g = Hash(b, 50) * Mathf.PI });
+                    st.antennas++;
+                }
+            }
+        }
+
+        static bool InPlane(Plane pl, float u, float v)
+        {
+            var p = new Vector2(u, v);
+            for (int t = 0; t < pl.uv.Count; t += 3)
+                if (InTri(p, pl.uv[t], pl.uv[t + 1], pl.uv[t + 2], 0.001f)) return true;
+            return false;
+        }
+
+        /// <summary>True if rectangle r (u0, v0, u1, v1) with margin m lies on the plane, clear of the house's
+        /// attachments and of what already stands there (gap apart).</summary>
+        static bool Free(Plane pl, Vector4 r, float m, List<Vector3> obst, List<Vector4> placed, float gap = 0.6f)
+        {
+            float a = r.x - m, b = r.y - m, c = r.z + m, d = r.w + m;
+            float um = (a + c) * 0.5f, vm = (b + d) * 0.5f;
+            if (!(InPlane(pl, a, b) && InPlane(pl, c, b) && InPlane(pl, c, d) && InPlane(pl, a, d) &&
+                  InPlane(pl, um, b) && InPlane(pl, um, d) && InPlane(pl, a, vm) && InPlane(pl, c, vm) && InPlane(pl, um, vm))) return false;
+            foreach (var q in placed)
+                if (r.x < q.z + gap && r.z > q.x - gap && r.y < q.w + gap && r.w > q.y - gap) return false;
+            if (obst != null)
+                foreach (var o in obst)
+                {
+                    var q = o - pl.O;
+                    float h = Vector3.Dot(q, pl.n);
+                    if (h < -0.5f || h > 4f) continue;
+                    float u = Vector3.Dot(q, pl.E), v = Vector3.Dot(q, pl.S);
+                    if (u > r.x - 0.6f && u < r.z + 0.6f && v > r.y - 0.6f && v < r.w + 0.6f) return false;
+                }
+            return true;
+        }
+
         // ------------------------------------------------------------------------------------------ assets
 
         /// <summary>
         /// Builds the detail data for all tiles, its materials and the scene object (child of the buildings' root).
         /// subStyle: facade style per building submesh (null where the submesh is no facade).
         /// </summary>
-        public static FacadeDetail Build(IList<Mesh> meshes, string[] subStyle, Func<Vector3, float> ground, Transform parent, string gen, out Stats st)
+        public static FacadeDetail Build(IList<Mesh> meshes, string[] subStyle, int roofSub, int flatSub, Func<Vector3, float> ground, Transform parent, string gen, out Stats st)
         {
             st = new Stats();
             var outWalls = new List<FacadeDetail.Wall>();
@@ -458,6 +648,7 @@ namespace FPVSim.EditorTools
             {
                 var walls = Walls(mesh, subStyle, st);
                 Items(walls, ground, outWalls, outItems, st);
+                RoofItems(mesh, roofSub, flatSub, outWalls, outItems, st);
             }
             st.items = outItems.Count;
             string path = gen + "/Fassadendetails.bytes";
@@ -540,6 +731,32 @@ namespace FPVSim.EditorTools
             {
                 float g = Noise(x * 6f, y * 60f, 9) * 0.1f;
                 return (new Color(0.34f + g, 0.22f + g * 0.7f, 0.13f + g * 0.5f, 0.2f), 0.5f + g);
+            });
+            Fill(col, hgt, FacadeDetail.AtlasRoofWindow, (x, y) =>
+            {
+                // roof window: anthracite aluminium frame, dark glass that mirrors the sky, a handle bar at the top
+                float fx = Mathf.Min(x, 1f - x), fy = Mathf.Min(y, 1f - y);
+                bool frame = fx < 0.12f || fy < 0.09f;
+                if (frame)
+                {
+                    float n = Noise(x * 20f, y * 20f, 61) * 0.04f;
+                    return (new Color(0.22f + n, 0.23f + n, 0.24f + n, 0.45f), fx < 0.04f || fy < 0.03f ? 0.6f : 0.8f);
+                }
+                if (y > 0.84f && y < 0.89f) return (new Color(0.30f, 0.31f, 0.32f, 0.5f), 0.85f);
+                float g = 0.05f + 0.05f * y;
+                return (new Color(g * 0.9f, g, g * 1.2f, 0.95f), 0.5f);
+            });
+            Fill(col, hgt, FacadeDetail.AtlasGrille, (x, y) =>
+            {
+                // top of an outdoor unit: two round fans behind a grille in grey sheet metal
+                float lx = x * 2f, cx = Mathf.Floor(lx) + 0.5f;
+                float dx = (lx - cx) * 2f, dy = (y - 0.5f) * 2f;
+                float rr = Mathf.Sqrt(dx * dx + dy * dy);
+                var sheet = new Color(0.62f, 0.63f, 0.62f, 0.35f);
+                if (rr > 0.86f) return (sheet, 0.6f);
+                bool ring = Mathf.Repeat(rr * 9f, 1f) < 0.3f;
+                if (rr < 0.12f) return (new Color(0.2f, 0.2f, 0.2f, 0.3f), 0.55f);
+                return ring ? (new Color(0.45f, 0.46f, 0.46f, 0.4f), 0.55f) : (new Color(0.06f, 0.06f, 0.06f, 0.1f), 0.2f);
             });
             var a = new Texture2D(AS, AS, TextureFormat.RGBA32, true);
             a.SetPixels(col); a.Apply();
