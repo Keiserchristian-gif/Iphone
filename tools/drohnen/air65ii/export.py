@@ -219,7 +219,7 @@ def build_game(master):
         return e
 
     mx = abs(O['Motor_FL'].matrix_world.translation.x)
-    model = empty('Air65II')
+    model = empty('Whoop65')
     # Achsmarken 5 cm oben / vorn / rechts: der Lader dreht (und spiegelt) das Modell danach, egal wie FBX-Export und -Import umrechnen
     empty('Axis_Up', (0, 0, 0.05), parent=model)
     empty('Axis_Front', (0, 0.05, 0), parent=model)

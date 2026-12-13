@@ -3,18 +3,18 @@
 
 Aufruf:  python export_game.py out/era5meps_master.blend [--unity <.../Resources/Drones/era5meps>] [--out out]
 
-Aufbau des Spielmodells (Wurzel ERA_5_O4_MEPS, Achsmarken Axis_Up/Front/Right):
+Aufbau des Spielmodells (Wurzel Freestyle5, Achsmarken Axis_Up/Front/Right):
   Frame_L*            Platten, Interlock, Abstandshalter, Schrauben der Mitte, Akkupad
   Arm_XX_L*           Arm, Kufe, Kabelschutz, Arm- und Motorschrauben (bewegt sich mit der Ecke)
   Camera_Cage_L*      Nylonkaefig mit TPU-Einlagen
   Electronics_L*      Stack (ESC/FC), Empfaenger, O4 Air Unit, Kabel der Mitte, Kondensator, XT60 am Rahmen
   Antennas_L*         O4-Antennen und Halter
   Battery > Battery_Pack_L*, Battery_Straps_L*   (Fototour: ohne Akku)
-  MEPS_SZ2207_XX_L*   Stator, Wicklungen, Sockel, Lager, Leitungen (fest)
+  Motor2207_XX_L*   Stator, Wicklungen, Sockel, Lager, Leitungen (fest)
   Wiring_XX_L*        Motorleitungen zum ESC
   Propeller_XX        Drehpunkt auf der Welle; Kinder: Propeller_XX_Hub_L* (Glocke, Magnete, Welle, Mutter: dreht immer mit und
                       bleibt sichtbar), Propeller_XX_Blades_L* (ganz), Propeller_XX_Broken_L* (gebrochen), Propeller_XX_Blur (Scheibe)
-  FPV_Camera_Pivot    Gelenk (ohne Drehung); DJI_O4_Camera_L* in Einbaulage, FPV_Camera = Linse
+  FPV_Camera_Pivot    Gelenk (ohne Drehung); HD_Camera_L* in Einbaulage, FPV_Camera = Linse
   Cracks              Risse auf der Deckplatte (nach hartem Aufprall)
   Collider_*          getrennte Kollisionskoerper (nicht gezeichnet), Center_Of_Mass (Schwerpunkt aus physics_era5meps.json)
 Gleiche Teile (Glocken, Statoren, Propeller je Drehrichtung) teilen ein Mesh (Instanzen im FBX).
@@ -39,17 +39,17 @@ KEYS = ('FL', 'FR', 'RL', 'RR')
 S = 0.001                                           # mm -> m
 SM = Matrix.Scale(S, 4)
 # Dreiecksziele je Baugruppe und Stufe (LOD0..LOD3)
-BUDGET = {
-    'frame': (60000, 18000, 5000, 1200),
-    'arm': (9000, 3000, 900, 220),
-    'cage': (24000, 7000, 2000, 500),
-    'camera': (12000, 3600, 1000, 260),
-    'elec': (42000, 12000, 3400, 800),
-    'antennas': (8000, 2600, 800, 200),
-    'battery': (12000, 3600, 1000, 260),
-    'straps': (6000, 1800, 500, 140),
-    'stator': (11000, 3200, 900, 220),
-    'hub': (36000, 9000, 2000, 420),
+BUDGET = {                     # LOD0 zusammen ~250 000 Dreiecke (vorher 412 553); Feinheiten tragen die Normal-Maps
+    'frame': (42000, 15000, 5000, 1200),
+    'arm': (6500, 2600, 900, 220),
+    'cage': (16000, 6000, 2000, 500),
+    'camera': (9000, 3200, 1000, 260),
+    'elec': (22000, 9000, 3400, 800),
+    'antennas': (6000, 2200, 800, 200),
+    'battery': (8000, 3000, 1000, 260),
+    'straps': (4000, 1500, 500, 140),
+    'stator': (6000, 2400, 900, 220),
+    'hub': (16000, 7000, 2000, 420),
     'prop': (6000, 2000, 700, 200),
     'broken': (3000, 1000, 320, 100),
     'wiring': (2400, 800, 240, 70),
@@ -254,7 +254,7 @@ def material_table(used):
         tr = bool(g.get('transparent'))
         col = [round(float(x), 4) for x in list(g['color'])[:3]] + [float(g.get('alpha', 1.0))]
         row = dict(name=name, color=col, smooth=float(g.get('smooth', 0.5)), metal=float(g.get('metal', 0.0)), transparent=tr,
-                   twoSided=name in ('E5_PropBlur', 'E5_O4Label'), receiveShadows=not name.startswith('E5_Prop'),
+                   twoSided=name in ('E5_PropBlur', 'E5_PrintWhite'), receiveShadows=not name.startswith('E5_Prop'),
                    queue=0 if tr else 2600, albedo=g.get('tex') or '', normal=g.get('tex_n') or '', mask=g.get('mask') or '',
                    normalScale=0.6, emission=[])
         if name == 'E5_PropBlur':
@@ -289,7 +289,7 @@ def build_game(master):
         bpy.data.objects.remove(src, do_unlink=True)
         return out
 
-    model = empty('ERA_5_O4_MEPS')
+    model = empty('Freestyle5')
     empty('Axis_Up', (0, 0, 0.05), model)
     empty('Axis_Front', (0, 0.05, 0), model)
     empty('Axis_Right', (0.05, 0, 0), model)
@@ -307,7 +307,7 @@ def build_game(master):
 
     # ---- Elektronik der Mitte (ohne Motorleitungen), Antennen
     wiring_mid = [o for o in O['Wiring'].children if not o.name.startswith('Wiring_')]
-    keep([O['ESC'], O['FlightController'], O['DJI_O4_AirUnit'], O.get('Receiver')] + wiring_mid, 'elec', 'Electronics', model)
+    keep([O['ESC'], O['FlightController'], O['HD_VTX'], O.get('Receiver')] + wiring_mid, 'elec', 'Electronics', model)
     keep([O['Antennas']], 'antennas', 'Antennas', model)
 
     # ---- Akku mit Gurten (Gruppe Battery)
@@ -316,16 +316,16 @@ def build_game(master):
     keep([O['Battery_Straps']], 'straps', 'Battery_Straps', bat)
 
     # ---- Motoren: Stator fest, Glocke (+Welle, Magnete, Mutter) dreht am Propeller; Meshes je Teil geteilt
-    m0 = O['MEPS_SZ2207_FL']
+    m0 = O['Motor2207_FL']
     inv0 = (SM @ m0.matrix_world @ SM.inverted()).inverted()     # Motor-lokal (Meter), Ursprung Sockelboden
-    stat = keep([O['Motor_Stator_FL']], 'stator', 'MEPS_SZ2207_FL', model, inv0)
+    stat = keep([O['Motor_Stator_FL']], 'stator', 'Motor2207_FL', model, inv0)
     P0 = O['Propeller_FL']
     piv_local = inv0 @ (P0.matrix_world.translation * S)
     # Magnetring 0,8 mm nach innen: er liegt im Master fast an der Glockenwand an; nach dem Vereinfachen der Glocke stach er sonst
     # als dunkle Streifen durch die gruene Wand (Unity-Fotos 13.12.). Von aussen nicht sichtbar, durch die Speichen kaum.
     mg = O.get('Magnets_FL')
     if mg is not None:
-        ax = O['MEPS_SZ2207_FL'].matrix_world.translation
+        ax = O['Motor2207_FL'].matrix_world.translation
         Wm, Wi = mg.matrix_world, mg.matrix_world.inverted()
         for v in mg.data.vertices:
             w = Wm @ v.co
@@ -347,7 +347,7 @@ def build_game(master):
     blur_mat = bpy.data.materials['E5_PropBlur']
     import build_era5 as B
     for k in KEYS:
-        mo = O['MEPS_SZ2207_' + k]
+        mo = O['Motor2207_' + k]
         Mk = SM @ mo.matrix_world @ SM.inverted()                 # Motor-lokal -> Welt (Meter)
         P = O['Propeller_' + k]
         piv = P.matrix_world.translation * S
@@ -358,7 +358,7 @@ def build_game(master):
         else:
             st = []
             for lvl, s0 in enumerate(stat):
-                c = bpy.data.objects.new(f'MEPS_SZ2207_{k}_L{lvl}', s0.data.copy())   # eigene Kopie (s. Hub)
+                c = bpy.data.objects.new(f'Motor2207_{k}_L{lvl}', s0.data.copy())   # eigene Kopie (s. Hub)
                 sc.collection.objects.link(c)
                 c.parent = model
                 c.matrix_world = Mk
@@ -400,7 +400,7 @@ def build_game(master):
     C = O['FPV_Camera_Pivot']
     hinge = C.matrix_world.translation * S
     ce = empty('FPV_Camera_Pivot', tuple(hinge), model)
-    keep([O['DJI_O4_Camera']], 'camera', 'DJI_O4_Camera', ce, Matrix.Translation(-hinge))
+    keep([O['HD_Camera']], 'camera', 'HD_Camera', ce, Matrix.Translation(-hinge))
     for o in ce.children:
         o.location = (0, 0, 0)
     lens = O['FPV_Camera'].matrix_world.translation * S
@@ -450,11 +450,11 @@ def textures(unity_dir, out_dir):
     Image.fromarray(mask, 'RGBA').save(os.path.join(dst, 'motor_bell_mask.png'), optimize=True)
     c = Image.open(os.path.join(tex, 'carbon_mask.png'))
     c.save(os.path.join(dst, 'carbon_mask.png'), optimize=True)
-    lab = np.asarray(Image.open(os.path.join(tex, 'o4_labels.png')).convert('L').resize((1024, 1024), Image.LANCZOS))
+    lab = np.asarray(Image.open(os.path.join(tex, 'vtx_labels.png')).convert('L').resize((1024, 1024), Image.LANCZOS))
     rgba = np.zeros(lab.shape + (4,), np.uint8)
     rgba[..., :3] = 255
     rgba[..., 3] = lab
-    Image.fromarray(rgba, 'RGBA').save(os.path.join(dst, 'o4_labels_rgba.png'), optimize=True)
+    Image.fromarray(rgba, 'RGBA').save(os.path.join(dst, 'vtx_labels_rgba.png'), optimize=True)
     Image.open(os.path.join(tex, 'prop_blur_1.png')).save(os.path.join(dst, 'prop_blur_1.png'), optimize=True)
     # alle in der Materialtabelle genannten Texturen muessen im Modellordner liegen
     mj = os.path.join(dst, ID + '_model.json')

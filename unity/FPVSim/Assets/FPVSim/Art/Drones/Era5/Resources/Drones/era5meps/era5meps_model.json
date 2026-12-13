@@ -133,6 +133,26 @@
    "emission": []
   },
   {
+   "name": "E5_CamPlastic",
+   "color": [
+    0.12,
+    0.12,
+    0.13,
+    1.0
+   ],
+   "smooth": 0.45,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
    "name": "E5_CapCeramic",
    "color": [
     0.55,
@@ -553,66 +573,6 @@
    "emission": []
   },
   {
-   "name": "E5_O4Label",
-   "color": [
-    0.85,
-    0.85,
-    0.86,
-    1.0
-   ],
-   "smooth": 0.45,
-   "metal": 0.0,
-   "transparent": true,
-   "twoSided": true,
-   "receiveShadows": true,
-   "queue": 0,
-   "albedo": "o4_labels_rgba.png",
-   "normal": "",
-   "mask": "",
-   "normalScale": 0.6,
-   "emission": []
-  },
-  {
-   "name": "E5_O4Metal",
-   "color": [
-    0.09,
-    0.09,
-    0.095,
-    1.0
-   ],
-   "smooth": 0.55,
-   "metal": 0.6,
-   "transparent": false,
-   "twoSided": false,
-   "receiveShadows": true,
-   "queue": 2600,
-   "albedo": "",
-   "normal": "",
-   "mask": "",
-   "normalScale": 0.6,
-   "emission": []
-  },
-  {
-   "name": "E5_O4Plastic",
-   "color": [
-    0.12,
-    0.12,
-    0.13,
-    1.0
-   ],
-   "smooth": 0.45,
-   "metal": 0.0,
-   "transparent": false,
-   "twoSided": false,
-   "receiveShadows": true,
-   "queue": 2600,
-   "albedo": "",
-   "normal": "",
-   "mask": "",
-   "normalScale": 0.6,
-   "emission": []
-  },
-  {
    "name": "E5_PadBlack",
    "color": [
     1.0,
@@ -687,6 +647,26 @@
    "receiveShadows": true,
    "queue": 2600,
    "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "E5_PrintWhite",
+   "color": [
+    0.85,
+    0.85,
+    0.86,
+    1.0
+   ],
+   "smooth": 0.45,
+   "metal": 0.0,
+   "transparent": true,
+   "twoSided": true,
+   "receiveShadows": true,
+   "queue": 0,
+   "albedo": "vtx_labels_rgba.png",
    "normal": "",
    "mask": "",
    "normalScale": 0.6,
@@ -988,6 +968,26 @@
    "queue": 2600,
    "albedo": "",
    "normal": "velcro_normal.png",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "E5_VTXMetal",
+   "color": [
+    0.09,
+    0.09,
+    0.095,
+    1.0
+   ],
+   "smooth": 0.55,
+   "metal": 0.6,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
    "mask": "",
    "normalScale": 0.6,
    "emission": []

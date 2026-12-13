@@ -1,9 +1,12 @@
 # Quellen und Schätzwerte der Drohnen ERA 5 und Air65 II
 
-Stand der Abfragen: 12.12.2026. Im Spiel heißen die Drohnen nur „ERA 5“ und „Air65 II“, ohne Herstellernamen, Logos
-oder Aufschriften. Fotos aus dem Netz und vom Nutzer wurden nur angesehen, nie ins Repo kopiert, nie als Textur benutzt.
+Stand der Abfragen: 12.12.2026, Namen und Aufdrucke 13.12.2026. **Neutral:** Im Spiel tragen die Drohnen nur neutrale
+Namen („Freestyle 5\" Carbon“, „Freestyle 5\" Neon (HD)“, „Whoop 65 (1S)“ ...), die Modelle keine Herstellernamen, Logos oder
+Markenaufdrucke, und kein Teil stammt aus einer Datei mit nicht kommerzieller Lizenz. Die Vorbilder stehen hier und in
+`NAMEN.md` nur für die Nachvollziehbarkeit der Werte. Fotos aus dem Netz und vom Nutzer wurden nur angesehen, nie ins Repo
+kopiert, nie als Textur benutzt.
 
-## ERA 5 (5-Zoll-Freestyle, 6S)
+## Freestyle 5" Carbon (id `era5`, 5-Zoll-Freestyle, 6S)
 
 Gemeint ist der Carbonrahmen mit Nylon-Kamerakäfig. Vier Referenzfotos des Nutzers (Aufbau im Gelände-Stil mit pinken
 TPU-Teilen, Rahmen von schräg oben, Top-Platte nah, Rahmen von unten) waren die Form-Vorlage.
@@ -32,11 +35,13 @@ TPU-Teilen, Rahmen von schräg oben, Top-Platte nah, Rahmen von unten) waren die
   = 22) kommt aus dem Schubmodell (`SetupStats.HoverThrottle`), nicht aus einer Quelle.
 
 
-## ERA 5 O4 MEPS (zusätzliche Drohne, Slot 6)
+## Freestyle 5" Neon (HD) (zusätzliche Drohne, Slot 6, id `era5meps`)
 
-Eigenes Blender-Modell mit MEPS SZ2207 V2 und eigenem Flugprofil aus den MEPS-Schubtabellen. Quellen, Masse (belegt / aus Foto
-gemessen / geschätzt), Motorversion, Schubdaten und Grenzen: `docs/drohnen/ERA5_MODELL.md`. Die alte „ERA 5“ oben bleibt unverändert.
-## Air65 II (Freestyle-Version, 1S)
+Eigenes Blender-Modell mit 2207-V2-Motoren und eigenem Flugprofil aus den Schubtabellen des Motorherstellers; Aufdrucke neutral,
+Druckteile (Kufen, Kameralager, Antennenhalter, Käfig) eigene Konstruktion statt der NC-lizenzierten Hersteller-STL. Quellen,
+Masse (belegt / aus Foto gemessen / geschätzt), Motorversion, Schubdaten und Grenzen: `docs/drohnen/ERA5_MODELL.md`. Die
+prozedurale Drohne oben (id `era5`) bleibt unverändert.
+## Whoop 65 (1S) (id `air65ii`)
 
 | Wert | Modell | Quelle |
 |---|---|---|
@@ -60,5 +65,6 @@ Die Rahmenmaße (Ringdurchmesser, Höhe) sind nach den Produktfotos des Nutzers 
 - Props und Ringe der Kanal-Drohnen (Meteor75, Pavo20, Air65 II) sind flache, eingefärbte Sprite-Materialien mit eingebackener
   Schattierung (`MeshBuilder.BakeShade`, `DroneMaterials.Flat`): Das Lit-Material färbte solche Teile im Fotomodus schwarz
   (Sonnenschatten und Umgebungsverdeckung). Air65-Ringe: Alpha 0,58, Wand 0,9 mm, Höhe 7 mm (geschätzt nach den Nutzerfotos).
-- Akku des Air65 II: 64 x 10,8 x 5,6 mm (Maße 64 x 10 x 6 mm laut Herstellerliste, siehe oben).
+- Akku des Whoop 65: 64 x 10,8 x 5,6 mm (Maße 64 x 10 x 6 mm laut Herstellerliste, siehe oben); Folie mit eigener Grafik
+  (Verlauf, Waben, Blitzstreifen, „1S 320mAh 3.8V HV“), ohne Marke.
 - Nazgul: `cameraUp` 0,02 auf 0,03 m (nur die Lage des Kamerapunkts, damit der geneigte Kamerakörper nicht unter dem Rahmen hängt).

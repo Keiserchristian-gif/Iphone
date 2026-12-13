@@ -163,8 +163,8 @@ def bell_material():
 
 
 def label_material():
-    """Weisser Aufdruck als Abziehbild: Atlas o4_labels (Maske) steuert die Deckkraft; Unity: o4_labels_rgba.png (transparent)."""
-    name = 'E5_O4Label'
+    """Weisser Aufdruck als Abziehbild: Atlas vtx_labels (Maske) steuert die Deckkraft; Unity: vtx_labels_rgba.png (transparent)."""
+    name = 'E5_PrintWhite'
     if name in MATS:
         return MATS[name]
     m = bpy.data.materials.new(name)
@@ -174,11 +174,11 @@ def label_material():
     b.inputs['Base Color'].default_value = (0.80, 0.80, 0.81, 1)
     b.inputs['Roughness'].default_value = 0.45
     tc = nt.nodes.new('ShaderNodeTexCoord')
-    t = _tex(nt, 'o4_labels.png', tc.outputs['UV'], True, 'Cubic', 'CLIP')
+    t = _tex(nt, 'vtx_labels.png', tc.outputs['UV'], True, 'Cubic', 'CLIP')
     if t:
         nt.links.new(t.outputs['Color'], b.inputs['Alpha'])
     m.surface_render_method = 'BLENDED'
-    m['unity'] = repr(dict(color=[0.85, 0.85, 0.86], smooth=0.45, metal=0.0, alpha=1.0, tex='o4_labels_rgba.png', tex_n=None,
+    m['unity'] = repr(dict(color=[0.85, 0.85, 0.86], smooth=0.45, metal=0.0, alpha=1.0, tex='vtx_labels_rgba.png', tex_n=None,
                            mask=None, transparent=True))
     m.diffuse_color = (0.8, 0.8, 0.8, 1)
     MATS[name] = m
@@ -240,9 +240,9 @@ def make_materials():
     mat('E5_ConnectorWhite', s2l((0.88, 0.87, 0.84)), rough=0.45)
     mat('E5_Brass', s2l((0.86, 0.70, 0.36)), rough=0.22, metal=1.0)
     # ---- DJI O4: Gehaeuse (Air Unit Metall schwarz, Kamera Kunststoff), Glas, Aufdrucke
-    mat('E5_O4Metal', s2l((0.035, 0.035, 0.038)), rough=0.38, metal=0.7, game=dict(color=[0.09, 0.09, 0.095], smooth=0.55, metal=0.6))
-    mat('E5_O4Plastic', s2l((0.06, 0.06, 0.065)), rough=0.45, game=dict(color=[0.12, 0.12, 0.13], smooth=0.45))
-    mat('E5_O4Print', s2l((0.85, 0.85, 0.86)), rough=0.5, game=dict(color=[0.85, 0.85, 0.86], smooth=0.4))
+    mat('E5_VTXMetal', s2l((0.035, 0.035, 0.038)), rough=0.38, metal=0.7, game=dict(color=[0.09, 0.09, 0.095], smooth=0.55, metal=0.6))
+    mat('E5_CamPlastic', s2l((0.06, 0.06, 0.065)), rough=0.45, game=dict(color=[0.12, 0.12, 0.13], smooth=0.45))
+    mat('E5_PrintGrey', s2l((0.85, 0.85, 0.86)), rough=0.5, game=dict(color=[0.85, 0.85, 0.86], smooth=0.4))
     mat('E5_Glass', (0.9, 0.92, 1.0), rough=0.01, transmission=1.0, ior=1.52, coat=1.0, game=dict(color=[0.03, 0.035, 0.06], smooth=0.97))
     mat('E5_LensCoat', (0.02, 0.022, 0.05), rough=0.04, metal=0.2, coat=1.0, game=dict(color=[0.04, 0.05, 0.11], smooth=0.95))
     mat('E5_LensBarrel', (0.015, 0.015, 0.017), rough=0.40)

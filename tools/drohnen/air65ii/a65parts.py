@@ -513,7 +513,7 @@ def camera():
 
 
 def canopy():
-    """Kanzel (Air II Canopy, weisser TPU): Ring um das Objektiv, Haube ueber die Kamera mit Fenstern, Ruecken mit dem Antennenauge,
+    """Kanzel (weisser TPU): Ring um das Objektiv, Haube ueber die Kamera mit Fenstern, Ruecken mit dem Antennenauge,
     Beine und Baender zu den vier Platinenschrauben, Lasche hinten. Einzelformen, per Voxel zu einem Teil verschmolzen."""
     mat = M['A65_CanopyWhite']
     T = cam_matrix()
@@ -521,23 +521,23 @@ def canopy():
     Rl = v('lens_d') / 2
     cb = v('cam_body')
     # 1) Kragen um das Objektiv (gerundetes Profil, 1,1 mm Wand)
-    col = [(Rl + 0.05, -3.4), (Rl + 1.9, -3.4), (Rl + 2.05, -2.6), (Rl + 1.95, -1.1), (Rl + 1.4, -0.75), (Rl + 0.05, -0.85)]
+    col = [(Rl + 0.05, -3.0), (Rl + 1.05, -3.0), (Rl + 1.15, -2.3), (Rl + 1.05, -1.0), (Rl + 0.7, -0.8), (Rl + 0.05, -0.85)]   # schmaler Rand
     o = L.lathe('collar', np.vstack([col, col[:1]]), n=192, mat=mat)
     o.data.transform(Matrix.Rotation(-math.pi / 2, 4, 'X'))
     o.data.transform(T)
     parts.append(o)
     # 2) Haube: Schale um das Gehaeuse (Wand 0,9 mm), unten offen, seitlich Fenster
-    shell_out = rbox('hood', (cb + 3.2, 8.6, cb + 2.8), (0, -7.0, 0.5), r=3.4, mat=mat, seg=8)   # Wand ~1,5 mm (Nutzerbild 1), stark gerundet
-    shell_in = rbox('hood_in', (cb + 0.15, 9.6, cb + 0.1), (0, -7.4, -0.3), r=1.8, mat=mat, seg=6)
+    shell_out = rbox('hood', (cb + 2.0, 9.4, cb + 1.8), (0, -7.0, 0.4), r=2.2, mat=mat, seg=8)   # Wand ~0,9 mm (schlanker, Nutzervergleich)
+    shell_in = rbox('hood_in', (cb + 0.15, 10.6, cb + 0.1), (0, -7.4, -0.3), r=1.6, mat=mat, seg=6)
     L.boolean(shell_out, shell_in, 'DIFFERENCE')
     cut_bottom = L.box('cutb', (cb + 4, 7.0, 4.0), (0, -8.2, -cb / 2 - 1.2))
     L.boolean(shell_out, cut_bottom, 'DIFFERENCE')
     # Die Haube ist kein geschlossener Kasten, sondern ein Korb aus Stegen (Produktbilder): grosse Seitenfenster, zwei Dachfenster
     # links und rechts eines Mittelstegs zur Antenne, Rueckseite offen (dort steht die Kameraplatine)
     for sx in (-1, 1):
-        w = rbox('win', (6.0, 6.4, 10.2), (sx * (cb / 2 + 1.0), -7.2, 0.2), r=1.8, seg=4)
+        w = rbox('win', (6.0, 5.4, 8.8), (sx * (cb / 2 + 1.0), -7.4, 0.0), r=1.8, seg=4)
         L.boolean(shell_out, w, 'DIFFERENCE')
-        t = rbox('roof', (4.2, 6.0, 6.0), (sx * 3.6, -7.2, cb / 2 + 1.6), r=1.4, seg=4)
+        t = rbox('roof', (3.8, 5.4, 6.0), (sx * 3.3, -7.4, cb / 2 + 1.6), r=1.4, seg=4)
         L.boolean(shell_out, t, 'DIFFERENCE')
     shell_out.data.transform(T)
     parts.append(shell_out)
@@ -550,7 +550,7 @@ def canopy():
     spine = [tuple(hb), tuple(hb + (eye - hb) * 0.5 + Vector((0, 0, 0.6))), tuple(eye), tuple(eye + (back - eye) * 0.45 + Vector((0, 0, 1.2))),
              tuple(back + Vector((0, 2.6, 0.2))), tuple(back)]
     path = L.resample(L.catmull(spine, 12), 0.25)
-    parts.append(L.sweep('spine', path, L.rrect2(3.6, 1.15, 0.5, 6), up=(0, 0, 1), mat=mat, caps='round'))
+    parts.append(L.sweep('spine', path, L.rrect2(3.0, 1.0, 0.45, 6), up=(0, 0, 1), mat=mat, caps='round'))
     # Antennenauge: Rohr um den Antennenfuss
     ad = Vector(ANT_DIR)
     eye_p = [tuple(Vector(ANT_BASE) - ad * 2.2), tuple(Vector(ANT_BASE) + ad * 2.6)]
@@ -570,17 +570,17 @@ def canopy():
         k0 = T @ Vector((sx * (Rl + 1.2), -2.2, -(Rl + 0.6)))
         leg = [tuple(k0), tuple(k0 + Vector((sx * 0.6, 0.6, -2.5))), tuple(front + Vector((sx * 1.6, 0.4, 2.8))), tuple(front + Vector((sx * 1.5, -0.4, 0.3)))]
         nrm = tuple(Vector((sx * 0.55, 0.85, 0.0)).normalized())   # Bandnormale ~ nach aussen: breite, flache Beine wie am Original
-        parts.append(L.sweep('leg', L.resample(L.catmull(leg, 12), 0.22), L.rrect2(2.5, 1.1, 0.48, 6), up=nrm, mat=mat, caps='round'))
+        parts.append(L.sweep('leg', L.resample(L.catmull(leg, 12), 0.22), L.rrect2(2.1, 0.95, 0.42, 6), up=nrm, mat=mat, caps='round'))
         # seitlicher Haubenfuss (Kamerahalter) runter auf die Platine und als Band zur Seitenschraube
         k1 = T @ Vector((sx * (cb / 2 + 0.9), -7.0, -cb / 2 + 0.6))
         side = Vector((sx * br, 0, FC_TOP + 0.55))
         band = [tuple(k1), tuple(k1 + Vector((sx * 0.8, -0.6, -3.0))), tuple(Vector((sx * 6.5, 9.5, FC_TOP + 0.6))),
                 tuple(Vector((sx * 12.0, 4.6, FC_TOP + 0.55))), tuple(side + Vector((-sx * 1.0, 1.2, 0)))]
-        parts.append(L.sweep('band', L.resample(L.catmull(band, 12), 0.22), L.rrect2(3.4, 1.2, 0.5, 6), up=(0, 0, 1), mat=mat, caps='round'))
+        parts.append(L.sweep('band', L.resample(L.catmull(band, 12), 0.22), L.rrect2(2.6, 1.0, 0.45, 6), up=(0, 0, 1), mat=mat, caps='round'))
         # Steg vom Kragen hinunter zum Band (zweites Bein)
         k2 = T @ Vector((sx * (Rl + 1.6), -2.6, -1.0))
         web = [tuple(k2), tuple(k2 + Vector((sx * 1.0, -0.8, -3.2))), tuple(Vector((sx * 5.0, 11.2, FC_TOP + 0.9)))]
-        parts.append(L.sweep('web', L.resample(L.catmull(web, 12), 0.22), L.rrect2(2.8, 1.0, 0.45, 6), up=nrm, mat=mat, caps='round'))
+        parts.append(L.sweep('web', L.resample(L.catmull(web, 12), 0.22), L.rrect2(2.2, 0.9, 0.4, 6), up=nrm, mat=mat, caps='round'))
     return L.join(parts, 'Canopy_raw')
 
 

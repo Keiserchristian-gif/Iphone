@@ -4,10 +4,10 @@ Aufruf (bpy-Wheel im venv):  python build_era5.py [--quick] [--out out]
   --quick   groeberes SDF-Raster fuer Glocke/Kaefig (Proben), sonst Endqualitaet.
 
 Hierarchie (Nutzervorgabe Abschnitt 12):
-ERA_5_O4_MEPS_Root
+Freestyle5_Root
   Frame (Carbon_TopPlate, Carbon_BottomPlate_Front, Carbon_BottomPlate_Rear, Carbon_Interlock, Arm_FL/FR/RL/RR, LiPo_Pad)
-  Camera_Cage, FPV_Camera_Pivot > DJI_O4_Camera (+ FPV_Camera = Linsenpunkt), DJI_O4_AirUnit
-  MEPS_SZ2207_FL/FR/RL/RR > Motor_Stator_XX, Motor_Bell_XX   (Sammlungen Motor_Bells / Motor_Stators fassen sie zusammen)
+  Camera_Cage, FPV_Camera_Pivot > HD_Camera (+ FPV_Camera = Linsenpunkt), HD_VTX
+  Motor2207_FL/FR/RL/RR > Motor_Stator_XX, Motor_Bell_XX   (Sammlungen Motor_Bells / Motor_Stators fassen sie zusammen)
   Propeller_FL/FR/RL/RR (Drehpunkt auf der Welle, Unterseite Nabe) > Blades + Mutter
   FlightController, ESC, Receiver, Battery, Battery_Straps, Antennas, Wiring, Motor_Protectors, Hardware,
   Physics_Colliders, Center_Of_Mass
@@ -67,7 +67,7 @@ def build(quick=False):
     t0 = time.time()
     L.reset_scene()
     mats = e5mats.make_materials()
-    root = L.empty('ERA_5_O4_MEPS_Root', size=40)
+    root = L.empty('Freestyle5_Root', size=40)
     G = F.build_frame(mats, root)
     print('Rahmen', round(time.time() - t0, 1), 's')
 
@@ -150,17 +150,20 @@ def build(quick=False):
     E.receiver(mats, root, (0.0, F.VTX_C[1] + 2.0, F.Z_BP1 + 2.0 + 11.0))
     ant = L.empty('Antennas', root)
     z_port = F.Z_BP1 + 2.0 + 10.2
+    dv, sock = [], []
     for sx in (-1, 1):
-        a = E.o4_antenna('O4_Antenna_' + ('L' if sx < 0 else 'R'), mats, (sx * 9.0, F.VTX_C[1] - 16.0, z_port), (sx * 0.30, -0.55, 0.78),
-                         length=110.0, via=(sx * 4.5, -79.0, F.Z_TP1 + 7.0))
+        d = np.array((sx * 0.42, -0.42, 0.80))
+        dv.append(d / np.linalg.norm(d))
+        sock.append(np.array((sx * 6.5, -80.0, F.Z_TP1 + 3.5)))
+    for i, sx in enumerate((-1, 1)):
+        a = E.vtx_antenna('VTX_Antenna_' + ('L' if sx < 0 else 'R'), mats, (sx * 9.0, F.VTX_C[1] - 16.0, z_port), sock[i], dv[i])
         a.parent = ant
-    hold = F.stl_part('ERA_O4_Dual_VTX_Antenna_Holder.STL', 'O4_Antenna_Holder', mats, 'E5_TPUBlack', None)
-    if hold is not None:
-        # STL: Ringe (Schraubenloecher, 26 mm Abstand) oben bei x 86,6, Rohre zeigen nach +x und -z. Eingebaut: Ringe auf der
-        # Deckplatte um die hinteren Schrauben, Rohre nach hinten oben: X = -y, Y = -x, Z = -z (eigentliche Drehung, det +1)
-        R3 = Matrix(((0, -1, 0, 0), (-1, 0, 0, 0), (0, 0, -1, 0), (0, 0, 0, 1)))
-        hold.data.transform(Matrix.Translation((16.0, 86.6 - 70.0, F.Z_TP1 + 15.55)) @ R3)
-        hold.parent = ant
+    from e5motor import sdf_slices
+    hold = sdf_slices('VTX_Antenna_Holder', F.antenna_holder_sdf(sock, dv, F.Z_TP1), (-20.0, -95.0, F.Z_TP1 - 4.0), (20.0, -64.0, F.Z_TP1 + 20.0),
+                      0.14, mats['E5_TPUBlack'], ant, 3)
+    L.decimate(hold, target=9000)
+    hold.data.shade_smooth()
+    L.uv_box(hold, 0.25)
     # ---- Akku und Gurte
     bat = E.battery(mats, root)
     straps = L.empty('Battery_Straps', root)
