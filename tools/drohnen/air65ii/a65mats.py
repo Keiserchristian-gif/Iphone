@@ -26,8 +26,13 @@ def mat(name, color, rough=0.5, metal=0.0, alpha=1.0, transmission=0.0, ior=1.45
     """game: Angaben fuer das Spielmodell (Unity URP/Lit): dict(alpha=, smooth=, metal=, color=) ueberschreibt die Ableitung."""
     if name in MATS:
         return MATS[name]
+    g = dict(color=lin2srgb(color), smooth=round(1.0 - rough, 3), metal=metal, alpha=1.0,
+             tex=tex, tex_mr=tex_mr, tex_n=tex_n, transparent=False)
+    if game:
+        g.update(game)
     if name in bpy.data.materials and 'unity' in bpy.data.materials[name]:   # schon da (z. B. geladener Master)
         MATS[name] = bpy.data.materials[name]
+        MATS[name]['unity'] = repr(g)       # Spielwerte immer aus dieser Datei (export.py nach Aenderungen ohne neuen Master)
         return MATS[name]
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -85,10 +90,6 @@ def mat(name, color, rough=0.5, metal=0.0, alpha=1.0, transmission=0.0, ior=1.45
         b.inputs['Emission Strength'].default_value = 1.0
     if alpha < 1.0:
         m.surface_render_method = 'BLENDED'
-    g = dict(color=lin2srgb(color), smooth=round(1.0 - rough, 3), metal=metal, alpha=1.0,
-             tex=tex, tex_mr=tex_mr, tex_n=tex_n, transparent=False)
-    if game:
-        g.update(game)
     m['unity'] = repr(g)
     MATS[name] = m
     return m
@@ -96,14 +97,14 @@ def mat(name, color, rough=0.5, metal=0.0, alpha=1.0, transmission=0.0, ior=1.45
 
 def make_materials():
     # Rahmen: halbtransparenter hellblauer Kunststoff (weich, matt), Licht dringt ein
-    mat('A65_FrameBlue', (0.22, 0.47, 0.78), rough=0.46, transmission=0.30, sss=0.30, ior=1.48,
-        game=dict(color=[0.52, 0.70, 0.88], smooth=0.42))
+    mat('A65_FrameBlue', (0.25, 0.46, 0.68), rough=0.46, transmission=0.30, sss=0.30, ior=1.48,
+        game=dict(color=[0.62, 0.79, 0.93], smooth=0.42))   # Produktbilder: blasses Himmelblau (164, 194, 214 auf Weiss)
     # Kanzel: milchig weisser, leicht durchscheinender Kunststoff
-    mat('A65_CanopyWhite', (0.66, 0.68, 0.70), rough=0.50, transmission=0.55, sss=0.30, ior=1.5,
+    mat('A65_CanopyWhite', (0.78, 0.80, 0.82), rough=0.45, transmission=0.72, sss=0.20, ior=1.5,
         game=dict(color=[0.80, 0.81, 0.83], smooth=0.45))
     # Propeller: klarer Kunststoff, leicht matt (Spritzguss), durchsichtig
     # Propeller: klarer, leicht milchiger Kunststoff; auf den Produktbildern deutlich grau-weiss sichtbar, nicht glasklar
-    mat('A65_PropClear', (0.55, 0.57, 0.60), rough=0.12, transmission=0.92, ior=1.50,
+    mat('A65_PropClear', (0.82, 0.84, 0.87), rough=0.10, transmission=0.95, ior=1.50,
         game=dict(color=[0.78, 0.80, 0.84], smooth=0.70, alpha=0.50, transparent=True))
     mat('A65_PropHub', (0.95, 0.96, 0.98), rough=0.05, transmission=1.0, ior=1.50,
         game=dict(color=[0.90, 0.92, 0.95], smooth=0.85, alpha=0.55, transparent=True))

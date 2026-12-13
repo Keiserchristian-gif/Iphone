@@ -535,9 +535,9 @@ def canopy():
     # Die Haube ist kein geschlossener Kasten, sondern ein Korb aus Stegen (Produktbilder): grosse Seitenfenster, zwei Dachfenster
     # links und rechts eines Mittelstegs zur Antenne, Rueckseite offen (dort steht die Kameraplatine)
     for sx in (-1, 1):
-        w = rbox('win', (6.0, 6.2, 8.4), (sx * (cb / 2 + 1.0), -7.25, 0.9), r=1.6, seg=4)
+        w = rbox('win', (6.0, 6.4, 10.2), (sx * (cb / 2 + 1.0), -7.2, 0.2), r=1.8, seg=4)
         L.boolean(shell_out, w, 'DIFFERENCE')
-        t = rbox('roof', (3.5, 5.4, 6.0), (sx * 3.35, -7.3, cb / 2 + 1.6), r=1.2, seg=4)
+        t = rbox('roof', (4.2, 6.0, 6.0), (sx * 3.6, -7.2, cb / 2 + 1.6), r=1.4, seg=4)
         L.boolean(shell_out, t, 'DIFFERENCE')
     shell_out.data.transform(T)
     parts.append(shell_out)
@@ -726,7 +726,7 @@ def motor_wires(key):
     jst = np.array([sx, sy]) / math.sqrt(2) * 13.3
     wires = []
     for j in (-1, 0, 1):
-        o = side * j * 0.78
+        o = side * j * 0.86
         p0 = c + d * 6.6 + side * j * 1.15
         pts = [(p0[0], p0[1], MBASE_Z1 + 0.35),
                (*(c + d * 8.4 + o * 1.1), MBASE_Z1 + 0.9),
@@ -735,7 +735,7 @@ def motor_wires(key):
                (*(jst - d * 2.6 + o * 0.85), FC_Z - 2.6),
                (*(jst - d * 0.6 + o * 0.9), FC_Z - 1.4),
                (*(jst + d * 0.2 + o * 0.9), FC_Z - 1.35)]
-        wires.append(tube('mw', np.array(pts), 0.35, M['A65_WireBlack'], n=16, step=0.25))
+        wires.append(tube('mw', np.array(pts), 0.42, M['A65_WireBlack'], n=16, step=0.25))   # Litze 0,84 mm (Produktbilder: kraeftiges Buendel)
     # Schrumpfschlauch ueber den drei Litzen an der Motorplatte
     hs = [(*(c + d * 6.2), MBASE_Z1 + 0.45), (*(c + d * 8.2), MBASE_Z1 + 0.95), (*(c + d * 10.0), 1.75)]
     shrink = L.sweep('mw_shrink', L.resample(L.catmull(hs, 10), 0.2), L.superellipse2(2.15, 0.75, 3.0, 40), up=(0, 0, 1),

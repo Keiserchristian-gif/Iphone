@@ -199,7 +199,7 @@
     0.1718,
     1.0
    ],
-   "smooth": 0.7,
+   "smooth": 0.45,
    "metal": 0.0,
    "transparent": false,
    "twoSided": false,
@@ -274,9 +274,9 @@
   {
    "name": "A65_FrameBlue",
    "color": [
-    0.52,
-    0.7,
-    0.88,
+    0.62,
+    0.79,
+    0.93,
     1.0
    ],
    "smooth": 0.42,
@@ -419,7 +419,7 @@
     1.0,
     1.0
    ],
-   "smooth": 0.6,
+   "smooth": 0.42,
    "metal": 0.0,
    "transparent": false,
    "twoSided": false,
