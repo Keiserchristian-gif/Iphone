@@ -44,8 +44,8 @@ namespace FPVSim.Game
         public void Draw()
         {
             S = MenuStyle.Get();
-            // shrink the whole menu when the window is smaller than the menu (e.g. the Game view on a laptop)
-            float sc = Mathf.Min(1f, (Screen.height - 16f) / H, (Screen.width - 16f) / W);
+            // scale the whole menu to the window: smaller windows shrink it, big or high-resolution windows enlarge it (menu size setting)
+            float sc = MenuPrefs.MenuScale(W, H, Screen.width, Screen.height);
             var oldMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
             float sw = Screen.width / sc, sh = Screen.height / sc;
@@ -425,6 +425,13 @@ namespace FPVSim.Game
 
         void SecDisplay()
         {
+            Group("Menü");
+            Card(() =>
+            {
+                float ms = MenuPrefs.MenuSize;
+                float nms = Slider("Menügröße", ms, MenuPrefs.MinMenuSize, MenuPrefs.MaxMenuSize, 0.05f, Mathf.RoundToInt(ms * 100f) + " %");
+                if (!Mathf.Approximately(nms, ms)) MenuPrefs.MenuSize = nms;
+            });
             Group("Einblendungen");
             Card(() =>
             {

@@ -5,7 +5,24 @@ namespace FPVSim.Game
     /// <summary>Display settings of the menu (V-Sync, frame limit, FPS counter), stored in PlayerPrefs.</summary>
     public static class MenuPrefs
     {
-        const string KVsync = "fpvsim.vsync", KLimit = "fpvsim.fpslimit", KFps = "fpvsim.showfps";
+        const string KVsync = "fpvsim.vsync", KLimit = "fpvsim.fpslimit", KFps = "fpvsim.showfps", KSize = "fpvsim.menusize";
+
+        public const float MinMenuSize = 0.6f, MaxMenuSize = 1f;
+
+        /// <summary>Size of the menu as a fraction of the biggest size that still fits the window (0.6 to 1, default 1).</summary>
+        public static float MenuSize
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetFloat(KSize, MaxMenuSize), MinMenuSize, MaxMenuSize);
+            set => PlayerPrefs.SetFloat(KSize, Mathf.Clamp(value, MinMenuSize, MaxMenuSize));
+        }
+
+        /// <summary>Scale for a menu panel of the given design size so it fills the window (minus a margin), times the user's menu size.
+        /// Unlike before it grows beyond 1 on big or high-resolution windows, so the text stays readable.</summary>
+        public static float MenuScale(float designW, float designH, float screenW, float screenH)
+        {
+            float fit = Mathf.Min((screenH - 16f) / designH, (screenW - 16f) / designW);
+            return Mathf.Clamp(fit * MenuSize, 0.3f, 4f);
+        }
 
         public static bool VSync
         {

@@ -120,7 +120,8 @@ namespace FPVSim.Game
                 statsDirty = false;
             }
 
-            float scale = Mathf.Clamp(Screen.height / 900f, 1f, 2f);
+            // fill the window like the menu does (menu size setting), instead of stopping at 2x
+            float scale = Mathf.Clamp(Mathf.Min((Screen.height - 40f) / 700f, (Screen.width - 40f) / 820f) * MenuPrefs.MenuSize, 1f, 4f);
             var old = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float sw = Screen.width / scale, sh = Screen.height / scale;
