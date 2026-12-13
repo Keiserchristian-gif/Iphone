@@ -893,6 +893,25 @@ namespace FPVSim.Game
             Graphics.RenderMeshInstanced(rp, Nachtlicht.Box, 0, beams);
         }
 
+        /// <summary>The moving car nearest to p within maxDist (photo tour: a view that follows a car). Heading flattened.</summary>
+        public bool NearestCar(Vector3 p, float maxDist, out Vector3 pos, out Vector3 fwd)
+        {
+            pos = default; fwd = Vector3.forward;
+            if (cars == null) return false;
+            float best = maxDist * maxDist;
+            bool found = false;
+            foreach (var c in cars)
+            {
+                if (c.hidden || c.speed < 2f) continue;
+                float d2 = (c.pos - p).sqrMagnitude;
+                if (d2 >= best) continue;
+                best = d2; pos = c.pos; fwd = c.fwd; found = true;
+            }
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude > 0.01f) fwd.Normalize(); else fwd = Vector3.forward;
+            return found;
+        }
+
         void FixedUpdate()
         {
             using var _g = GcProbe.Measure("Traffic.FixedUpdate");

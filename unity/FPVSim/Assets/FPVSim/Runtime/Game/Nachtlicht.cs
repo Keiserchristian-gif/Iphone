@@ -37,7 +37,7 @@ namespace FPVSim.Game
         }
 
         /// <summary>A pool of light: warm light of a lamp hanging `lampHeight` metres above the centre of a box 2 x radius wide.</summary>
-        public static Material Pool(Color light, float radius, float lampHeight, float strength, float falloff = 0.06f)
+        public static Material Pool(Color light, float radius, float lampHeight, float strength, float falloff = 0.06f, float floor = 0.045f)
         {
             var t = Template(ref poolTemplate, "Lichtpfuetze", "FPVSim/Lichtpfuetze");
             if (t == null) return null;
@@ -47,6 +47,7 @@ namespace FPVSim.Game
             m.SetFloat("_LampHeight", lampHeight);
             m.SetFloat("_Strength", strength);
             m.SetFloat("_Falloff", falloff);
+            m.SetFloat("_Floor", floor);
             return m;
         }
 

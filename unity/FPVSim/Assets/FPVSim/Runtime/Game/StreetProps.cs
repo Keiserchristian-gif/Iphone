@@ -86,7 +86,7 @@ namespace FPVSim.Game
             var warm = new Color(1.0f, 0.68f, 0.34f);
             poolMast = Nachtlicht.Pool(warm, 10f, 8f, 1.35f);
             poolLantern = Nachtlicht.Pool(warm, 6.5f, 4f, 1.0f);
-            poolBridge = Nachtlicht.Pool(new Color(1.0f, 0.74f, 0.42f), 17f, 10f, 1.6f, 0.035f);
+            poolBridge = Nachtlicht.Pool(new Color(1.0f, 0.74f, 0.42f), 17f, 10f, 1.6f, 0.035f, 0.16f);
             if (Application.isPlaying)
             {
                 foreach (var m in materials) ShaderWarmup.Register(m, meshes[0], true);

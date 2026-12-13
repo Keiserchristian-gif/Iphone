@@ -12,6 +12,7 @@ Shader "FPVSim/Lichtpfuetze"
         _LampHeight("Lamp height m", Float) = 6
         _Strength("Strength", Float) = 1
         _Falloff("Falloff with the squared distance", Float) = 0.06
+        _Floor("Light on black (what a lit surface gets even when it is dark)", Float) = 0.045
     }
 
     SubShader
@@ -42,6 +43,7 @@ Shader "FPVSim/Lichtpfuetze"
                 float _LampHeight;
                 float _Strength;
                 float _Falloff;
+                float _Floor;
             CBUFFER_END
             float _Night;
 
@@ -87,7 +89,7 @@ Shader "FPVSim/Lichtpfuetze"
                 float lit = atten * inside * vertical * _Strength;
                 half3 base = SampleSceneColor(uv);
                 // surface colour times the light, plus a little glow in the air near the lamp
-                half3 add = (base * 6.0 + 0.045) * _LightColor.rgb * lit;
+                half3 add = (base * 6.0 + _Floor) * _LightColor.rgb * lit;
                 return half4(add, 1);
             }
             ENDHLSL

@@ -62,6 +62,7 @@ namespace FPVSim.Game
             public string mapDrone;   // map entry id: the (invisible) drone stands there, so the page shows the player's arrow
             public string dort;   // map entry id: the drone is put there as "Dorthin starten" does, the camera looks from the drone's place (dortHigh: from behind and above)
             public bool dortHigh;
+            public bool follow, followFront;   // the view is put by the moving car nearest to pos: behind and above it (followFront: ahead of it, looking back at its headlights)
             public string toast, marker; public Vector3 markerAt; public bool badge, demo; public float scroll; public string select;   // a message, a start point marker, the REC badge, demo bindings in the radio
             public View(string n, Vector3 p, Vector3 l, float f, bool aboveGround) : this() { name = n; pos = p; look = l; hfov = f; agl = aboveGround; }
         }
@@ -218,6 +219,9 @@ namespace FPVSim.Game
             new View("sand_nah_P6",    new Vector3(-660f, 2.6f, 146f), new Vector3(-665f, 0f, 152f), 70, true),      // P6 sand from 2.6 m
             new View("autos_nacht",    new Vector3(-700f, 3.5f, -612f), new Vector3(-775f, 0.5f, -595f), 100, true),   // cars at the crossing: headlight beams at night
             new View("autos_nacht_hoch", new Vector3(-690f, 14f, -600f), new Vector3(-740f, 0f, -600f), 90, true),
+            new View("autos_folgen",   new Vector3(-700f, 0f, -612f), new Vector3(-775f, 0.5f, -595f), 85, false) { follow = true },   // behind a moving car: its headlight cone on the road
+            new View("autos_entgegen", new Vector3(-700f, 0f, -612f), new Vector3(-775f, 0.5f, -595f), 85, false) { follow = true, followFront = true },
+            new View("bruecke_autos",  new Vector3(-1300f, 18f, 50f), new Vector3(-1300f, 18f, 60f), 85, false) { follow = true },   // a car on the Europabrücke
             new View("bruecke_rhein",  new Vector3(-60, 9f, -1080),   new Vector3(-170, 13, -1270), 100, false),
             // the country around the city (Umland): from high above the Eck, and low along the western edge
             new View("himmel_sonne",   new Vector3(-100, 60, 100),    new Vector3(300, 250, -470), 105, false),   // into the sun
@@ -454,6 +458,17 @@ namespace FPVSim.Game
                 {
                     float g = terrain.SampleHeight(pos) + terrain.transform.position.y;
                     pos.y += g; look.y += g;
+                }
+                if (v.follow)
+                {
+                    var tr = FindAnyObjectByType<Traffic>();
+                    if (tr != null && tr.NearestCar(v.pos, 500f, out var cp, out var cf))
+                    {
+                        if (v.followFront) { pos = cp + cf * 22f + Vector3.up * 1.7f; look = cp + Vector3.up * 0.7f; }
+                        else { pos = cp - cf * 11f + Vector3.up * 2.6f; look = cp + cf * 14f + Vector3.up * 0.3f; }
+                        Debug.Log("FPV Sim: Fotomodus – Auto bei " + cp.ToString("F1"));
+                    }
+                    else Debug.LogWarning("FPV Sim: Fotomodus – kein fahrendes Auto in der Naehe von " + v.pos);
                 }
                 var camData = cam.GetUniversalAdditionalCameraData();
                 if (camData != null) camData.renderPostProcessing = !v.plain;   // plain white behind: no tonemapping or vignette, so white stays white

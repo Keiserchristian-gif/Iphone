@@ -12,6 +12,7 @@ Shader "FPVSim/Scheinwerfer"
         _Spread("Widening per metre", Float) = 0.17
         _Start("Half width at the car m", Float) = 0.9
         _Reach("Height of the light above the road m", Float) = 1.7
+        _Floor("Light on black (what a lit surface gets even when it is dark)", Float) = 0.08
     }
 
     SubShader
@@ -42,6 +43,7 @@ Shader "FPVSim/Scheinwerfer"
                 float _Spread;
                 float _Start;
                 float _Reach;
+                float _Floor;
             CBUFFER_END
             float _Night;
 
@@ -95,7 +97,7 @@ Shader "FPVSim/Scheinwerfer"
                 float vert = saturate(1.0 - yRel / _Reach);
                 float lit = across * along * vert * _Strength;
                 half3 base = SampleSceneColor(uv);
-                half3 add = (base * 5.0 + 0.035) * _LightColor.rgb * lit;
+                half3 add = (base * 5.0 + _Floor) * _LightColor.rgb * lit;
                 return half4(add, 1);
             }
             ENDHLSL
