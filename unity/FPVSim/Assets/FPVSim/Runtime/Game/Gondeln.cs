@@ -105,7 +105,26 @@ namespace FPVSim.Game
 
         public float Period => period;
 
-        void FixedUpdate() { using var _g = GcProbe.Measure("Gondeln.FixedUpdate"); Place(Time.time, false); }
+        /// <summary>Photo mode: while true the cabins stand still where they are.</summary>
+        public static bool Hold;
+
+        /// <summary>Photo mode: brings the first cabin to the point of its loop nearest to <paramref name="near"/> (x, z) and returns it.</summary>
+        public Transform PhotoBring(Vector3 near)
+        {
+            if (cabins == null || cabins.Length == 0 || cabins[0] == null) return null;
+            float best = float.MaxValue, at = 0f;
+            for (float t = 0f; t < period; t += 0.25f)
+            {
+                Sample(t, out var p, out _);
+                float d = new Vector2(p.x - near.x, p.z - near.z).sqrMagnitude;
+                if (d < best) { best = d; at = t; }
+            }
+            timeOffset = at - Time.time;
+            Place(Time.time, true);
+            return cabins[0].transform;
+        }
+
+        void FixedUpdate() { using var _g = GcProbe.Measure("Gondeln.FixedUpdate"); if (!Hold) Place(Time.time, false); }
 
         void Start() => Place(Time.time, true);
 

@@ -78,6 +78,9 @@ namespace FPVSim.Game
             public string dort;   // map entry id: the drone is put there as "Dorthin starten" does, the camera looks from the drone's place (dortHigh: from behind and above)
             public bool dortHigh;
             public bool follow, followFront;   // the view is put by the moving car nearest to pos: behind and above it (followFront: ahead of it, looking back at its headlights)
+            // cable car: the cabin nearest to pos (x, z) on the loop is brought there and held; the camera stands at gCam and
+            // looks at gAim, both in the cabin's own axes (origin at the carriage, x right, y up, z along its way)
+            public bool gondel; public Vector3 gCam, gAim;
             public string toast, marker; public Vector3 markerAt; public bool badge, demo; public float scroll; public string select;   // a message, a start point marker, the REC badge, demo bindings in the radio
             public View(string n, Vector3 p, Vector3 l, float f, bool aboveGround) : this() { name = n; pos = p; look = l; hfov = f; agl = aboveGround; }
         }
@@ -220,6 +223,18 @@ namespace FPVSim.Game
             new View("seilbahn_rhein", new Vector3(380, 45, -154),    new Vector3(250, 60, -10),   100, false),
             new View("seilbahn_berg",  new Vector3(595, 150, 215),    new Vector3(640, 124, 278),  100, false),
             new View("seilbahn_berg_platz", new Vector3(691f, 1.7f, 301f), new Vector3(660f, 8.5f, 291.5f), 66, true),   // as photo seilbahn_04: the roof's face, from the plateau
+            // the cabins from close by (docs/seilbahn/SEILBAHN.md): pos is where the cabin is brought, camera and aim in its axes
+            new View("gondel_nah",      new Vector3(250f, 0f, -30f), Vector3.zero, 60, false) { gondel = true, gCam = new Vector3(7.5f, -5.6f, 4.5f), gAim = new Vector3(0f, -3.6f, 0f) },
+            new View("gondel_unten",    new Vector3(250f, 0f, -30f), Vector3.zero, 55, false) { gondel = true, gCam = new Vector3(3.5f, -10.5f, 5.5f), gAim = new Vector3(0f, -3.4f, 0f) },
+            new View("gondel_laufwerk", new Vector3(250f, 0f, -30f), Vector3.zero, 60, false) { gondel = true, gCam = new Vector3(2.4f, -1.0f, 2.8f), gAim = new Vector3(0f, -0.4f, 0f) },
+            new View("gondel_fenster",  new Vector3(250f, 0f, -30f), Vector3.zero, 70, false) { gondel = true, gCam = new Vector3(2.3f, -3.3f, 0.9f), gAim = new Vector3(-0.6f, -4.3f, -0.6f) },
+            new View("gondel_front",    new Vector3(250f, 0f, -30f), Vector3.zero, 60, false) { gondel = true, gCam = new Vector3(-1.5f, -2.0f, 14f), gAim = new Vector3(0f, -2.6f, 0f) },
+            new View("gondel_station",  new Vector3(-108f, 0f, -306f), Vector3.zero, 75, false) { gondel = true, gCam = new Vector3(4.6f, -4.4f, 3.5f), gAim = new Vector3(0f, -3.4f, -0.5f) },
+            new View("seilbahn_fpv_unter", new Vector3(178f, 30f, -82f), new Vector3(297f, 70f, 10f), 110, false),   // FPV under the ropes over the Rhine, up the line
+            new View("seilbahn_fpv_tief", new Vector3(-30f, 1.5f, -238f), new Vector3(-8f, 22f, -228f), 110, true),   // whoop on the bank, the ropes overhead
+            new View("seilbahn_stuetze_kopf", new Vector3(-54.7f, 30f, -280.8f), new Vector3(-58.5f, 27.5f, -266.1f), 70, false),   // the valley tower's head
+            new View("seilbahn_tal_umlenkung", new Vector3(-106.2f, 1.8f, -313.3f), new Vector3(-119f, 5f, -313.1f), 80, true),   // valley station: under the roof, the bullwheel
+            new View("seilbahn_berg_umlenkung", new Vector3(643f, 1.8f, 289f), new Vector3(655.8f, 5f, 288.8f), 80, true),   // mountain station: as photo seilbahn_06
             // block 1 (Deutsches Eck and Rheinanlagen), see docs/agenten/BLOCK1.md
             new View("b1_rheinanlagen_tief", new Vector3(-45f, 2.0f, -300f), new Vector3(-20f, 2.5f, -120f), 100, true),   // low along the Rhine promenade
             new View("b1_kaimauer_mosel",  new Vector3(-230f, 4.3f, -30f),   new Vector3(-170f, 3.3f, -85f),  80,  false),  // the Moselle quay, just above the water
@@ -508,6 +523,19 @@ namespace FPVSim.Game
                     float g = terrain.SampleHeight(pos) + terrain.transform.position.y;
                     pos.y += g; look.y += g;
                 }
+                Gondeln.Hold = v.gondel;
+                if (v.gondel)
+                {
+                    var gl = FindAnyObjectByType<Gondeln>();
+                    var cabin = gl != null ? gl.PhotoBring(v.pos) : null;
+                    if (cabin != null)
+                    {
+                        yield return null;
+                        pos = cabin.TransformPoint(v.gCam); look = cabin.TransformPoint(v.gAim);
+                        Debug.Log("FPV Sim: Fotomodus – " + cabin.name + " bei " + cabin.position.ToString("F1"));
+                    }
+                    else Debug.LogWarning("FPV Sim: Fotomodus – keine Seilbahnkabine");
+                }
                 if (v.follow)
                 {
                     var tr = FindAnyObjectByType<Traffic>();
@@ -568,6 +596,7 @@ namespace FPVSim.Game
                 }
                 taken++;
             }
+            Gondeln.Hold = false;
             if (rt != null) { rt.Release(); Destroy(rt); Destroy(shot); }
             // the workshop's tuning pages, as the player sees them
             var sim = FindAnyObjectByType<SimManager>();
