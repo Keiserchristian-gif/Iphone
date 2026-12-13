@@ -56,6 +56,8 @@ namespace FPVSim.Game
             // along dir (from the front, a little above), lift the height of the aim point above the frame
             public string drone; public float yaw, dist, lift; public Vector3 dir; public bool damaged, pink;
             public bool plain, nopack;   // drone lifted off the grass in front of a plain white backdrop (reference comparison pictures)
+            public bool fpv;             // drone views: from the drone's own FPV camera (lens position and camera angle of its preset)
+            public Vector3 aim;          // drone views: aim point in the drone's own axes (x right, z forward), else its centre
             public string menu;   // null = no menu; else the menu is open on the section with this name
             // map page (menu = "Karte"): zoom 0 = keep the view of the selected entry, cats null = all, mapNoNames hides the names, whole = the whole map
             public float mapZoom, mapX, mapZ; public string mapSel, mapCats; public bool mapAerial, mapNoNames, mapWhole;
@@ -236,7 +238,7 @@ namespace FPVSim.Game
             new View("startpunkt_marker_rhein", new Vector3(-20, 1.8f, -135), new Vector3(-60, 3, -200), 100, true) { marker = "Rheinufer", markerAt = new Vector3(-36.5f, 0f, -156f), toast = "Startpunkt 3/6: Rheinufer" },
         };
 
-        // all five drones from the side, from above, from the front, from behind and diagonally (names drohne_<tag>_seite ...)
+        // all drones from the side, from above, from the front, from behind and diagonally (names drohne_<tag>_seite ...)
         static IEnumerable<View> DroneSet(string tag, string id, float dist, float fov, float lift)
         {
             var at = new Vector3(6f, 0f, 9f);
@@ -255,6 +257,7 @@ namespace FPVSim.Game
             l.AddRange(DroneSet("nazgul", "nazgul5", 0.95f, 24, 0.04f));
             l.AddRange(DroneSet("era", "era5", 0.95f, 24, 0.04f));
             l.AddRange(DroneSet("air65", "air65ii", 0.52f, 14, 0.015f));
+            l.AddRange(DroneSet("erameps", "era5meps", 0.95f, 24, 0.045f));
             l.AddRange(DroneExtra);
             foreach (int ba in new[] { 0, 8, 16 })
                 foreach (int be in new[] { 50, 58, 66 })
@@ -283,6 +286,13 @@ namespace FPVSim.Game
             new View("drohne_air65_ref2", new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(0.54f, 0.64f, 0.54f), plain = true },
             new View("drohne_air65_ref3", new Vector3(6f, 0f, 9f), Vector3.zero, 54, false) { drone = "air65ii", yaw = 200f, dist = 0.21f, lift = 0.012f, dir = new Vector3(-0.07f, 0.85f, -0.5f), plain = true },
             new View("drohne_air65_nah", new Vector3(6f, 0f, 9f), Vector3.zero, 14, false) { drone = "air65ii", yaw = 200f, dist = 0.3f, lift = 0.015f, dir = new Vector3(0.7f, 0.45f, 0.55f) },
+            // ERA 5 O4 MEPS (Blender model, docs/drohnen/ERA5_MODELL.md): close, a motor close up, the FPV camera, and the perspective of the
+            // owner's photos (bare frame from below, frame obliquely from the front left; plain white behind)
+            new View("drohne_erameps_nah", new Vector3(6f, 0f, 9f), Vector3.zero, 20, false) { drone = "era5meps", yaw = 200f, dist = 0.55f, lift = 0.04f, dir = new Vector3(0.9f, 0.35f, 0.55f) },
+            new View("drohne_erameps_motor", new Vector3(6f, 0f, 9f), Vector3.zero, 9, false) { drone = "era5meps", yaw = 200f, dist = 0.55f, lift = 0.0f, aim = new Vector3(0.077f, 0.018f, 0.0815f), dir = new Vector3(0.80f, 0.35f, 0.50f) },
+            new View("drohne_erameps_fpv", new Vector3(6f, 0f, 9f), Vector3.zero, 100, false) { drone = "era5meps", yaw = 200f, fpv = true },
+            new View("drohne_erameps_ref1", new Vector3(6f, 0f, 9f), Vector3.zero, 30, false) { drone = "era5meps", yaw = 200f, dist = 0.62f, lift = 0.02f, dir = new Vector3(0f, -1f, 0.02f), plain = true, nopack = true },
+            new View("drohne_erameps_ref3", new Vector3(6f, 0f, 9f), Vector3.zero, 30, false) { drone = "era5meps", yaw = 200f, dist = 0.62f, lift = 0.02f, dir = new Vector3(-0.55f, 0.55f, 0.63f), plain = true, nopack = true },
         };
 
         static GameObject plainBackdrop;
@@ -435,9 +445,15 @@ namespace FPVSim.Game
                     if (v.damaged) d.PhotoDamage(0, d.Spec.frame.crashSpeed * 1.3f);
                     for (int k = 0; k < 2; k++) yield return null;
                     if (v.plain) d.transform.position += Vector3.up * 3f;   // clear of the grass: the backdrop must not cut the ground
-                    Vector3 at = d.transform.position + Vector3.up * v.lift;
+                    Vector3 at = d.transform.TransformPoint(v.aim) + Vector3.up * v.lift;
                     Vector3 front = Quaternion.Euler(0f, v.yaw, 0f) * v.dir.normalized;
                     pos = at + front * v.dist; look = at;
+                    if (v.fpv)
+                    {
+                        var fs = d.Spec.frame;
+                        pos = d.transform.TransformPoint(new Vector3(0f, fs.cameraUp, fs.cameraForward + 0.004f));
+                        look = pos + d.transform.rotation * (Quaternion.Euler(-fs.cameraTiltDeg, 0f, 0f) * Vector3.forward);
+                    }
                     PlainBackdrop(v.plain, at, front);
                 }
                 else if (quad != null)
@@ -473,7 +489,7 @@ namespace FPVSim.Game
                 var camData = cam.GetUniversalAdditionalCameraData();
                 if (camData != null) camData.renderPostProcessing = !v.plain;   // plain white behind: no tonemapping or vignette, so white stays white
                 cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos, Vector3.up));
-                cam.nearClipPlane = 0.05f;
+                cam.nearClipPlane = v.fpv ? 0.01f : 0.05f;
                 cam.farClipPlane = 7000f;
                 if (dir != null)
                 {

@@ -13,14 +13,17 @@ namespace FPVSim.Game
     /// Naming rules in the FBX (Unity axes: y up, z forward, metres; the object names carry the roles):
     ///  * Propeller_XX         one empty per motor (XX free, e.g. FL), origin on the shaft, spins about its local axis that points up.
     ///                         Children: *_Broken* (the snapped prop, hidden until the simulation breaks it), *_Blur* (motion blur disc,
-    ///                         faded in with rpm), everything else is the whole prop.
+    ///                         faded in with rpm), *_Hub* (motor bell, shaft, nut: spin along and stay visible when the blades blur
+    ///                         or break), everything else is the whole prop.
     ///  * other objects ending in _XX or containing _XX_ (motor, wires, screws of that corner) move with that corner when an arm folds.
     ///  * Guard_XX* / GuardStub_XX*  whole guard and the broken stub left behind (whoops/cinewhoops: LoseGuard).
     ///  * Cracks*              shown after a hard hit.   Battery*  hidden for the photo tour's bare-frame views (DroneRig.PhotoNoPack).
     ///  * cameraNode           group that tilts with the camera angle, origin at the hinge; lensNode marks the lens (FPV view).
     ///  * Axis_Up / Axis_Front / Axis_Right   empties 5 cm up, forward, right of the origin; the model is turned (and mirrored) to match,
     ///                         so the FBX axis settings of the exporter do not matter.
-    ///  * mesh suffix _L0/_L1/_L2   levels for one LODGroup (Unity's own _LOD0 suffix is avoided on purpose: it would build nested groups).
+    ///  * mesh suffix _L0/_L1/_L2 (optional _L3)   levels for one LODGroup (Unity's own _LOD0 suffix is avoided on purpose: it would
+    ///                         build nested groups); with _L3 meshes lodHeights has four entries.
+    ///  * Collider*            separate collision shapes, kept as data and never drawn (the flight model uses QuadController's collider).
     /// Materials are looked up by the FBX material name: Resources/Drones/&lt;id&gt;/Materials/&lt;name&gt;.mat (made by the editor before a build,
     /// so the shader variants end up in the app) or made at runtime from the table below.
     /// </summary>
@@ -95,7 +98,7 @@ namespace FPVSim.Game
         public static Material Make(BlenderDroneMaterial d, Func<string, Texture2D> tex)
         {
             var sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            var m = new Material(sh) { name = d.name };
+            var m = new Material(sh) { name = d.name, enableInstancing = true };
             Color c = d.color != null && d.color.Length >= 3 ? new Color(d.color[0], d.color[1], d.color[2], d.color.Length > 3 ? d.color[3] : 1f) : new Color(0.6f, 0.6f, 0.6f, 1f);
             m.color = c;
             Set(m, "_BaseColor", c);

@@ -10,7 +10,7 @@ namespace FPVSim.Core
     public static class Presets
     {
         // New drones are only ever appended: the saved drone index (PlayerPrefs "fpvsim.drone") and the order in the menu stay valid.
-        public static QuadSpec[] All() => new[] { Meteor75Pro(), Pavo20(), Nazgul5(), Era5(), Air65II() };
+        public static QuadSpec[] All() => new[] { Meteor75Pro(), Pavo20(), Nazgul5(), Era5(), Air65II(), Era5Meps() };
 
         /// <summary>A fresh copy of a built-in drone, or null.</summary>
         public static QuadSpec ById(string id)
@@ -26,6 +26,7 @@ namespace FPVSim.Core
             "air65ii" => "whoop65",
             "pavo20" => "cinewhoop",
             "era5" => "era5",
+            "era5meps" => "era5meps",
             _ => "five",
         };
 
@@ -390,5 +391,102 @@ namespace FPVSim.Core
             };
             return q;
         }
+
+        /// <summary>
+        /// "ERA 5 O4 MEPS" (Arbeitsname des Nutzers): the owner's build on the 225 mm Compressed-X frame with 6 mm arms, four
+        /// SZ2207 V2 1750KV motors, 5.1" three-blade props (SZ5145), O4 Air Unit Pro, 6S 1300 mAh. Own flight profile, not the era5 values:
+        /// prop and motor are fitted to the maker's thrust table (25.2 V, 10..100 % throttle) with the simulator's own motor model
+        /// (tools/drohnen/era5/physics_fit.py, docs/drohnen/ERA5_MODELL.md). Resistance and current limit are EFFECTIVE values of that
+        /// fit (winding + ESC + leads); the datasheet says 71 mOhm phase resistance and 34.7 A peak. Mass, centre of mass and inertia come
+        /// from the parts list of the Blender model (estimates marked there). Betaflight 4.5 defaults for PIDs and rates.
+        /// Maker and product names are in this preset on purpose (owner's wish); they go before any public release.
+        /// </summary>
+        public static QuadSpec Era5Meps()
+        {
+            var q = new QuadSpec
+            {
+                id = "era5meps",
+                displayName = "ERA 5 O4 MEPS (5\" Freestyle)",
+            };
+            q.frame = new FrameSpec
+            {
+                name = "225 mm Compressed X, 6-mm-Arme",
+                massWithoutBattery = 0.381f,                 // parts list: frame ~128 g (estimate), motors 4 x 35 g, props 18 g, O4 Pro 32 g, stack ~20 g, rest
+                motorOffsetX = 0.0770f,                      // motor centres of the Blender model: 224 mm diagonal (listing: 225 mm)
+                motorOffsetZ = 0.0815f,
+                inertia = new Vector3(1.91e-3f, 2.77e-3f, 1.34e-3f),   // pitch, yaw, roll from the parts list (physics_fit.py)
+                dragArea = new Vector3(0.011f, 0.022f, 0.0085f),
+                cameraTiltDeg = 25f,
+                cameraFovDeg = 100f,
+                cameraForward = 0.0748f,                     // at the lens of the Blender model
+                cameraUp = 0.0208f,                         // lens 20.8 mm above the origin (export check: lens at z 22.5 mm, lowest point -8.3 mm, origin -0.2 h)
+                crashSpeed = 9f,
+                size = 0.225f,
+                height = 0.05f,
+            };
+            q.motor = Era5MepsMotor1750();
+            q.prop = new PropSpec
+            {
+                name = "SZ5145 5.1x4.5x3 (rauchschwarz)",
+                diameter = 0.1295f,
+                pitch = 0.1143f,
+                ct = 0.1829f,                                // fitted to the maker's thrust table (thrust, rpm, current)
+                cp = 0.1025f,
+                ducted = false,
+                breakable = true,
+            };
+            q.battery = new BatterySpec
+            {
+                name = "6S 1300mAh",
+                cells = 6,
+                capacityAh = 1.3f,
+                resistance = 0.028f,
+                highVoltage = false,
+                mass = 0.21f,
+            };
+            q.rates = new RateSpec
+            {
+                type = RatesType.Actual,
+                rcRate = new float[] { 7, 7, 7 },            // Betaflight 4.3+ defaults: centre 70 deg/s, max 670 deg/s, no expo
+                srate = new float[] { 67, 67, 67 },
+                expo = new float[] { 0, 0, 0 },
+                thrMid = 19, thrHover = 19, thrExpo = 0,     // = computed hover throttle
+            };
+            q.pids = new PidSpec
+            {
+                p = new float[] { 45, 47, 45 },              // Betaflight 4.5 defaults
+                i = new float[] { 80, 84, 80 },
+                d = new float[] { 40, 46, 0 },
+                dMin = new float[] { 30, 34, 0 },
+                f = new float[] { 120, 125, 120 },
+                simplifiedMode = SimplifiedPidsMode.Off,
+                idle = 5.5f,
+            };
+            return q;
+        }
+
+        /// <summary>SZ2207 V2 1750KV with the effective values of the thrust-table fit (6S, 5.1" three-blade).</summary>
+        public static MotorSpec Era5MepsMotor1750() => new MotorSpec
+        {
+            name = "SZ2207 V2 1750KV",
+            kv = 1750f,
+            resistance = 0.1655f,                            // effective (datasheet: 71 mOhm)
+            noLoadCurrent = 1.35f,                           // fitted (datasheet: 1.3 A at 10 V)
+            rotorInertia = 5.7e-6f,                          // bell 13.5 g + prop, estimate
+            maxCurrent = 35.4f,                              // fitted (datasheet peak: 34.7 A)
+            mass = 0.035f,                                   // 35 g incl. 160 mm leads (maker, V2)
+        };
+
+        /// <summary>SZ2207 V2 1950KV, own fit to its own thrust table with the same prop (workshop motor variant).</summary>
+        public static MotorSpec Era5MepsMotor1950() => new MotorSpec
+        {
+            name = "SZ2207 V2 1950KV",
+            kv = 1950f,
+            resistance = 0.1107f,                            // effective (datasheet: 64 mOhm)
+            noLoadCurrent = 2.0f,                            // fitted (datasheet: 1.5 A at 10 V)
+            rotorInertia = 5.7e-6f,
+            maxCurrent = 41.9f,                              // fitted (datasheet peak: 41.7 A)
+            mass = 0.035f,
+        };
     }
 }

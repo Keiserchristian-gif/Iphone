@@ -39,7 +39,7 @@ namespace FPVSim.Tests
         {
             foreach (var q in Presets.All())
             {
-                bool five = Presets.ClassOf(q.id) == "five" || Presets.ClassOf(q.id) == "era5";
+                bool five = Presets.ClassOf(q.id) == "five" || Presets.ClassOf(q.id) == "era5" || Presets.ClassOf(q.id) == "era5meps";
                 float twr = MaxThrustToWeight(q);
                 if (five)
                 {

@@ -29,6 +29,11 @@ namespace FPVSim.Core
                     l.Add(new MotorSpec { name = "2207 1800KV", kv = 1800f, resistance = 0.035f, noLoadCurrent = 1.2f, rotorInertia = 4.5e-6f, maxCurrent = 45f, mass = 0.033f });
                     l.Add(new MotorSpec { name = "2208 1500KV", kv = 1500f, resistance = 0.040f, noLoadCurrent = 1.1f, rotorInertia = 5.0e-6f, maxCurrent = 40f, mass = 0.039f });
                     break;
+                case "era5meps":
+                    l.Add(Presets.Era5MepsMotor1750());
+                    l.Add(Presets.Era5MepsMotor1950());
+                    l.Add(Presets.Era5().motor);
+                    break;
                 case "cinewhoop":
                     l.Add(Presets.Pavo20().motor);
                     l.Add(new MotorSpec { name = "1103 8000KV (4S)", kv = 8000f, resistance = 0.25f, noLoadCurrent = 0.3f, rotorInertia = 6.0e-8f, maxCurrent = 7.5f, mass = 0.0042f });
@@ -65,6 +70,12 @@ namespace FPVSim.Core
                     l.Add(new PropSpec { name = "5.1x3.6x3 (weich)", diameter = 0.13f, pitch = 0.091f, ct = 0.12f, cp = 0.085f });
                     l.Add(new PropSpec { name = "5.1x5x3 (aggressiv)", diameter = 0.13f, pitch = 0.127f, ct = 0.14f, cp = 0.12f });
                     break;
+                case "era5meps":
+                    l.Add(Presets.Era5Meps().prop);
+                    // SZ4942 (4.9x4.2x3): ct/cp from the maker's full-throttle point with the 1750KV (1480 g, 31480 rpm, 33.3 A)
+                    l.Add(new PropSpec { name = "SZ4942 4.9x4.2x3", diameter = 0.1245f, pitch = 0.1067f, ct = 0.179f, cp = 0.109f });
+                    l.Add(new PropSpec { name = "5.1x4.3x3", diameter = 0.13f, pitch = 0.109f, ct = 0.13f, cp = 0.10f });
+                    break;
                 case "cinewhoop":
                     l.Add(Presets.Pavo20().prop);
                     l.Add(new PropSpec { name = "51 mm 4-blade (ducted)", diameter = 0.051f, pitch = 0.032f, ct = 0.17f, cp = 0.14f, ducted = true, breakable = false });
@@ -100,6 +111,11 @@ namespace FPVSim.Core
                     l.Add(new BatterySpec { name = "6S 1500mAh", cells = 6, capacityAh = 1.5f, resistance = 0.026f, highVoltage = false, mass = 0.235f });
                     l.Add(new BatterySpec { name = "6S 1100mAh", cells = 6, capacityAh = 1.1f, resistance = 0.03f, highVoltage = false, mass = 0.18f });
                     l.Add(new BatterySpec { name = "4S 1500mAh", cells = 4, capacityAh = 1.5f, resistance = 0.022f, highVoltage = false, mass = 0.17f });
+                    break;
+                case "era5meps":
+                    l.Add(Presets.Era5Meps().battery);
+                    l.Add(new BatterySpec { name = "6S 1100mAh", cells = 6, capacityAh = 1.1f, resistance = 0.03f, highVoltage = false, mass = 0.18f });
+                    l.Add(new BatterySpec { name = "6S 1500mAh", cells = 6, capacityAh = 1.5f, resistance = 0.026f, highVoltage = false, mass = 0.235f });
                     break;
                 case "cinewhoop":
                     l.Add(Presets.Pavo20().battery);

@@ -11,3 +11,7 @@ tools/reel_vorlage/**/out/
 # Air65 II: Master, Spielmodell, Texturen und Kontrollbilder werden eingecheckt, Zwischenstaende nicht
 tools/drohnen/air65ii/out/*.blend1
 tools/drohnen/air65ii/out/tmp/
+# ERA 5 O4 MEPS (tools/drohnen/era5): Zwischenstaende und Renderausgaben; eingecheckt werden nur die besten Kontrollansichten
+tools/drohnen/era5/out/*
+!tools/drohnen/era5/out/views/
+tools/drohnen/era5/__pycache__/

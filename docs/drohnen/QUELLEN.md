@@ -31,6 +31,11 @@ TPU-Teilen, Rahmen von schräg oben, Top-Platte nah, Rahmen von unten) waren die
   Betaflight-4.5-Standardwerte (aus dem Wissen über die Firmware, nicht aus einer Seite abgerufen). Schwebegas (thr_hover = thr_mid
   = 22) kommt aus dem Schubmodell (`SetupStats.HoverThrottle`), nicht aus einer Quelle.
 
+
+## ERA 5 O4 MEPS (zusätzliche Drohne, Slot 6)
+
+Eigenes Blender-Modell mit MEPS SZ2207 V2 und eigenem Flugprofil aus den MEPS-Schubtabellen. Quellen, Masse (belegt / aus Foto
+gemessen / geschätzt), Motorversion, Schubdaten und Grenzen: `docs/drohnen/ERA5_MODELL.md`. Die alte „ERA 5“ oben bleibt unverändert.
 ## Air65 II (Freestyle-Version, 1S)
 
 | Wert | Modell | Quelle |

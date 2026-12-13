@@ -414,6 +414,7 @@ namespace FPVSim.Game
                 if (kb.digit3Key.wasPressedThisFrame) { SaveCameraIfChanged(); Spawn(2); }
                 if (presets.Length > 3 && kb.digit4Key.wasPressedThisFrame) { SaveCameraIfChanged(); Spawn(3); }
                 if (presets.Length > 4 && kb.digit5Key.wasPressedThisFrame) { SaveCameraIfChanged(); Spawn(4); }
+                if (presets.Length > 5 && kb.digit6Key.wasPressedThisFrame) { SaveCameraIfChanged(); Spawn(5); }
             }
             if (P(Actions.Drone)) { SaveCameraIfChanged(); Spawn((current + 1) % presets.Length); }
             if (P(Actions.Map))
@@ -460,7 +461,7 @@ namespace FPVSim.Game
                     K(Actions.Restart) + "  Neustart hier   2x " + K(Actions.Restart) + "  zum Startpunkt\n" +
                     K(Actions.SpawnSet) + "  Startpunkt hier setzen   " + K(Actions.SpawnPrev) + " / " + K(Actions.SpawnNext) + "  Startpunkt wählen\n" +
                     K(Actions.Camera) + "  Kamera FPV/Verfolger/Sicht   " + K(Actions.TiltDown) + " / " + K(Actions.TiltUp) + "  Winkel\n" +
-                    "1 bis 5  Drohne direkt   " + K(Actions.Drone) + "  nächste Drohne\n" +
+                    "1 bis 6  Drohne direkt   " + K(Actions.Drone) + "  nächste Drohne\n" +
                     K(Actions.Record) + "  Aufnahme Start/Stopp\n" +
                     K(Actions.Map) + "  Spielort wechseln   " + K(Actions.Video) + "  Video HD/Analog\n" +
                     K(Actions.Night) + "  Tag/Nacht   " + K(Actions.Osd) + "  OSD   " + K(Actions.Fps) + "  FPS   " + K(Actions.Help) + "  Hilfe\n\n" +

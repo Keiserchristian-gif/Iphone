@@ -74,6 +74,7 @@ namespace FPVSim.Game
                 r.sharedMaterials = mats;
                 if (clear) r.shadowCastingMode = ShadowCastingMode.Off;
                 r.lightProbeUsage = LightProbeUsage.BlendProbes;
+                if (r.gameObject.name.StartsWith("Collider")) r.enabled = false;   // separate collision shapes: data only, never drawn
             }
 
             // axes: FBX exporters and importers disagree about axis conversion, so the model carries markers 5 cm up (Axis_Up), forward
@@ -92,7 +93,7 @@ namespace FPVSim.Game
             foreach (var mf in inst.GetComponentsInChildren<MeshFilter>(true))
             {
                 var n = mf.gameObject.name;
-                if (mf.sharedMesh == null || n.Contains("_Blur") || n.Contains("_Broken") || n.StartsWith("GuardStub")) continue;
+                if (mf.sharedMesh == null || n.Contains("_Blur") || n.Contains("_Broken") || n.StartsWith("GuardStub") || n.StartsWith("Collider")) continue;
                 var lm = LodSuffix.Match(n);
                 if (lm.Success && lm.Groups[1].Value != "0") continue;
                 var b = mf.sharedMesh.bounds;
@@ -216,6 +217,7 @@ namespace FPVSim.Game
             foreach (var ch in kids)
             {
                 if (ch.name.Contains("_Blur")) { blur.AddRange(ch.GetComponentsInChildren<Renderer>(true)); continue; }
+                if (ch.name.Contains("_Hub")) continue;   // motor bell, shaft, nut: spin along, stay visible when the blades blur or break
                 ch.SetParent(ch.name.Contains("_Broken") ? broken : whole, true);
             }
             foreach (var r in prop.GetComponentsInChildren<Renderer>(true)) r.receiveShadows = false;
@@ -248,18 +250,29 @@ namespace FPVSim.Game
             return null;
         }
 
-        /// <summary>One LODGroup over the whole model: meshes named *_L0/_L1/_L2 go into their level, unmarked ones into every level.</summary>
+        /// <summary>One LODGroup over the whole model: meshes named *_L0.._L3 go into their level, unmarked ones into every level.
+        /// Three levels unless the model has _L3 meshes (then four; lodHeights needs one entry per level).</summary>
         void BuildLods(Transform holder)
         {
-            var levels = new List<Renderer>[3] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
+            const int MaxLevels = 4;
+            var levels = new List<Renderer>[MaxLevels];
+            for (int k = 0; k < MaxLevels; k++) levels[k] = new List<Renderer>();
             bool any = false;
-            int tris0 = 0;
-            foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
+            int tris0 = 0, top = 2;
+            var rs = holder.GetComponentsInChildren<Renderer>(true);
+            foreach (var r in rs)
             {
                 var lm = LodSuffix.Match(r.gameObject.name);
-                int lvl = lm.Success ? Mathf.Clamp(int.Parse(lm.Groups[1].Value), 0, 2) : -1;
+                if (lm.Success) top = Mathf.Max(top, Mathf.Min(int.Parse(lm.Groups[1].Value), MaxLevels - 1));
+            }
+            int count = top + 1;
+            foreach (var r in rs)
+            {
+                if (!r.enabled) continue;                     // collision shapes
+                var lm = LodSuffix.Match(r.gameObject.name);
+                int lvl = lm.Success ? Mathf.Clamp(int.Parse(lm.Groups[1].Value), 0, count - 1) : -1;
                 any |= lm.Success;
-                for (int k = 0; k < 3; k++) if (lvl < 0 || lvl == k) levels[k].Add(r);
+                for (int k = 0; k < count; k++) if (lvl < 0 || lvl == k) levels[k].Add(r);
                 bool counted = lvl <= 0 && !r.gameObject.name.Contains("_Broken") && !r.gameObject.name.StartsWith("GuardStub") && !r.gameObject.name.Contains("_Blur");
                 var mf = r.GetComponent<MeshFilter>();
                 if (counted && mf != null && mf.sharedMesh != null)
@@ -268,13 +281,11 @@ namespace FPVSim.Game
             TriangleCount = tris0;
             if (!any) return;
             var lg = holder.gameObject.AddComponent<LODGroup>();
-            var h = bdef.lodHeights != null && bdef.lodHeights.Length >= 3 ? bdef.lodHeights : new[] { 0.16f, 0.045f, 0.004f };
-            lg.SetLODs(new[]
-            {
-                new LOD(h[0], levels[0].ToArray()),
-                new LOD(h[1], levels[1].ToArray()),
-                new LOD(h[2], levels[2].ToArray()),
-            });
+            var h = bdef.lodHeights != null && bdef.lodHeights.Length >= count ? bdef.lodHeights
+                : count == 4 ? new[] { 0.30f, 0.10f, 0.03f, 0.004f } : new[] { 0.16f, 0.045f, 0.004f };
+            var lods = new LOD[count];
+            for (int k = 0; k < count; k++) lods[k] = new LOD(h[k], levels[k].ToArray());
+            lg.SetLODs(lods);
             lg.RecalculateBounds();
         }
 

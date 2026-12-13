@@ -1,0 +1,329 @@
+{
+ "quelle": "Herstellerseite MEPS SZ2207 (Schubtabellen 25,2 V, Propeller SZ5145) ueber fpvware.com/sz2207-fpv-brushless-motor-for-5inch-racing-drone.html, abgerufen 2026-12-13",
+ "modell": "QuadDynamics.SteadyThrust (Unity/FPVSim), D = 0,1295 m, rho = 1,225",
+ "motoren": {
+  "1750": {
+   "kv": 1750,
+   "ct": 0.1829,
+   "cp": 0.1025,
+   "r_wirksam": 0.1655,
+   "i0_wirksam": 1.35,
+   "imax_wirksam": 35.4,
+   "r_datenblatt": 0.071,
+   "i0_datenblatt": 1.3,
+   "max_fehler_schub_ab_30": 0.07,
+   "max_fehler_upm_ab_30": 0.077,
+   "punkte": [
+    {
+     "gas": 10,
+     "schub_g_tabelle": 25.6,
+     "schub_g_modell": 26.6,
+     "upm_tabelle": 4416,
+     "upm_modell": 3859,
+     "strom_a_tabelle": 0.3,
+     "strom_a_modell": 0.19
+    },
+    {
+     "gas": 20,
+     "schub_g_tabelle": 105.9,
+     "schub_g_modell": 108.0,
+     "upm_tabelle": 8393,
+     "upm_modell": 7779,
+     "strom_a_tabelle": 0.9,
+     "strom_a_modell": 0.72
+    },
+    {
+     "gas": 30,
+     "schub_g_tabelle": 238.5,
+     "schub_g_modell": 233.3,
+     "upm_tabelle": 12394,
+     "upm_modell": 11435,
+     "strom_a_tabelle": 2.1,
+     "strom_a_modell": 1.86
+    },
+    {
+     "gas": 40,
+     "schub_g_tabelle": 413.5,
+     "schub_g_modell": 394.8,
+     "upm_tabelle": 15613,
+     "upm_modell": 14874,
+     "strom_a_tabelle": 4.2,
+     "strom_a_modell": 3.82
+    },
+    {
+     "gas": 50,
+     "schub_g_tabelle": 597.5,
+     "schub_g_modell": 586.6,
+     "upm_tabelle": 18634,
+     "upm_modell": 18130,
+     "strom_a_tabelle": 6.9,
+     "strom_a_modell": 6.77
+    },
+    {
+     "gas": 60,
+     "schub_g_tabelle": 809.5,
+     "schub_g_modell": 804.3,
+     "upm_tabelle": 21609,
+     "upm_modell": 21231,
+     "strom_a_tabelle": 10.8,
+     "strom_a_modell": 10.83
+    },
+    {
+     "gas": 70,
+     "schub_g_tabelle": 1055.4,
+     "schub_g_modell": 1044.6,
+     "upm_tabelle": 24364,
+     "upm_modell": 24195,
+     "strom_a_tabelle": 16.0,
+     "strom_a_modell": 16.13
+    },
+    {
+     "gas": 80,
+     "schub_g_tabelle": 1286.9,
+     "schub_g_modell": 1304.7,
+     "upm_tabelle": 26546,
+     "upm_modell": 27040,
+     "strom_a_tabelle": 21.7,
+     "strom_a_modell": 22.76
+    },
+    {
+     "gas": 90,
+     "schub_g_tabelle": 1478.7,
+     "schub_g_modell": 1582.4,
+     "upm_tabelle": 28760,
+     "upm_modell": 29779,
+     "strom_a_tabelle": 27.6,
+     "strom_a_modell": 30.8
+    },
+    {
+     "gas": 100,
+     "schub_g_tabelle": 1638.7,
+     "schub_g_modell": 1639.0,
+     "upm_tabelle": 30577,
+     "upm_modell": 30307,
+     "strom_a_tabelle": 34.8,
+     "strom_a_modell": 35.39
+    }
+   ]
+  },
+  "1950": {
+   "kv": 1950,
+   "ct": 0.1829,
+   "cp": 0.1025,
+   "r_wirksam": 0.1107,
+   "i0_wirksam": 2.0,
+   "imax_wirksam": 41.9,
+   "r_datenblatt": 0.064,
+   "i0_datenblatt": 1.5,
+   "max_fehler_schub_ab_30": 0.114,
+   "max_fehler_upm_ab_30": 0.08,
+   "punkte": [
+    {
+     "gas": 10,
+     "schub_g_tabelle": 34.9,
+     "schub_g_modell": 33.2,
+     "upm_tabelle": 5043,
+     "upm_modell": 4316,
+     "strom_a_tabelle": 0.4,
+     "strom_a_modell": 0.28
+    },
+    {
+     "gas": 20,
+     "schub_g_tabelle": 143.8,
+     "schub_g_modell": 135.6,
+     "upm_tabelle": 9608,
+     "upm_modell": 8718,
+     "strom_a_tabelle": 1.3,
+     "strom_a_modell": 1.03
+    },
+    {
+     "gas": 30,
+     "schub_g_tabelle": 324.5,
+     "schub_g_modell": 294.2,
+     "upm_tabelle": 13963,
+     "upm_modell": 12840,
+     "strom_a_tabelle": 3.3,
+     "strom_a_modell": 2.64
+    },
+    {
+     "gas": 40,
+     "schub_g_tabelle": 532.3,
+     "schub_g_modell": 499.3,
+     "upm_tabelle": 17659,
+     "upm_modell": 16729,
+     "strom_a_tabelle": 6.3,
+     "strom_a_modell": 5.42
+    },
+    {
+     "gas": 50,
+     "schub_g_tabelle": 755.6,
+     "schub_g_modell": 744.0,
+     "upm_tabelle": 20741,
+     "upm_modell": 20421,
+     "strom_a_tabelle": 10.4,
+     "strom_a_modell": 9.61
+    },
+    {
+     "gas": 60,
+     "schub_g_tabelle": 1024.7,
+     "schub_g_modell": 1022.8,
+     "upm_tabelle": 23956,
+     "upm_modell": 23942,
+     "strom_a_tabelle": 16.0,
+     "strom_a_modell": 15.4
+    },
+    {
+     "gas": 70,
+     "schub_g_tabelle": 1279.5,
+     "schub_g_modell": 1331.2,
+     "upm_tabelle": 26571,
+     "upm_modell": 27315,
+     "strom_a_tabelle": 22.9,
+     "strom_a_modell": 22.96
+    },
+    {
+     "gas": 80,
+     "schub_g_tabelle": 1495.0,
+     "schub_g_modell": 1665.9,
+     "upm_tabelle": 28617,
+     "upm_modell": 30556,
+     "strom_a_tabelle": 29.8,
+     "strom_a_modell": 32.44
+    },
+    {
+     "gas": 90,
+     "schub_g_tabelle": 1655.3,
+     "schub_g_modell": 1723.8,
+     "upm_tabelle": 30449,
+     "upm_modell": 31082,
+     "strom_a_tabelle": 37.4,
+     "strom_a_modell": 37.7
+    },
+    {
+     "gas": 100,
+     "schub_g_tabelle": 1778.5,
+     "schub_g_modell": 1723.8,
+     "upm_tabelle": 31734,
+     "upm_modell": 31082,
+     "strom_a_tabelle": 45.1,
+     "strom_a_modell": 41.89
+    }
+   ]
+  }
+ },
+ "rotor_traegheit_kgm2": 5.72e-06,
+ "masse_g": 590.9,
+ "masse_ohne_akku_g": 380.9,
+ "schwerpunkt_mm": [
+  0.0,
+  -6.4,
+  27.9
+ ],
+ "traegheit_kgm2_nick_gier_roll": [
+  0.00191,
+  0.00277,
+  0.00134
+ ],
+ "massenbilanz": [
+  {
+   "teil": "Rahmen (Platten, Arme, Abstandshalter, Schrauben)",
+   "g": 128.0,
+   "lage_mm": [
+    0,
+    -4,
+    9
+   ],
+   "quelle": "geschaetzt: Hersteller nennt kein Gewicht fuer die O4-Ausfuehrung"
+  },
+  {
+   "teil": "Kamerakaefig + TPU-Einlagen + Kufen",
+   "g": 14.0,
+   "lage_mm": [
+    0,
+    55,
+    18
+   ],
+   "quelle": "geschaetzt"
+  },
+  {
+   "teil": "Motoren 4 x SZ2207 V2 (mit 160 mm Kabel)",
+   "g": 140.0,
+   "lage_mm": [
+    0,
+    0,
+    12.5
+   ],
+   "quelle": "belegt: 35 g je Motor (Herstellerseite V2)"
+  },
+  {
+   "teil": "Propeller 4 x SZ5145 + Muttern",
+   "g": 18.4,
+   "lage_mm": [
+    0,
+    0,
+    24.5
+   ],
+   "quelle": "geschaetzt (5,1-Zoll-Dreiblatt 4..5 g)"
+  },
+  {
+   "teil": "O4 Air Unit Pro (Modul + Kamera + Antennen)",
+   "g": 32.0,
+   "lage_mm": [
+    0,
+    -12,
+    18
+   ],
+   "quelle": "belegt: 32 g (Herstellerangabe O4 Air Unit Pro)"
+  },
+  {
+   "teil": "Stack FC + 60-A-ESC",
+   "g": 20.0,
+   "lage_mm": [
+    0,
+    2,
+    17
+   ],
+   "quelle": "geschaetzt"
+  },
+  {
+   "teil": "Empfaenger ELRS",
+   "g": 1.5,
+   "lage_mm": [
+    0,
+    -45,
+    24
+   ],
+   "quelle": "geschaetzt"
+  },
+  {
+   "teil": "Akkukabel, XT60, Kondensator, Kleinteile",
+   "g": 18.0,
+   "lage_mm": [
+    0,
+    -55,
+    30
+   ],
+   "quelle": "geschaetzt"
+  },
+  {
+   "teil": "Akkugurte (2) + Pad",
+   "g": 9.0,
+   "lage_mm": [
+    0,
+    -12,
+    52
+   ],
+   "quelle": "geschaetzt"
+  },
+  {
+   "teil": "Akku 6S 1300 mAh",
+   "g": 210.0,
+   "lage_mm": [
+    0,
+    -12,
+    52
+   ],
+   "quelle": "geschaetzt (typisch 200..225 g)"
+  }
+ ]
+}

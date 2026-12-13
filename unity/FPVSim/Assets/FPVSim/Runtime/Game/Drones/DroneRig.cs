@@ -73,7 +73,7 @@ namespace FPVSim.Game
             root = parent;
             layer = parent.gameObject.layer;
             float mx = Mathf.Abs(q.Dyn.MotorPos[1].X);
-            kind = !spec.frame.propGuards ? (spec.id == "era5" ? Kind.Era : Kind.Five) : (mx * 2f < 0.06f ? Kind.Whoop : Kind.Cine);
+            kind = !spec.frame.propGuards ? (spec.id == "era5" || spec.id == "era5meps" ? Kind.Era : Kind.Five) : (mx * 2f < 0.06f ? Kind.Whoop : Kind.Cine);
             air65 = kind == Kind.Whoop && spec.id == "air65ii";
             cls = air65 ? "air65" : kind == Kind.Whoop ? "whoop" : kind == Kind.Cine ? "cine" : kind == Kind.Era ? "era" : "five";
             pal = DroneMaterials.Palette(cls);
