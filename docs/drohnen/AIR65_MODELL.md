@@ -1,4 +1,4 @@
-# Air65 II Freestyle: Blender-Modell (digitaler Zwilling)
+# Whoop 65 (1S): Blender-Modell (id `air65ii`, Vorbild siehe `NAMEN.md`)
 
 Stand 13.12.2026. Ersetzt das prozedurale Modell (`DroneRig.Air65.cs`, bleibt als Rückfall, Schalter `-prozedural`) durch ein in
 Blender gebautes Modell. Flugwerte, Kollider und Physik sind unverändert; nur das sichtbare Modell ist neu.
@@ -6,6 +6,11 @@ Blender gebautes Modell. Flugwerte, Kollider und Physik sind unverändert; nur d
 **Ehrlich vorweg:** Das ist ein Nachbau nach Produktfotos (drei Bilder des Nutzers, Bilder der Herstellerseiten), kein Scan. Maße
 mit Herstellerangabe stimmen; alles andere ist aus Bildern gemessen (Kamerarekonstruktion, Maßstab über den Radstand) oder
 geschätzt. Was die Fotos nicht zeigen, ist plausibel ergänzt und unten ausdrücklich genannt.
+
+**Neutral (13.12.2026):** keine Hersteller- oder Produktnamen auf dem Modell. Akku mit eigener Grafik (gelb-grüner Verlauf,
+Wabenbänder, Blitzstreifen, „1S“, „320 mAh“, „3.8V HV“, „LiHV 1.22Wh“), Endkappe ohne Schrift; Platine „FC 1S 5IN1“ und
+„FC-1S V2.1“, Bestückungsrahmen statt Logo; Kameraplatine „CM65-HD 2508“ (erfunden); Motorglocke „0702“ / „25000KV“ mit
+eigener Strichmarke statt Schriftzug. Wurzel des Spielmodells `Whoop65`.
 
 ## Dateien
 
@@ -24,7 +29,7 @@ Aufrufe mit einem Python, in dem `pip install bpy shapely scipy pillow` installi
 
 ## Aufbau (Hierarchie im Master)
 
-`Air65II` / `Frame`, `Canopy`, `Camera` (Drehpunkt Linse, Neigung einstellbar), `FlightController`, `Battery`,
+`Air65II` (Master; im Spielmodell `Whoop65`) / `Frame`, `Canopy`, `Camera` (Drehpunkt Linse, Neigung einstellbar), `FlightController`, `Battery`,
 `Motor_FL/FR/RL/RR`, `Propeller_FL/FR/RL/RR` (Drehpunkt auf der Welle; Kinder `_Broken`), `Antennas`, `Wiring`, `Screws`,
 `Connectors`, `FPV_Camera` (Linsenmitte), `Colliders` (nur Referenz, nicht gerendert).
 
@@ -32,19 +37,20 @@ Aufrufe mit einem Python, in dem `pip install bpy shapely scipy pillow` installi
   per Voxel-Remesh zu einem Spritzteil verschmolzen, geglättet, auf Master-Dichte reduziert. Ringe exakt kreisrund mit
   Lippenprofil, Speichen, dreieckige Motorhalter mit drei Bohrungen, Füße, Seitenbögen, Nasen, Platinendome, Akkuschacht mit
   zwei Bändern.
-* Kanzel: Kragen um das Objektiv, Haube als Korb (große Seitenfenster, zwei Dachfenster beiderseits eines Mittelstegs, Rückseite
-  offen für die Kameraplatine), Rücken zum Antennenauge, Beine zur vorderen Schraube, Bänder zu den Seitenschrauben, Lasche mit
+* Kanzel: schmaler Rand um das Objektiv (1 mm statt 2 mm), Haube als offener Korb mit 0,9 mm Wand (vorher etwa 1,5 mm), großen
+  Seitenfenstern und zwei Dachfenstern beiderseits eines Mittelstegs, Rückseite offen für die Kameraplatine; Rücken zum
+  Antennenauge, schlankere Beine zur vorderen Schraube (2,1 x 0,95 mm), Bänder zu den Seitenschrauben (2,6 x 1,0 mm), Lasche mit
   zwei Löchern, Ohren um die vier Schrauben.
 * Motoren 0702: Grundplatte (FR4) mit Lötpads, blau eloxierter Statorhalter und Deckel mit drei Speichenöffnungen, Aluglocke mit
   Aufdruck, Magnetring, Stator mit 9 Zähnen und Kupferwicklungen, Lager, Welle 1 mm, drei Schrauben von unten, drei Litzen mit
   Schrumpfschlauch zur JST-Buchse.
 * Propeller GF 1219S: 3 Blätter mit Verwindung aus der Steigung, NACA-artigem Profil mit Wölbung, abgerundeter Spitze, Nabe mit
   Kopf; CW als echte Spiegelung von CCW (Props out).
-* Platine Matrix 1S 5IN1 II: 1 mm, Kante olivgrün, Bauteile als 3D-Körper (ICs, SOT, Quarz, LED, Kondensatoren, Widerstände mit
+* Platine (FC 1S 5in1): 1 mm, Kante olivgrün, Bauteile als 3D-Körper (ICs, SOT, Quarz, LED, Kondensatoren, Widerstände mit
   Lötkappen, Lötkegel), Unterseite mit vier ESC-Brücken, vier JST-Buchsen, Gummitüllen, Schrauben, rote Empfängerantenne.
-* Kamera C03: Gehäuse, mehrstufiger Objektivring, gewölbtes Glas, Kameraplatine mit Goldpads, Kabel zur Platine.
-* Akku LAVA 1S 320 mAh: Folienkörper mit Rundungen und Faltennormalen, Aufdruck LAVA / 320 mAh / LiHV 3.8V / BETAFPV
-  (selbst gezeichnet, Nutzerentscheidung „Originalschriftzüge an“), schwarze Endkappe, weißer BT2.0-Stecker mit Gegenstecker,
+* Kamera: Gehäuse, mehrstufiger Objektivring (aussen 7,6 mm statt 8,6 mm), gewölbtes Glas, Kameraplatine mit Goldpads, Kabel zur Platine.
+* Akku 1S 320 mAh: Folienkörper mit Rundungen und Faltennormalen, eigene Grafik (siehe oben), schwarze Endkappe ohne Schrift,
+  weißer Stecker mit Gegenstecker,
   Zuleitungen, blaue Zugschlaufe.
 
 ## Spielmodell (Unity)
@@ -65,8 +71,8 @@ Siehe Abschnitt „Zahlen“ für Dreiecke und Texturgrößen.
 | wheelbase | 65.0 | belegt (Hersteller) | Radstand diagonal zwischen den Motorachsen |
 | motor_xy | 22.98 | belegt (Hersteller) | Motorachse je Achse (65 / 2 / Wurzel 2) |
 | ring_od | 36.4 | gemessen aus Bild | Ring aussen (Draufsicht Hersteller, 530 px bei 14,57 px/mm) |
-| ring_wall | 0.95 | gemessen aus Bild | Ringwand unten (Draufsicht 13 bis 15 px) |
-| ring_lip | 1.55 | gemessen aus Bild | Ringband oben in der Draufsicht (22 bis 24 px) |
+| ring_wall | 1.15 | gemessen aus Bild | Ringwand unten (Draufsicht 13 bis 15 px; nach Nutzervergleich etwas kraeftiger) |
+| ring_lip | 1.8 | gemessen aus Bild | Ringband oben in der Draufsicht (22 bis 24 px; nach Nutzervergleich etwas kraeftiger) |
 | ring_h | 4.6 | gemessen aus Bild | Ringband Hoehe (Kamerarekonstruktion Nutzerbild 1, Rahmenbild schraeg; +-0,6 mm) |
 | ring_z0 | 2.6 | gemessen aus Bild | Ringunterkante ueber Unterseite Motorhalter (Halter liegt tiefer als der Ring) |
 | mount_holes | 6.5 | gemessen aus Bild | Lochkreis Motorhalter (3 Loecher, Draufsicht) |
@@ -95,10 +101,10 @@ Siehe Abschnitt „Zahlen“ für Dreiecke und Texturgrößen.
 | hub_d | 4.8 | gemessen aus Bild | Nabe Durchmesser |
 | hub_h | 5.2 | gemessen aus Bild | Nabe Hoehe |
 | fc_size | 25.4 | gemessen aus Bild | Platine Kantenlaenge (Ecken an den Domen, 36 mm Diagonale) |
-| fc_t | 1.0 | belegt (Hersteller) | Platinendicke Matrix 1S 5IN1 II |
+| fc_t | 1.0 | belegt (Hersteller) | Platinendicke Flugsteuerung 1S 5in1 |
 | fc_z | 8.2 | gemessen aus Bild | Unterkante Platine ueber Unterseite Motorhalter (Schraubenkoepfe in Nutzerbild 1 und 2 bei z = 10 mm, Kamerarekonstruktion) |
-| cam_body | 11.5 | gemessen aus Bild | Kamera C03 Gehaeuse Kantenlaenge (schwarze Front in Nutzerbild 1, ca. 100 px bei 8,5 px/mm) |
-| lens_d | 8.6 | gemessen aus Bild | Objektivring aussen (Nutzerbild 1) |
+| cam_body | 11.5 | gemessen aus Bild | Kamera Gehaeuse Kantenlaenge (schwarze Front in Nutzerbild 1, ca. 100 px bei 8,5 px/mm) |
+| lens_d | 7.6 | gemessen aus Bild | Objektivring aussen (Nutzerbild 1; nach Nutzervergleich kleiner) |
 | cam_tilt | 25.0 | geschaetzt | Kamerawinkel im Modell (einstellbar 15 bis 45, B) |
 | cam_z | 29.0 | gemessen aus Bild | Linsenmitte ueber Unterseite Motorhalter (Nutzerbild 1 und 2, Kamerarekonstruktion) |
 | cam_y | 14.2 | gemessen aus Bild | Linsenmitte vor der Rahmenmitte (Nutzerbild 1 und 2) |
@@ -119,12 +125,12 @@ Siehe Abschnitt „Zahlen“ für Dreiecke und Texturgrößen.
   zu sehen. Fenster und Stege sind nachempfunden, nicht vermessen; Wandstärke geschätzt (1,1 bis 1,5 mm).
 * **Kameraneigung** im Modell 25 Grad (einstellbar 15 bis 45 Grad laut Hersteller), im Spiel folgt sie dem eingestellten Winkel.
 * **Propeller:** Steigung (34 mm) und Profil geschätzt, die Bezeichnung 1219 ist nicht eindeutig; Planform nach Bildern.
-* **Motoraufdruck** und **Akkugrafik** sind nachgezeichnet (Schrift, Muster), nicht pixelgenau; Akkudicke geschätzt.
+* **Motoraufdruck** und **Akkugrafik** sind eigene, neutrale Gestaltung im Stil der Fotos, keine Nachbildung; Akkudicke geschätzt.
 * **Kabelwege** unter dem Ring und Lage der JST-Buchsen: nach Nutzerbild 3 (von unten) nur grob belegt.
 * **Gewicht** wird nicht aus dem Modell abgeleitet (Physik unverändert).
 * Propellerstellung in den Vergleichsbildern ist beliebig (die Props drehen), das senkt die Silhouetten-IoU.
-* **Kanzel** wirkt noch etwas kastiger (helmartig) als der echte, stärker gewölbte Korb; der Kragen um das Objektiv ist etwas zu
-  groß. Der **BT2.0-Stecker** ist vereinfacht, die Schrift auf der Kameraplatine kaum lesbar.
+* **Kanzel:** nach dem Nutzervergleich schlanker und offener (Korb aus Stegen, schmaler Objektivrand); das Dach ist im Original
+  etwas geschlossener und stärker gewölbt. Der **Akkustecker** ist vereinfacht, die Schrift auf der Kameraplatine kaum lesbar.
 * **Farbe des Rahmens** im Blender-Render heller als auf den Fotos (Transmission und Subsurface unter heller Umgebung); im Spiel
   ist der Farbwert aus der Tabelle (sRGB 0,62/0,79/0,93) näher am Foto.
 
@@ -144,11 +150,11 @@ Albedo und Maske je 2048×512, Kameraplatine 1024², Propeller-Unschärfe 512².
 
 ### Vergleich mit den Nutzerbildern (Silhouette / Ring-IoU, `compare.py`)
 
-| Bild | Vorgänger-Stand (b7f2fcf) | Endstand |
-|---|---|---|
-| Nutzerbild 1 (Draufsicht schräg) | 0,483 / 0,373 | 0,472 / 0,347 |
-| Nutzerbild 2 (Freestyle-Werbebild, nur Ringe) | – / 0,263 | – / 0,232 |
-| Nutzerbild 3 (mit Akku) | 0,478 / 0,201 | 0,442 / 0,168 |
+| Bild | Vorgänger-Stand (b7f2fcf) | Stand 12.12. | neutral, schlanke Kanzel (13.12.) |
+|---|---|---|---|
+| Nutzerbild 1 (Draufsicht schräg) | 0,483 / 0,373 | 0,472 / 0,347 | 0,468 / 0,338 |
+| Nutzerbild 2 (Werbebild, nur Ringe) | – / 0,263 | – / 0,232 | – / 0,233 |
+| Nutzerbild 3 (mit Akku) | 0,478 / 0,201 | 0,442 / 0,168 | 0,440 / 0,164 |
 
 Ehrlich: Die Zahlen sind nicht besser geworden. Die Propeller sind jetzt klar statt rauchgrau (wie auf den Fotos) und fallen
 dadurch zum Teil unter die Farbschwelle der Silhouette; die Propellerstellung ist beliebig, und der Rahmen ist im Render heller

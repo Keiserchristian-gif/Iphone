@@ -39,6 +39,12 @@ Zuletzt geändert: Agent grafik, 13.12.2026
   anisotrope Filterung, LOD-Überblendung, 12 lokale Reflexionssonden, Tageslicht/Farbe/Linsenschmutz/Luftperspektive, `Look.SetSun` für den Tageszyklus.
 - `-dbgGrafik 0` = Bild wie vorher, `-lk<Name> <Wert>` stimmt den Look ohne Neubau. Basis v0 (High, leicht belastet): Route 110/77, Orte Nacht 90/56 fps (Mittel/1%-Low).
 
+## Drohnen neutral (Agent drohnen, 13.12.2026; Arbeitskopie `drohnen`, Testversion `Build/drohnen`, `tmp/drohnen/job.sh <tag> test build photos bench`)
+- Keine Produktnamen mehr im Spiel und auf den Modellen; Zuordnung neu -> Vorbild nur in `docs/drohnen/NAMEN.md`. ids/Dateien bleiben, alte Teilenamen in Setups werden beim Laden umbenannt.
+- Freestyle 5" Neon (`era5meps`): NC-STL entfernt, eigene Kufe/Lager/Antennenhalter/Käfig, Arme, 3K-Köper, Top-Platte, steife Antennen; LOD0 248k (vorher 413k).
+  Whoop 65 (`air65ii`): neutrale Akku-/Platinen-/Motoraufdrucke, schlankere Kanzel, kleinerer Objektivrand, kräftigere Ringe.
+- Offen: Unity-Tests, App-Build, Spielfotos Koblenz/Nacht/FPV/Schaden und Nachher-Benchmark (Job `n1`, wartete auf die Sperre, Mac schlief ein).
+
 ## Spielplätze (Agent Spielplätze, 12.12.2026; `docs/spielplaetze/LISTE.md`)
 - 26 Plätze, 115 Geräte. Daten `data/citydata/playgrounds.json` aus `tools/citypipeline/playgrounds.py`; Typen `PlaygroundGeo.cs`/`PlaygroundGeoKit.cs`; Startpunkte `Core/PlaygroundStarts.cs`.
 - Ansichten `sp_<Id>_whoop`/`_hoch`; Tests mit `FPVSIM_CITYDATA=<kopie>/data/citydata`.

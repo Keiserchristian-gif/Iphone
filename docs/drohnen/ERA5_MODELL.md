@@ -166,12 +166,15 @@ Schrauben der Top-Platte, Linse, Plattenspitze), `render` rendert das Modell mit
 Die Fotos 1, 3, 4 zeigen das Kit mit anderen Motoren, ohne Akku und Propeller; dafür wird das Modell ohne Propeller, Akku und
 Kabel gerendert. Ergebnis (Bilder `out/views/perspektive_nutzerN.jpg`, `overlay_nutzerN.jpg` mit dem Foto-Umriss in Rot):
 
-| Foto | Passpunkt-Rest | Silhouetten-IoU |
-|---|---|---|
-| 1 Unterseite | 17,7 px | 0,69 |
-| 2 Nutzeraufbau | 36,6 px | 0,50 |
-| 3 Schräg vorn oben | 11,4 px | 0,66 |
-| 4 Top-Platte nah | 11,4 px | 0,55 |
+| Foto | Passpunkt-Rest | Silhouetten-IoU vorher | nach Neugestaltung (13.12.) |
+|---|---|---|---|
+| 1 Unterseite | 17,7 px | 0,69 | 0,70 |
+| 2 Nutzeraufbau | 36,6 px | 0,50 | 0,48 |
+| 3 Schräg vorn oben | 11,4 px | 0,66 | 0,63 |
+| 4 Top-Platte nah | 11,4 px | 0,55 | 0,59 |
+
+Foto 4 (Deckplatte, Fenster, Pad, Antennenhalter) passt besser; in Foto 3 sinkt der Wert, weil die neuen steifen Antennen und der
+schmalere Käfig andere Flächen belegen als die Kit-Teile im Foto; Foto 2 hat pinke Teile und andere Antennen.
 
 Ein Vorher-Wert für das alte prozedurale Modell mit derselben Kamera wurde nicht gemessen (das alte Modell existiert nur in
 Unity, die Kameras dieses Vergleichs nur in Blender). Die IoU-Werte sind durch die anderen Motoren, die fehlenden Propeller
@@ -187,6 +190,11 @@ Glocken (Dreiecksrichtung, siehe oben); seit r2 sind Glocken, Schrift und Stator
 1440 x 900, 60 s Wiese, Slot 6: neues Modell 127 / 114 FPS, alte prozedurale ERA 128 / 110 FPS (je zwei Läufe), GPU je etwa
 11 ms. Das Modell kostet also keine messbare Bildrate. Das FPV-Bild zeigt links und rechts die Propellerspitzen wie bei einer
 echten HD-Kamera mit Hochneigung; der Käfig verdeckt nichts.
+
+Runde 13.12. (neutral, neue Druckteile, LOD0 248k): Vorher-Messung mit der App `Build/era5` (Stand 81aad6e), Hoch, 1440 x 900,
+70 s Benchmarkroute, belastet (andere Agenten aktiv): Slot 6 Tag 122,5 / 119,3 fps (1 %-Low 76,7 / 77,8), Nacht 118,9 / 112,9
+(75,2 / 71,7); Slot 5 (Whoop 65) Tag 110,3 / 105,9 (75,0 / 71,6), Nacht 105,2 / 97,2 (70,7 / 66,6). Nachher-Messung, Unity-Tests,
+App-Build und Spielfotos (Koblenz, Nacht, FPV, Schaden) dieser Runde stehen noch aus (Job `tmp/drohnen/job.sh n1`).
 
 ## Grenzen und nicht Originalgetreues
 
