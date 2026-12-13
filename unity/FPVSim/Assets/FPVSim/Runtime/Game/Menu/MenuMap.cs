@@ -65,7 +65,7 @@ namespace FPVSim.Game
             static Texture2D[] glyphFill, glyphOutline;
             static GUIStyle swOn, swOff;
             static Texture2D arrowFill, arrowOutline, ringTex, trackOn, trackOff, knob;
-            static GUIStyle stLabel, stSmall, stName, stText, stHint, stRow, stRowOn, stCount, stMap;
+            static GUIStyle stLabel, stSmall, stName, stText, stHint, stRow, stRowOn, stRowWrap, stRowWrapOn, stCount, stMap;
             static readonly string[] Shapes = { "kreis", "stern", "dreieck", "quadrat", "raute" };
 
             public MapPage(SettingsMenu menu) { m = menu; }
@@ -96,6 +96,7 @@ namespace FPVSim.Game
                 catOn = new bool[data.categories.Count];
                 for (int i = 0; i < catOn.Length; i++) catOn[i] = true;
                 if (!m.photoMap) LoadFlags();
+                legendNeed = null; rowH = null;
                 labelW = new float[data.labels.Count];
                 for (int i = 0; i < labelW.Length; i++) labelW[i] = -1f;
                 selected = -1; hover = -1; startSig = int.MinValue;
@@ -171,6 +172,7 @@ namespace FPVSim.Game
                     for (int i = 0; i < all.Count; i++)
                         if (all[i].cat == data.categories[c].id) order.Add(i);
                 selected = keep == null ? -1 : all.FindIndex(e => e.id == keep);
+                rowH = null;
             }
 
             public void Photo(float zoom, float x, float z, string select, string cats, bool aer, bool nam, bool whole)
@@ -215,12 +217,16 @@ namespace FPVSim.Game
                 stCount = Style(11, FontStyle.Normal, dim, TextAnchor.MiddleRight, false);
                 stRow = Style(12, FontStyle.Normal, MenuStyle.Text, TextAnchor.MiddleLeft, false);
                 stRowOn = Style(12, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, false);
+                stRowWrap = Style(12, FontStyle.Normal, MenuStyle.Text, TextAnchor.MiddleLeft, true);
+                stRowWrapOn = Style(12, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, true);
                 stMap = Style(11, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, false);
             }
 
+            /// <summary>Single-line labels overflow instead of clipping: if the font renders a little wider than measured
+            /// (menu scale, hinting), the last letters stay visible rather than being cut off.</summary>
             static GUIStyle Style(int size, FontStyle fs, Color c, TextAnchor a, bool wrap)
             {
-                var s = new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = fs, alignment = a, wordWrap = wrap, clipping = TextClipping.Clip };
+                var s = new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = fs, alignment = a, wordWrap = wrap, clipping = wrap ? TextClipping.Clip : TextClipping.Overflow };
                 s.normal.textColor = c; s.margin = new RectOffset(0, 0, 0, 0); s.padding = new RectOffset(0, 0, 0, 0);
                 return s;
             }
@@ -332,8 +338,9 @@ namespace FPVSim.Game
                 var pose = m.playerPose != null ? m.playerPose() : default;
 
                 DrawToolbar(w, pose);
-                DrawLegend(0, 38, LW);
-                var viewRect = new Rect(0, 122, LW, h - 122 - 18);
+                float legendEnd = DrawLegend(0, 38, LW);
+                float viewTop = legendEnd + 4f;
+                var viewRect = new Rect(0, viewTop, LW, h - viewTop - 18);
                 DrawMapView(viewRect, pose);
                 float rx = LW + Gap, rw = w - rx;
                 DrawList(new Rect(rx, 38, rw, 142));
@@ -374,37 +381,64 @@ namespace FPVSim.Game
 
             // ---- legend: one switch per category, plus the names
 
-            void DrawLegend(float x, float y, float w)
+            float[] legendNeed;     // text width of every legend label (categories, then "Namen"), measured once per map
+
+            /// <summary>Draws the legend and returns the y below it. A category whose name does not fit next to its count and
+            /// switch in half the width gets a row of its own, so every name stays complete at any menu size.</summary>
+            float DrawLegend(float x, float y, float w)
             {
-                float cw = (w - 8f) * 0.5f, rh = 26f;
+                const float rh = 26f, pad = 30f, tail = 80f, slack = 12f;
+                float cw = (w - 8f) * 0.5f;
                 int n = data.categories.Count;
-                for (int i = 0; i <= n; i++)
+                if (legendNeed == null || legendNeed.Length != n + 1)
                 {
-                    var r = new Rect(x + (i % 2) * (cw + 8f), y + (i / 2) * (rh + 2f), cw, rh);
-                    GUI.Box(r, GUIContent.none, S.Chip);
-                    bool on; string label; string count = "";
-                    if (i < n)
-                    {
-                        var c = data.categories[i];
-                        on = catOn[i]; label = c.name;
-                        int cnt = 0; foreach (var en in all) if (en.cat == c.id) cnt++;
-                        count = cnt.ToString();
-                        DrawGlyph(new Vector2(r.x + 17f, r.center.y), 15f, c);
-                    }
-                    else
-                    {
-                        on = names; label = "Namen";
-                        GUI.Label(new Rect(r.x + 8f, r.y, 18f, r.height), "Aa", stLabel);
-                    }
-                    GUI.Label(new Rect(r.x + 30f, r.y, r.width - 30f - 78f, r.height), label, stLabel);
-                    if (count.Length > 0) GUI.Label(new Rect(r.xMax - 80f, r.y, 30f, r.height), count, stCount);
-                    var sw = new Rect(r.xMax - 42f, r.center.y - 10f, 36f, 20f);
-                    bool nv = MiniSwitch(sw, on, i < n ? Hex(data.categories[i].colour) : MenuStyle.Accent);
-                    if (nv != on)
-                    {
-                        if (i < n) catOn[i] = nv; else names = nv;
-                        SaveFlags();
-                    }
+                    legendNeed = new float[n + 1];
+                    for (int i = 0; i <= n; i++)
+                        legendNeed[i] = stLabel.CalcSize(new GUIContent(i < n ? data.categories[i].name : "Namen")).x + slack;
+                }
+                var narrow = new List<int>(n + 1); var wide = new List<int>();
+                for (int i = 0; i < n; i++) (legendNeed[i] > cw - pad - tail ? wide : narrow).Add(i);
+                narrow.Add(n);
+                float yy = y;
+                for (int k = 0; k < narrow.Count; k++)
+                {
+                    DrawLegendChip(narrow[k], new Rect(x + (k % 2) * (cw + 8f), yy, cw, rh));
+                    if (k % 2 == 1 || k == narrow.Count - 1) yy += rh + 2f;
+                }
+                foreach (int i in wide)
+                {
+                    DrawLegendChip(i, new Rect(x, yy, w, rh));
+                    yy += rh + 2f;
+                }
+                return yy;
+            }
+
+            void DrawLegendChip(int i, Rect r)
+            {
+                int n = data.categories.Count;
+                GUI.Box(r, GUIContent.none, S.Chip);
+                bool on; string label; string count = "";
+                if (i < n)
+                {
+                    var c = data.categories[i];
+                    on = catOn[i]; label = c.name;
+                    int cnt = 0; foreach (var en in all) if (en.cat == c.id) cnt++;
+                    count = cnt.ToString();
+                    DrawGlyph(new Vector2(r.x + 17f, r.center.y), 15f, c);
+                }
+                else
+                {
+                    on = names; label = "Namen";
+                    GUI.Label(new Rect(r.x + 8f, r.y, 18f, r.height), "Aa", stLabel);
+                }
+                GUI.Label(new Rect(r.x + 30f, r.y, r.width - 30f - 78f, r.height), label, stLabel);
+                if (count.Length > 0) GUI.Label(new Rect(r.xMax - 80f, r.y, 30f, r.height), count, stCount);
+                var sw = new Rect(r.xMax - 42f, r.center.y - 10f, 36f, 20f);
+                bool nv = MiniSwitch(sw, on, i < n ? Hex(data.categories[i].colour) : MenuStyle.Accent);
+                if (nv != on)
+                {
+                    if (i < n) catOn[i] = nv; else names = nv;
+                    SaveFlags();
                 }
             }
 
@@ -537,7 +571,7 @@ namespace FPVSim.Game
                     int c = data.CategoryIndex(all[order[k]].cat);
                     if (c != lastCat) { lastCat = c; if (catOn[c]) y += HeaderH; }
                     if (k == pos) break;
-                    if (catOn[c]) y += RowH;
+                    if (catOn[c]) y += RowHeights(listRowW)[order[k]];
                 }
                 listScroll.y = Mathf.Max(0f, y - 70f);
                 if (center) CenterOnEntry(all[i]);
@@ -600,7 +634,7 @@ namespace FPVSim.Game
                     taken.Add(new Rect(sx - 9f, sy - 9f, 18f, 18f));       // the marker itself is never covered by a name
                     if (!wants) continue;
                     string t = LabelText(en);
-                    float tw = stMap.CalcSize(new GUIContent(t)).x + 6f;
+                    float tw = stMap.CalcSize(new GUIContent(t)).x + 12f;
                     var rr = new Rect(sx + 10f, sy - 8f, tw, 16f);
                     if (rr.xMax > local.width - 2f) rr = new Rect(sx - 10f - tw, sy - 8f, tw, 16f);
                     if (!force && Overlaps(rr)) continue;
@@ -683,7 +717,7 @@ namespace FPVSim.Game
                     if (sx < -60 || sx > local.width + 60 || sy < -30 || sy > local.height + 30) continue;
                     GUIStyle st = l.kind == "ort" ? lblPlace : l.kind == "wasser" ? lblWater : l.kind == "park" ? lblPark : lblStreet;
                     if (l.kind == "bruecke" || l.kind == "platz") st = lblStreet;
-                    if (labelW[i] < 0f) labelW[i] = st.CalcSize(new GUIContent(l.text)).x + 4f;
+                    if (labelW[i] < 0f) labelW[i] = st.CalcSize(new GUIContent(l.text)).x + 8f;
                     float tw = labelW[i], th = st.fontSize + 5f;
                     if (!MapLabels.Visible(l.level, zoom, l.length, ppm, tw)) continue;
                     float a = l.angle * Mathf.Deg2Rad;
@@ -779,9 +813,39 @@ namespace FPVSim.Game
 
             const float RowH = 22f, HeaderH = 22f;
 
+            // Row heights: a name that does not fit on one line wraps onto a second (or third) one instead of being cut off.
+            // Measured with the bold style (the selected row is bold, the widest case) and a little slack for the scaled menu.
+            float[] rowH; float rowHW = -1f, listRowW = 380f;
+
+            string[] rowText;       // the text of every row, made together with the heights (no strings built while drawing)
+            string RowLabel(int i) => rowText[i];
+            float RowTextW(MapEntry en, float rowWidth) => rowWidth - 26f - (en.devices >= 0 ? 28f : 4f);
+
+            float[] RowHeights(float rowWidth)
+            {
+                if (rowH != null && rowH.Length == all.Count && Mathf.Abs(rowHW - rowWidth) < 0.5f) return rowH;
+                rowHW = rowWidth;
+                rowH = new float[all.Count]; rowText = new string[all.Count];
+                float line = stRowWrapOn.lineHeight;
+                var gc = new GUIContent();
+                for (int i = 0; i < all.Count; i++)
+                {
+                    var en = all[i];
+                    rowText[i] = en.devices >= 0 ? en.id + "  " + Short(en.name) : en.name;
+                    gc.text = rowText[i];
+                    float hgt = stRowWrapOn.CalcHeight(gc, RowTextW(en, rowWidth) - 10f);
+                    int lines = Mathf.Max(1, Mathf.RoundToInt(hgt / line));
+                    rowH[i] = lines <= 1 ? RowH : 8f + lines * line;
+                }
+                return rowH;
+            }
+
             void DrawList(Rect r)
             {
                 GUI.Box(r, GUIContent.none, S.Chip);
+                var inner = new Rect(r.x + 2f, r.y + 2f, r.width - 4f, r.height - 4f);
+                listRowW = inner.width - 6f;
+                var heights = RowHeights(listRowW);
                 // content height
                 float ch = 0f; int lastCat = -1;
                 foreach (int i in order)
@@ -789,10 +853,9 @@ namespace FPVSim.Game
                     int c = data.CategoryIndex(all[i].cat);
                     if (c < 0 || !catOn[c]) continue;
                     if (c != lastCat) { lastCat = c; ch += HeaderH; }
-                    ch += RowH;
+                    ch += heights[i];
                 }
-                var inner = new Rect(r.x + 2f, r.y + 2f, r.width - 4f, r.height - 4f);
-                var content = new Rect(0, 0, inner.width - 6f, Mathf.Max(ch, 1f));
+                var content = new Rect(0, 0, listRowW, Mathf.Max(ch, 1f));
                 var e = Event.current;
                 listScroll = GUI.BeginScrollView(inner, listScroll, content, false, false, GUIStyle.none, GUIStyle.none);
                 float y = 0f; lastCat = -1;
@@ -808,7 +871,7 @@ namespace FPVSim.Game
                         GUI.Label(new Rect(8f, y + 4f, content.width - 10f, 16f), cat.name.ToUpperInvariant(), stSmall);
                         y += HeaderH;
                     }
-                    var rr = new Rect(0, y, content.width, RowH);
+                    var rr = new Rect(0, y, content.width, heights[i]);
                     bool on = i == selected;
                     if (rr.yMax >= listScroll.y && rr.y <= listScroll.y + inner.height)
                     {
@@ -817,13 +880,12 @@ namespace FPVSim.Game
                         if (e.type == EventType.Repaint)
                         {
                             DrawGlyph(new Vector2(rr.x + 13f, rr.center.y), 12f, cat, en.cat == "start" ? RotateOf(en) : 0f);
-                            string label = en.devices >= 0 ? en.id + "  " + Short(en.name) : en.name;
-                            float lw = rr.width - 26f - (en.devices >= 0 ? 28f : 4f);
-                            GUI.Label(new Rect(rr.x + 26f, rr.y, lw, rr.height), Ellipsis(label, lw, on ? stRowOn : stRow), on ? stRowOn : stRow);
+                            float lw = RowTextW(en, rr.width);
+                            GUI.Label(new Rect(rr.x + 26f, rr.y, lw, rr.height), RowLabel(i), on ? stRowWrapOn : stRowWrap);
                             if (en.devices >= 0) GUI.Label(new Rect(rr.xMax - 26f, rr.y, 24f, rr.height), en.devices.ToString(), stCount);
                         }
                     }
-                    y += RowH;
+                    y += heights[i];
                 }
                 GUI.EndScrollView();
                 if (ch > inner.height && e.type == EventType.Repaint)
@@ -836,14 +898,6 @@ namespace FPVSim.Game
                 }
                 if (order.Count > 0 && ch <= 0.5f)
                     GUI.Label(new Rect(r.x + 10f, r.y + 10f, r.width - 20f, 60f), "Alle Kategorien sind ausgeblendet. Schalte oben eine an.", stSmall);
-            }
-
-            static string Ellipsis(string s, float width, GUIStyle st)
-            {
-                if (st.CalcSize(new GUIContent(s)).x <= width) return s;
-                int n = s.Length;
-                while (n > 1 && st.CalcSize(new GUIContent(s.Substring(0, n) + "…")).x > width) n--;
-                return s.Substring(0, n).TrimEnd() + "…";
             }
 
             static string Short(string name)
