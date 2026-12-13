@@ -35,8 +35,7 @@ namespace FPVSim.Game
         {
             SunElevation = Mathf.Clamp(elevation, -10f, 90f);
             SunYaw = yaw;
-            if (RenderSettings.skybox != null && RenderSettings.skybox.HasProperty("_Rotation")) ApplySky(RenderSettings.skybox);
-            RefreshAmbient();
+            RefreshAmbient();     // turns the panorama to the new heading, sets the sunlight and the haze's sun direction
         }
         public const float SkyExposure = 1.0f;
         /// <summary>The panorama's colour just above the horizon: haze and the sky below the horizon take it.</summary>
