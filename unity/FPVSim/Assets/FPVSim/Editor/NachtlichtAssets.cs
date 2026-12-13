@@ -4,9 +4,9 @@ using UnityEngine;
 namespace FPVSim.EditorTools
 {
     /// <summary>
-    /// Makes the two material assets in Resources that carry the night shaders (FPVSim/Leuchte and FPVSim/Lichtpfuetze)
+    /// Makes the material assets in Resources that carry the night shaders (FPVSim/Leuchte, FPVSim/Lichtpfuetze and FPVSim/Scheinwerfer)
     /// into the built app. Unity leaves out a shader that no asset uses, and the game makes its lamp materials at
-    /// runtime, so without these two the lamps would be missing from the app.
+    /// runtime, so without these the lamps would be missing from the app.
     /// </summary>
     [InitializeOnLoad]
     public static class NachtlichtAssets
@@ -22,6 +22,7 @@ namespace FPVSim.EditorTools
         {
             Make("Leuchte", "FPVSim/Leuchte");
             Make("Lichtpfuetze", "FPVSim/Lichtpfuetze");
+            Make("Scheinwerfer", "FPVSim/Scheinwerfer");
         }
 
         static void Make(string name, string shaderName)

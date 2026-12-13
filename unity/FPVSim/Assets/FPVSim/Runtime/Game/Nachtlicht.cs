@@ -10,7 +10,7 @@ namespace FPVSim.Game
     /// </summary>
     public static class Nachtlicht
     {
-        static Material lampTemplate, poolTemplate;
+        static Material lampTemplate, poolTemplate, beamTemplate;
         static Mesh box;
 
         static Material Template(ref Material cache, string resource, string shaderName)
@@ -47,6 +47,17 @@ namespace FPVSim.Game
             m.SetFloat("_LampHeight", lampHeight);
             m.SetFloat("_Strength", strength);
             m.SetFloat("_Falloff", falloff);
+            return m;
+        }
+
+        /// <summary>The beam of a car's low beams (Scheinwerfer.shader): a box in front of the car, lit from the depth image.</summary>
+        public static Material Beam(Color light, float strength)
+        {
+            var t = Template(ref beamTemplate, "Scheinwerfer", "FPVSim/Scheinwerfer");
+            if (t == null) return null;
+            var m = new Material(t) { enableInstancing = true };
+            m.SetColor("_LightColor", light);
+            m.SetFloat("_Strength", strength);
             return m;
         }
 

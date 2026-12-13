@@ -843,6 +843,56 @@ namespace FPVSim.Game
             }
         }
 
+        // ------------------------------------------------------------------ headlight beams (night)
+
+        const float BeamLength = 34f, BeamWidth = 14f, BeamHeight = 2.8f, BeamDistance = 190f;
+        /// <summary>Test switch -dbgBeams 0: no beams of light in front of the cars (to measure what they cost).</summary>
+        static readonly bool DebugNoBeams = Quality.DebugArg("-dbgBeams") == 0;
+        Material beam;
+        readonly List<Matrix4x4> beams = new List<Matrix4x4>(64);
+        readonly Plane[] beamPlanes = new Plane[6];
+
+        /// <summary>Night: every car in view throws a cone of light on the road (one box per car, lit from the depth image, no real light).</summary>
+        void LateUpdate()
+        {
+            using var _g = GcProbe.Measure("Traffic.LateUpdate");
+            if (cars == null || cars.Length == 0 || !Look.Night || DebugNoBeams) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            if (beam == null)
+            {
+                beam = Nachtlicht.Beam(new Color(1.0f, 0.93f, 0.80f), 1.25f);
+                if (beam == null) return;
+                ShaderWarmup.Register(beam, Nachtlicht.Box, true);
+            }
+            GeometryUtility.CalculateFrustumPlanes(cam, beamPlanes);
+            var cp = cam.transform.position;
+            beams.Clear();
+            for (int i = 0; i < cars.Length; i++)
+            {
+                var c = cars[i];
+                if (c.hidden) continue;
+                var d = c.pos - cp;
+                if (d.x * d.x + d.z * d.z > BeamDistance * BeamDistance) continue;
+                var f = c.fwd; f.y = 0f;
+                if (f.sqrMagnitude < 0.01f) continue;
+                f.Normalize();
+                var centre = c.pos + f * (c.halfLen + BeamLength * 0.5f - 0.5f);
+                centre.y = c.pos.y + BeamHeight * 0.5f - 0.2f;
+                var b = new Bounds(centre, new Vector3(BeamLength, BeamHeight + 2f, BeamLength));
+                if (!GeometryUtility.TestPlanesAABB(beamPlanes, b)) continue;
+                beams.Add(Matrix4x4.TRS(centre, Quaternion.LookRotation(f, Vector3.up), new Vector3(BeamWidth, BeamHeight, BeamLength)));
+            }
+            if (beams.Count == 0) return;
+            var rp = new RenderParams(beam)
+            {
+                shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off,
+                receiveShadows = false,
+                worldBounds = new Bounds(Vector3.zero, Vector3.one * 5000f),
+            };
+            Graphics.RenderMeshInstanced(rp, Nachtlicht.Box, 0, beams);
+        }
+
         void FixedUpdate()
         {
             using var _g = GcProbe.Measure("Traffic.FixedUpdate");

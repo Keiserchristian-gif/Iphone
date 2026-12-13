@@ -17,9 +17,9 @@ namespace FPVSim.Game
         public enum Kind
         {
             LampMast, LampLantern, Bench, Bin, Bollard, BikeStand, SignalRed, SignalGreen, SignGiveWay, SignStop,
-            SignZebra, BusStop, Cabinet, Litfass, Shelter
+            SignZebra, BusStop, Cabinet, Litfass, Shelter, LampBridge
         }
-        public const int KindCount = 15;
+        public const int KindCount = 16;
 
         // material slots
         public const int Anthracite = 0, Galvanised = 1, Wood = 2, LampGlass = 3, RedLight = 4, GreenLight = 5,
@@ -36,8 +36,8 @@ namespace FPVSim.Game
         public int Count => props.Length / 5;
 
         // night: the lamp glass glows and every lamp throws a pool of light on what is below it
-        Material poolMast, poolLantern;
-        readonly List<Matrix4x4> poolsMast = new List<Matrix4x4>(256), poolsLantern = new List<Matrix4x4>(256);
+        Material poolMast, poolLantern, poolBridge;
+        readonly List<Matrix4x4> poolsMast = new List<Matrix4x4>(256), poolsLantern = new List<Matrix4x4>(256), poolsBridge = new List<Matrix4x4>(64);
         const float PoolDistance = 170f;
         /// <summary>Test switch -dbgPools 0: no pools of light at night (to measure what they cost).</summary>
         static readonly bool DebugNoPools = Quality.DebugArg("-dbgPools") == 0;
@@ -53,7 +53,7 @@ namespace FPVSim.Game
         {
             switch (k)
             {
-                case Kind.LampMast: case Kind.LampLantern: case Kind.SignalRed: case Kind.SignalGreen:
+                case Kind.LampMast: case Kind.LampBridge: case Kind.LampLantern: case Kind.SignalRed: case Kind.SignalGreen:
                 case Kind.Litfass: case Kind.Shelter:
                     return 600f;
                 case Kind.Bollard: case Kind.BikeStand: case Kind.Bin:
@@ -86,11 +86,13 @@ namespace FPVSim.Game
             var warm = new Color(1.0f, 0.68f, 0.34f);
             poolMast = Nachtlicht.Pool(warm, 10f, 8f, 1.35f);
             poolLantern = Nachtlicht.Pool(warm, 6.5f, 4f, 1.0f);
+            poolBridge = Nachtlicht.Pool(new Color(1.0f, 0.74f, 0.42f), 17f, 10f, 1.6f, 0.035f);
             if (Application.isPlaying)
             {
                 foreach (var m in materials) ShaderWarmup.Register(m, meshes[0], true);
                 ShaderWarmup.Register(poolMast, Nachtlicht.Box, true);
                 ShaderWarmup.Register(poolLantern, Nachtlicht.Box, true);
+                ShaderWarmup.Register(poolBridge, Nachtlicht.Box, true);
             }
         }
 
@@ -113,7 +115,7 @@ namespace FPVSim.Game
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
             var cp = cam.transform.position;
             for (int k = 0; k < KindCount; k++) { near[k].Clear(); far[k].Clear(); }
-            poolsMast.Clear(); poolsLantern.Clear();
+            poolsMast.Clear(); poolsLantern.Clear(); poolsBridge.Clear();
             bool night = Look.Night && Application.isPlaying && !DebugNoPools;
             float s2 = ShadowDistance * ShadowDistance;
             var size = new Vector3(3f, 9f, 3f);
@@ -123,17 +125,18 @@ namespace FPVSim.Game
                 float d2 = (centres[i] - cp).sqrMagnitude;
                 float dd = DrawDistance((Kind)k);
                 if (d2 > dd * dd) continue;
-                if (night && d2 < PoolDistance * PoolDistance && (k == (int)Kind.LampMast || k == (int)Kind.LampLantern))
+                if (night && d2 < PoolDistance * PoolDistance && (k == (int)Kind.LampMast || k == (int)Kind.LampLantern || k == (int)Kind.LampBridge))
                 {
-                    bool mast = k == (int)Kind.LampMast;
-                    float r = mast ? 10f : 6.5f, h = mast ? 8f : 4f;
+                    bool bridge = k == (int)Kind.LampBridge;
+                    bool mast = k == (int)Kind.LampMast || bridge;
+                    float r = bridge ? 17f : mast ? 10f : 6.5f, h = bridge ? 10f : mast ? 8f : 4f;
                     var pc = new Vector3(props[i * 5], props[i * 5 + 1], props[i * 5 + 2]);
                     if (GeometryUtility.TestPlanesAABB(planes, new Bounds(pc + Vector3.up * (h * 0.5f), new Vector3(r * 2f, h + 4f, r * 2f))))
                     {
                         // a mast's lamp hangs 1.5 m out from its foot, over the road: the pool is centred under it
                         var q = Quaternion.Euler(0f, props[i * 5 + 3], 0f);
-                        if (mast) pc += q * new Vector3(0f, 0f, 1.5f);
-                        (mast ? poolsMast : poolsLantern).Add(Matrix4x4.TRS(pc, Quaternion.identity, new Vector3(r * 2f, h * 2f + 2f, r * 2f)));
+                        if (mast) pc += q * new Vector3(0f, 0f, bridge ? 3.2f : 1.5f);
+                        (bridge ? poolsBridge : mast ? poolsMast : poolsLantern).Add(Matrix4x4.TRS(pc, Quaternion.identity, new Vector3(r * 2f, h * 2f + 2f, r * 2f)));
                     }
                 }
                 bool shadow = d2 < s2;
@@ -150,7 +153,7 @@ namespace FPVSim.Game
                     Render(mesh, s, mat, far[k], false);
                 }
             }
-            if (night) { RenderPools(poolMast, poolsMast); RenderPools(poolLantern, poolsLantern); }
+            if (night) { RenderPools(poolMast, poolsMast); RenderPools(poolLantern, poolsLantern); RenderPools(poolBridge, poolsBridge); }
         }
 
         static void RenderPools(Material mat, List<Matrix4x4> list)
@@ -185,6 +188,7 @@ namespace FPVSim.Game
             switch (k)
             {
                 case Kind.LampMast: return new[] { (new Vector3(0.2f, 8f, 0.2f), new Vector3(0, 4f, 0)), (new Vector3(0.4f, 0.25f, 1.9f), new Vector3(0, 7.9f, 0.9f)) };
+                case Kind.LampBridge: return new[] { (new Vector3(0.25f, 10f, 0.25f), new Vector3(0, 5f, 0)), (new Vector3(0.4f, 0.3f, 3.6f), new Vector3(0, 9.9f, 1.7f)) };
                 case Kind.LampLantern: return new[] { (new Vector3(0.25f, 3.7f, 0.25f), new Vector3(0, 1.85f, 0)), (new Vector3(0.45f, 0.8f, 0.45f), new Vector3(0, 4.05f, 0)) };
                 case Kind.Bench: return new[] { (new Vector3(1.8f, 0.5f, 0.55f), new Vector3(0, 0.25f, 0)), (new Vector3(1.8f, 0.45f, 0.12f), new Vector3(0, 0.72f, -0.24f)) };
                 case Kind.Bin: return new[] { (new Vector3(0.45f, 1.0f, 0.45f), new Vector3(0, 0.5f, 0)) };
@@ -215,6 +219,13 @@ namespace FPVSim.Game
                     b.Box(Anthracite, new Vector3(0, 7.95f, 0.75f), new Vector3(0.08f, 0.08f, 1.5f));
                     b.Box(Anthracite, new Vector3(0, 7.9f, 1.55f), new Vector3(0.32f, 0.14f, 0.7f));
                     b.Box(LampGlass, new Vector3(0, 7.82f, 1.55f), new Vector3(0.26f, 0.03f, 0.6f));
+                    break;
+                case Kind.LampBridge:
+                    // a tall mast on the bridge's edge with a long arm over the carriageway
+                    b.Cylinder(Galvanised, Vector3.zero, 0.15f, 0.09f, 10f, 10);
+                    b.Box(Galvanised, new Vector3(0, 9.95f, 1.6f), new Vector3(0.1f, 0.1f, 3.2f));
+                    b.Box(Anthracite, new Vector3(0, 9.9f, 3.4f), new Vector3(0.36f, 0.16f, 0.9f));
+                    b.Box(LampGlass, new Vector3(0, 9.8f, 3.4f), new Vector3(0.3f, 0.03f, 0.8f));
                     break;
                 case Kind.LampLantern:
                     b.Cylinder(Anthracite, Vector3.zero, 0.15f, 0.12f, 0.7f, 10);

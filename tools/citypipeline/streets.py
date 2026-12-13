@@ -89,7 +89,7 @@ UNPAVED = {'ground', 'dirt', 'grass', 'earth', 'unpaved', 'sand', 'mud', 'wood',
 # on_deck = 1: it stands on a bridge deck)
 PROP = {'lamp_mast': 0, 'lamp_lantern': 1, 'bench': 2, 'bin': 3, 'bollard': 4, 'bikestand': 5, 'signal_red': 6,
         'signal_green': 7, 'sign_giveway': 8, 'sign_stop': 9, 'sign_zebra': 10, 'busstop': 11, 'cabinet': 12,
-        'litfass': 13, 'shelter': 14}
+        'litfass': 13, 'shelter': 14, 'lamp_bridge': 15}
 
 
 def fnum(v, default=None):
