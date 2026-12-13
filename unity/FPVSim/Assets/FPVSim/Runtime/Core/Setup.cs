@@ -47,6 +47,14 @@ namespace FPVSim.Core
             if (rates != null) rates.thrHover = rates.thrMid;
         }
 
+        /// <summary>Part names saved by older versions with maker names get their neutral names (values stay as saved).</summary>
+        public void NeutralizePartNames()
+        {
+            if (motor != null) motor.name = PartsLibrary.NeutralName(motor.name);
+            if (prop != null) prop.name = PartsLibrary.NeutralName(prop.name);
+            if (battery != null) battery.name = PartsLibrary.NeutralName(battery.name);
+        }
+
         public SetupData Clone()
         {
             var c = (SetupData)MemberwiseClone();

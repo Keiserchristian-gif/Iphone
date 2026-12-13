@@ -8,6 +8,21 @@ namespace FPVSim.Core
     /// </summary>
     public static class PartsLibrary
     {
+        /// <summary>
+        /// Part names of older versions that carried maker or product names, and their neutral names now. Saved setups
+        /// (SetupStore) keep every value and only get the new name when loaded.
+        /// </summary>
+        static readonly Dictionary<string, string> Renamed = new Dictionary<string, string>
+        {
+            { "SZ2207 V2 1750KV", "2207 1750KV" },
+            { "SZ2207 V2 1950KV", "2207 1950KV" },
+            { "SZ5145 5.1x4.5x3 (rauchschwarz)", "5.1x4.5x3 (rauchschwarz)" },
+            { "SZ4942 4.9x4.2x3", "4.9x4.2x3" },
+        };
+
+        /// <summary>The neutral name of a part (unchanged if it never had a maker name).</summary>
+        public static string NeutralName(string name) => name != null && Renamed.TryGetValue(name, out var n) ? n : name;
+
         public static List<MotorSpec> Motors(string cls)
         {
             var l = new List<MotorSpec>();
@@ -73,7 +88,7 @@ namespace FPVSim.Core
                 case "era5meps":
                     l.Add(Presets.Era5Meps().prop);
                     // SZ4942 (4.9x4.2x3): ct/cp from the maker's full-throttle point with the 1750KV (1480 g, 31480 rpm, 33.3 A)
-                    l.Add(new PropSpec { name = "SZ4942 4.9x4.2x3", diameter = 0.1245f, pitch = 0.1067f, ct = 0.179f, cp = 0.109f });
+                    l.Add(new PropSpec { name = "4.9x4.2x3", diameter = 0.1245f, pitch = 0.1067f, ct = 0.179f, cp = 0.109f });
                     l.Add(new PropSpec { name = "5.1x4.3x3", diameter = 0.13f, pitch = 0.109f, ct = 0.13f, cp = 0.10f });
                     break;
                 case "cinewhoop":

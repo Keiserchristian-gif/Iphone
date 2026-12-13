@@ -25,7 +25,7 @@ namespace FPVSim.Tests
             Assert.AreEqual("era5meps", ids[5], "sixth slot (key 6), the older drones keep theirs");
             CollectionAssert.AreEqual(new[] { "meteor75pro", "pavo20", "nazgul5", "era5", "air65ii" }, ids.Take(5).ToArray());
             Assert.AreEqual("era5meps", Presets.ClassOf("era5meps"));
-            StringAssert.StartsWith("ERA 5 O4 MEPS", Presets.ById("era5meps").displayName);
+            StringAssert.StartsWith("Freestyle 5\" Neon", Presets.ById("era5meps").displayName);
         }
 
         [Test]
@@ -51,7 +51,7 @@ namespace FPVSim.Tests
                 float u = (k + 1) / 10f;
                 Assert.That(GramsPerMotor(q, u), Is.EqualTo(Thrust1950[k]).Within(12).Percent, "Gas " + (k + 1) * 10 + " %");
             }
-            CollectionAssert.Contains(PartsLibrary.Motors("era5meps").Select(m => m.name).ToArray(), "SZ2207 V2 1950KV");
+            CollectionAssert.Contains(PartsLibrary.Motors("era5meps").Select(m => m.name).ToArray(), "2207 1950KV");
         }
 
         [Test]

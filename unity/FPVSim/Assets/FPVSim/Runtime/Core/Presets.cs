@@ -4,8 +4,8 @@ namespace FPVSim.Core
 {
     /// <summary>
     /// Built-in drones. Physical values are estimates from public spec sheets and get refined
-    /// against the owner's Blackbox logs (bidirectional DShot RPM). Names are for private use;
-    /// before any public release they become generic ("75 mm 1S Whoop" etc.). Era5 and Air65II carry no maker names at all.
+    /// against the owner's Blackbox logs (bidirectional DShot RPM). The names the player sees are neutral
+    /// (no maker or product names, test New_DronesShowNoMakerNames); docs/drohnen/NAMEN.md maps them to the real drones the values come from.
     /// </summary>
     public static class Presets
     {
@@ -36,7 +36,7 @@ namespace FPVSim.Core
             var q = new QuadSpec
             {
                 id = "meteor75pro",
-                displayName = "Meteor75 Pro (1S Whoop)",
+                displayName = "Whoop 75 (1S)",
             };
             q.frame = new FrameSpec
             {
@@ -115,7 +115,7 @@ namespace FPVSim.Core
             var q = new QuadSpec
             {
                 id = "pavo20",
-                displayName = "Pavo20 (2\" Cinewhoop)",
+                displayName = "Cinewhoop 2\" (3S)",
             };
             q.frame = new FrameSpec
             {
@@ -196,7 +196,7 @@ namespace FPVSim.Core
             var q = new QuadSpec
             {
                 id = "nazgul5",
-                displayName = "Nazgul 5\" (eigener Quad)",
+                displayName = "Freestyle 5\" (eigener Quad)",
             };
             q.frame = new FrameSpec(); // defaults are a 5" freestyle frame
             q.frame.cameraUp = 0.030f;  // lens between the plates (was 0.02, which let the tilted camera body hang under the frame)
@@ -243,7 +243,7 @@ namespace FPVSim.Core
             var q = new QuadSpec
             {
                 id = "era5",
-                displayName = "ERA 5 (5\" Freestyle)",
+                displayName = "Freestyle 5\" Carbon",
             };
             q.frame = new FrameSpec
             {
@@ -320,7 +320,7 @@ namespace FPVSim.Core
             var q = new QuadSpec
             {
                 id = "air65ii",
-                displayName = "Air65 II (1S Whoop)",
+                displayName = "Whoop 65 (1S)",
             };
             q.frame = new FrameSpec
             {
@@ -399,14 +399,14 @@ namespace FPVSim.Core
         /// (tools/drohnen/era5/physics_fit.py, docs/drohnen/ERA5_MODELL.md). Resistance and current limit are EFFECTIVE values of that
         /// fit (winding + ESC + leads); the datasheet says 71 mOhm phase resistance and 34.7 A peak. Mass, centre of mass and inertia come
         /// from the parts list of the Blender model (estimates marked there). Betaflight 4.5 defaults for PIDs and rates.
-        /// Maker and product names are in this preset on purpose (owner's wish); they go before any public release.
+        /// Shown without maker or product names (neutral names, docs/drohnen/NAMEN.md); the working name stays in the comments.
         /// </summary>
         public static QuadSpec Era5Meps()
         {
             var q = new QuadSpec
             {
                 id = "era5meps",
-                displayName = "ERA 5 O4 MEPS (5\" Freestyle)",
+                displayName = "Freestyle 5\" Neon (HD)",
             };
             q.frame = new FrameSpec
             {
@@ -427,7 +427,7 @@ namespace FPVSim.Core
             q.motor = Era5MepsMotor1750();
             q.prop = new PropSpec
             {
-                name = "SZ5145 5.1x4.5x3 (rauchschwarz)",
+                name = "5.1x4.5x3 (rauchschwarz)",
                 diameter = 0.1295f,
                 pitch = 0.1143f,
                 ct = 0.1829f,                                // fitted to the maker's thrust table (thrust, rpm, current)
@@ -468,7 +468,7 @@ namespace FPVSim.Core
         /// <summary>SZ2207 V2 1750KV with the effective values of the thrust-table fit (6S, 5.1" three-blade).</summary>
         public static MotorSpec Era5MepsMotor1750() => new MotorSpec
         {
-            name = "SZ2207 V2 1750KV",
+            name = "2207 1750KV",
             kv = 1750f,
             resistance = 0.1655f,                            // effective (datasheet: 71 mOhm)
             noLoadCurrent = 1.35f,                           // fitted (datasheet: 1.3 A at 10 V)
@@ -480,7 +480,7 @@ namespace FPVSim.Core
         /// <summary>SZ2207 V2 1950KV, own fit to its own thrust table with the same prop (workshop motor variant).</summary>
         public static MotorSpec Era5MepsMotor1950() => new MotorSpec
         {
-            name = "SZ2207 V2 1950KV",
+            name = "2207 1950KV",
             kv = 1950f,
             resistance = 0.1107f,                            // effective (datasheet: 64 mOhm)
             noLoadCurrent = 2.0f,                            // fitted (datasheet: 1.5 A at 10 V)

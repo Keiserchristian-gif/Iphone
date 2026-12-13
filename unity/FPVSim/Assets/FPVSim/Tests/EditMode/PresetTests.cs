@@ -12,6 +12,7 @@ namespace FPVSim.Tests
         static readonly string[] MakerWords =
         {
             "betafpv", "itsfpv", "it's", "iflight", "t-motor", "tmotor", "axis", "gemfan", "tattu", "lava", "dji", "gnb", "emax", "happymodel",
+            "meps", "sz22", "sz51", "sz49", "meteor", "pavo", "nazgul", "air65", "era 5", "o4", "matrix", "caddx", "runcam", "foxeer",
         };
 
         static float MaxThrustToWeight(QuadSpec spec)
@@ -69,14 +70,34 @@ namespace FPVSim.Tests
         [Test]
         public void New_DronesShowNoMakerNames()
         {
-            foreach (var id in new[] { "era5", "air65ii" })
+            // every drone, every part the workshop offers: no maker or product name anywhere the player can see it
+            foreach (var q in Presets.All())
             {
-                var q = Presets.ById(id);
-                var text = string.Join(" | ", q.displayName, q.frame.name, q.motor.name, q.prop.name, q.battery.name).ToLowerInvariant();
-                foreach (var w in MakerWords) Assert.IsFalse(text.Contains(w), id + " shows \"" + w + "\": " + text);
+                var parts = new System.Collections.Generic.List<string> { q.displayName, q.frame.name, q.motor.name, q.prop.name, q.battery.name };
+                string cls = Presets.ClassOf(q.id);
+                foreach (var m in PartsLibrary.Motors(cls)) parts.Add(m.name);
+                foreach (var p in PartsLibrary.Props(cls)) parts.Add(p.name);
+                foreach (var b in PartsLibrary.Batteries(cls)) parts.Add(b.name);
+                var text = string.Join(" | ", parts).ToLowerInvariant();
+                foreach (var w in MakerWords) Assert.IsFalse(text.Contains(w), q.id + " shows \"" + w + "\": " + text);
             }
-            Assert.AreEqual("ERA 5", Presets.ById("era5").displayName.Substring(0, 5));
-            StringAssert.StartsWith("Air65 II", Presets.ById("air65ii").displayName);
+            var names = Presets.All().Select(q => q.displayName).ToArray();
+            CollectionAssert.AllItemsAreUnique(names, "every drone needs a name of its own");
+            StringAssert.StartsWith("Whoop 65", Presets.ById("air65ii").displayName);
+            StringAssert.StartsWith("Freestyle 5\" Carbon", Presets.ById("era5").displayName);
+        }
+
+        [Test]
+        public void OldSavedPartNames_GetTheirNeutralNames()
+        {
+            var s = SetupData.From(Presets.Era5Meps());
+            s.motor.name = "SZ2207 V2 1950KV"; s.prop.name = "SZ5145 5.1x4.5x3 (rauchschwarz)";
+            float kv = s.motor.kv;
+            s.NeutralizePartNames();
+            Assert.AreEqual("2207 1950KV", s.motor.name);
+            Assert.AreEqual("5.1x4.5x3 (rauchschwarz)", s.prop.name);
+            Assert.AreEqual(kv, s.motor.kv, "only the name changes");
+            Assert.AreEqual("6S 1300mAh", PartsLibrary.NeutralName("6S 1300mAh"));
         }
 
         [Test]

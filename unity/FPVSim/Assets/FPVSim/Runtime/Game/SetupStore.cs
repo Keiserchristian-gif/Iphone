@@ -40,7 +40,7 @@ namespace FPVSim.Game
                         s.pids.MigrateFromOldSave(preset.pids);
                     // saved before the Betaflight 2025.12 throttle curve (thr_hover): HOVER = MID, MID stays as saved
                     if (s != null && !json.Contains("\"thrHover\"")) s.FillMissingThrHover();
-                    if (Valid(s, preset.id)) return s;
+                    if (Valid(s, preset.id)) { s.NeutralizePartNames(); return s; }
                     Debug.LogWarning("FPV Sim: Setup " + p + " ist unvollständig, nehme Werkseinstellung");
                 }
             }

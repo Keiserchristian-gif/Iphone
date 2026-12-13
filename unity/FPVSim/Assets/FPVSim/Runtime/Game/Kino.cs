@@ -1109,7 +1109,7 @@ namespace FPVSim.Game
             get
             {
                 string P(int x, int y) => (((x & 31) | ((y & 31) << 5)) | 0x0800).ToString();
-                return "set craft_name = NAZGUL5\nset osd_craft_name_pos = " + P(11, 0) + "\nset osd_vbat_pos = " + P(23, 14) +
+                return "set craft_name = KOBLENZ5\nset osd_craft_name_pos = " + P(11, 0) + "\nset osd_vbat_pos = " + P(23, 14) +
                        "\nset osd_avg_cell_voltage_pos = " + P(23, 13) + "\nset osd_tim_1_pos = " + P(23, 0) +
                        "\nset osd_crosshairs_pos = " + P(13, 6) + "\nset osd_altitude_pos = " + P(2, 14) +
                        "\nset osd_throttle_pos = " + P(2, 13) + "\nset osd_mah_drawn_pos = " + P(2, 15) +

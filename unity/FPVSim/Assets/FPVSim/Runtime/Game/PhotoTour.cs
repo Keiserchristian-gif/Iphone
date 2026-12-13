@@ -13,6 +13,12 @@ namespace FPVSim.Game
     ///   -photos &lt;folder&gt;       a picture of the window of every view, and the workshop's pages
     ///   -photos4k &lt;folder&gt;     every view rendered at 3840 x 2160, whatever the window's size (a folder of its own)
     ///   -photoviews a,b,c       only these views (names as in Views)
+    ///   -photolive              the graphics preset exactly as in the live game (without it Hoch draws with 4x MSAA
+    ///                           and four shadow cascades, as before)
+    ///   -photomotion v          after each picture the camera flies v m/s along its view (60 frames per second of
+    ///                           game time) and saves the frames &lt;view&gt;_m1, _m2 ... around the view's place: edges
+    ///                           and temporal smoothing in motion. -photoyaw w turns it w degrees per second as well,
+    ///                           -photomotionframes n saves n frames (default 3)
     /// Both folders can be given in one run. With -photowiese the views are the meadow's: the grass, the three drones
     /// standing still (drohne_*, one with a broken prop and a folded arm) and the open menu (menu_offen, section
     /// Schaden; only the window picture shows it, the 4K one is the scene alone).
@@ -25,6 +31,13 @@ namespace FPVSim.Game
         static string Dir4K => Arg("-photos4k");
         /// <summary>-photowiese: the tour stays on the test meadow and takes that map's views.</summary>
         public static bool Meadow => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-photowiese") >= 0;
+        /// <summary>-photolive: the pictures use the preset as the game draws it live (Quality.cs).</summary>
+        public static bool Live => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-photolive") >= 0;
+
+        static float ArgFloat(string name, float fallback)
+        {
+            return float.TryParse(Arg(name), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : fallback;
+        }
 
         static string Arg(string name)
         {
@@ -236,6 +249,11 @@ namespace FPVSim.Game
             new View("menu_startpunkte_koblenz", new Vector3(-10, 1.5f, 22), new Vector3(-60, 8, -45), 110, true) { menu = "Startpunkte" },
             new View("startpunkt_marker_koblenz", new Vector3(30, 1.8f, 40), new Vector3(-10, 3, 0), 100, true) { marker = "Deutsches Eck Terrasse", markerAt = new Vector3(5f, 0f, 20f) },
             new View("startpunkt_marker_rhein", new Vector3(-20, 1.8f, -135), new Vector3(-60, 3, -200), 100, true) { marker = "Rheinufer", markerAt = new Vector3(-36.5f, 0f, -156f), toast = "Startpunkt 3/6: Rheinufer" },
+            // the Blender drones standing in the city (not only on the meadow): Deutsches Eck terrace and the Rhine bank, and one FPV picture
+            new View("drohne_koblenz_erameps", new Vector3(5f, 0f, 20f), Vector3.zero, 28, false) { drone = "era5meps", yaw = 150f, dist = 0.95f, lift = 0.04f, dir = new Vector3(0.55f, 0.45f, 0.7f) },
+            new View("drohne_koblenz_air65", new Vector3(5f, 0f, 20f), Vector3.zero, 22, false) { drone = "air65ii", yaw = 150f, dist = 0.42f, lift = 0.015f, dir = new Vector3(0.55f, 0.5f, 0.65f) },
+            new View("drohne_koblenz_erameps_rhein", new Vector3(-36.5f, 0f, -156f), Vector3.zero, 30, false) { drone = "era5meps", yaw = 230f, dist = 1.0f, lift = 0.04f, dir = new Vector3(-0.6f, 0.4f, 0.7f) },
+            new View("drohne_koblenz_erameps_fpv", new Vector3(5f, 0f, 20f), Vector3.zero, 100, false) { drone = "era5meps", yaw = 150f, fpv = true },
         };
 
         // all drones from the side, from above, from the front, from behind and diagonally (names drohne_<tag>_seite ...)
@@ -292,6 +310,8 @@ namespace FPVSim.Game
             new View("drohne_erameps_motor", new Vector3(6f, 0f, 9f), Vector3.zero, 9, false) { drone = "era5meps", yaw = 200f, dist = 0.55f, lift = 0.0f, aim = new Vector3(0.077f, 0.018f, 0.0815f), dir = new Vector3(0.80f, 0.35f, 0.50f) },
             new View("drohne_erameps_fpv", new Vector3(6f, 0f, 9f), Vector3.zero, 100, false) { drone = "era5meps", yaw = 200f, fpv = true },
             new View("drohne_erameps_ref1", new Vector3(6f, 0f, 9f), Vector3.zero, 30, false) { drone = "era5meps", yaw = 200f, dist = 0.62f, lift = 0.02f, dir = new Vector3(0f, -1f, 0.02f), plain = true, nopack = true },
+            new View("drohne_erameps_schaden", new Vector3(6f, 0f, 9f), Vector3.zero, 24, false) { drone = "era5meps", yaw = 200f, dist = 0.95f, lift = 0.04f, dir = new Vector3(0.8f, 0.3f, -0.6f), damaged = true },
+            new View("drohne_air65_schaden", new Vector3(6f, 0f, 9f), Vector3.zero, 16, false) { drone = "air65ii", yaw = 200f, dist = 0.45f, lift = 0.015f, dir = new Vector3(0.8f, 0.4f, -0.5f), damaged = true },
             new View("drohne_erameps_ref3", new Vector3(6f, 0f, 9f), Vector3.zero, 30, false) { drone = "era5meps", yaw = 200f, dist = 0.62f, lift = 0.02f, dir = new Vector3(-0.55f, 0.55f, 0.63f), plain = true, nopack = true },
         };
 
@@ -361,7 +381,7 @@ namespace FPVSim.Game
             get
             {
                 string P(int x, int y) => (((x & 31) | ((y & 31) << 5)) | 0x0800).ToString();
-                return "set craft_name = NAZGUL5\nset osd_craft_name_pos = " + P(11, 0) + "\nset osd_vbat_pos = " + P(23, 14) +
+                return "set craft_name = KOBLENZ5\nset osd_craft_name_pos = " + P(11, 0) + "\nset osd_vbat_pos = " + P(23, 14) +
                        "\nset osd_avg_cell_voltage_pos = " + P(23, 13) + "\nset osd_tim_1_pos = " + P(23, 0) +
                        "\nset osd_crosshairs_pos = " + P(13, 6) + "\nset osd_altitude_pos = " + P(2, 14) +
                        "\nset osd_throttle_pos = " + P(2, 13) + "\nset osd_mah_drawn_pos = " + P(2, 15) +
@@ -400,6 +420,8 @@ namespace FPVSim.Game
                 shot = new Texture2D(Width4K, Height4K, TextureFormat.RGB24, false, false);
             }
 
+            float moveSpeed = ArgFloat("-photomotion", 0f), moveYaw = ArgFloat("-photoyaw", 0f);
+            int moveFrames = Mathf.Clamp(Mathf.RoundToInt(ArgFloat("-photomotionframes", 3f)), 1, 240);
             var mapAsset = Resources.Load<TextAsset>("karte_daten");
             MapData mapData = mapAsset != null ? MapData.FromJson(mapAsset.text) : null;
             yield return new WaitForSeconds(2f);   // traffic spreads out, trees and probes are ready
@@ -498,6 +520,25 @@ namespace FPVSim.Game
                     ScreenCapture.CaptureScreenshot(Path.Combine(dir, v.name + ".png"));
                     yield return null;
                     yield return null;
+                    if (moveSpeed > 0f || moveYaw != 0f)
+                    {
+                        // fly through the view at a fixed 60 frames per second of game time: 30 frames to fill the
+                        // temporal smoothing's history, then the saved ones, centred on the view's place
+                        Time.captureFramerate = 60;
+                        Vector3 fwd = (look - pos).normalized;
+                        const int Warm = 30;
+                        for (int f = 0; f < Warm + moveFrames; f++)
+                        {
+                            float tt = (f - Warm - (moveFrames - 1) * 0.5f) / 60f;
+                            var dirNow = Quaternion.AngleAxis(moveYaw * tt, Vector3.up) * fwd;
+                            cam.transform.SetPositionAndRotation(pos + fwd * (moveSpeed * tt), Quaternion.LookRotation(dirNow, Vector3.up));
+                            if (f >= Warm) ScreenCapture.CaptureScreenshot(Path.Combine(dir, v.name + "_m" + (f - Warm + 1) + ".png"));
+                            yield return null;
+                        }
+                        Time.captureFramerate = 0;
+                        cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos, Vector3.up));
+                        yield return null;
+                    }
                 }
                 if (rt != null)
                 {
