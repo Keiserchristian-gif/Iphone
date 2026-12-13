@@ -165,16 +165,17 @@ def battery():
         yl = y0 + 10 if k == 1 else y1 - 18
         d.rectangle([0, yl, W, yl + 7], fill=(235, 235, 235))
 
-    # ---- Endkappe (Bereich unten im Atlas): Umfang waagrecht (gleiche Bogenlaenge wie die Folie), Laenge senkrecht
+    # ---- Endkappe (Bereich ab Zeile 2900): Unterseite der Kappe, x = Breite (von unten gelesen: +x links), y = Laenge
     cap_l = dims.v('batt_cap')
+    capw = dims.v('batt_w') + 0.3
     cy0 = 2900
     ch = int(cap_l * ppm)
-    d.rectangle([0, cy0, H, cy0 + ch], fill=(12, 12, 13))
-    # BETAFPV auf der Unterseite der Kappe, quer zur Laenge, gruen
-    bx0, bx1 = int(b[0][0] * ppm), int(b[0][1] * ppm)
-    bt = text_layer((2000, 800), 'BETAFPV', bold(int(ch * 0.40)), (60, 200, 70, 255))
-    bt = bt.resize((int((bx1 - bx0) * 0.86), int(bt.size[1] * (bx1 - bx0) * 0.86 / bt.size[0])), Image.LANCZOS)
-    img.paste(bt, (bx0 + int((bx1 - bx0) * 0.07), cy0 + int(ch * 0.45 - bt.size[1] / 2)), bt)
+    cw = int(capw * ppm)
+    d.rectangle([0, cy0, W, 4096], fill=(12, 12, 13))
+    bt = text_layer((2400, 800), 'BETAFPV', bold(int(ch * 0.42)), (60, 200, 70, 255))
+    sc = cw * 0.80 / bt.size[0]
+    bt = bt.resize((int(bt.size[0] * sc), int(bt.size[1] * sc)), Image.LANCZOS)
+    img.paste(bt, (int(cw * 0.10), cy0 + int(ch * 0.55 - bt.size[1] / 2)), bt)
     img = img.filter(ImageFilter.GaussianBlur(0.6))
     img.save(os.path.join(OUT, 'battery_albedo.png'), optimize=True)
 
@@ -233,21 +234,21 @@ def pcb():
             dm.rectangle([xa, y0, xb, y1], fill=mrfill)
 
     def dotted(u, w, lu, lw, side):
+        """Bestueckungsrahmen wie auf der Platine: nur Eckwinkel (weisser Siebdruck), keine gestrichelte Linie."""
         x0, y0 = P(u - lu / 2, w + lw / 2, side)
         x1, y1 = P(u + lu / 2, w - lw / 2, side)
         xa, xb = sorted((x0, x1))
-        step = 0.38 * ppm
-        k = 0
-        x = xa
-        while x < xb:
-            d.rectangle([x, y0 - 4, x + step * 0.45, y0 + 4], fill=SILK)
-            d.rectangle([x, y1 - 4, x + step * 0.45, y1 + 4], fill=SILK)
-            x += step
-        y = y0
-        while y < y1:
-            d.rectangle([xa - 4, y, xa + 4, y + step * 0.45], fill=SILK)
-            d.rectangle([xb - 4, y, xb + 4, y + step * 0.45], fill=SILK)
-            y += step
+        ya, yb = sorted((y0, y1))
+        g = 4
+        arm = min(0.45 * ppm, (xb - xa) * 0.3, (yb - ya) * 0.3)
+        for (cx, cy, sx, sy) in ((xa, ya, 1, 1), (xb, ya, -1, 1), (xa, yb, 1, -1), (xb, yb, -1, -1)):
+            d.rectangle(sorted_box(cx - g, cy - g, cx + sx * arm, cy + g), fill=SILK)
+            d.rectangle(sorted_box(cx - g, cy - g, cx + g, cy + sy * arm), fill=SILK)
+        # Pin-1-Punkt
+        d.ellipse([xa + 10, ya + 10, xa + 26, ya + 26], fill=SILK)
+
+    def sorted_box(xa, ya, xb, yb):
+        return [min(xa, xb), min(ya, yb), max(xa, xb), max(ya, yb)]
 
     for side in ('top', 'bot'):
         # Leiterbahnen schwach sichtbar unter dem Loetstopplack

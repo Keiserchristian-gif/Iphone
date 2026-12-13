@@ -1,0 +1,675 @@
+{
+ "cameraNode": "Camera",
+ "lensNode": "FPV_Camera",
+ "designTiltDeg": 25.0,
+ "lodHeights": [
+  0.16,
+  0.045,
+  0.004
+ ],
+ "blurRpmStart": 4000.0,
+ "blurRpmFull": 16000.0,
+ "blurHideBlades": 0.65,
+ "materials": [
+  {
+   "name": "A65_AluPlain",
+   "color": [
+    0.8962,
+    0.9013,
+    0.9113,
+    1.0
+   ],
+   "smooth": 0.75,
+   "metal": 1.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_Battery",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smooth": 0.62,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "battery_albedo.png",
+   "normal": "battery_normal.png",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_BellAlu",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smooth": 0.72,
+   "metal": 1.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "motor_bell_albedo.png",
+   "normal": "",
+   "mask": "motor_bell_mask.png",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_BlackOxide",
+   "color": [
+    0.1897,
+    0.1897,
+    0.206,
+    1.0
+   ],
+   "smooth": 0.68,
+   "metal": 0.85,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_BlueAnodized",
+   "color": [
+    0.2,
+    0.62,
+    0.92,
+    1.0
+   ],
+   "smooth": 0.7,
+   "metal": 0.9,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_BlueSilicone",
+   "color": [
+    0.18,
+    0.4,
+    0.92,
+    1.0
+   ],
+   "smooth": 0.45,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_CamPCB",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smooth": 0.6,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "campcb_albedo.png",
+   "normal": "",
+   "mask": "campcb_mask.png",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_CanopyWhite",
+   "color": [
+    0.8,
+    0.81,
+    0.83,
+    1.0
+   ],
+   "smooth": 0.45,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_CapTan",
+   "color": [
+    0.7484,
+    0.6652,
+    0.5371,
+    1.0
+   ],
+   "smooth": 0.5,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_Chip",
+   "color": [
+    0.1601,
+    0.1601,
+    0.1718,
+    1.0
+   ],
+   "smooth": 0.7,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_Collider",
+   "color": [
+    1.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "smooth": 0.0,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_Copper",
+   "color": [
+    0.9686,
+    0.7354,
+    0.5371,
+    1.0
+   ],
+   "smooth": 0.7,
+   "metal": 1.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_Crack",
+   "color": [
+    0.03,
+    0.03,
+    0.035,
+    1.0
+   ],
+   "smooth": 0.2,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_FrameBlue",
+   "color": [
+    0.52,
+    0.7,
+    0.88,
+    1.0
+   ],
+   "smooth": 0.42,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_Glass",
+   "color": [
+    0.06,
+    0.07,
+    0.12,
+    1.0
+   ],
+   "smooth": 0.96,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_Gold",
+   "color": [
+    1.0,
+    0.8808,
+    0.6343,
+    1.0
+   ],
+   "smooth": 0.78,
+   "metal": 1.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_Heatshrink",
+   "color": [
+    0.1897,
+    0.1897,
+    0.1964,
+    1.0
+   ],
+   "smooth": 0.42,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_LensBarrel",
+   "color": [
+    0.1428,
+    0.1428,
+    0.1517,
+    1.0
+   ],
+   "smooth": 0.62,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_LensInner",
+   "color": [
+    0.05,
+    0.06,
+    0.12,
+    1.0
+   ],
+   "smooth": 0.95,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_Magnet",
+   "color": [
+    0.4845,
+    0.4845,
+    0.4956,
+    1.0
+   ],
+   "smooth": 0.6,
+   "metal": 0.8,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_PCB",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smooth": 0.6,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "pcb_albedo.png",
+   "normal": "",
+   "mask": "pcb_mask.png",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_PCBEdge",
+   "color": [
+    0.5371,
+    0.5469,
+    0.3133,
+    1.0
+   ],
+   "smooth": 0.5,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_PlasticBlack",
+   "color": [
+    0.1718,
+    0.1718,
+    0.1828,
+    1.0
+   ],
+   "smooth": 0.58,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_PlasticWhite",
+   "color": [
+    0.9357,
+    0.9357,
+    0.9261,
+    1.0
+   ],
+   "smooth": 0.55,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_PropBlur",
+   "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smooth": 0.3,
+   "metal": 0.0,
+   "transparent": true,
+   "twoSided": true,
+   "receiveShadows": false,
+   "queue": 3050,
+   "albedo": "propblur.png",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_PropClear",
+   "color": [
+    0.78,
+    0.8,
+    0.84,
+    0.5
+   ],
+   "smooth": 0.7,
+   "metal": 0.0,
+   "transparent": true,
+   "twoSided": false,
+   "receiveShadows": false,
+   "queue": 0,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_PropHub",
+   "color": [
+    0.9,
+    0.92,
+    0.95,
+    0.55
+   ],
+   "smooth": 0.85,
+   "metal": 0.0,
+   "transparent": true,
+   "twoSided": false,
+   "receiveShadows": false,
+   "queue": 0,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_ResBlack",
+   "color": [
+    0.2209,
+    0.2209,
+    0.2348,
+    1.0
+   ],
+   "smooth": 0.6,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_RubberBlack",
+   "color": [
+    0.1601,
+    0.1601,
+    0.1718,
+    1.0
+   ],
+   "smooth": 0.25,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_Solder",
+   "color": [
+    0.9063,
+    0.9113,
+    0.9163,
+    1.0
+   ],
+   "smooth": 0.82,
+   "metal": 1.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_Steel",
+   "color": [
+    0.865,
+    0.8703,
+    0.8808,
+    1.0
+   ],
+   "smooth": 0.84,
+   "metal": 1.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_WireBlack",
+   "color": [
+    0.1601,
+    0.1601,
+    0.168,
+    1.0
+   ],
+   "smooth": 0.67,
+   "metal": 0.0,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  },
+  {
+   "name": "A65_WireRed",
+   "color": [
+    0.7674,
+    0.1517,
+    0.1517,
+    1.0
+   ],
+   "smooth": 0.72,
+   "metal": 0.2,
+   "transparent": false,
+   "twoSided": false,
+   "receiveShadows": true,
+   "queue": 2600,
+   "albedo": "",
+   "normal": "",
+   "mask": "",
+   "normalScale": 0.6,
+   "emission": []
+  }
+ ]
+}

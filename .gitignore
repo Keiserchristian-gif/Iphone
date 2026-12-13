@@ -8,4 +8,6 @@ tools/reel_vorlage/modelle/
 tools/reel_vorlage/reels/
 tools/reel_vorlage/**/build/
 tools/reel_vorlage/**/out/
-tools/drohnen/air65ii/out/
+# Air65 II: Master, Spielmodell, Texturen und Kontrollbilder werden eingecheckt, Zwischenstaende nicht
+tools/drohnen/air65ii/out/*.blend1
+tools/drohnen/air65ii/out/tmp/

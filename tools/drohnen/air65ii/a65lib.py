@@ -255,9 +255,11 @@ def sweep(name, path, profile, closed=False, up=None, scale=None, mat=None, pare
     return mesh_obj(name, V, F, mat, parent)
 
 
-def lathe(name, prof_rz, n=128, mat=None, parent=None, center=(0, 0, 0), a0=0.0, a1=360.0):
-    """Drehkoerper aus (r, z)-Punkten (von unten nach oben bzw. aussen nach innen); r == 0 -> Pol."""
+def lathe(name, prof_rz, n=128, mat=None, parent=None, center=(0, 0, 0), a0=0.0, a1=360.0, closed=False):
+    """Drehkoerper aus (r, z)-Punkten (von unten nach oben bzw. aussen nach innen); r == 0 -> Pol. closed: Profil ist ein Ring."""
     prof = np.asarray(prof_rz, float)
+    if closed:
+        prof = np.vstack([prof, prof[:1]])
     full = abs(a1 - a0) >= 359.999
     seg = n if full else n + 1
     ang = np.radians(a0 + (a1 - a0) * np.arange(seg) / n)
@@ -474,3 +476,33 @@ def place(o, loc=(0, 0, 0), rot=None):
     o.data.transform(M)
     o.data.update()
     return o
+
+
+def drop_islands(o, min_faces=200):
+    """Entfernt lose Kleinteile (Voxel-Rauschen) mit weniger als min_faces Flaechen; gibt die Zahl entfernter Inseln zurueck."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.faces.ensure_lookup_table()
+    seen, drop, n = set(), [], 0
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        st, comp = [f], [f]
+        seen.add(f.index)
+        while st:
+            x = st.pop()
+            for e in x.edges:
+                for g in e.link_faces:
+                    if g.index not in seen:
+                        seen.add(g.index)
+                        st.append(g)
+                        comp.append(g)
+        if len(comp) < min_faces:
+            drop.extend(comp)
+            n += 1
+    if drop:
+        bmesh.ops.delete(bm, geom=drop, context='FACES')
+        bm.to_mesh(o.data)
+        o.data.update()
+    bm.free()
+    return n
