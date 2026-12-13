@@ -43,6 +43,7 @@ def studio(bg=(1.0, 1.0, 1.0), strength=1.0, dark=False):
             lo = bpy.data.objects.new('L_' + name, ld)
             sc.collection.objects.link(lo)
         lo.data.energy = energy * strength
+        lo.data.shape = 'DISK'          # runde Softboxen: keine eckigen Spiegelungen im Objektivglas
         lo.data.size = size
         lo.location = loc
         d = Vector((0, 0, 0.006)) - Vector(loc)

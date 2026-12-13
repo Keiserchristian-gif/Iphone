@@ -30,7 +30,7 @@ VIEWS = {
     'explosion': dict(loc=(-0.26, 0.26, 0.24), fov=24, explode=True),
     'makro_motor': dict(loc=(0.050, 0.008, 0.040), target=(0.023, -0.023, 0.006), fov=22),
     'makro_elektronik': dict(loc=(0.050, -0.055, 0.075), target=(0.0, -0.002, 0.006), fov=24),
-    'makro_kamera': dict(loc=(-0.035, 0.085, 0.040), target=(0.0, 0.015, 0.016), fov=22),
+    'makro_kamera': dict(loc=(-0.032, 0.078, 0.052), target=(0.0, 0.010, 0.022), fov=24),
 }
 
 EXPLODE = {'Canopy': (0, 0, 0.020), 'Camera': (0, 0.012, 0.030), 'FlightController': (0, 0, 0.010), 'Battery': (0, 0, -0.022),

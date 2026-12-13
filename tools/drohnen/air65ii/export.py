@@ -325,8 +325,11 @@ def export(model, out_dir, unity_dir):
         o.select_set(True)
     bpy.context.view_layer.objects.active = model
     fbx = os.path.join(out_dir, ID + '_game.fbx')
-    bpy.ops.export_scene.fbx(filepath=fbx, use_selection=True, object_types={'EMPTY', 'MESH'}, axis_forward='Z', axis_up='Y',
-                             bake_space_transform=True, apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL',
+    bpy.ops.export_scene.fbx(filepath=fbx, use_selection=True, object_types={'EMPTY', 'MESH'}, axis_forward='-Z', axis_up='Y',
+                             # ohne bake_space_transform: das experimentelle Einbacken drehte Kinder von Empties (Propeller, Akku, Kamera, FPV-Punkt)
+                             # anders als die Wurzelteile (Unity: FPV-Punkt 28 mm statt 15 mm vorn, Breite 101 mm). Unity backt die Achsen beim
+                             # Import (bakeAxisConversion), die Achsmarken richten den Rest aus.
+                             bake_space_transform=False, apply_unit_scale=True, apply_scale_options='FBX_SCALE_UNITS',
                              mesh_smooth_type='OFF', use_tspace=True, add_leaf_bones=False, path_mode='STRIP', embed_textures=False,
                              use_mesh_modifiers=True, bake_anim=False)
     glb = os.path.join(out_dir, ID + '_game.glb')

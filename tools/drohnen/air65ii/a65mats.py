@@ -99,11 +99,11 @@ def make_materials():
     mat('A65_FrameBlue', (0.22, 0.47, 0.78), rough=0.46, transmission=0.30, sss=0.30, ior=1.48,
         game=dict(color=[0.52, 0.70, 0.88], smooth=0.42))
     # Kanzel: milchig weisser, leicht durchscheinender Kunststoff
-    mat('A65_CanopyWhite', (0.62, 0.64, 0.66), rough=0.42, transmission=0.30, sss=0.45, ior=1.5,
+    mat('A65_CanopyWhite', (0.66, 0.68, 0.70), rough=0.50, transmission=0.55, sss=0.30, ior=1.5,
         game=dict(color=[0.80, 0.81, 0.83], smooth=0.45))
     # Propeller: klarer Kunststoff, leicht matt (Spritzguss), durchsichtig
     # Propeller: klarer, leicht milchiger Kunststoff; auf den Produktbildern deutlich grau-weiss sichtbar, nicht glasklar
-    mat('A65_PropClear', (0.70, 0.72, 0.75), rough=0.10, transmission=0.90, ior=1.50,
+    mat('A65_PropClear', (0.55, 0.57, 0.60), rough=0.12, transmission=0.92, ior=1.50,
         game=dict(color=[0.78, 0.80, 0.84], smooth=0.70, alpha=0.50, transparent=True))
     mat('A65_PropHub', (0.95, 0.96, 0.98), rough=0.05, transmission=1.0, ior=1.50,
         game=dict(color=[0.90, 0.92, 0.95], smooth=0.85, alpha=0.55, transparent=True))
@@ -123,10 +123,10 @@ def make_materials():
     mat('A65_WireRed', (0.55, 0.02, 0.02), rough=0.28, coat=0.4, metal=0.2)
     mat('A65_Heatshrink', (0.03, 0.03, 0.032), rough=0.58)
     mat('A65_PlasticWhite', (0.86, 0.86, 0.84), rough=0.45, sss=0.2)
-    mat('A65_PCB', (1, 1, 1), rough=0.35, tex='pcb_albedo.png', tex_mr='pcb_mr.png', game=dict(color=[1, 1, 1], smooth=0.6))
+    mat('A65_PCB', (1, 1, 1), rough=0.55, spec=0.35, tex='pcb_albedo.png', tex_mr='pcb_mr.png', game=dict(color=[1, 1, 1], smooth=0.42))
     mat('A65_PCBEdge', (0.25, 0.26, 0.08), rough=0.5)
     mat('A65_CamPCB', (1, 1, 1), rough=0.35, tex='campcb_albedo.png', tex_mr='campcb_mr.png', game=dict(color=[1, 1, 1], smooth=0.6))
-    mat('A65_Chip', (0.022, 0.022, 0.025), rough=0.30)
+    mat('A65_Chip', (0.022, 0.022, 0.025), rough=0.55, spec=0.35)   # matte Vergussmasse (Produktbilder: tiefschwarz)
     mat('A65_CapTan', (0.52, 0.40, 0.25), rough=0.5)
     mat('A65_ResBlack', (0.04, 0.04, 0.045), rough=0.4)
     mat('A65_Glass', (0.85, 0.88, 1.0), rough=0.02, transmission=1.0, ior=1.52, coat=1.0, game=dict(color=[0.06, 0.07, 0.12], smooth=0.96))

@@ -213,7 +213,7 @@ def pcb():
     N = 2048
     ppm = N / S
     img = Image.new('RGB', (2 * N, N), MASK)
-    mr = Image.new('RGB', (2 * N, N), (0, 90, 0))       # R Metall, G Rauheit (0.35)
+    mr = Image.new('RGB', (2 * N, N), (0, 150, 0))      # R Metall, G Rauheit (0,59: matter Loetstopplack, sonst spiegelt die Platine grau)
     d = ImageDraw.Draw(img)
     dm = ImageDraw.Draw(mr)
 
@@ -239,8 +239,8 @@ def pcb():
         x1, y1 = P(u + lu / 2, w - lw / 2, side)
         xa, xb = sorted((x0, x1))
         ya, yb = sorted((y0, y1))
-        g = 4
-        arm = min(0.45 * ppm, (xb - xa) * 0.3, (yb - ya) * 0.3)
+        g = 3
+        arm = min(0.35 * ppm, (xb - xa) * 0.3, (yb - ya) * 0.3)
         for (cx, cy, sx, sy) in ((xa, ya, 1, 1), (xb, ya, -1, 1), (xa, yb, 1, -1), (xb, yb, -1, -1)):
             d.rectangle(sorted_box(cx - g, cy - g, cx + sx * arm, cy + g), fill=SILK)
             d.rectangle(sorted_box(cx - g, cy - g, cx + g, cy + sy * arm), fill=SILK)
@@ -272,7 +272,7 @@ def pcb():
                 dm.ellipse([x - r, y - r, x + r, y + r], fill=(255, 60, 0))
     # Oberseite: Bauteil-Pads, Rahmen aus Punkten, Pads, Zeichen
     for (k, u, w, lu, lw, h) in lay.TOP:
-        if k in ('qfn', 'sot', 'xtal'):
+        if k in ('qfn', 'sot') and lu * lw > 6.0:     # nur grosse Bauteile tragen Eckwinkel (aus der Ferne sonst weisses Flimmern)
             dotted(u, w, lu + 0.6, lw + 0.6, 'top')
         if k == 'solder':
             rect(u, w, lu + 0.5, lw + 0.5, 'top', GOLD, (255, 60, 0))
@@ -331,7 +331,7 @@ def pcb():
 def campcb():
     N = 1024
     img = Image.new('RGB', (N, N), MASK)
-    mr = Image.new('RGB', (N, N), (0, 90, 0))
+    mr = Image.new('RGB', (N, N), (0, 150, 0))
     d = ImageDraw.Draw(img)
     dm = ImageDraw.Draw(mr)
     # drei Goldpads oben, Beschriftung laengs, ein paar Pads

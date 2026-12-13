@@ -114,7 +114,8 @@ def motor(key):
     g = g.difference(Point(0, 0).buffer(0.9, quad_segs=24))
     g = affinity.rotate(g, ang_fc, origin=(0, 0), use_radians=True)
     g = affinity.translate(g, c[0], c[1])
-    plate = L.extrude2d('mbase', L.shape_polys(g), MBASE_Z0, MBASE_Z1, bevel=0.12, mat=M['A65_PCBEdge'], bevel_res=2)
+    plate = L.extrude2d('mbase', L.shape_polys(g), MBASE_Z0, MBASE_Z1, bevel=0.08, mat=M['A65_PCBEdge'], bevel_res=0)
+    L.smooth_by_angle(plate, 40)
     mats_by_normal(plate, M['A65_Chip'], M['A65_PCBEdge'])
     out['base'] = plate
     # Loetpunkte der drei Motorlitzen auf der Lasche
@@ -122,10 +123,10 @@ def motor(key):
     for j in (-1, 0, 1):
         p = c + to_fc * 6.6 + np.array([-to_fc[1], to_fc[0]]) * j * 1.15
         pads.append(L.lathe('pad', [(0, 0), (0.55, 0), (0.5, 0.18), (0.3, 0.3), (0, 0.33)], n=32, mat=M['A65_Solder'],
-                            center=(p[0], p[1], MBASE_Z1)))
+                            center=(p[0], p[1], MBASE_Z1 - 0.03)))
     out['pads'] = L.join(pads, 'mpads')
     # --- Statorhalter (blau eloxiert) unter der Glocke
-    out['flange'] = L.lathe('flange', [(0.62, MBASE_Z1), (2.9, MBASE_Z1), (2.9, MBASE_Z1 + 0.35), (2.2, BELL_Z0 + 0.1), (1.2, BELL_Z0 + 0.3),
+    out['flange'] = L.lathe('flange', [(0.62, MBASE_Z1 - 0.05), (2.9, MBASE_Z1 - 0.05), (2.9, MBASE_Z1 + 0.35), (2.2, BELL_Z0 + 0.1), (1.2, BELL_Z0 + 0.3),
                                        (0.62, BELL_Z0 + 0.3)], n=96, mat=M['A65_BlueAnodized'], center=(c[0], c[1], 0), closed=True)
     L.smooth_by_angle(out['flange'], 40)
     # --- Glocke: Aluminium-Mantel (bedruckt), blauer Rand oben mit Fase, Innenwand mit Magneten
@@ -161,7 +162,8 @@ def motor(key):
     top = top.difference(Point(0, 0).buffer(0.55, quad_segs=24))
     top = affinity.rotate(top, math.degrees(math.atan2(c[1], c[0])) * 0.0 + (17.0 if SPIN[key] == 'CW' else -17.0), origin=(0, 0))
     top = affinity.translate(top, c[0], c[1])
-    lid = L.extrude2d('lid', L.shape_polys(top), BELL_Z1 - 0.62, BELL_Z1 - 0.12, bevel=0.1, mat=M['A65_BlueAnodized'], bevel_res=2)
+    lid = L.extrude2d('lid', L.shape_polys(top), BELL_Z1 - 0.62, BELL_Z1 - 0.12, bevel=0.08, mat=M['A65_BlueAnodized'], bevel_res=0)
+    L.smooth_by_angle(lid, 40)
     out['lid'] = lid
     # Magnetring innen (dunkel), Stator mit 9 Zaehnen und Kupferwicklungen, Lager, Welle
     out['magnets'] = L.lathe('magnets', [(R - 0.4, BELL_Z0 + 0.4), (R - 0.4, zt), (R - 0.75, zt), (R - 0.75, BELL_Z0 + 0.4)], n=128,
@@ -200,7 +202,7 @@ def motor_screws(key):
     c, lps = lobe_points(key)
     objs = []
     for p in lps:
-        objs.append(screw_head((p[0], p[1], 0.0), 2.3, 0.65, down=True))
+        objs.append(screw_head((p[0], p[1], 0.06), 2.3, 0.65, down=True))
     return objs
 
 
@@ -355,7 +357,8 @@ def pcb_uv(co, n):
 def flight_controller():
     out = {}
     g = board_outline()
-    b = L.extrude2d('fc_board', L.shape_polys(g), FC_Z, FC_TOP, bevel=0.1, mat=M['A65_PCB'], bevel_res=2)
+    b = L.extrude2d('fc_board', L.shape_polys(g), FC_Z, FC_TOP, bevel=0.1, mat=M['A65_PCB'], bevel_res=0)
+    L.smooth_by_angle(b, 40)
     mats_by_normal(b, M['A65_PCB'], M['A65_PCBEdge'], 0.9)
     uv_planar(b, pcb_uv)
     out['board'] = b
@@ -363,6 +366,7 @@ def flight_controller():
 
     def place(o, u, w, z, rot=0.0):
         x, y = lay.board_to_frame(u, w)
+        z += -0.03 if z > FC_Z + 0.5 else 0.03      # Bauteile minimal eingesenkt: keine deckungsgleichen Flaechen mit der Platine
         # Bauteile liegen parallel zu den Platinenkanten (45 Grad zum Rahmen)
         o.data.transform(Matrix.Rotation(math.radians(45 + rot), 4, 'Z'))
         o.data.transform(Matrix.Translation((x, y, z)))
@@ -438,11 +442,11 @@ def grommets_and_screws():
     br = v('boss_r')
     for (x, y) in ((0, br), (br, 0), (0, -br), (-br, 0)):
         z0 = FC_Z - 1.5             # kurze Tuelle auf dem blauen Steher des Rahmens
-        prof = [(0.82, z0), (1.55, z0), (1.7, z0 + 0.25), (1.35, z0 + 0.75), (1.7, FC_Z - 0.25), (1.6, FC_Z), (0.82, FC_Z)]
+        prof = [(0.82, z0), (1.55, z0), (1.7, z0 + 0.25), (1.35, z0 + 0.75), (1.7, FC_Z - 0.25), (1.6, FC_Z + 0.06), (0.82, FC_Z + 0.06)]
         o = L.lathe('grommet', np.vstack([prof, prof[:1]]), n=64, mat=M['A65_RubberBlack'], center=(x, y, 0))
         L.smooth_by_angle(o, 50)
         gro.append(o)
-        top = FC_TOP + 1.1          # ueber Kanzel-Lasche (TPU 1,1 mm)
+        top = FC_TOP + 1.02         # auf der Kanzel-Lasche (TPU 1,1 mm), leicht eingesenkt
         scr.append(screw_head((x, y, top), 2.6, 0.85))
     return gro, scr
 
@@ -523,15 +527,18 @@ def canopy():
     o.data.transform(T)
     parts.append(o)
     # 2) Haube: Schale um das Gehaeuse (Wand 0,9 mm), unten offen, seitlich Fenster
-    shell_out = rbox('hood', (cb + 3.2, 8.6, cb + 2.8), (0, -7.0, 0.5), r=2.0, mat=mat, seg=4)   # Wand ~1,5 mm (Nutzerbild 1)
-    shell_in = rbox('hood_in', (cb + 0.15, 9.6, cb + 0.1), (0, -7.4, -0.3), r=1.0, mat=mat, seg=3)
+    shell_out = rbox('hood', (cb + 3.2, 8.6, cb + 2.8), (0, -7.0, 0.5), r=3.4, mat=mat, seg=8)   # Wand ~1,5 mm (Nutzerbild 1), stark gerundet
+    shell_in = rbox('hood_in', (cb + 0.15, 9.6, cb + 0.1), (0, -7.4, -0.3), r=1.8, mat=mat, seg=6)
     L.boolean(shell_out, shell_in, 'DIFFERENCE')
     cut_bottom = L.box('cutb', (cb + 4, 7.0, 4.0), (0, -8.2, -cb / 2 - 1.2))
     L.boolean(shell_out, cut_bottom, 'DIFFERENCE')
-    for sx in (-1, 1):   # Seitenfenster (zeigen das schwarze Gehaeuse)
-        w = L.cyl('win', 2.7, 6.0, (sx * (cb / 2 + 1.0), -7.4, 1.0), n=48, axis='X')    # grosse Seitenfenster (Nutzerbild 1 und 2)
-        w.data.transform(Matrix.Translation((0, 7.4, -1.0)) @ Matrix.Scale(1.45, 4, (0, 1, 0)) @ Matrix.Translation((0, -7.4, 1.0)))
+    # Die Haube ist kein geschlossener Kasten, sondern ein Korb aus Stegen (Produktbilder): grosse Seitenfenster, zwei Dachfenster
+    # links und rechts eines Mittelstegs zur Antenne, Rueckseite offen (dort steht die Kameraplatine)
+    for sx in (-1, 1):
+        w = rbox('win', (6.0, 6.2, 8.4), (sx * (cb / 2 + 1.0), -7.25, 0.9), r=1.6, seg=4)
         L.boolean(shell_out, w, 'DIFFERENCE')
+        t = rbox('roof', (3.5, 5.4, 6.0), (sx * 3.35, -7.3, cb / 2 + 1.6), r=1.2, seg=4)
+        L.boolean(shell_out, t, 'DIFFERENCE')
     shell_out.data.transform(T)
     parts.append(shell_out)
     # 3) Ruecken: von der Haube schraeg nach hinten unten zum Antennenauge und weiter zur hinteren Schraube (Lasche)
@@ -550,20 +557,20 @@ def canopy():
     parts.append(tube('eye', np.array(eye_p), v('antenna_d') / 2 + 0.95, mat, n=48, caps='flat', sub=0, step=0.25))
     # 4) Ohren um die vier Schrauben (flache Ringe auf der Platine)
     for (x, y) in ((0, br), (br, 0), (0, -br), (-br, 0)):
-        ear = L.lathe('ear', [(0.7, FC_TOP), (2.5, FC_TOP), (2.65, FC_TOP + 0.5), (2.45, FC_TOP + 1.1), (0.7, FC_TOP + 1.1)], n=64, mat=mat,
+        ear = L.lathe('ear', [(0.7, FC_TOP - 0.3), (2.5, FC_TOP - 0.3), (2.65, FC_TOP + 0.5), (2.45, FC_TOP + 1.1), (0.7, FC_TOP + 1.1)], n=64, mat=mat,
                       center=(x, y, 0))
         parts.append(ear)
     # Lasche hinten (ueber die hintere Schraube hinaus, mit zwei Loechern)
     tab = Polygon([(-1.6, -br), (1.6, -br), (1.4, -br - 5.6), (-1.4, -br - 5.6)]).union(Point(0, -br - 5.6).buffer(1.4, quad_segs=16))
     tab = tab.difference(Point(0, -br - 3.0).buffer(0.45, quad_segs=12)).difference(Point(0, -br - 5.4).buffer(0.45, quad_segs=12))
-    parts.append(L.extrude2d('tab', L.shape_polys(fillet(tab, 0.3)), FC_TOP, FC_TOP + 1.0, bevel=0.3, mat=mat))
+    parts.append(L.extrude2d('tab', L.shape_polys(fillet(tab, 0.3)), FC_TOP - 0.3, FC_TOP + 1.0, bevel=0.3, mat=mat))
     # 5) Beine vom Kragen zur vorderen Schraube und Baender entlang der Vorderkanten zu den Seitenschrauben
     front = Vector((0, br, FC_TOP + 0.55))
     for sx in (-1, 1):
         k0 = T @ Vector((sx * (Rl + 1.2), -2.2, -(Rl + 0.6)))
         leg = [tuple(k0), tuple(k0 + Vector((sx * 0.6, 0.6, -2.5))), tuple(front + Vector((sx * 1.6, 0.4, 2.8))), tuple(front + Vector((sx * 1.5, -0.4, 0.3)))]
         nrm = tuple(Vector((sx * 0.55, 0.85, 0.0)).normalized())   # Bandnormale ~ nach aussen: breite, flache Beine wie am Original
-        parts.append(L.sweep('leg', L.resample(L.catmull(leg, 12), 0.22), L.rrect2(3.4, 1.1, 0.48, 6), up=nrm, mat=mat, caps='round'))
+        parts.append(L.sweep('leg', L.resample(L.catmull(leg, 12), 0.22), L.rrect2(2.5, 1.1, 0.48, 6), up=nrm, mat=mat, caps='round'))
         # seitlicher Haubenfuss (Kamerahalter) runter auf die Platine und als Band zur Seitenschraube
         k1 = T @ Vector((sx * (cb / 2 + 0.9), -7.0, -cb / 2 + 0.6))
         side = Vector((sx * br, 0, FC_TOP + 0.55))
@@ -617,7 +624,7 @@ def antennas():
     rx = [tuple(a0), tuple(a0 + (a1 - a0) * 0.3 + Vector((0, 0, 0.5))), tuple(a0 + (a1 - a0) * 0.7 + Vector((0, 0, 0.55))), tuple(a1)]
     out['rx'] = tube('rx_ant', np.array(rx), 0.18, M['A65_WireRed'], n=12, step=0.25)
     out['rx_solder'] = L.lathe('rx_pad', [(0, 0), (0.55, 0), (0.45, 0.2), (0.2, 0.35), (0, 0.4)], n=32, mat=M['A65_Solder'],
-                               center=(a0.x, a0.y, FC_TOP))
+                               center=(a0.x, a0.y, FC_TOP - 0.03))
     return out
 
 
