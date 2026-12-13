@@ -625,13 +625,19 @@ namespace FPVSim.Game
             Collect(nearCells, NearCell, p, rn);
             Collect(farCells, FarCell, p, rf);
             if (queue.Count == 0) return;
-            queue.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+            queue.Sort(ByDistance.Instance);   // a shared comparer: sorting allocates nothing
             watch.Restart();
             foreach (var q in queue)
             {
                 Build(q.Item2);
                 if (!jump && watch.Elapsed.TotalMilliseconds > budgetMs) break;
             }
+        }
+
+        sealed class ByDistance : IComparer<(float, Cell)>
+        {
+            public static readonly ByDistance Instance = new ByDistance();
+            public int Compare((float, Cell) a, (float, Cell) b) => a.Item1.CompareTo(b.Item1);
         }
 
         void Collect(Dictionary<int, Cell> cells, float cs, Vector3 p, float r)

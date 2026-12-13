@@ -1,6 +1,6 @@
 # Stand (kurz halten, höchstens 90 Zeilen; wer etwas ändert, schreibt diese Datei neu statt anzuhängen)
 
-Zuletzt geändert: Agent grafik, 13.12.2026
+Zuletzt geändert: Agent haeuser, 13.12.2026
 
 
 ## MAC-SPERRE (12.12.2026, Hauptagent; gilt für alle Agenten)
@@ -44,6 +44,17 @@ Zuletzt geändert: Agent grafik, 13.12.2026
 - Freestyle 5" Neon (`era5meps`): NC-STL entfernt, eigene Kufe/Lager/Antennenhalter/Käfig, Arme, 3K-Köper, Top-Platte, steife Antennen; LOD0 248k (vorher 413k).
   Whoop 65 (`air65ii`): neutrale Akku-/Platinen-/Motoraufdrucke, schlankere Kanzel, kleinerer Objektivrand, kräftigere Ringe.
 - Offen: Unity-Tests, App-Build, Spielfotos Koblenz/Nacht/FPV/Schaden und Nachher-Benchmark (Job `n1`, wartete auf die Sperre, Mac schlief ein).
+
+## Häuser (Agent haeuser, 13.12.2026; Arbeitskopie `haeuser`, `ci_haeuser`, Testversion `Build/haeuser/neu`, Skripte `tmp/haeuser/job.sh <tag> import test photos photosohne bench`)
+- **Fassadendetails als Geometrie** (`Editor/FacadeDetailImport.cs`, `Runtime/Game/FacadeDetail.cs`): Import sucht die Wände der Kachelmeshes (uv in Metern) und setzt Teile genau
+  auf die gemalten Öffnungen (`FacadeGen.Layout`): Fenstergewände mit Laibung, Bänke (Stein/Blech), Verdachungen mit Schlussstein, offene Läden, Blumenkästen,
+  Türgewände (Barock: Rundbogen 24 Segmente), Stufe, Hausnummer, Klingel, Schaufensterrahmen mit Markise, Basaltsockel, Gurtgesims, Stockwerksbänder, Eckquader;
+  auf Dächern Dachfenster, Antennen, Sat-Schüsseln, Klima-/Lüftungsgeräte (frei von Gauben/Schornsteinen). Daten `Generated/City/Fassadendetails.bytes` (281 000 Einträge, 9,9 MB).
+- Gebaut wird nur in Zellen um die Kamera (32 m/64 m, Radius 42/80 m x LOD-Bias, 1,2 ms Budget je Frame, Sprung > 60 m baut sofort). `-noFacadeDetail` schaltet alles ab (A/B, auch Ablaufspuren).
+- Shader `FacadeInput.hlsl`: in Geometrienähe hebt die Parallaxe das gemalte Relief nicht mehr an (`_FPVFacadeDetailMpp`); Ablaufspuren unter jeder Fensterbank. Material Concrete012 (ambientCG CC0).
+- Ansichten `hs_*` (Nahansichten), `hz_*` (Görres-, Jesuiten-, Zentralplatz, Löhrstraße aus 0,3/1/5/20 m). Tests `FacadeDetailTests` (5).
+- **Offen:** Fotos und A/B-Messung h1 liefen, als der Mac einschlief (`tmp/haeuser/job_h1.log`, danach `bench.sh h1`, Vergleichsseite `Vergleich_Haeuser.html`).
+  Kein Überblenden beim Einblenden der Zellen (Pop-in bei 84 m auf Hoch), Kino „rohbau“ färbt die Details nicht um, Straßenschilder und Fachwerk fehlen.
 
 ## Spielplätze (Agent Spielplätze, 12.12.2026; `docs/spielplaetze/LISTE.md`)
 - 26 Plätze, 115 Geräte. Daten `data/citydata/playgrounds.json` aus `tools/citypipeline/playgrounds.py`; Typen `PlaygroundGeo.cs`/`PlaygroundGeoKit.cs`; Startpunkte `Core/PlaygroundStarts.cs`.
