@@ -169,6 +169,16 @@ Unity, die Kameras dieses Vergleichs nur in Blender). Die IoU-Werte sind durch d
 (Foto 2), die grobe Hintergrundtrennung im Holzbodenfoto und die Antennen verzerrt; sie zeigen grosse Abweichungen, nicht
 Millimeter.
 
+## Prüfung auf dem Mac
+
+Eigene Arbeitskopie `era5`, Unity 6.3 im Batch-Modus, Testbau `Build/era5/FPV Sim Koblenz.app` (gut 1 GB), Fotos über
+`-photowiese -photoviews drohne_erameps_*` (Tag, Nacht und dieselben Blicke mit `-prozedural` als Vergleich zur alten ERA),
+Bilder in `photos_era5_rN/small`. Unity-EditMode-Tests: 267 von 267 grün (Runden r2 und r3; r3 mit dem triangulierten FBX, keine verworfenen Vielecke mehr). Die erste Runde zeigte durchsichtige
+Glocken (Dreiecksrichtung, siehe oben); seit r2 sind Glocken, Schrift und Statoren deckend. Leistung bei Qualität 2,
+1440 x 900, 60 s Wiese, Slot 6: neues Modell 127 / 114 FPS, alte prozedurale ERA 128 / 110 FPS (je zwei Läufe), GPU je etwa
+11 ms. Das Modell kostet also keine messbare Bildrate. Das FPV-Bild zeigt links und rechts die Propellerspitzen wie bei einer
+echten O4 mit Hochneigung; der Käfig verdeckt nichts.
+
 ## Grenzen und nicht Originalgetreues
 
 - **Kamerakäfig:** kantiger als das Original. Der echte Käfig ist ein hoher, rundlicher Spritzguss mit Seitenwangen und
