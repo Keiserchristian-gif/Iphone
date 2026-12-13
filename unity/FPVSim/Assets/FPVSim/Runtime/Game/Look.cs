@@ -20,9 +20,24 @@ namespace FPVSim.Game
 
         // ---- sky: a 360° HDR panorama (Art/Sky, Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)", CC0) ----
         /// <summary>Where the sun stands in the panorama: horizontal position 0..1 and height above the horizon.</summary>
-        public const float SkySunU = 0.5952f, SunElevation = 47.9f;
+        public const float SkySunU = 0.5952f, PanoramaSunElevation = 47.9f;
         /// <summary>Heading the sunlight travels towards (the sun stands in the south-east, like the shadows in the aerial image).</summary>
-        public const float SunYaw = -35f;
+        public const float PanoramaSunYaw = -35f;
+        /// <summary>
+        /// The sun's height and heading now: by default where the panorama shows it. A later time-of-day cycle sets
+        /// them with SetSun (the panorama turns with the heading; its painted sun keeps its own height).
+        /// </summary>
+        public static float SunElevation { get; private set; } = PanoramaSunElevation;
+        public static float SunYaw { get; private set; } = PanoramaSunYaw;
+
+        /// <summary>Moves the sun (degrees above the horizon, heading of its light) and relights sky, ambient light and haze.</summary>
+        public static void SetSun(float elevation, float yaw)
+        {
+            SunElevation = Mathf.Clamp(elevation, -10f, 90f);
+            SunYaw = yaw;
+            if (RenderSettings.skybox != null && RenderSettings.skybox.HasProperty("_Rotation")) ApplySky(RenderSettings.skybox);
+            RefreshAmbient();
+        }
         public const float SkyExposure = 1.0f;
         /// <summary>The panorama's colour just above the horizon: haze and the sky below the horizon take it.</summary>
         public static readonly Color Horizon = new Color(0.45f, 0.485f, 0.585f);
@@ -213,7 +228,7 @@ namespace FPVSim.Game
             bloom.intensity.Override(Tune("NBloom", 0.85f));
             bloom.highQualityFiltering.Override(true);
             bloom.dirtTexture.Override(LensDirt);
-            bloom.dirtIntensity.Override(Tune("NDirt", 2.2f));
+            bloom.dirtIntensity.Override(Tune("NDirt", 1.5f));
         }
 
         static Texture2D lensDirt;

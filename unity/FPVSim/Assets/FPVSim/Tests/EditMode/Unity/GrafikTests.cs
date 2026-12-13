@@ -9,9 +9,20 @@ namespace FPVSim.Tests
     public class GrafikTests
     {
         [Test]
-        public void Levels_HaveUltraOnTop()
+        public void Levels_AreTheFiveProfiles_SavedNumbersKeepTheirMeaning()
         {
-            Assert.AreEqual(new[] { "Niedrig", "Mittel", "Hoch", "Ultra" }, Quality.Names);
+            // 0..2 were Niedrig, Mittel, Hoch: a saved level stays the same profile under its new name
+            Assert.AreEqual(new[] { "Performance", "Balanced", "High", "Ultra", "Cinematic" }, Quality.Names);
+            Assert.AreEqual(4, Quality.CinematicLevel);
+        }
+
+        [Test]
+        public void Sun_StartsWhereThePanoramaShowsIt()
+        {
+            float e = Look.SunElevation, y = Look.SunYaw;
+            Assert.AreEqual(Look.PanoramaSunElevation, e, 0.001f);
+            var q = Look.SunRotation;
+            Assert.AreEqual(Quaternion.Euler(e, y, 0f), q);
         }
 
         [Test]
@@ -23,7 +34,7 @@ namespace FPVSim.Tests
         }
 
         [Test]
-        public void Hoch_SmoothsTemporallyWithoutMsaa()
+        public void High_SmoothsTemporallyWithoutMsaa()
         {
             if (Quality.AaChoice != Quality.Aa.Auto || Quality.Level != 2 || !Quality.Grafik2) Assert.Ignore("Kantenglättung oder Stufe im Editor verstellt");
             var go = new GameObject("Testkamera");

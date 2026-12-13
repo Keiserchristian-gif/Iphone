@@ -6,14 +6,20 @@ using UnityEngine.SceneManagement;
 namespace FPVSim.Game
 {
     /// <summary>
-    /// Three graphics presets for the MacBook Air (no fan, so it should not run at the limit): render resolution with
-    /// FSR upscaling, edge smoothing, shadows, ambient occlusion, haze, tree and terrain detail. Chosen in the menu, saved, or set with the
-    /// command-line argument -quality 0|1|2. In the built app the URP asset is cloned first, so the project's own asset
-    /// is never changed; in the editor only the scene-side settings (terrain, LOD) are applied.
+    /// Five graphics profiles: Performance, Balanced, High (the MacBook Air's own: it has no fan, so it should not run at
+    /// the limit), Ultra for machines with room to spare and Cinematic for screenshots and trailers (may be slow). Each
+    /// sets render resolution with FSR upscaling, edge smoothing, texture filtering, shadows, ambient occlusion, haze,
+    /// reflections, tree and terrain detail. Chosen in the menu, saved, or set with the command-line argument
+    /// -quality 0..4. The saved number keeps its meaning: the former Niedrig, Mittel and Hoch are now Performance,
+    /// Balanced and High. In the built app the URP asset is cloned first, so the project's own asset is never changed;
+    /// in the editor only the scene-side settings (terrain, LOD) are applied.
     /// </summary>
     public static class Quality
     {
-        public static readonly string[] Names = { "Niedrig", "Mittel", "Hoch", "Ultra" };
+        public static readonly string[] Names = { "Performance", "Balanced", "High", "Ultra", "Cinematic" };
+        public const int CinematicLevel = 4;
+        /// <summary>True on the Cinematic profile: full resolution and more, the adaptive resolution stays off.</summary>
+        public static bool Cinematic => Level == CinematicLevel;
         const string Key = "fpvsim.quality";
 
         /// <summary>Edge smoothing ("Kantenglättung"): Auto follows the graphics preset, the others win over it.</summary>
@@ -29,24 +35,29 @@ namespace FPVSim.Game
             public Aa aa;                 // the preset's own edge smoothing (Grafik 2)
             public int probeRes;          // local reflection probes (Spiegelungen.cs): cube size, 0 = sky only
             public TemporalAAQuality taaQuality;
+            public int anisoMin, anisoMax;  // texture filtering at grazing angles (roads, roofs, the ground from low flight)
         }
 
-        // Hoch (until Grafik 2): 2x MSAA and three shadow cascades (were 4x and four). Measured on the M4 Air at 15 places, A/B in one run:
+        // Hoch = High (until Grafik 2): 2x MSAA and three shadow cascades (were 4x and four). Measured on the M4 Air at 15 places, A/B in one run:
         // 4x -> without MSAA +15 % fps, four -> three cascades +5 %, soft shadow quality no difference
         // (docs/performance/MESSUNG.md). Grafik 2 (docs/performance/GRAFIK2.md): edges are smoothed per level as in
-        // Aa (Mittel and Hoch temporal: it also calms thin wires, railings and leaves, which MSAA leaves flickering, and
-        // costs less than 2x MSAA), local reflection probes from Mittel up; Ultra adds four cascades, tree shadows to
-        // 260 m, a longer shadow reach and sharper probes for machines with room to spare.
+        // Aa (Balanced and High temporal: it also calms thin wires, railings and leaves, which MSAA leaves flickering, and
+        // costs less than 2x MSAA), local reflection probes from Balanced up, anisotropic filtering 4x to 16x; Ultra adds
+        // four cascades, tree shadows to 260 m, a longer shadow reach and sharper probes for machines with room to
+        // spare; Cinematic draws 1.5 times the pixels (supersampling) with the finest temporal smoothing and the
+        // longest shadows and trees, without the adaptive resolution.
         static readonly Preset[] Presets =
         {
             new Preset { renderScale = 0.67f, shadowDistance = 70f,  cascades = 1, shadowRes = 1024, msaa = 1, ssao = false, smaa = false, haze = false, treeShadow = 70f,  treeDistance = 250f, treeNear = 70f, lodBias = 0.7f, pixelError = 6f,
-                         aa = Aa.Fxaa, probeRes = 0, taaQuality = TemporalAAQuality.Medium },
+                         aa = Aa.Fxaa, probeRes = 0, taaQuality = TemporalAAQuality.Medium, anisoMin = 2, anisoMax = 4 },
             new Preset { renderScale = 0.85f, shadowDistance = 160f, cascades = 2, shadowRes = 2048, msaa = 2, ssao = true,  smaa = true,  haze = true,  treeShadow = 110f, treeDistance = 600f, treeNear = 120f, lodBias = 1.2f, pixelError = 3f,
-                         aa = Aa.Taa, probeRes = 64, taaQuality = TemporalAAQuality.Medium },
+                         aa = Aa.Taa, probeRes = 64, taaQuality = TemporalAAQuality.Medium, anisoMin = 4, anisoMax = 8 },
             new Preset { renderScale = 1.0f,  shadowDistance = 260f, cascades = 3, shadowRes = 4096, msaa = 2, ssao = true,  smaa = false, haze = true,  treeShadow = 150f, treeDistance = 900f, treeNear = 200f, lodBias = 2.0f, pixelError = 1.5f,
-                         aa = Aa.Taa, probeRes = 128, taaQuality = TemporalAAQuality.High },
+                         aa = Aa.Taa, probeRes = 128, taaQuality = TemporalAAQuality.High, anisoMin = 8, anisoMax = 16 },
             new Preset { renderScale = 1.0f,  shadowDistance = 340f, cascades = 4, shadowRes = 4096, msaa = 2, ssao = true,  smaa = false, haze = true,  treeShadow = 260f, treeDistance = 1100f, treeNear = 260f, lodBias = 2.5f, pixelError = 1f,
-                         aa = Aa.Taa, probeRes = 256, taaQuality = TemporalAAQuality.VeryHigh },
+                         aa = Aa.Taa, probeRes = 256, taaQuality = TemporalAAQuality.VeryHigh, anisoMin = 16, anisoMax = 16 },
+            new Preset { renderScale = 1.5f,  shadowDistance = 420f, cascades = 4, shadowRes = 4096, msaa = 1, ssao = true,  smaa = false, haze = true,  treeShadow = 340f, treeDistance = 1500f, treeNear = 320f, lodBias = 3.5f, pixelError = 1f,
+                         aa = Aa.Taa, probeRes = 256, taaQuality = TemporalAAQuality.VeryHigh, anisoMin = 16, anisoMax = 16 },
         };
 
         /// <summary>
@@ -152,7 +163,8 @@ namespace FPVSim.Game
             // about two million pixels the picture is rendered smaller and scaled up. 1440 x 900 is not affected.
             float scale = p.renderScale;
             float pixels = OutputPixels > 0 ? OutputPixels : (float)Screen.width * Screen.height;
-            if (!NoPixelBudget && pixels * scale * scale > PixelBudget) scale = Mathf.Sqrt(PixelBudget / pixels);
+            float budget = Cinematic ? PixelBudget * 4f : PixelBudget;     // Cinematic: up to 3456 x 2234 drawn, then scaled down
+            if ((!NoPixelBudget || Cinematic) && pixels * scale * scale > budget) scale = Mathf.Sqrt(budget / pixels);
             lastW = Screen.width; lastH = Screen.height;
             BaseRenderScale = scale;
             ApplyScale();
@@ -176,6 +188,7 @@ namespace FPVSim.Game
                     else if (f is FullScreenPassRendererFeature && f.name == HazeFeature) f.SetActive(p.haze);
                 }
             }
+            ApplyTextureFiltering(p);
             a.supportsCameraOpaqueTexture = true;      // only cameras that ask for it copy the colour (Look: at night, for the river)
             a.msaaSampleCount = p.msaa;
             RenderSettings.fog = !HazePassActive;
@@ -187,8 +200,8 @@ namespace FPVSim.Game
             var p = Presets[Level];
             if (!Grafik2)
             {
-                // as before Grafik 2: MSAA (with SMAA on Mittel), FXAA on Niedrig, the sky as the only reflection
-                if (Level == 3) p = Presets[2];
+                // as before Grafik 2: MSAA (with SMAA on Balanced), FXAA on Performance, the sky as the only reflection
+                if (Level >= 3) p = Presets[2];
                 p.aa = p.msaa >= 2 ? (p.smaa ? Aa.Smaa : Aa.Msaa2) : Aa.Fxaa;
                 p.probeRes = 0;
             }
@@ -216,6 +229,23 @@ namespace FPVSim.Game
             if (DebugArg("-dbgCascades") > 0) p.cascades = DebugArg("-dbgCascades");
             if (DebugFloat("-dbgShadowDist") >= 0f) p.shadowDistance = DebugFloat("-dbgShadowDist");
             return p;
+        }
+
+        /// <summary>
+        /// Anisotropic filtering: roads, roofs and the ground seen at a flat angle stay sharp instead of blurring into
+        /// the distance. Forced on all textures with at least anisoMin samples (-dbgAniso n sets both limits, 0 = off).
+        /// </summary>
+        static void ApplyTextureFiltering(Preset p)
+        {
+            int min = p.anisoMin, max = p.anisoMax;
+            if (DebugArg("-dbgAniso") >= 0) min = max = DebugArg("-dbgAniso");
+            if (max <= 1)
+            {
+                QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
+                return;
+            }
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+            Texture.SetGlobalAnisotropicFilteringLimits(Mathf.Clamp(min, 1, 16), Mathf.Clamp(max, 1, 16));
         }
 
         /// <summary>Test switch -dbgAoHalf 0|1: the ambient occlusion on the half-size or on the full image (the
@@ -326,6 +356,12 @@ namespace FPVSim.Game
                 var ld = sun.GetComponent<UniversalAdditionalLightData>();
                 if (ld != null && soft > 0) ld.softShadowQuality = (SoftShadowQuality)soft;
             }
+            else if (sun != null && Grafik2 && sun.TryGetComponent<UniversalAdditionalLightData>(out var sunData))
+            {
+                // Ultra and Cinematic: the widest soft shadow filter (smoother shadow edges, no stair steps on facades)
+                sunData.softShadowQuality = Level >= 3 ? SoftShadowQuality.High : SoftShadowQuality.UsePipelineSettings;
+            }
+            if (Application.isPlaying && Grafik2) CrossFadeLods();
             AaActive = p.msaa >= 4 ? Aa.Msaa4 : p.msaa >= 2 && !p.smaa ? Aa.Msaa2 : p.aa;
             current = p;
             foreach (var cam in Camera.allCameras) ApplyCamera(cam);
@@ -333,6 +369,44 @@ namespace FPVSim.Game
         }
 
         static Preset current;
+
+        /// <summary>
+        /// LOD groups switch with a short dithered cross-fade instead of a jump (no pop-in on the monument, the
+        /// playgrounds' equipment, the drones), where all their shaders can dither (URP Lit and the city's own shaders
+        /// can; a group with another shader keeps the hard switch, it would otherwise draw both versions at once).
+        /// Under TAA the dither averages out into a smooth blend.
+        /// </summary>
+        static void CrossFadeLods()
+        {
+            int faded = 0;
+            foreach (var g in Object.FindObjectsByType<LODGroup>(FindObjectsSortMode.None))
+            {
+                if (g.fadeMode == LODFadeMode.CrossFade) { faded++; continue; }
+                if (g.fadeMode != LODFadeMode.None || !CanDither(g)) continue;
+                g.fadeMode = LODFadeMode.CrossFade;
+                g.animateCrossFading = true;
+                faded++;
+            }
+            LodCrossFades = faded;
+        }
+
+        /// <summary>LOD groups that blend over (for the benchmark report).</summary>
+        public static int LodCrossFades { get; private set; }
+
+        static bool CanDither(LODGroup g)
+        {
+            foreach (var lod in g.GetLODs())
+                foreach (var r in lod.renderers)
+                {
+                    if (r == null) continue;
+                    foreach (var m in r.sharedMaterials)
+                    {
+                        if (m == null || m.shader == null) continue;
+                        if (!m.shader.keywordSpace.FindKeyword("LOD_FADE_CROSSFADE").isValid) return false;
+                    }
+                }
+            return true;
+        }
 
         /// <summary>
         /// The camera's part of the edge smoothing: post-process smoothing (FXAA, SMAA) or the temporal one (TAA,

@@ -10,7 +10,7 @@ namespace FPVSim.Game
     /// Deutsches Eck, the Rhine promenade and the Rhine itself. Each sees the city around it (box projected, so a
     /// window reflects the facade across the square and not the open sky, the river the trees and walls of its
     /// banks) and is drawn once when the map is loaded and again when day turns to night. Everywhere else the sky
-    /// probe of Look (sky only) stays. Cube size per graphics level (Quality: Mittel 64, Hoch 128, Ultra 256, 0 off).
+    /// probe of Look (sky only) stays. Cube size per graphics level (Quality: Balanced 64, High 128, Ultra and Cinematic 256, 0 off).
     /// </summary>
     public static class Spiegelungen
     {

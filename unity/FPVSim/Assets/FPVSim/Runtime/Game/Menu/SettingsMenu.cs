@@ -307,8 +307,9 @@ namespace FPVSim.Game
                     if (nad != ad) AdaptiveResolution.Enabled = nad;
                 });
             });
-            GUILayout.Label("Niedrig ist am schnellsten, Hoch zeigt Schatten, Wolken, Spiegelungen und Wasser in voller Qualität, " +
-                            "Ultra noch weitere Schatten für schnelle Macs. Kantenglättung Auto nimmt die der Stufe (Hoch: TAA, " +
+            GUILayout.Label("Performance ist am schnellsten, Balanced hält 60 FPS auf dem MacBook Air, High zeigt Schatten, Wolken, " +
+                            "Spiegelungen und Wasser in voller Qualität, Ultra noch weitere Schatten für schnelle Macs, Cinematic ist für " +
+                            "Bilder und Filme (rechnet mehr Pixel, darf langsam sein). Kantenglättung Auto nimmt die der Stufe (High: TAA, " +
                             "glättet auch Leitungen, Geländer und Laub; MSAA ist im Flug am schärfsten, flimmert aber an feinen Linien). " +
                             "Adaptive Auflösung rechnet das Bild kurz etwas kleiner, wenn es sonst ruckeln würde.", S.Hint);
             Group("Bildrate");

@@ -467,7 +467,8 @@ namespace FPVSim.Game
             sb.AppendLine($"Auflösung: {outW}x{outH}, Grafik: {Quality.Names[Quality.Level]}, Nacht: {(Look.Night ? "ja" : "nein")}, " +
                           $"Adaptive Auflösung: {(AdaptiveResolution.Enabled ? $"an ({AdaptiveResolution.Changes} Stufenwechsel)" : "aus")}, V-Sync: {QualitySettings.vSyncCount}, Render-Skalierung: {Quality.CurrentRenderScale:F2}" +
                           (target4k != null ? $" (gerechnet {outW * Quality.CurrentRenderScale:F0}x{outH * Quality.CurrentRenderScale:F0}, Fenster {Screen.width}x{Screen.height})" : ""));
-            sb.AppendLine($"Kantenglättung: {Quality.AaNames[(int)Quality.AaActive]}, Spiegelungen: {Spiegelungen.Info}, Grafik 2: {(Quality.Grafik2 ? "an" : "aus")}" +
+            sb.AppendLine($"Kantenglättung: {Quality.AaNames[(int)Quality.AaActive]}, Spiegelungen: {Spiegelungen.Info}, Anisotrop: {QualitySettings.anisotropicFiltering}, " +
+                          $"LOD-Überblendung: {Quality.LodCrossFades} Gruppen, Grafik 2: {(Quality.Grafik2 ? "an" : "aus")}" +
                           (abMode ? $"  (A/B: B = {ArgValue("-benchmarkAB")})" : ""));
             string hide = ArgValue("-benchmarkHide");
             if (hide != null || HasArg("-benchmarkNoPost") || HasArg("-benchmarkNoOpaque"))

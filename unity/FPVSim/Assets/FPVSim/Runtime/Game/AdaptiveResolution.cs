@@ -12,7 +12,7 @@ namespace FPVSim.Game
     /// Down: three or more late frames among the last 30 (single hitches do not count), or without V-Sync an average
     /// below 65 fps. Up: after some seconds without late frames, one step is tried; if frames run late again within
     /// 2.5 s it goes back and waits twice as long before the next try (at most 40 s).
-    /// Off for photos and film (their pictures must not change), with -adaptive 0, or in the graphics menu.
+    /// Off for photos and film (their pictures must not change), on the Cinematic profile, with -adaptive 0, or in the graphics menu.
     /// </summary>
     public static class AdaptiveResolution
     {
@@ -27,7 +27,7 @@ namespace FPVSim.Game
         static readonly bool forbidden = PhotoTour.Requested || Kino.Requested;
 
         /// <summary>The render scale the adaptive resolution allows now (1 = no limit).</summary>
-        public static float Scale => enabled && !forbidden ? scale : 1f;
+        public static float Scale => enabled && !forbidden && !Quality.Cinematic ? scale : 1f;
 
         /// <summary>
         /// The share of the sun shadows' reach kept now. A smaller picture alone helps little on the Air (0.86 render
@@ -38,7 +38,7 @@ namespace FPVSim.Game
         {
             get
             {
-                if (!enabled || forbidden) return 1f;
+                if (!enabled || forbidden || Quality.Cinematic) return 1f;
                 float top = Quality.BaseRenderScale, floor = Mathf.Min(MinScale, top);
                 if (top - floor < 0.01f) return 1f;
                 return Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(floor, top, scale));
@@ -50,7 +50,7 @@ namespace FPVSim.Game
 
         public static bool Enabled
         {
-            get { Init(); return enabled && !forbidden; }
+            get { Init(); return enabled && !forbidden && !Quality.Cinematic; }
             set
             {
                 Init();
@@ -87,7 +87,7 @@ namespace FPVSim.Game
         public static void Tick()
         {
             Init();
-            if (!enabled || forbidden || Application.isEditor) return;
+            if (!enabled || forbidden || Quality.Cinematic || Application.isEditor) return;
             float dt = Time.unscaledDeltaTime * 1000f;
             float now = Time.unscaledTime;
             // the first frames after a change, a scene load or a pause say nothing about the load
