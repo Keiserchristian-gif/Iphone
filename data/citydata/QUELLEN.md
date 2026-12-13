@@ -43,4 +43,10 @@ Erzeugt mit `tools/citypipeline/export_unity.py` aus:
   Neu erzeugen: `minimap.py <geo> data/citydata <out> --aerial` und `karte_data.py <geo> data/citydata <out>`. Keine neue Schrift,
   keine Fotos aus dem Netz.
 
+- Schifffahrt (schiffe.json; tools/schiffe/fahrwege.py): Fahrrinnen (seamark:type=fairway), Flussachsen (waterway=river),
+  Brückenpfeiler (bridge:support), Anleger (man_made=pier, amenity=ferry_terminal), Liegestellen aus © OpenStreetMap-Mitwirkende
+  (ODbL), OSM-Abzug vom 12.12.2026 (osm_full.json über api.openstreetmap.org); Ufer aus water_mask.png dieses Verzeichnisses.
+  Fahrspuren, Halte und Strömung sind daraus abgeleitet und geschätzt. Neu erzeugen: `fahrwege.py <geo> data/citydata`.
+  Schiffsmodelle (tools/schiffe) ganz prozedural, Namen erfunden, keine Reederei-Farben oder Logos.
+
 Die Daten wurden verändert (Ausschnitt 2,3 × 2,3 km, Umrechnung in lokale Koordinaten, Kachelung, Baumerkennung).

@@ -1,0 +1,3 @@
+out/*
+!out/schiffe_master.blend
+__pycache__/
