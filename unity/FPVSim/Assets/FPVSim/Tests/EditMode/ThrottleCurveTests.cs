@@ -253,5 +253,23 @@ namespace FPVSim.Tests
                 Assert.AreEqual(mid, TestFlight.HoverStick(s.Build()) * 100f, 4f, "MID " + mid);
             }
         }
+
+        [Test]
+        public void SetHoverStick_DroneHoversAtTheChosenStick()
+        {
+            // the menu buttons 20/30/40/50 %: for every drone, any expo and with a throttle limit, the hover stick lands there
+            foreach (var q in Presets.All())
+                foreach (float expo in new[] { 0f, 30f, 60f })
+                    foreach (var limit in new[] { ThrottleLimitType.Off, ThrottleLimitType.Scale })
+                        foreach (int p in new[] { 20, 30, 40, 50 })
+                        {
+                            q.rates.thrExpo = expo;
+                            q.rates.throttleLimitType = limit;
+                            q.rates.throttleLimitPercent = limit == ThrottleLimitType.Off ? 100f : 85f;
+                            Assert.IsTrue(Rates.SetHoverStick(q.rates, p / 100f, SetupStats.HoverThrottle(q)), $"{q.id} {p} % expo {expo} {limit}");
+                            Assert.AreEqual(p, SetupStats.Of(q).hoverThrottlePct, 1.0f, $"{q.id} {p} % expo {expo} {limit}");
+                            Assert.AreEqual(p, q.rates.thrMid, 0.01f);
+                        }
+        }
     }
 }

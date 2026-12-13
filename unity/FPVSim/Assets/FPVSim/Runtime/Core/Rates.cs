@@ -181,6 +181,26 @@ namespace FPVSim.Core
             return 0.5f * (a + b);
         }
 
+        /// <summary>
+        /// Sets the throttle curve so the drone hovers at this stick position (0..1): thr_mid = stick, and thr_hover is
+        /// solved so the curve output at the stick equals hoverOutput (the throttle the drone needs to hover, 0..1).
+        /// Solving instead of copying makes up for Betaflight's 12-point lookup table and the throttle limit.
+        /// Expo is kept. Returns false when the output cannot be reached at that stick (e.g. a low throttle limit).
+        /// </summary>
+        public static bool SetHoverStick(RateSpec r, float stick, float hoverOutput)
+        {
+            stick = Math.Clamp(stick, 0.05f, 0.95f);
+            r.thrMid = MathF.Round(stick * 100f, 2);
+            float lo = 0f, hi = 100f;
+            for (int k = 0; k < 40; k++)
+            {
+                r.thrHover = 0.5f * (lo + hi);
+                if (ThrottleOut(r, stick) < hoverOutput) lo = r.thrHover; else hi = r.thrHover;
+            }
+            r.thrHover = MathF.Round(0.5f * (lo + hi), 2);
+            return MathF.Abs(ThrottleOut(r, stick) - hoverOutput) < 0.01f;
+        }
+
         /// <summary>The values the Betaflight Configurator sets when the rates type is changed (same for all axes).</summary>
         public static void Defaults(RatesType type, out float rcRate, out float srate, out float expo)
         {

@@ -95,6 +95,7 @@ namespace FPVSim.Game
                 presets = presets, specs = specs, rig = rig, feed = feed, radio = radio, wizard = wizard, osd = osd, attribution = attribution,
                 selectDrone = i => { SaveCameraIfChanged(); Spawn(i); menuOpen = false; },
                 openWorkshop = OpenWorkshop,
+                setHoverStick = SetHoverStick,
                 resetHere = () => { DoRestart(RestartKind.Here); menuOpen = false; },
                 resetStart = () => { DoRestart(RestartKind.Start); menuOpen = false; },
                 startPoints = startPoints, recorder = recorder,
@@ -318,6 +319,17 @@ namespace FPVSim.Game
         {
             menuOpen = false;
             workshop.Begin(presets[current], setups[current]);
+        }
+
+        /// <summary>Menu buttons 20/30/40/50 %: the current drone hovers at that stick position, applied live and saved.</summary>
+        void SetHoverStick(int percent)
+        {
+            var q = specs[current];
+            float hover = SetupStats.HoverThrottle(q);
+            Rates.SetHoverStick(q.rates, percent / 100f, hover);          // the flying drone uses this spec object
+            var s = setups[current];
+            if (s != null && s.rates != null && !ReferenceEquals(s.rates, q.rates)) Rates.SetHoverStick(s.rates, percent / 100f, hover);
+            if (s != null) SetupStore.Save(s);
         }
 
         void ApplySetup(SetupData s)

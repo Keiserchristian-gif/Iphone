@@ -19,6 +19,8 @@ namespace FPVSim.Game
         public Osd osd;
         public string attribution;
         public Action<int> selectDrone;
+        /// <summary>Set the current drone's throttle curve so it hovers at this stick percentage (SimManager).</summary>
+        public Action<int> setHoverStick;
         public Action openWorkshop, resetHere, resetStart, close, cameraChanged;
         public StartPointManager startPoints;
         public ScreenRecorder recorder;
@@ -177,6 +179,18 @@ namespace FPVSim.Game
                 }
                 Divider();
                 DroneStats();
+                Divider();
+                Row("Schweben bei", () =>
+                {
+                    GUILayout.Label("Stick-Stellung zum Schweben", S.HintInline);
+                    GUILayout.FlexibleSpace();
+                    foreach (int p in Workshop.HoverPresets)
+                    {
+                        bool on = Mathf.Abs(stats.hoverThrottlePct - p) < 1f;
+                        if (GUILayout.Button(p + " %", on ? S.SegOn : S.SegOff, GUILayout.Width(64), GUILayout.Height(30)))
+                        { setHoverStick?.Invoke(p); statSpec = null; }
+                    }
+                });
                 Divider();
                 Row("Werkstatt (G)", () =>
                 {

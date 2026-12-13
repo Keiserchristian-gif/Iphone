@@ -369,6 +369,16 @@ namespace FPVSim.Game
             if (GUILayout.Button(onHover ? $"HOVER passt zur Drohne ({hoverOut / 100f:F2}) – sie schwebt bei MID"
                                          : $"HOVER = Schwebegas der Drohne ({hoverOut / 100f:F2}), MID bleibt", cellBtn, GUILayout.Height(26)) && !onHover)
             { rt.thrHover = hoverOut; statsDirty = true; typing.Clear(); }
+            // one click: hover exactly at this stick position (sets MID and solves HOVER for this drone)
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Schweben bei", lab, GUILayout.Width(96));
+            foreach (int p in HoverPresets)
+            {
+                bool on = Mathf.Abs(stats.hoverThrottlePct - p) < 1f;
+                if (GUILayout.Button((on ? "● " : "") + p + " %", cellBtn, GUILayout.Height(26)))
+                { Rates.SetHoverStick(rt, p / 100f, stats.hoverOutputPct / 100f); statsDirty = true; typing.Clear(); }
+            }
+            GUILayout.EndHorizontal();
             DrawThrottleGraph(rt);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
@@ -380,6 +390,8 @@ namespace FPVSim.Game
         }
 
         static readonly string[] ThrottleLimitNames = { "OFF", "SCALE", "CLIP" };
+        /// <summary>Stick positions (percent) offered as one-click hover points, in the workshop and in the menu.</summary>
+        public static readonly int[] HoverPresets = { 20, 30, 40, 50 };
 
         void ThrottleRow(string label, string id, ref float v, float min, float max, Field f, GUIStyle lab)
         {
