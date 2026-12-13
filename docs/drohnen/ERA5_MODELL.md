@@ -78,7 +78,10 @@ Drahtwendel; 14 Magnete; Lager; hohle Welle mit 3D-Gewinde; Sicherungsschraube; 
 Schrumpfschlauch), 4 Schrauben M3 je Motor, Propeller mit Verwindung und echtem Profil (CW und CCW gespiegelt), O4-Kamera mit
 mehrstufigem Objektivring und gewölbtem Glas, Sendemodul mit Kühlrippen, USB-C, Kartenschlitz, Koax und zwei Antennen im
 Original-Halter, Stack mit Bauteilen, ELRS-Empfänger, XT60, Kondensator, Akku mit Zellen, Schrumpffolie, Balancer, zwei Gurte,
-Akkupad, Kabelschutz, Kufen, Schrauben, Muttern. 8,37 Mio. Dreiecke sichtbar, Aufbau 108 s.
+Akkupad, Kabelschutz, Kufen, Schrauben, Muttern. 8,37 Mio. Dreiecke sichtbar, Aufbau etwa 2 min. Am Ende dreht `fix_winding()` alle geschlossenen Teile um,
+deren Flächen nach innen zeigen (vorzeichenbehaftetes Volumen negativ); Unity zeichnet nur Vorderseiten, sonst wären z. B. die
+Glocken durchsichtig. Die Magnete werden für das Spielmodell um 6 % zur Achse hin verkleinert, damit sie nach dem Ausdünnen
+nicht durch die Glocke stechen.
 
 Hierarchie nach Abschnitt 12 der Vorgabe (Wurzel `ERA_5_O4_MEPS_Root`, Gruppen Frame, Carbon_TopPlate, Carbon_BottomPlate_Front,
 Carbon_BottomPlate_Rear, Carbon_Interlock, Arm_XX, Camera_Cage, DJI_O4_Camera, DJI_O4_AirUnit, MEPS_SZ2207_XX mit Motor_Bell_XX und
@@ -98,13 +101,13 @@ Schnittkante 1024², Motor-Decal 8192 x 1442, O4-Aufdrucke 2048², Platinen 2048
 | Stufe | Dreiecke (ohne gebrochene Props) | Umschalten (Bildhöhe) |
 |---|---|---|
 | Master | 8 367 407 | – |
-| LOD0 | 364 554 | ab 30 % |
-| LOD1 | 112 575 | 10 % |
-| LOD2 | 32 190 | 3 % |
-| LOD3 | 9 924 | 0,4 % |
+| LOD0 | 412 553 | ab 30 % |
+| LOD1 | 120 576 | 10 % |
+| LOD2 | 32 745 | 3 % |
+| LOD3 | 9 480 | 0,4 % |
 
 Texturen im Spiel: Carbon 2048² (Albedo, Normal, Maske), Motorglocke 4096 x 1024 (Albedo mit Schrift, Maske), Rest 512..2048,
-Mipmaps, Anisotropie 4, URP/Lit, GPU-Instancing an. FBX 27 MB, GLB 35 MB. Der Unity-Import läuft über den gemeinsamen Lader
+Mipmaps, Anisotropie 4, URP/Lit, GPU-Instancing an. FBX 31 MB, GLB 36 MB, Master-Blend 57 MB. Der Unity-Import läuft über den gemeinsamen Lader
 der Blender-Drohnen (`BlenderDroneModel`, `DroneRig.Blender.cs`, `Editor/BlenderDroneAssets.cs`), der jetzt bis zu vier
 LOD-Stufen, mitdrehende `_Hub`-Teile und unsichtbare `Collider*` kennt. Ein eigenes `.prefab` gibt es nicht: Das FBX ist das
 Modell-Prefab, `DroneRig` setzt es zur Laufzeit zusammen (Ecken, Schaden, Propeller-Unschärfe, Kamera). Fehlt das Modell oder

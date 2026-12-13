@@ -177,7 +177,7 @@ def sdf_slices(name, sdf, lo, hi, step, mat=None, parent=None, smooth_iter=3):
         D[:, :, k] = sdf(P).reshape(X.shape)
     v, f, _, _ = measure.marching_cubes(D, 0.0, spacing=(step, step, step))
     v += lo
-    o = L.mesh_obj(name, v, f[:, ::-1], mat, parent)
+    o = L.mesh_obj(name, v, f, mat, parent)   # skimage-Reihenfolge zeigt bei sdf < 0 innen schon nach aussen
     L.merge(o, step * 0.02)
     if smooth_iter:
         m = o.modifiers.new('cs', 'CORRECTIVE_SMOOTH')

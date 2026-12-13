@@ -209,9 +209,34 @@ def build(quick=False):
         o.display_type = 'WIRE'
     com = L.empty('Center_Of_Mass', root, (0.0, -6.0, 30.0), size=6)   # aus physics_era5meps.json (Massenbilanz) gesetzt
     bpy.context.view_layer.update()
+    fix_winding()
     tris = sum(L.ntris(o) for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render)
     print('fertig', round(time.time() - t0, 1), 's, Dreiecke (sichtbar, verknuepfte Motoren je einzeln gezaehlt):', tris)
     return root
+
+
+
+def fix_winding():
+    """Geschlossene Teile mit nach innen zeigenden Flaechen umdrehen (Unity zeichnet nur Vorderseiten).
+    Kriterium: vorzeichenbehaftetes Volumen deutlich negativ; geteilte Meshes nur einmal."""
+    import numpy as np
+    seen, flipped = set(), []
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or o.data.name in seen or len(o.data.vertices) == 0:
+            continue
+        seen.add(o.data.name)
+        me = o.data
+        me.calc_loop_triangles()
+        v = np.array([x.co[:] for x in me.vertices])
+        t = np.array([tri.vertices[:] for tri in me.loop_triangles])
+        if len(t) == 0:
+            continue
+        vol = np.einsum('ij,ij->i', v[t[:, 0]], np.cross(v[t[:, 1]], v[t[:, 2]])).sum() / 6.0
+        box = float(np.prod(np.maximum(v.max(0) - v.min(0), 1e-6)))
+        if vol < -0.02 * box:
+            me.flip_normals()
+            flipped.append(o.name)
+    print('Wicklung umgedreht:', len(flipped), flipped[:40])
 
 
 if __name__ == '__main__':

@@ -498,7 +498,7 @@ def sdf_mesh(name, sdf, lo, hi, step, mat=None, parent=None, smooth_iter=2):
     D = D.reshape(X.shape)
     v, f, _, _ = measure.marching_cubes(D, 0.0, spacing=(step, step, step))
     v += lo
-    o = mesh_obj(name, v, f[:, ::-1], mat, parent)
+    o = mesh_obj(name, v, f, mat, parent)   # skimage-Reihenfolge zeigt bei sdf < 0 innen schon nach aussen
     merge(o, step * 0.02)
     if smooth_iter:
         m = o.modifiers.new('cs', 'CORRECTIVE_SMOOTH')

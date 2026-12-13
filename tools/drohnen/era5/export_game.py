@@ -49,7 +49,7 @@ BUDGET = {
     'battery': (12000, 3600, 1000, 260),
     'straps': (6000, 1800, 500, 140),
     'stator': (11000, 3200, 900, 220),
-    'hub': (24000, 7000, 1800, 420),
+    'hub': (36000, 9000, 2000, 420),
     'prop': (6000, 2000, 700, 200),
     'broken': (3000, 1000, 320, 100),
     'wiring': (2400, 800, 240, 70),
@@ -321,6 +321,17 @@ def build_game(master):
     stat = keep([O['Motor_Stator_FL']], 'stator', 'MEPS_SZ2207_FL', model, inv0)
     P0 = O['Propeller_FL']
     piv_local = inv0 @ (P0.matrix_world.translation * S)
+    # Magnetring 0,8 mm nach innen: er liegt im Master fast an der Glockenwand an; nach dem Vereinfachen der Glocke stach er sonst
+    # als dunkle Streifen durch die gruene Wand (Unity-Fotos 13.12.). Von aussen nicht sichtbar, durch die Speichen kaum.
+    mg = O.get('Magnets_FL')
+    if mg is not None:
+        ax = O['MEPS_SZ2207_FL'].matrix_world.translation
+        Wm, Wi = mg.matrix_world, mg.matrix_world.inverted()
+        for v in mg.data.vertices:
+            w = Wm @ v.co
+            w.x = ax.x + (w.x - ax.x) * 0.94
+            w.y = ax.y + (w.y - ax.y) * 0.94
+            v.co = Wi @ w
     hub_objs = [O['Motor_Bell_FL'], O.get('Propeller_FL_Nut')]
     hub = keep([h for h in hub_objs if h is not None], 'hub', 'Propeller_FL_Hub', model, Matrix.Translation(-piv_local) @ inv0)
     for o in hub:

@@ -140,7 +140,7 @@ def main():
         'iso': dict(loc=(330, 420, 300), tgt=(0, -6, 28), lens=60),
         'iso_back': dict(loc=(-330, -430, 260), tgt=(0, -6, 28), lens=60),
         'exploded': dict(loc=(420, 520, 420), tgt=(0, -6, 60), lens=50, explode=True),
-        'motor_macro': dict(loc=(150, 150, 70), tgt=(77, 81.5, 22), lens=100),
+        'motor_macro': dict(loc=(150, 150, 70), tgt=(77, 81.5, 22), lens=100, hide=['Propeller_FR']),
         'bell_top': dict(loc=(77, 81.5, 150), tgt=(77, 81.5, 25), lens=100, up='Y', keep=['MEPS_SZ2207_FR'], hide=[]),
         'motor_bottom': dict(loc=(118, 60, -40), tgt=(77, 81.5, 14), lens=100, keep=['MEPS_SZ2207_FR']),
         'windings': dict(loc=(110, 120, 45), tgt=(77, 81.5, 15), lens=120, keep=['MEPS_SZ2207_FR'], hide=['Motor_Bell_FR']),
