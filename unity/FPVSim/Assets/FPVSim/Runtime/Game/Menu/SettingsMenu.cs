@@ -292,6 +292,12 @@ namespace FPVSim.Game
                     if (ql != Quality.Level) Quality.Set(ql);
                 });
                 Divider();
+                Row("Kantenglättung", () =>
+                {
+                    int aa = Segmented((int)Quality.AaChoice, Quality.AaNames);
+                    if (aa != (int)Quality.AaChoice) Quality.SetAa((Quality.Aa)aa);
+                });
+                Divider();
                 Row("Adaptive Auflösung", () =>
                 {
                     GUILayout.Label("hält 60 FPS", S.HintInline);
@@ -301,7 +307,9 @@ namespace FPVSim.Game
                     if (nad != ad) AdaptiveResolution.Enabled = nad;
                 });
             });
-            GUILayout.Label("Niedrig ist am schnellsten, Hoch zeigt Schatten, Wolken und Wasser in voller Qualität. " +
+            GUILayout.Label("Niedrig ist am schnellsten, Hoch zeigt Schatten, Wolken, Spiegelungen und Wasser in voller Qualität, " +
+                            "Ultra noch weitere Schatten für schnelle Macs. Kantenglättung Auto nimmt die der Stufe (Hoch: TAA, " +
+                            "glättet auch Leitungen, Geländer und Laub; MSAA ist im Flug am schärfsten, flimmert aber an feinen Linien). " +
                             "Adaptive Auflösung rechnet das Bild kurz etwas kleiner, wenn es sonst ruckeln würde.", S.Hint);
             Group("Bildrate");
             Card(() =>

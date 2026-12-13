@@ -13,25 +13,77 @@ namespace FPVSim.Game
     /// </summary>
     public static class Quality
     {
-        public static readonly string[] Names = { "Niedrig", "Mittel", "Hoch" };
+        public static readonly string[] Names = { "Niedrig", "Mittel", "Hoch", "Ultra" };
         const string Key = "fpvsim.quality";
+
+        /// <summary>Edge smoothing ("Kantenglättung"): Auto follows the graphics preset, the others win over it.</summary>
+        public enum Aa { Auto, Aus, Fxaa, Smaa, Msaa2, Msaa4, Taa }
+        public static readonly string[] AaNames = { "Auto", "Aus", "FXAA", "SMAA", "MSAA 2x", "MSAA 4x", "TAA" };
+        const string AaKey = "fpvsim.aa";
 
         struct Preset
         {
             public float renderScale, shadowDistance, treeDistance, treeNear, lodBias, pixelError, treeShadow;
             public int cascades, shadowRes, msaa;
             public bool ssao, smaa, haze;
+            public Aa aa;                 // the preset's own edge smoothing (Grafik 2)
+            public int probeRes;          // local reflection probes (Spiegelungen.cs): cube size, 0 = sky only
+            public TemporalAAQuality taaQuality;
         }
 
-        // Hoch: 2x MSAA and three shadow cascades (were 4x and four). Measured on the M4 Air at 15 places, A/B in one run:
+        // Hoch (until Grafik 2): 2x MSAA and three shadow cascades (were 4x and four). Measured on the M4 Air at 15 places, A/B in one run:
         // 4x -> without MSAA +15 % fps, four -> three cascades +5 %, soft shadow quality no difference
-        // (docs/performance/MESSUNG.md)
+        // (docs/performance/MESSUNG.md). Grafik 2 (docs/performance/GRAFIK2.md): edges are smoothed per level as in
+        // Aa (Mittel and Hoch temporal: it also calms thin wires, railings and leaves, which MSAA leaves flickering, and
+        // costs less than 2x MSAA), local reflection probes from Mittel up; Ultra adds four cascades, tree shadows to
+        // 260 m, a longer shadow reach and sharper probes for machines with room to spare.
         static readonly Preset[] Presets =
         {
-            new Preset { renderScale = 0.67f, shadowDistance = 70f,  cascades = 1, shadowRes = 1024, msaa = 1, ssao = false, smaa = false, haze = false, treeShadow = 70f,  treeDistance = 250f, treeNear = 70f, lodBias = 0.7f, pixelError = 6f },
-            new Preset { renderScale = 0.85f, shadowDistance = 160f, cascades = 2, shadowRes = 2048, msaa = 2, ssao = true,  smaa = true,  haze = true,  treeShadow = 110f, treeDistance = 600f, treeNear = 120f, lodBias = 1.2f, pixelError = 3f },
-            new Preset { renderScale = 1.0f,  shadowDistance = 260f, cascades = 3, shadowRes = 4096, msaa = 2, ssao = true,  smaa = false, haze = true,  treeShadow = 150f, treeDistance = 900f, treeNear = 200f, lodBias = 2.0f, pixelError = 1.5f },
+            new Preset { renderScale = 0.67f, shadowDistance = 70f,  cascades = 1, shadowRes = 1024, msaa = 1, ssao = false, smaa = false, haze = false, treeShadow = 70f,  treeDistance = 250f, treeNear = 70f, lodBias = 0.7f, pixelError = 6f,
+                         aa = Aa.Fxaa, probeRes = 0, taaQuality = TemporalAAQuality.Medium },
+            new Preset { renderScale = 0.85f, shadowDistance = 160f, cascades = 2, shadowRes = 2048, msaa = 2, ssao = true,  smaa = true,  haze = true,  treeShadow = 110f, treeDistance = 600f, treeNear = 120f, lodBias = 1.2f, pixelError = 3f,
+                         aa = Aa.Taa, probeRes = 64, taaQuality = TemporalAAQuality.Medium },
+            new Preset { renderScale = 1.0f,  shadowDistance = 260f, cascades = 3, shadowRes = 4096, msaa = 2, ssao = true,  smaa = false, haze = true,  treeShadow = 150f, treeDistance = 900f, treeNear = 200f, lodBias = 2.0f, pixelError = 1.5f,
+                         aa = Aa.Taa, probeRes = 128, taaQuality = TemporalAAQuality.High },
+            new Preset { renderScale = 1.0f,  shadowDistance = 340f, cascades = 4, shadowRes = 4096, msaa = 2, ssao = true,  smaa = false, haze = true,  treeShadow = 260f, treeDistance = 1100f, treeNear = 260f, lodBias = 2.5f, pixelError = 1f,
+                         aa = Aa.Taa, probeRes = 256, taaQuality = TemporalAAQuality.VeryHigh },
         };
+
+        /// <summary>
+        /// Grafik 2 (edge smoothing per level, local reflections, new light and colour). -dbgGrafik 0 draws as before
+        /// (for the before/after comparison; the benchmark's A/B mode can switch it at runtime).
+        /// </summary>
+        public static bool Grafik2 => DebugArg("-dbgGrafik") != 0;
+
+        /// <summary>The edge smoothing chosen in the menu (saved), or with -aa auto|aus|fxaa|smaa|msaa2|msaa4|taa.</summary>
+        public static Aa AaChoice
+        {
+            get
+            {
+                if (!aaInit)
+                {
+                    aaInit = true;
+                    aaChoice = (Aa)Mathf.Clamp(PlayerPrefs.GetInt(AaKey, 0), 0, AaNames.Length - 1);
+                    var args = System.Environment.GetCommandLineArgs();
+                    for (int i = 0; i < args.Length - 1; i++)
+                        if (args[i] == "-aa")
+                            for (int k = 0; k < AaNames.Length; k++)
+                                if (string.Equals(AaNames[k].Replace(" ", ""), args[i + 1].Replace(" ", ""), System.StringComparison.OrdinalIgnoreCase)) aaChoice = (Aa)k;
+                }
+                return aaChoice;
+            }
+        }
+        static Aa aaChoice; static bool aaInit;
+
+        public static void SetAa(Aa mode)
+        {
+            aaChoice = mode; aaInit = true;
+            PlayerPrefs.SetInt(AaKey, (int)mode);
+            Set(Level, save: false);
+        }
+
+        /// <summary>The edge smoothing in effect now (the menu's choice, else the preset's).</summary>
+        public static Aa AaActive { get; private set; } = Aa.Msaa2;
 
         public static int Level { get; private set; } = 2;
         public static float CurrentRenderScale => Asset != null ? Asset.renderScale : 1f;
@@ -133,10 +185,26 @@ namespace FPVSim.Game
         static Preset Current()
         {
             var p = Presets[Level];
+            if (!Grafik2)
+            {
+                // as before Grafik 2: MSAA (with SMAA on Mittel), FXAA on Niedrig, the sky as the only reflection
+                if (Level == 3) p = Presets[2];
+                p.aa = p.msaa >= 2 ? (p.smaa ? Aa.Smaa : Aa.Msaa2) : Aa.Fxaa;
+                p.probeRes = 0;
+            }
+            else if (AaChoice != Aa.Auto) p.aa = AaChoice;
+            // -dbgAA n: the edge smoothing by number (Aa: 1 Aus, 2 FXAA, 3 SMAA, 4 MSAA 2x, 5 MSAA 4x, 6 TAA)
+            if (DebugArg("-dbgAA") > 0) p.aa = (Aa)Mathf.Clamp(DebugArg("-dbgAA"), 1, AaNames.Length - 1);
+            if (Grafik2 || DebugArg("-dbgAA") > 0)
+            {
+                p.msaa = p.aa == Aa.Msaa4 ? 4 : p.aa == Aa.Msaa2 ? 2 : 1;
+                p.smaa = p.aa == Aa.Smaa;
+            }
+            if (DebugArg("-dbgProbes") >= 0) p.probeRes = DebugArg("-dbgProbes");
             // photos and film are drawn offline, frame by frame: there Hoch keeps the former, slower settings
             // (4x MSAA, four cascades, tree shadows to 260 m), so their pictures stay exactly as before
             // (-photolive: the pictures show the live preset)
-            if (Level == 2 && ((PhotoTour.Requested && !PhotoTour.Live) || Kino.Requested)) { p.msaa = 4; p.cascades = 4; p.treeShadow = 260f; }
+            if (Level == 2 && ((PhotoTour.Requested && !PhotoTour.Live) || Kino.Requested)) { p.msaa = 4; p.cascades = 4; p.treeShadow = 260f; p.aa = Aa.Msaa4; }
             // test switches for measuring what each effect costs: -dbgMsaa n, -dbgSmaa 0|1, -dbgSsao 0|1, -dbgAoHalf 0|1, -dbgHaze 0|1
             if (DebugArg("-dbgMsaa") > 0) p.msaa = DebugArg("-dbgMsaa");
             if (DebugArg("-dbgSmaa") >= 0) p.smaa = DebugArg("-dbgSmaa") > 0;
@@ -210,6 +278,8 @@ namespace FPVSim.Game
         public static void WatchScreen()
         {
             AdaptiveResolution.Tick();
+            TaaTick();
+            Spiegelungen.Tick();
             if (Screen.width == lastW && Screen.height == lastH) return;
             lastW = Screen.width; lastH = Screen.height;
             ApplyPipeline();
@@ -256,14 +326,73 @@ namespace FPVSim.Game
                 var ld = sun.GetComponent<UniversalAdditionalLightData>();
                 if (ld != null && soft > 0) ld.softShadowQuality = (SoftShadowQuality)soft;
             }
-            foreach (var cam in Camera.allCameras)
+            AaActive = p.msaa >= 4 ? Aa.Msaa4 : p.msaa >= 2 && !p.smaa ? Aa.Msaa2 : p.aa;
+            current = p;
+            foreach (var cam in Camera.allCameras) ApplyCamera(cam);
+            Spiegelungen.Apply(p.probeRes);
+        }
+
+        static Preset current;
+
+        /// <summary>
+        /// The camera's part of the edge smoothing: post-process smoothing (FXAA, SMAA) or the temporal one (TAA,
+        /// only without MSAA). MSAA itself is the pipeline's (ApplyPipeline). Look.Setup calls this too, so switching
+        /// day and night keeps the choice.
+        /// </summary>
+        public static void ApplyCamera(Camera cam)
+        {
+            if (cam == null) return;
+            var data = cam.GetUniversalAdditionalCameraData();
+            if (data == null) return;
+            var p = current;
+            if (p.shadowRes == 0) p = Current();     // not applied yet
+            bool taa = p.aa == Aa.Taa && p.msaa <= 1;
+            data.antialiasing = taa ? AntialiasingMode.TemporalAntiAliasing
+                              : p.smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing
+                              : p.aa == Aa.Fxaa || (p.aa == Aa.Auto && p.msaa < 2) ? AntialiasingMode.FastApproximateAntialiasing
+                              : AntialiasingMode.None;
+            data.antialiasingQuality = Grafik2 ? AntialiasingQuality.High : AntialiasingQuality.Medium;
+            if (taa)
             {
-                var data = cam.GetUniversalAdditionalCameraData();
-                if (data == null) continue;
-                // "Hoch" smooths edges with MSAA (which also softens the cut-out leaves), the others in post
-                data.antialiasing = p.smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing
-                                  : p.msaa >= 2 ? AntialiasingMode.None : AntialiasingMode.FastApproximateAntialiasing;
+                var t = data.taaSettings;
+                t.quality = p.taaQuality;
+                t.baseBlendFactor = TaaBlendStill;
+                t.varianceClampScale = 0.9f;
+                // a little sharpening against the softness of the averaged frames; textures one notch sharper
+                t.contrastAdaptiveSharpening = TaaSharpen;
+                t.mipBias = -0.4f;
+                t.jitterScale = 1f;
+                data.taaSettings = t;
             }
+            taaCam = taa ? cam : null;
+        }
+
+        // Temporal smoothing in flight: the more the camera moves, the less of the old frames goes into the new one,
+        // so a fast pass or a flick of the yaw stays sharp instead of smearing (URP's TAA itself keeps the same share
+        // of the past at any speed). Still: 88 % of the past (smooth, calm edges); at 90 deg/s or 15 m/s: 72 %.
+        const float TaaBlendStill = 0.88f, TaaBlendFast = 0.72f, TaaSharpen = 0.35f;
+        static Camera taaCam;
+        static Vector3 taaLastPos, taaLastFwd;
+        static float taaMotion;
+
+        static void TaaTick()
+        {
+            if (taaCam == null || !taaCam.isActiveAndEnabled) return;
+            var tr = taaCam.transform;
+            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            float speed = (tr.position - taaLastPos).magnitude / dt;
+            float turn = Vector3.Angle(tr.forward, taaLastFwd) / dt;
+            taaLastPos = tr.position; taaLastFwd = tr.forward;
+            if (speed > 400f || turn > 3000f || dt > 0.25f) speed = turn = 0f;   // a cut (restart, photo view): no motion to judge
+            float m = Mathf.Clamp01(Mathf.Max(speed / 15f, turn / 90f));
+            taaMotion = m > taaMotion ? m : Mathf.Lerp(taaMotion, m, 0.25f);   // quick to react, slow to calm down
+            var data = taaCam.GetUniversalAdditionalCameraData();
+            if (data == null || data.antialiasing != AntialiasingMode.TemporalAntiAliasing) return;
+            var t = data.taaSettings;
+            t.baseBlendFactor = Mathf.Lerp(TaaBlendStill, TaaBlendFast, taaMotion);
+            t.varianceClampScale = Mathf.Lerp(0.9f, 0.7f, taaMotion);
+            t.contrastAdaptiveSharpening = Mathf.Lerp(TaaSharpen, TaaSharpen + 0.2f, taaMotion);
+            data.taaSettings = t;
         }
     }
 }

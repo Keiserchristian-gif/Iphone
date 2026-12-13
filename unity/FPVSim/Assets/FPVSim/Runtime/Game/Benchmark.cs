@@ -402,6 +402,7 @@ namespace FPVSim.Game
             Quality.TestOverrides.Clear();
             if (on) foreach (var kv in abB) Quality.TestOverrides[kv.Key] = kv.Value;
             Quality.Set(Quality.Level, save: false);
+            if (abB.ContainsKey("-dbgGrafik")) { Look.RefreshAmbient(); foreach (var c in Camera.allCameras) Look.Setup(c); }
             if (abNoPost)
                 foreach (var c in Camera.allCameras)
                 {
@@ -466,6 +467,8 @@ namespace FPVSim.Game
             sb.AppendLine($"Auflösung: {outW}x{outH}, Grafik: {Quality.Names[Quality.Level]}, Nacht: {(Look.Night ? "ja" : "nein")}, " +
                           $"Adaptive Auflösung: {(AdaptiveResolution.Enabled ? $"an ({AdaptiveResolution.Changes} Stufenwechsel)" : "aus")}, V-Sync: {QualitySettings.vSyncCount}, Render-Skalierung: {Quality.CurrentRenderScale:F2}" +
                           (target4k != null ? $" (gerechnet {outW * Quality.CurrentRenderScale:F0}x{outH * Quality.CurrentRenderScale:F0}, Fenster {Screen.width}x{Screen.height})" : ""));
+            sb.AppendLine($"Kantenglättung: {Quality.AaNames[(int)Quality.AaActive]}, Spiegelungen: {Spiegelungen.Info}, Grafik 2: {(Quality.Grafik2 ? "an" : "aus")}" +
+                          (abMode ? $"  (A/B: B = {ArgValue("-benchmarkAB")})" : ""));
             string hide = ArgValue("-benchmarkHide");
             if (hide != null || HasArg("-benchmarkNoPost") || HasArg("-benchmarkNoOpaque"))
                 sb.AppendLine($"Testschalter: ausgeblendet {hide ?? "-"}{(HasArg("-benchmarkNoPost") ? ", ohne Nachbearbeitung" : "")}{(HasArg("-benchmarkNoOpaque") ? ", ohne Opaque-Kopie" : "")}");

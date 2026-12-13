@@ -28,6 +28,7 @@ Shader "FPVSim/Dunst"
             float4 _DunstSunDir;     // xyz: direction towards the sun
             float4 _DunstWorld;      // xy: centre of the modelled land (x, z), zw: half its size
             float4 _DunstEdge;       // x: width of the band along its edge that dissolves into haze
+            float4 _DunstBlau;       // x: aerial perspective (Grafik 2): thin haze bluer than the horizon's, 0 = off
 
             Varyings Vert(Attributes input)
             {
@@ -70,6 +71,10 @@ Shader "FPVSim/Dunst"
 
                 float towardsSun = pow(saturate(dot(dir, _DunstSunDir.xyz)), 6.0) * _DunstSunColor.a;
                 float3 c = lerp(_DunstColor.rgb, _DunstSunColor.rgb, towardsSun);
+                // aerial perspective: the first veil of haze is the scattered blue of the sky, a thick one takes the
+                // horizon's grey-blue; looking towards the sun it stays warm
+                float blue = _DunstBlau.x * saturate(1.0 - haze * 1.3) * (1.0 - towardsSun);
+                c *= lerp(float3(1.0, 1.0, 1.0), float3(0.76, 0.90, 1.22), blue);
                 return half4(c, haze);
             }
             ENDHLSL

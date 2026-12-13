@@ -13,8 +13,7 @@ namespace FPVSim.Game
             if (cam == null) return;
             var data = cam.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
-            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-            data.antialiasingQuality = AntialiasingQuality.Medium;
+            Quality.ApplyCamera(cam);     // the edge smoothing of the graphics preset (or of the menu)
             InitNight();
             data.requiresColorOption = Night ? CameraOverrideOption.On : CameraOverrideOption.Off;
         }
@@ -90,9 +89,21 @@ namespace FPVSim.Game
             return p;
         }
 
+        /// <summary>
+        /// A value of the Grafik 2 look, or a test value from the command line ("-lkSun 1.7"): the look can be
+        /// tuned on photo runs without a new build. Only values from 0 up can be given this way.
+        /// </summary>
+        static float Tune(string name, float value)
+        {
+            float v = Quality.DebugFloat("-lk" + name);
+            return v >= 0f ? v : value;
+        }
+
         public static void Apply(VolumeProfile p)
         {
             InitNight();
+            if (Quality.Grafik2) { if (Night) ApplyNight2(p); else ApplyDay2(p); return; }
+            OldLook(p);
             if (Night) { ApplyNight(p); return; }
             var tm = Get<Tonemapping>(p);
             tm.mode.Override(TonemappingMode.ACES);
@@ -140,6 +151,127 @@ namespace FPVSim.Game
             vig.intensity.Override(0.32f);
         }
 
+        /// <summary>What Grafik 2 adds to the profile is switched off again for the former look (-dbgGrafik 0).</summary>
+        static void OldLook(VolumeProfile p)
+        {
+            if (p.TryGet<ShadowsMidtonesHighlights>(out var smh)) smh.active = false;
+            if (p.TryGet<Bloom>(out var b)) { b.dirtTexture.overrideState = false; b.dirtIntensity.overrideState = false; b.highQualityFiltering.overrideState = false; }
+            if (p.TryGet<Vignette>(out var v)) v.smoothness.overrideState = false;
+        }
+
+        /// <summary>
+        /// Grafik 2, day: like a drone camera on a clear day. Stronger sun against the sky light (Atmosphere), so
+        /// shadows have depth; natural contrast, colour a little richer, cool shadows and warm light very slightly
+        /// apart; bloom only on real highlights (sun, glints on glass and water) with a faint lens dirt.
+        /// </summary>
+        static void ApplyDay2(VolumeProfile p)
+        {
+            Get<Tonemapping>(p).mode.Override(TonemappingMode.ACES);
+            var ca = Get<ColorAdjustments>(p);
+            ca.postExposure.Override(Tune("Exp", 0.5f));
+            ca.contrast.Override(Tune("Con", 12f));
+            ca.saturation.Override(Tune("Sat", 8f));
+            ca.colorFilter.Override(Color.white);
+            var wb = Get<WhiteBalance>(p);
+            wb.temperature.Override(Tune("Temp", 2f));
+            wb.tint.Override(Tune("Tint", 1f));
+            var lgg = Get<LiftGammaGain>(p);
+            lgg.lift.Override(new Vector4(1f, 1f, 1f, Tune("Lift", 0.01f)));
+            var smh = Get<ShadowsMidtonesHighlights>(p);
+            smh.active = true;
+            float split = Tune("Split", 1f);
+            smh.shadows.Override(new Vector4(1f - 0.02f * split, 1f, 1f + 0.04f * split, 0f));
+            smh.highlights.Override(new Vector4(1f + 0.03f * split, 1f + 0.005f * split, 1f - 0.03f * split, 0f));
+            smh.midtones.Override(new Vector4(1f, 1f, 1f, 0f));
+            var bloom = Get<Bloom>(p);
+            bloom.threshold.Override(Tune("BloomTh", 1.1f));
+            bloom.intensity.Override(Tune("Bloom", 0.28f));
+            bloom.scatter.Override(0.65f);
+            bloom.tint.Override(Color.white);
+            bloom.highQualityFiltering.Override(true);
+            bloom.dirtTexture.Override(LensDirt);
+            bloom.dirtIntensity.Override(Tune("Dirt", 1.2f));
+            var vig = Get<Vignette>(p);
+            vig.intensity.Override(Tune("Vig", 0.18f));
+            vig.smoothness.Override(0.45f);
+        }
+
+        /// <summary>
+        /// Grafik 2, night: the night look as before (the player's favourite), with the lens dirt lighting up
+        /// around lamps and a touch more depth in the darkest parts.
+        /// </summary>
+        static void ApplyNight2(VolumeProfile p)
+        {
+            ApplyNight(p);
+            var ca = Get<ColorAdjustments>(p);
+            ca.postExposure.Override(Tune("NExp", 1.05f));
+            ca.contrast.Override(Tune("NCon", 14f));
+            ca.saturation.Override(Tune("NSat", 24f));
+            var smh = Get<ShadowsMidtonesHighlights>(p);
+            smh.active = false;
+            var bloom = Get<Bloom>(p);
+            bloom.intensity.Override(Tune("NBloom", 0.85f));
+            bloom.highQualityFiltering.Override(true);
+            bloom.dirtTexture.Override(LensDirt);
+            bloom.dirtIntensity.Override(Tune("NDirt", 2.2f));
+        }
+
+        static Texture2D lensDirt;
+        /// <summary>
+        /// Faint smudges and dust on the lens (procedural): only seen where bloom is, i.e. around the sun, glints
+        /// and lamps. 512 x 288, mostly black.
+        /// </summary>
+        static Texture2D LensDirt
+        {
+            get
+            {
+                if (lensDirt != null) return lensDirt;
+                const int W = 512, H = 288;
+                var px = new Color32[W * H];
+                var acc = new float[W * H];
+                var rnd = new System.Random(1913);
+                // soft smudges of different size, a few brighter dust specks and two wipe marks
+                for (int k = 0; k < 70; k++)
+                {
+                    float cx = (float)rnd.NextDouble() * W, cy = (float)rnd.NextDouble() * H;
+                    bool speck = k >= 52;
+                    float r = speck ? 2f + (float)rnd.NextDouble() * 4f : 14f + (float)rnd.NextDouble() * 46f;
+                    float a = speck ? 0.35f + 0.4f * (float)rnd.NextDouble() : 0.06f + 0.12f * (float)rnd.NextDouble();
+                    int x0 = Mathf.Max(0, (int)(cx - r)), x1 = Mathf.Min(W - 1, (int)(cx + r));
+                    int y0 = Mathf.Max(0, (int)(cy - r)), y1 = Mathf.Min(H - 1, (int)(cy + r));
+                    for (int y = y0; y <= y1; y++)
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            float d = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / r;
+                            if (d < 1f) acc[y * W + x] += a * (1f - d * d) * (speck ? 1f : 0.6f + 0.4f * d);   // smudges: a little brighter at the rim
+                        }
+                }
+                for (int k = 0; k < 2; k++)
+                {
+                    float y0 = H * (0.25f + 0.5f * (float)rnd.NextDouble()), slope = -0.3f + 0.6f * (float)rnd.NextDouble();
+                    for (int x = 0; x < W; x++)
+                    {
+                        float yc = y0 + slope * (x - W * 0.5f);
+                        for (int dy = -10; dy <= 10; dy++)
+                        {
+                            int y = (int)yc + dy;
+                            if (y < 0 || y >= H) continue;
+                            acc[y * W + x] += 0.05f * (1f - Mathf.Abs(dy) / 10f) * (0.5f + 0.5f * Mathf.Sin(x * 0.05f + k));
+                        }
+                    }
+                }
+                for (int i = 0; i < acc.Length; i++)
+                {
+                    byte v = (byte)Mathf.Clamp(acc[i] * 255f, 0f, 255f);
+                    px[i] = new Color32(v, v, (byte)Mathf.Min(255, v + v / 12), 255);
+                }
+                lensDirt = new Texture2D(W, H, TextureFormat.RGBA32, false) { name = "Linsenschmutz", wrapMode = TextureWrapMode.Clamp };
+                lensDirt.SetPixels32(px);
+                lensDirt.Apply(false, true);
+                return lensDirt;
+            }
+        }
+
         static T Get<T>(VolumeProfile p) where T : VolumeComponent
         {
             if (p.TryGet<T>(out var c)) return c;
@@ -152,6 +284,7 @@ namespace FPVSim.Game
             Atmosphere();
             DynamicGI.UpdateEnvironment();
             SkyReflection();
+            Spiegelungen.Refresh();
             Water.Setup();
             Strahler.Ensure();
         }
@@ -198,6 +331,15 @@ namespace FPVSim.Game
                     sun.shadowStrength = 0.7f;
                     sun.transform.rotation = MoonRotation;
                 }
+                else if (Quality.Grafik2)
+                {
+                    // Grafik 2: the sun a little stronger and warmer against the sky (about 2.6 : 1 on level ground,
+                    // the panorama's sky is partly cloudy), shadows nearly as deep as the sky light makes them
+                    sun.color = new Color(1f, Tune("SunG", 0.935f), Tune("SunB", 0.835f));
+                    sun.intensity = Tune("Sun", 1.65f);
+                    sun.shadowStrength = Tune("Shadow", 0.95f);
+                    if (panorama) sun.transform.rotation = SunRotation;
+                }
                 else
                 {
                     sun.color = new Color(1f, 0.945f, 0.86f);
@@ -225,7 +367,7 @@ namespace FPVSim.Game
             else
             {
                 RenderSettings.ambientMode = AmbientMode.Skybox;
-                RenderSettings.ambientIntensity = panorama ? 1.0f : 1.2f;
+                RenderSettings.ambientIntensity = panorama ? (Quality.Grafik2 ? Tune("Amb", 0.9f) : 1.0f) : 1.2f;
                 RenderSettings.reflectionIntensity = 1f;
             }
             Shader.SetGlobalFloat("_Night", night ? 1f : 0f);
@@ -239,6 +381,8 @@ namespace FPVSim.Game
             Shader.SetGlobalVector("_DunstParams", night ? new Vector4(0.00030f, 1f / 380f, 2f, 0.9f) : new Vector4(0.00022f, 1f / 420f, 2f, 0.93f));
             var toSun = sun != null ? -sun.transform.forward : Vector3.up;
             Shader.SetGlobalVector("_DunstSunDir", toSun);
+            // Grafik 2: aerial perspective, the middle distance turns bluer before it fades into the horizon's haze
+            Shader.SetGlobalVector("_DunstBlau", new Vector4(night || !Quality.Grafik2 ? 0f : Tune("Blau", 1f), 0f, 0f, 0f));
             // where the land ends (the Umland's border) it dissolves into the haze over the last 900 m
             var world = new Vector4(0f, 0f, 1e7f, 1e7f);
             var umland = GameObject.Find("Umland");
