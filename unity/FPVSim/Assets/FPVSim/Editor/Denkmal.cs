@@ -107,7 +107,8 @@ namespace FPVSim.EditorTools
             // the eagle with spread wings, in high relief on the front (in stone, as the block)
             {
                 float Front(float y) => BlockHalf + Batter * Mathf.InverseLerp(WallTop, WallFoot, y) - 0.06f;
-                void Piece(float x, float y, Vector3 r, float turn) => stone.Ellipsoid(L(x, y, Front(y)), rot * Quaternion.Euler(0f, 0f, turn), r, 16, 10);
+                // the eagle stands below the inscription band (photo deutsches_eck_04): 0.6 m lower than the shapes were first laid out
+                void Piece(float x, float y, Vector3 r, float turn) { y -= 0.6f; stone.Ellipsoid(L(x, y, Front(y)), rot * Quaternion.Euler(0f, 0f, turn), r, 16, 10); }
                 Piece(0f, 10.35f, new Vector3(0.80f, 1.35f, 0.34f), 0f);                   // body
                 Piece(0.05f, 11.85f, new Vector3(0.40f, 0.50f, 0.30f), 0f);                // head
                 Piece(0.48f, 11.80f, new Vector3(0.30f, 0.13f, 0.20f), -20f);              // beak
