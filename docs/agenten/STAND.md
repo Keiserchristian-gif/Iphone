@@ -1,6 +1,6 @@
 # Stand (kurz halten, höchstens 90 Zeilen; wer etwas ändert, schreibt diese Datei neu statt anzuhängen)
 
-Zuletzt geändert: Agent Seilbahn, 13.12.2026
+Zuletzt geändert: Agent grafik, 13.12.2026
 
 
 ## MAC-SPERRE (12.12.2026, Hauptagent; gilt für alle Agenten)
@@ -31,6 +31,13 @@ Zuletzt geändert: Agent Seilbahn, 13.12.2026
 - `Gondeln.cs`: 4,5 m/s, Station 0,7 m/s, Umlauf ~640 s (Abstand ~36 s), Pendeln + Wind, Laufwerk neigt mit dem Seil, Nachtlicht innen. `PhotoTour`: Ansichten `gondel_*`, `seilbahn_fpv_*`, `*_umlenkung`, `seilbahn_stuetze_kopf`.
 - Vorher (v0, `3357d10`, belastet): Route Tag 85,4/1%-Low 45,3, Nacht 69,2/43,3; Orte 67,8/37,5, Nacht 67,3/38,9 (`logs/seil_v0_*`, Fotos `photos_sv0`). Tests 267/268 (1 Fehler Era5, Drohnen).
 - OFFEN: Nachher-Lauf n1 (`tmp/seilbahn/after.sh v0 n1 …`, Log `tmp/seilbahn/job_n1.log`) lief noch nicht durch (Mac schlief ein): Kompilieren, Achsen des FBX, Tests, Fotos, fps ungeprüft.
+
+## Grafik 2 (Agent grafik, 13.12.2026; Arbeitskopie `grafik`, `ci_grafik`, Testversion `Build/grafik/<tag>`, Skripte `tmp/grafik/job.sh <tag> wip test build photos bench`)
+- **Noch NICHT im Hauptzweig:** Zweig `claude/grafik-wip` (bis `0be9650`), Details `docs/performance/GRAFIK2.md`. Laufzeitcode kompilierte auf dem Mac (6aaf1ea),
+  Tests/Build/Fotos/Messung der Endfassung stehen aus (Mac schlief während Job v1 ein; `tmp/grafik/run_v1.sh` startet ihn neu).
+- Inhalt: Profile Performance/Balanced/High/Ultra/Cinematic (gespeicherte Nummer bleibt), TAA ab Balanced mit Bewegungsanpassung, Menü „Kantenglättung“,
+  anisotrope Filterung, LOD-Überblendung, 12 lokale Reflexionssonden, Tageslicht/Farbe/Linsenschmutz/Luftperspektive, `Look.SetSun` für den Tageszyklus.
+- `-dbgGrafik 0` = Bild wie vorher, `-lk<Name> <Wert>` stimmt den Look ohne Neubau. Basis v0 (High, leicht belastet): Route 110/77, Orte Nacht 90/56 fps (Mittel/1%-Low).
 
 ## Spielplätze (Agent Spielplätze, 12.12.2026; `docs/spielplaetze/LISTE.md`)
 - 26 Plätze, 115 Geräte. Daten `data/citydata/playgrounds.json` aus `tools/citypipeline/playgrounds.py`; Typen `PlaygroundGeo.cs`/`PlaygroundGeoKit.cs`; Startpunkte `Core/PlaygroundStarts.cs`.
