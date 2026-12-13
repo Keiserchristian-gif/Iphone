@@ -79,6 +79,7 @@ namespace FPVSim.Game
 
         void FixedUpdate()
         {
+            using var _g = GcProbe.Measure("QuadController.FixedUpdate");
             if (Dyn == null) return;
             float dt = Time.fixedDeltaTime;
 

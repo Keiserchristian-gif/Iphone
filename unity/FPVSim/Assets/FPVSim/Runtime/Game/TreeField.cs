@@ -199,6 +199,7 @@ namespace FPVSim.Game
 
         void Update()
         {
+            using var _g = GcProbe.Measure("TreeField.Update");
             if (!ready || DebugOff) return;
             var cam = Camera.main;
             if (cam == null) return;

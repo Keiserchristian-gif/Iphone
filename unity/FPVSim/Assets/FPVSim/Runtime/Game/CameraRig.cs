@@ -28,6 +28,7 @@ namespace FPVSim.Game
 
         void LateUpdate()
         {
+            using var _g = GcProbe.Measure("CameraRig.LateUpdate");
             if (cam == null || quad == null) return;
 
             var t = quad.transform;

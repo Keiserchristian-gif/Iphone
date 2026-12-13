@@ -79,6 +79,7 @@ namespace FPVSim.Game
 
         void LateUpdate()
         {
+            using var _g = GcProbe.Measure("ParkedCars.LateUpdate");
             var cam = Camera.main;
 #if UNITY_EDITOR
             if (!Application.isPlaying && UnityEditor.SceneView.lastActiveSceneView != null)

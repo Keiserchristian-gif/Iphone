@@ -15,6 +15,7 @@ namespace FPVSim.Game
     /// records CPU/GPU frame times, writes a short report and quits. Vsync is off during the run so the result shows
     /// the real headroom (-benchmarkVsync keeps it on, as in the game). Options:
     ///   -benchmarkOut file, -benchmarkSeconds n, -benchmark4k (drawn for 3840 x 2160 into a texture of that size)
+    ///   -benchmarkGcProbe   per place in the code: how much managed memory it allocates per frame (GcProbe)
     ///   -benchmarkSpots     instead of the route: hover at the named places below (Spots), a few seconds each
     ///   -benchmarkLoop      the route again and again for the whole time, with a line per minute (heat soak)
     ///   -benchmarkHide a;b  hides scene objects (by name) or switches off behaviours (by class name), to measure
@@ -104,6 +105,10 @@ namespace FPVSim.Game
         static readonly float[] ShotAt = { 0.05f, 0.3f, 0.55f, 0.8f };
         ProfilerRecorder rBatches, rSetPass, rTris, rCasters, rGc;
         string inventory = "";
+        string probeInfo;
+        readonly List<float> warmMs = new List<float>(1024);   // frames before the measurement starts (first sight of shaders and data)
+        float toggleAt = -1f, toggleWorst; bool toggled;
+        long allocAtStart;
 
         // read once: GetCommandLineArgs makes a new array on every call, which in Update fed the garbage collector
         static string[] argsCache;
@@ -218,6 +223,7 @@ namespace FPVSim.Game
             if (feed != null) feed.signalLoss = false;
             if (rig != null) rig.mode = CamMode.Fpv;
             Hide(ArgValue("-benchmarkHide"));
+            if (HasArg("-benchmarkGcProbe")) probeInfo = GcProbe.Init();
             inventory = Inventory();
             lastGcCount = System.GC.CollectionCount(0);
         }
@@ -320,6 +326,7 @@ namespace FPVSim.Game
 
         void Update()
         {
+            using var _g = GcProbe.Measure("Benchmark.Update");
             if (done) return;
             // every camera that would draw into the window draws the 4K picture instead (the rig switches cameras)
             if (target4k != null)
@@ -336,10 +343,17 @@ namespace FPVSim.Game
             FrameTimingManager.CaptureFrameTimings();
             if (!running)
             {
-                if (t > 1f + warmup) { running = true; measureStart = Time.unscaledTime; lastGcCount = System.GC.CollectionCount(0); }
+                if (Time.unscaledTime > 0.5f) warmMs.Add(Time.unscaledDeltaTime * 1000f);
+                if (t > 1f + warmup) { running = true; measureStart = Time.unscaledTime; lastGcCount = System.GC.CollectionCount(0); if (probeInfo != null) allocAtStart = GcProbe.Now(); }
                 return;
             }
             float el = t - 1f - warmup;
+            // -benchmarkToggleNight: switch day/night once, 8 s into the run, and keep the worst frame of the next 2 s
+            if (HasArg("-benchmarkToggleNight"))
+            {
+                if (!toggled && el > 8f) { toggled = true; toggleAt = Time.unscaledTime; Look.SetNight(!Look.Night, save: false); }
+                else if (toggled && Time.unscaledTime - toggleAt < 2f) toggleWorst = Mathf.Max(toggleWorst, Time.unscaledDeltaTime * 1000f);
+            }
             int seg = spotsMode ? Mathf.Clamp((int)(el / SpotPeriod), 0, Spots.Length - 1)
                     : Mathf.Clamp((int)(Mathf.Repeat(el, Lap) / Lap * 10f), 0, 9);
             bool settling = spotsMode && !abMode && Mathf.Repeat(el, SpotPeriod) < SpotSettle;
@@ -424,8 +438,8 @@ namespace FPVSim.Game
             if (part.Count == 0) return $"  {label}: keine Frames";
             var fr = Pick(part, s => s.frame);
             float avg = Avg(fr);
-            int over = 0, gc = 0; long gcBytes = 0;
-            foreach (var s in part) { if (s.frame > LateMs) over++; gc += s.gcCount; if (s.gcBytes > 0) gcBytes += s.gcBytes; }
+            int over = 0, over20 = 0, gc = 0; long gcBytes = 0;
+            foreach (var s in part) { if (s.frame > LateMs) over++; if (s.frame > 20f) over20++; gc += s.gcCount; if (s.gcBytes > 0) gcBytes += s.gcBytes; }
             float M(System.Func<Sample, long> f) { double x = 0; foreach (var s in part) x += f(s); return (float)(x / part.Count); }
             string draws = part[0].batches >= 0
                 ? $"  Batches {M(s => s.batches),5:F0}  SetPass {M(s => s.setpass),4:F0}  Dreiecke {M(s => s.tris) / 1e6f,4:F1}M  Schattenw. {M(s => s.casters),5:F0}"
@@ -433,7 +447,7 @@ namespace FPVSim.Game
             string gcText = gcBytes > 0 ? $"  GC {gcBytes / part.Count / 1024f,5:F1} kB/Frame" : "";
             return $"  {label}: {1000f / Mathf.Max(avg, 0.01f),6:F1} fps  1%-Low {1000f / Mathf.Max(Pct(fr, 0.99f), 0.01f),5:F1}" +
                    $"  CPU {Avg(Pick(part, s => s.cpu)),5:F2}  Render {Avg(Pick(part, s => s.render)),5:F2}  GPU {Avg(Pick(part, s => s.gpu)),5:F2} ms" +
-                   $"  >{LateMs:F1}ms {100f * over / part.Count,4:F1} %  GC-Läufe {gc}  Skala {Avg(Pick(part, s => s.scale)):F2}{draws}{gcText}";
+                   $"  >{LateMs:F1}ms {100f * over / part.Count,4:F1} %  >20ms {over20,4}  GC-Läufe {gc}  Skala {Avg(Pick(part, s => s.scale)):F2}{draws}{gcText}";
         }
 
         void Finish()
@@ -460,6 +474,20 @@ namespace FPVSim.Game
             sb.AppendLine($"Frame ms: Mittel {avg:F2}  Median {Pct(frameMs, 0.5f):F2}  p95 {Pct(frameMs, 0.95f):F2}  p99 {Pct(frameMs, 0.99f):F2}");
             sb.AppendLine($"CPU Hauptthread ms: Mittel {Avg(cpuMs):F2}  p95 {Pct(cpuMs, 0.95f):F2}");
             sb.AppendLine($"GPU ms: Mittel {Avg(gpuMs):F2}  p95 {Pct(gpuMs, 0.95f):F2}");
+            int n20 = all.FindAll(x => x.frame > 20f).Count;
+            sb.AppendLine($"Frames über 20 ms: {n20} von {all.Count} ({100f * n20 / Mathf.Max(1, all.Count):F2} %)   schlechteste 1 %: Mittel {Avg(Pick(all, x => x.frame).FindAll(v => v >= Pct(frameMs, 0.99f))):F2} ms");
+            if (warmMs.Count > 0)
+            {
+                float wmax = 0f; int w20 = 0; foreach (var v in warmMs) { wmax = Mathf.Max(wmax, v); if (v > 20f) w20++; }
+                sb.AppendLine($"Anlauf (vor der Messung, {warmMs.Count} Frames): über 20 ms {w20}, schlechtester {wmax:F1} ms");
+            }
+            var settleFrames = samples.FindAll(x => x.seg < 0);
+            if (settleFrames.Count > 0)
+            {
+                float smax = 0f; int s20 = 0; foreach (var v in settleFrames) { smax = Mathf.Max(smax, v.frame); if (v.frame > 20f) s20++; }
+                sb.AppendLine($"Ortswechsel (Einschwingen, {settleFrames.Count} Frames): über 20 ms {s20}, schlechtester {smax:F1} ms");
+            }
+            if (toggled) sb.AppendLine($"Tag/Nacht umgeschaltet: schlechtester Frame in 2 s danach {toggleWorst:F1} ms");
             sb.AppendLine(Line("Gesamt", all));
             if (abMode)
             {
@@ -504,7 +532,9 @@ namespace FPVSim.Game
                 sb.AppendLine($"  {w.frame,6:F1} ms bei {w.t,6:F1} s, Ort ({w.pos.x:F0}, {w.pos.y:F0}, {w.pos.z:F0}), CPU {w.cpu:F1} GPU {w.gpu:F1} Warten {w.wait:F1} ms, GC {(w.gcCount > 0 ? "ja" : "nein")}");
             }
             int gcRuns = 0; foreach (var s in all) gcRuns += s.gcCount;
+            sb.AppendLine($"Garbage Collections pro Minute: {gcRuns * 60f / Mathf.Max(1f, duration):F1}");
             sb.AppendLine($"Garbage Collections im Messlauf: {gcRuns}, Mono-Heap {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576} MB");
+            if (probeInfo != null) { sb.AppendLine("Zähler: " + probeInfo); sb.Append(GcProbe.Report(all.Count, GcProbe.Now() - allocAtStart)); }
             sb.Append(inventory);
             string file = ArgValue("-benchmarkOut") ?? Path.Combine(Application.persistentDataPath, "benchmark.txt");
             try { File.WriteAllText(file, sb.ToString()); } catch (System.Exception e) { Debug.LogError("FPV Sim: Benchmark nicht gespeichert: " + e.Message); }

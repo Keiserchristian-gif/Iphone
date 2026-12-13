@@ -35,6 +35,7 @@ namespace FPVSim.Game
 
         void LateUpdate()
         {
+            using var _g = GcProbe.Measure("QuadVisual.LateUpdate");
             if (quad == null || quad.Dyn == null || rig == null) return;
             rig.Tick(Time.deltaTime);
         }

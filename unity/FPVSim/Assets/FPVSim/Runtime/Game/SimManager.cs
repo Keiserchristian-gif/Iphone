@@ -358,6 +358,7 @@ namespace FPVSim.Game
 
         void Update()
         {
+            using var _g = GcProbe.Measure("SimManager.Update");
             Quality.WatchScreen();
             Toast.Hidden = recorder != null && recorder.Recording && !RecPrefs.WithOsd;
             // while the workshop is open its text field gets the keys, the radio and hotkeys rest
@@ -443,6 +444,7 @@ namespace FPVSim.Game
 
         void OnGUI()
         {
+            using var _g = GcProbe.Measure("SimManager.OnGUI");
             FpsOverlay.Draw();
             startPoints.MarkerHeld = photoMarker || (menuOpen && menu.section == SettingsMenu.IndexOf("Startpunkte"));
             startPoints.DrawMarker(rig.cam);

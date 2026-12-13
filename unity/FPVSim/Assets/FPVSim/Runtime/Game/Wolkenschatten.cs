@@ -40,6 +40,7 @@ namespace FPVSim.Game
 
         void Update()
         {
+            using var _g = GcProbe.Measure("Wolkenschatten.Update");
             if (data == null) return;
             // the offset is in metres (URP scales it with the cookie's size)
             var o = wind * Time.time;

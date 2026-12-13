@@ -68,6 +68,7 @@ namespace FPVSim.Game
 
         void Update()
         {
+            using var _g = GcProbe.Measure("VideoFeed.Update");
             if (quad == null) return;
             if (quad.LastImpact > 0f && quad.LastImpact != lastImpact)
             {
@@ -105,6 +106,7 @@ namespace FPVSim.Game
 
         void OnGUI()
         {
+            using var _g = GcProbe.Measure("VideoFeed.OnGUI");
             if (quad == null || rig == null || rig.mode != CamMode.Fpv || Time.timeScale == 0f) return;
             if (Event.current.type != EventType.Repaint) return;
             GUI.depth = 10;   // behind the OSD

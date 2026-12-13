@@ -34,6 +34,7 @@ namespace FPVSim.Game
 
         void OnGUI()
         {
+            using var _g = GcProbe.Measure("Osd.OnGUI");
             if (!visible || quad == null || quad.Dyn == null) return;
             if (Event.current.type != EventType.Repaint) return;     // only labels, nothing to lay out
             int fs = Mathf.Max(14, Screen.height / 40);

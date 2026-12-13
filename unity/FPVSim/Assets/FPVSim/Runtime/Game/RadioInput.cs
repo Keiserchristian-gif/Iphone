@@ -224,6 +224,7 @@ namespace FPVSim.Game
 
         void Update()
         {
+            using var _g = GcProbe.Measure("RadioInput.Update");
             keyEdges.Clear();
             float now = Time.unscaledTime;
             bool hasRadio = Device != null && Device.added && Profile != null;

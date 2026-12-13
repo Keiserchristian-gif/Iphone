@@ -97,6 +97,7 @@ namespace FPVSim.Game
 
         void LateUpdate()
         {
+            using var _g = GcProbe.Measure("Strahler.LateUpdate");
             if (feet.Count == 0 || pool == null || !Look.Night) return;
             list.Clear();
             foreach (var f in feet) list.Add(Matrix4x4.TRS(f, Quaternion.identity, new Vector3(52f, 32f, 52f)));

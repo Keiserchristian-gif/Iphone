@@ -30,6 +30,7 @@ namespace FPVSim.Game
 
         void LateUpdate()
         {
+            using var _g = GcProbe.Measure("Gondeln.LateUpdate");
             bool night = Look.Night;
             if (night == nightApplied || cabins == null) return;
             nightApplied = night;
@@ -104,7 +105,7 @@ namespace FPVSim.Game
 
         public float Period => period;
 
-        void FixedUpdate() => Place(Time.time, false);
+        void FixedUpdate() { using var _g = GcProbe.Measure("Gondeln.FixedUpdate"); Place(Time.time, false); }
 
         void Start() => Place(Time.time, true);
 

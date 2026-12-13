@@ -792,6 +792,7 @@ namespace FPVSim.Game
 
         void Update()
         {
+            using var _g = GcProbe.Measure("Traffic.Update");
             if (cars == null || cars.Length == 0) return;
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
             if (dt <= 0f) return;
@@ -844,6 +845,7 @@ namespace FPVSim.Game
 
         void FixedUpdate()
         {
+            using var _g = GcProbe.Measure("Traffic.FixedUpdate");
             // only cars near the drone (usually none or a handful) are stepped at the physics rate
             int n = nearCars.Count;
             if (n == 0) return;
