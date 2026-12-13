@@ -85,7 +85,10 @@ namespace FPVSim.EditorTools
         static float[] Depth(int W, int H, string[] lines, float[] baseRows, float hpx, float track, float half, float outline)
         {
             Glyphs();
-            var d = new float[W * H];
+            // the distance to the nearest stroke first (so that crossing strokes of an outline letter make one outline)
+            var dist = new float[W * H];
+            for (int i = 0; i < dist.Length; i++) dist[i] = 1e6f;
+            float reach = half + outline + 2f;
             for (int li = 0; li < lines.Length; li++)
             {
                 float lw = Width(lines[li], track) * hpx;
@@ -95,19 +98,25 @@ namespace FPVSim.EditorTools
                     if (!glyphs.TryGetValue(c, out var g)) continue;
                     foreach (var stroke in g.s)
                     {
-                        if (stroke.Length == 1) { Cut(d, W, H, Px(stroke[0]), Px(stroke[0]), half * 1.3f, 0f); continue; }
-                        for (int k = 0; k + 1 < stroke.Length; k++) Cut(d, W, H, Px(stroke[k]), Px(stroke[k + 1]), half, outline);
+                        if (stroke.Length == 1) { Near(dist, W, H, Px(stroke[0]), Px(stroke[0]), reach, -half * 0.3f); continue; }
+                        for (int k = 0; k + 1 < stroke.Length; k++) Near(dist, W, H, Px(stroke[k]), Px(stroke[k + 1]), reach, 0f);
                     }
                     x += (g.w + track) * hpx;
                     Vector2 Px(Vector2 q) => new Vector2(x + q.x * hpx, y0 - q.y * hpx);
                 }
             }
+            // a V-cut along the strokes, or along both edges of a band round them (outline letters)
+            var d = new float[W * H];
+            for (int i = 0; i < d.Length; i++)
+            {
+                float e = outline > 0f ? Mathf.Abs(dist[i] - outline) : dist[i];
+                d[i] = Mathf.Clamp01(1f - e / half);
+            }
             return d;
         }
 
-        static void Cut(float[] d, int W, int H, Vector2 a, Vector2 b, float half, float outline)
+        static void Near(float[] dist, int W, int H, Vector2 a, Vector2 b, float reach, float bias)
         {
-            float reach = half + outline + 1f;
             int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.x, b.x) - reach)), x1 = Mathf.Min(W - 1, Mathf.CeilToInt(Mathf.Max(a.x, b.x) + reach));
             int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.y, b.y) - reach)), y1 = Mathf.Min(H - 1, Mathf.CeilToInt(Mathf.Max(a.y, b.y) + reach));
             var ab = b - a; float l2 = Mathf.Max(1e-6f, ab.sqrMagnitude);
@@ -116,12 +125,9 @@ namespace FPVSim.EditorTools
                 {
                     var p = new Vector2(x + 0.5f, y + 0.5f);
                     float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / l2);
-                    float dist = (p - (a + ab * t)).magnitude;
-                    // a V-cut along the stroke, or along both edges of a band round it (outline letters)
-                    float e = outline > 0f ? Mathf.Abs(dist - outline) : dist;
-                    float v = Mathf.Clamp01(1f - e / half);
+                    float dd = (p - (a + ab * t)).magnitude + bias;
                     int i = y * W + x;
-                    if (v > d[i]) d[i] = v;
+                    if (dd < dist[i]) dist[i] = dd;
                 }
         }
 
@@ -151,7 +157,7 @@ namespace FPVSim.EditorTools
             normal.SetPixels32(cn); normal.Apply(true, false);
         }
 
-        static Material Material(string gen, string name, Texture2D albedo, Texture2D normal)
+        static Material MakeMaterial(string gen, string name, Texture2D albedo, Texture2D normal)
         {
             AssetDatabase.CreateAsset(albedo, $"{gen}/{name}_Farbe.asset");
             AssetDatabase.CreateAsset(normal, $"{gen}/{name}_Normal.asset");
@@ -182,7 +188,7 @@ namespace FPVSim.EditorTools
             hpx = Mathf.Min(hpx, (W - 40f) / wmax);
             var d = Depth(W, H, lines, new[] { H * 0.5f - 22f, H * 0.5f + 22f + hpx }, hpx, track, hpx * 0.075f, 0f);
             Maps(d, W, H, new Color(0.20f, 0.19f, 0.18f), 2.2f, out var a, out var n, "Inschrift_Reich");
-            return Material(gen, "Inschrift_Reich", a, n);
+            return MakeMaterial(gen, "Inschrift_Reich", a, n);
         }
 
         /// <summary>The bastion's band, 4096 x 256 for 19.6 x 1.22 m: tall outline letters.</summary>
@@ -194,7 +200,7 @@ namespace FPVSim.EditorTools
             hpx = Mathf.Min(hpx, (W - 60f) / Width(lines[0], track));
             var d = Depth(W, H, lines, new[] { (H + hpx) * 0.5f }, hpx, track, hpx * 0.022f, hpx * 0.07f);
             Maps(d, W, H, new Color(0.17f, 0.16f, 0.15f), 2.6f, out var a, out var n, "Inschrift_Wilhelm");
-            return Material(gen, "Inschrift_Wilhelm", a, n);
+            return MakeMaterial(gen, "Inschrift_Wilhelm", a, n);
         }
 
         /// <summary>The width of a line of the band in letter heights (for the test).</summary>
