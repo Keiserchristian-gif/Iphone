@@ -67,6 +67,13 @@ namespace FPVSim.Game
             string key = id + "/" + name;
             if (cache.TryGetValue(key, out var m) && m != null) return m;
             m = Resources.Load<Material>(Folder(id) + "Materials/" + name);
+            var row = m != null ? Find(name) : null;
+            if (row != null && row.queue > 0 && m.renderQueue != row.queue)
+            {
+                // URP resets the queue of an opaque Lit .mat to 2000 when it imports the asset; the table's queue (2600: drawn after
+                // the SSAO depth pass, so the small model is not darkened and speckled by ambient occlusion) is put back on a copy.
+                m = new Material(m) { name = m.name, renderQueue = row.queue };
+            }
             if (m == null)
             {
                 var d = Find(name) ?? new BlenderDroneMaterial { name = name };

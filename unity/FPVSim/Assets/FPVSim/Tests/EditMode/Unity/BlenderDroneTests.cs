@@ -64,6 +64,22 @@ namespace FPVSim.Tests
         }
 
         [Test]
+        public void Air65_MaterialsKeepTheQueueOfTheTable()
+        {
+            // The .mat assets written before a build come back from URP's import with queue 2000; the loader must still use the
+            // table's 2600 (after the SSAO depth pass), else ambient occlusion paints the small frame dark and speckled.
+            var def = BlenderDroneModel.LoadDef("air65ii");
+            int n = 0;
+            foreach (var d in def.materials)
+            {
+                if (d == null || d.queue <= 0) continue;
+                Assert.AreEqual(d.queue, def.Get("air65ii", d.name).renderQueue, "Queue von " + d.name);
+                n++;
+            }
+            Assert.Greater(n, 20);
+        }
+
+        [Test]
         public void Air65_LoadsTheBlenderModelWithLodsInBudget()
         {
             var spec = Presets.Air65II();
