@@ -315,7 +315,7 @@ namespace FPVSim.Game
             /// the point seen from the window (group origin added), or the turned thing lands somewhere else, outside the
             /// map, unclipped (arrows, route lines and labels of the map were drawn beside the menu).
             /// </summary>
-            static void RotAround(float angle, Vector2 pivot)
+            internal static void RotAround(float angle, Vector2 pivot)
             {
                 GUIUtility.RotateAroundPivot(angle, pivot + GUIUtility.GUIToScreenPoint(Vector2.zero));
             }
@@ -1163,7 +1163,7 @@ namespace FPVSim.Game
                     view.WorldToScreen(g.x, g.z, out float sx, out float sy);
                     float len = Mathf.Max(8f, g.len * view.Ppm * 2f);
                     var mat = GUI.matrix;
-                    RotAround(g.yaw, new Vector2(sx, sy));
+                    MapPage.RotAround(g.yaw, new Vector2(sx, sy));
                     GUI.color = new Color(0.04f, 0.05f, 0.07f, 0.9f); GUI.DrawTexture(new Rect(sx - len * 0.5f - 1f, sy - 3f, len + 2f, 6f), S.WhiteTex);
                     GUI.color = g.c; GUI.DrawTexture(new Rect(sx - len * 0.5f, sy - 2f, len, 4f), S.WhiteTex);
                     GUI.matrix = mat;
