@@ -31,6 +31,13 @@
 #undef InitializeStandardLitSurfaceData
 
 static half g_FacadeDepth = 0;
+static half g_FacadeFlat = 0;   // how far the depth map was lifted (see _FPVFacadeDetailMpp)
+// global, set by FacadeDetail.cs: the wall's footprint of one pixel (m) up to which window surrounds, cornices and
+// bands stand out of the wall as real geometry. Closer than that the painted relief is not raised by the parallax
+// (the plaster is the wall surface, the openings go back from it), so it matches the geometry; 0 = no geometry.
+float _FPVFacadeDetailMpp;
+// depth of the plaster in the depth map (FacadeGen: (0.62 - 0.5) / 0.42)
+#define FACADE_PLASTER_DEPTH 0.286
 static half3 g_FacadeViewTS = half3(0, 0, 1);   // towards the camera; x along the wall, y up, z out of the wall
 
 void ApplyPerPixelDisplacement(half3 viewDirTS, inout float2 uv)
@@ -43,9 +50,11 @@ void ApplyPerPixelDisplacement(half3 viewDirTS, inout float2 uv)
     // wall covered by one pixel, in metres
     float mpp = max(length(dx * metresPerUv), length(dy * metresPerUv));
     float fade = saturate(2.0 - mpp / 0.04);
+    float flatD = FACADE_PLASTER_DEPTH * saturate((_FPVFacadeDetailMpp - mpp) / max(0.25 * _FPVFacadeDetailMpp, 1e-4));
+    g_FacadeFlat = flatD;
     if (fade <= 0.0)
     {
-        g_FacadeDepth = SAMPLE_TEXTURE2D_GRAD(_ParallaxMap, sampler_ParallaxMap, uv, dx, dy).r;
+        g_FacadeDepth = max(SAMPLE_TEXTURE2D_GRAD(_ParallaxMap, sampler_ParallaxMap, uv, dx, dy).r - flatD, 0.0);
         return;
     }
     // uv change when the ray goes the full depth into the wall
@@ -53,14 +62,14 @@ void ApplyPerPixelDisplacement(half3 viewDirTS, inout float2 uv)
     const int Steps = 12;
     float stepD = 1.0 / Steps;
     float d = 0.0;
-    float h = SAMPLE_TEXTURE2D_GRAD(_ParallaxMap, sampler_ParallaxMap, uv, dx, dy).r;
+    float h = max(SAMPLE_TEXTURE2D_GRAD(_ParallaxMap, sampler_ParallaxMap, uv, dx, dy).r - flatD, 0.0);
     float prevD = 0.0, prevH = h;
     [loop] for (int i = 0; i < Steps; i++)
     {
         if (d >= h) break;
         prevD = d; prevH = h;
         d += stepD;
-        h = SAMPLE_TEXTURE2D_GRAD(_ParallaxMap, sampler_ParallaxMap, uv + duv * d, dx, dy).r;
+        h = max(SAMPLE_TEXTURE2D_GRAD(_ParallaxMap, sampler_ParallaxMap, uv + duv * d, dx, dy).r - flatD, 0.0);
     }
     // where the ray crossed the depth map between the last two steps
     float before = prevH - prevD, after = h - d;
@@ -209,6 +218,7 @@ half FacadeDisplay(float2 p, int kind, float cx, float seed, out half3 col)
 }
 
 float _Night;     // global, set by Look: 0 day, 1 night
+float _FPVNoRunoff;   // global, 1 switches the run-off streaks below the sills off (-noFacadeDetail, FacadeDetail.cs)
 
 // Night: which windows are lit and with what light. Shops mostly, flats about four in ten; warm lamp light, now and
 // then the blue flicker of a television. Returns the colour of the light (black = dark window).
@@ -381,6 +391,26 @@ void FacadeSurface(float2 uv, inout SurfaceData sd)
     tone *= 1.0 - saturate(streak * 1.6 - 0.6) * stain * 0.30 * w;
     half splash = exp(-max(m.y, 0.0) / 0.5) * (0.5 + stain);
     half3 dirt = lerp(half3(1.0, 1.0, 1.0), half3(0.60, 0.56, 0.50), saturate(splash * 0.75 * w));
+
+    // run-off below the sills of the upper windows (Agent haeuser): rain gathers on the sill and runs down the plaster
+    // in grey streaks, most at the sill's ends; every window its own length and strength
+    {
+        float rel = m.y - floor0 - _SpecColor.z;            // metres above the sill of the first upper floor
+        float flA = floor(rel / floorH) + 1.0;              // the floor whose sill is next above this point
+        float dy = flA * floorH - rel;                      // metres below that sill
+        float topRow = floor((30.5 - (floor0 - 0.35)) / floorH);
+        float qx = (frac(m.x / bayW) - 0.5) * bayW;
+        float hwR = max(_SpecColor.x, 0.1) * 0.5 + 0.08;
+        half3 rh = FacadeHash3(float2(floor(m.x / bayW), flA) + seed + 307.0);
+        half sk = SAMPLE_TEXTURE2D(_DetailAlbedoMap, sampler_DetailAlbedoMap, float2(m.x * 0.45, m.y * 0.04 + rh.y * 7.0)).a;
+        float len = 0.45 + 1.4 * rh.x;
+        float across = 1.0 - smoothstep(hwR - 0.05, hwR + 0.07, abs(qx));
+        float ends = 0.5 + 0.5 * smoothstep(hwR - 0.40, hwR - 0.06, abs(qx));
+        float fade = saturate(1.0 - dy / len); fade *= fade;
+        float onWall = (_SpecColor.x > 0.01 && flA >= 0.0 && flA <= topRow && dy > 0.02) ? 1.0 : 0.0;
+        half runoff = onWall * across * ends * fade * (0.35 + 0.65 * saturate(sk * 1.6 - 0.3)) * (0.35 + 0.65 * rh.z);
+        tone *= 1.0 - runoff * 0.40 * w * (1.0 - _FPVNoRunoff);
+    }
     sd.albedo *= tone * dirt;
     sd.smoothness *= lerp(1.0, 0.6 + 0.8 * fine.g, wall);
 
@@ -486,7 +516,7 @@ inline void InitializeStandardLitSurfaceData(float2 uv, out SurfaceData outSurfa
     LitInitializeStandardLitSurfaceData(uv, outSurfaceData);
 #if defined(_PARALLAXMAP)
     // deep in a window reveal less light reaches
-    half ao = 1.0 - 0.5 * saturate((g_FacadeDepth - 0.3) / 0.7);
+    half ao = 1.0 - 0.5 * saturate((g_FacadeDepth + g_FacadeFlat - 0.3) / 0.7);
     outSurfaceData.occlusion *= ao;
     outSurfaceData.albedo *= lerp(1.0, ao, 0.6);
     FacadeSurface(uv, outSurfaceData);

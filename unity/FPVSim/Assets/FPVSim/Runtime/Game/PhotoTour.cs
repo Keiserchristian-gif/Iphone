@@ -232,6 +232,20 @@ namespace FPVSim.Game
             new View("hs_drouven", new Vector3(-758.5f, 12.8f, -448.8f), new Vector3(-765.9f, 15.8f, -452.0f), 80, false),       // Drouvensches Haus, An der Liebfrauenkirche
             new View("hs_stadtkommandantur", new Vector3(-808.1f, 14.1f, -443.3f), new Vector3(-801.4f, 17.1f, -436.7f), 80, false), // Am Plan
             new View("hs_rheinufer", new Vector3(-171.7f, 7.4f, -598.5f), new Vector3(-160.4f, 10.9f, -592.6f), 80, false),      // Koblenzer Hof, Rheinufer
+            // the priority squares from 0.3, 1, 5 and 20 m above the pavement, a little from the side (depth reads best obliquely)
+            new View("hz_goerres_03", new Vector3(-441.2f, 0.3f, -530.1f), new Vector3(-446.1f, 2.2f, -525.5f), 80, true),
+            new View("hz_goerres_1", new Vector3(-440.4f, 1f, -530.9f), new Vector3(-446.1f, 3.0f, -525.5f), 80, true),
+            new View("hz_goerres_5", new Vector3(-437.7f, 5f, -532.2f), new Vector3(-446.1f, 5.0f, -525.5f), 80, true),
+            new View("hz_goerres_20", new Vector3(-422.9f, 20f, -538.8f), new Vector3(-446.1f, 7.0f, -525.5f), 80, true),
+            new View("hz_jesuiten_03", new Vector3(-560.6f, 0.3f, -463.9f), new Vector3(-565.6f, 2.2f, -468.3f), 80, true),
+            new View("hz_jesuiten_1", new Vector3(-559.7f, 1f, -463.1f), new Vector3(-565.6f, 3.0f, -468.3f), 80, true),
+            new View("hz_jesuiten_5", new Vector3(-558.1f, 5f, -460.6f), new Vector3(-565.6f, 5.0f, -468.3f), 80, true),
+            new View("hz_jesuiten_20", new Vector3(-550.2f, 20f, -446.5f), new Vector3(-565.6f, 7.0f, -468.3f), 80, true),
+            new View("hz_jesuiten_barock_1", new Vector3(-562.5f, 1.2f, -446.5f), new Vector3(-556.8f, 3.0f, -451.5f), 80, true),
+            new View("hz_zentral_1", new Vector3(-700.8f, 1.2f, -668.1f), new Vector3(-697.2f, 3.5f, -680.2f), 80, true),
+            new View("hz_zentral_5", new Vector3(-703.0f, 5f, -664.8f), new Vector3(-697.2f, 6.0f, -680.2f), 80, true),
+            new View("hz_loehr_1", new Vector3(-902.7f, 1.2f, -499.9f), new Vector3(-908.9f, 3.5f, -505.8f), 80, true),
+            new View("hz_loehr_5", new Vector3(-901.4f, 5f, -497.2f), new Vector3(-908.9f, 6.0f, -505.8f), 80, true),
             // the quay walls from just above the water (the rivers' surface lies at about 2.4 m)
             new View("kaimauer_eck",   new Vector3(12, 4.2f, 8),      new Vector3(-8, 3.2f, -2),    80, false),
             new View("kaimauer_mosel", new Vector3(-835, 4.5f, -195), new Vector3(-860, 3.5f, -228), 80, false),
