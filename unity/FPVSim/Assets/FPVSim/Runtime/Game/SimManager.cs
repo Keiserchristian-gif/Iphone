@@ -110,6 +110,7 @@ namespace FPVSim.Game
             };
 
             Spawn(current);
+            if (!PhotoTour.Requested && !Kino.Requested && !HasNoWarmup()) ShaderWarmup.Begin(this, rig.cam);
             if (Kino.Requested)
             {
                 var k = gameObject.AddComponent<Kino>();
@@ -131,6 +132,12 @@ namespace FPVSim.Game
         }
 
         /// <summary>Where the drone starts: the active start point of the map (benchmark, photos and film: the scene's own spawn).</summary>
+        static bool HasNoWarmup()
+        {
+            foreach (var a in System.Environment.GetCommandLineArgs()) if (a == "-noWarmup") return true;
+            return false;
+        }
+
         void StartPose(QuadSpec s, out Vector3 pos, out Quaternion rot)
         {
             var p = fixedStart ? null : startPoints.List.Active;
@@ -389,7 +396,7 @@ namespace FPVSim.Game
             }
             if (P(Actions.Workshop)) OpenWorkshop();
             if (P(Actions.Video)) feed.SetMode(feed.mode == VideoMode.HD ? VideoMode.Analog : VideoMode.HD);
-            if (P(Actions.Help)) helpOpen = !helpOpen;
+            if (P(Actions.Help)) { helpOpen = !helpOpen; helpText = null; }
 
             bool night = radio.ResolveToggle(Actions.Night, Look.Night);
             if (night != Look.Night) Look.SetNight(night);
@@ -442,21 +449,13 @@ namespace FPVSim.Game
             }
         }
 
-        void OnGUI()
+        GUIStyle helpStyle;
+        string helpText;      // built when the help opens (key names can change in the menu in between), not at every Repaint
+
+        static string HelpText()
         {
-            using var _g = GcProbe.Measure("SimManager.OnGUI");
-            FpsOverlay.Draw();
-            startPoints.MarkerHeld = photoMarker || (menuOpen && menu.section == SettingsMenu.IndexOf("Startpunkte"));
-            startPoints.DrawMarker(rig.cam);
-            Toast.Draw();
-            if (photoBadge) ScreenRecorder.DrawBadge(new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }, 12.0);
-            int fs = Mathf.Max(14, Screen.height / 50);
-            if (helpOpen && !menuOpen)
-            {
-                var st = new GUIStyle(GUI.skin.box) { fontSize = fs, alignment = TextAnchor.UpperLeft, wordWrap = true };
-                string K(string a) => RadioInput.KeyLabel(RadioInput.Keys.Get(a));
-                GUI.Box(new Rect(20, Screen.height * 0.2f, 560, fs * 24),
-                    "Tasten (Funke und Tasten umbelegen: Esc, Belegung)\n" +
+            string K(string a) => RadioInput.KeyLabel(RadioInput.Keys.Get(a));
+            return "Tasten (Funke und Tasten umbelegen: Esc, Belegung)\n" +
                     K(Actions.Menu) + "  Menü      " + K(Actions.Overview) + "  Karte      " + K(Actions.Workshop) + "  Werkstatt\n" +
                     K(Actions.Restart) + "  Neustart hier   2x " + K(Actions.Restart) + "  zum Startpunkt\n" +
                     K(Actions.SpawnSet) + "  Startpunkt hier setzen   " + K(Actions.SpawnPrev) + " / " + K(Actions.SpawnNext) + "  Startpunkt wählen\n" +
@@ -467,7 +466,24 @@ namespace FPVSim.Game
                     K(Actions.Night) + "  Tag/Nacht   " + K(Actions.Osd) + "  OSD   " + K(Actions.Fps) + "  FPS   " + K(Actions.Help) + "  Hilfe\n\n" +
                     "Ohne Funke:\n" +
                     "W/S Gas   A/D Yaw   Pfeile Roll/Pitch\n" +
-                    K(Actions.Arm) + " scharf/unscharf   " + K(Actions.Angle) + " Angle/Acro   " + K(Actions.Turtle) + " Turtle", st);
+                    K(Actions.Arm) + " scharf/unscharf   " + K(Actions.Angle) + " Angle/Acro   " + K(Actions.Turtle) + " Turtle";
+        }
+
+        void OnGUI()
+        {
+            using var _g = GcProbe.Measure("SimManager.OnGUI");
+            FpsOverlay.Draw();
+            startPoints.MarkerHeld = photoMarker || (menuOpen && menu.section == SettingsMenu.IndexOf("Startpunkte"));
+            startPoints.DrawMarker(rig.cam);
+            Toast.Draw();
+            if (photoBadge) ScreenRecorder.DrawBadge(new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter }, 12.0);
+            if (helpOpen && !menuOpen)
+            {
+                int fs = Mathf.Max(14, Screen.height / 50);
+                if (helpStyle == null || helpStyle.fontSize != fs)
+                    helpStyle = new GUIStyle(GUI.skin.box) { fontSize = fs, alignment = TextAnchor.UpperLeft, wordWrap = true };
+                if (helpText == null) helpText = HelpText();
+                GUI.Box(new Rect(20, Screen.height * 0.2f, 560, fs * 24), helpText, helpStyle);
             }
             if (!menuOpen || wizard.Open || workshop.Open) return;
 

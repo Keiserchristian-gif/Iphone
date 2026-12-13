@@ -64,6 +64,7 @@ namespace FPVSim.Core
         Pt1[] relaxLpf = new Pt1[3];
         Pt2[] dMinRange = new Pt2[3];
         Pt2[] dMinLowpass = new Pt2[3];
+        readonly float[] pidSumBuf = new float[3], motorMixBuf = new float[4];   // scratch of Step (no garbage per step)
         readonly float[] prevGyroD = new float[3];
         readonly float[] prevSetpoint = new float[3];
         readonly SmoothNoise[] gyroNoise = new SmoothNoise[3];
@@ -228,7 +229,7 @@ namespace FPVSim.Core
             float dMinGyroGain = DMinGainFactor * pid.dMaxGain / DMinLowpassHz;
             float dMinSetpointGain = DMinSetpointGainFactor * pid.dMaxGain * pid.dMaxAdvance / (100f * DMinLowpassHz);
 
-            float[] pidSum = new float[3];
+            var pidSum = pidSumBuf;     // reused: this runs about 1000 times a second
             for (int a = 0; a < 3; a++)
             {
                 float err = Setpoint[a] - GyroRate[a];
@@ -274,7 +275,7 @@ namespace FPVSim.Core
             }
 
             // mixer with airmode (Betaflight mixer.c logic)
-            float[] motorMix = new float[4];
+            var motorMix = motorMixBuf;
             float mixMax = float.MinValue, mixMin = float.MaxValue;
             for (int i = 0; i < 4; i++)
             {

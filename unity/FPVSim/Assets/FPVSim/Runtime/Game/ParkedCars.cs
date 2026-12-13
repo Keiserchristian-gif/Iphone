@@ -64,6 +64,12 @@ namespace FPVSim.Game
             if (silver == null) silver = Traffic.MakeMaterial(Traffic.SilverColour, Traffic.SilverSmoothness, Traffic.SilverMetallic);
             if (tailLight == null || tailLight.shader == null || tailLight.shader.name != "FPVSim/Leuchte") tailLight = Traffic.TailLightMaterial();
             if (headLight == null) headLight = Traffic.HeadLightMaterial();
+            if (Application.isPlaying)
+            {
+                var wm = models[0].mesh;
+                foreach (var m in paints) ShaderWarmup.Register(m, wm, true);
+                foreach (var m in new[] { glass, tyre, silver, tailLight, headLight }) ShaderWarmup.Register(m, wm, true);
+            }
         }
 
         void OnDisable()

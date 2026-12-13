@@ -327,7 +327,7 @@ namespace FPVSim.Game
         void Update()
         {
             using var _g = GcProbe.Measure("Benchmark.Update");
-            if (done) return;
+            if (done || ShaderWarmup.Busy) return;
             // every camera that would draw into the window draws the 4K picture instead (the rig switches cameras)
             if (target4k != null)
                 foreach (var c in Camera.allCameras)

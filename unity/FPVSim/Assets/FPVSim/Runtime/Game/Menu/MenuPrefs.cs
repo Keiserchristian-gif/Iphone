@@ -8,11 +8,13 @@ namespace FPVSim.Game
         const string KVsync = "fpvsim.vsync", KLimit = "fpvsim.fpslimit", KFps = "fpvsim.showfps", KSize = "fpvsim.menusize";
 
         public const float MinMenuSize = 0.6f, MaxMenuSize = 1f;
+        /// <summary>Photo mode (-menusize 0.6): a menu size that is not saved and does not touch the player's setting. 0 = off.</summary>
+        public static float SizeOverride;
 
         /// <summary>Size of the menu as a fraction of the biggest size that still fits the window (0.6 to 1, default 1).</summary>
         public static float MenuSize
         {
-            get => Mathf.Clamp(PlayerPrefs.GetFloat(KSize, MaxMenuSize), MinMenuSize, MaxMenuSize);
+            get => SizeOverride > 0f ? Mathf.Clamp(SizeOverride, MinMenuSize, MaxMenuSize) : Mathf.Clamp(PlayerPrefs.GetFloat(KSize, MaxMenuSize), MinMenuSize, MaxMenuSize);
             set => PlayerPrefs.SetFloat(KSize, Mathf.Clamp(value, MinMenuSize, MaxMenuSize));
         }
 
@@ -55,6 +57,7 @@ namespace FPVSim.Game
     {
         static float smooth = 1f / 60f;
         static GUIStyle style, shadow;
+        static int shownFps = -1; static string t = "";      // the text is made only when the number changes
 
         public static void Draw()
         {
@@ -69,7 +72,8 @@ namespace FPVSim.Game
                 shadow.normal.textColor = new Color(0, 0, 0, 0.7f);
             }
             var r = new Rect(Screen.width - 180, 10, 168, 26);
-            string t = Mathf.RoundToInt(1f / smooth) + " FPS";
+            int f = Mathf.RoundToInt(1f / smooth);
+            if (f != shownFps) { shownFps = f; t = f + " FPS"; }
             GUI.Label(new Rect(r.x + 1, r.y + 1, r.width, r.height), t, shadow);
             GUI.Label(r, t, style);
         }

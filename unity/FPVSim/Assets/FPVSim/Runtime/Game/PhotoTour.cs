@@ -364,6 +364,7 @@ namespace FPVSim.Game
             if (quad != null) { quad.Body.isKinematic = true; quad.transform.position = new Vector3(0f, -500f, 0f); }
             foreach (var r in quad != null ? quad.GetComponentsInChildren<Renderer>() : new Renderer[0]) r.enabled = false;
 
+            if (float.TryParse(Arg("-menusize"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var msz)) MenuPrefs.SizeOverride = msz;
             var views = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Koblenz" ? Views : MeadowViews;
             var all = new string[views.Length];
             for (int i = 0; i < all.Length; i++) all[i] = views[i].name;

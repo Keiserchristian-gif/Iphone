@@ -122,6 +122,8 @@ namespace FPVSim.Game
                 meshes[v] = new Mesh[TreeMeshes.Levels];
                 for (int l = 0; l < TreeMeshes.Levels; l++) meshes[v][l] = TreeMeshes.Level(v, 1000 + v * 17, l);
                 mats[v] = new[] { Tinted(src[0], BarkColor[v]), Tinted(src[1], CoreColor * LeafTint[v]), Tinted(src[2], LeafTint[v]) };
+                if (v == 0 && Application.isPlaying)
+                    for (int sm = 0; sm < 3; sm++) ShaderWarmup.Register(mats[v][sm], meshes[v][0], true, sm);
                 if (v == PlaneVariant && src[0].HasProperty("_AltMap") && src[0].GetTexture("_AltMap") != null)
                 {
                     mats[v][0].SetTexture("_BaseMap", src[0].GetTexture("_AltMap"));
