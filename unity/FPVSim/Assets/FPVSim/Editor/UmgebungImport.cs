@@ -12,7 +12,6 @@ namespace FPVSim.EditorTools
             var imp = (AudioImporter)assetImporter;
             imp.forceToMono = true;
             imp.loadInBackground = true;
-            imp.preloadAudioData = false;
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             bool bett = name.EndsWith("_a") || name.EndsWith("_b") || name.StartsWith("seilbahn_") || name == "schiff_diesel";
             var s = imp.defaultSampleSettings;
@@ -20,6 +19,7 @@ namespace FPVSim.EditorTools
             s.compressionFormat = AudioCompressionFormat.Vorbis;
             s.quality = bett ? 0.6f : 0.8f;
             s.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+            s.preloadAudioData = false;
             imp.defaultSampleSettings = s;
         }
     }
